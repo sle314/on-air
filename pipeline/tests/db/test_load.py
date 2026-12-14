@@ -5,6 +5,7 @@ from datetime import date
 from pathlib import Path
 
 import psycopg
+import pytest
 from tests.factories import episode, play, reference
 from tests.services.test_catalog import FakeArtists, FakeDetails
 from typer.testing import CliRunner
@@ -13,6 +14,7 @@ from audio_scraper.catalog.store import Catalog
 from audio_scraper.cli import app
 from audio_scraper.config import Settings
 from audio_scraper.db.load import load_all
+from audio_scraper.db.lock import LOAD_LOCK, exclusive_load
 from audio_scraper.db.migrate import migrate
 from audio_scraper.domain.models import Episode, TrackPlay
 from audio_scraper.evaluation.compare import evaluate
@@ -119,7 +121,7 @@ def test_a_run_without_evaluation_clears_the_old_scores(
     assert rows(conn, "select recall, precision from analysis_runs") == [(None, None)]
 
 
-def test_a_damaged_run_keeps_its_plays_in_the_database(
+def test_damaged_files_are_skipped_and_keep_what_they_loaded_before(
     conn: psycopg.Connection, settings: Settings
 ) -> None:
     found = listed(11)
@@ -130,8 +132,9 @@ def test_a_damaged_run_keeps_its_plays_in_the_database(
     (run_dir / PLAYS.filename).write_text("[{")
     (settings.listings_dir / SLUG / EPISODES.filename).write_text("[{")
     summary = load_all(conn, settings)
-    assert summary.plays == 0
+    assert (summary.plays, summary.skipped) == (0, 2)
     assert rows(conn, "select count(*) from plays") == [(2,)]
+    assert rows(conn, "select count(*) from episodes where show_id is null") == [(0,)]
 
 
 def released(key: str, artist: str, title: str, **fields: object) -> TrackPlay:
@@ -271,3 +274,87 @@ def test_load_command_fetches_missing_details_first(
     with psycopg.connect(database_url) as conn:
         assert rows(conn, "select genre from tracks") == [("Jazz",)]
         assert rows(conn, "select name from artists") == [("Named",)]
+
+
+def test_a_run_the_database_rejects_is_skipped_and_the_rest_lands(
+    conn: psycopg.Connection, settings: Settings
+) -> None:
+    rejected, later = listed(11), listed(4)
+    JsonStore(settings.listings_dir / SLUG).write(EPISODES, [rejected, later])
+    write_run(settings, rejected, [play("a"), play("bad", 120, title="Null \x00 byte")])
+    write_run(settings, later, [play("a")])
+    summary = load_all(conn, settings)
+    assert (summary.plays, summary.skipped) == (1, 1)
+    assert rows(conn, "select t.key from plays p join tracks t on t.id = p.track_id") == [("a",)]
+    assert rows(conn, "select count(*) from analysis_runs") == [(1,)]
+
+
+def test_a_run_postgres_itself_rejects_keeps_the_plays_it_had(
+    conn: psycopg.Connection, settings: Settings
+) -> None:
+    found = listed(11)
+    JsonStore(settings.listings_dir / SLUG).write(EPISODES, [found])
+    write_run(settings, found, [play("a"), play("b", 120)])
+    load_all(conn, settings)
+    write_run(settings, found, [play("a"), play("c", 120).model_copy(update={"hits": 0})])
+    summary = load_all(conn, settings)
+    assert (summary.analysed, summary.skipped) == (0, 1)
+    played = "select t.key from plays p join tracks t on t.id = p.track_id order by p.start_s"
+    assert rows(conn, played) == [("a",), ("b",)]
+
+
+def test_any_other_database_error_rolls_back_the_whole_load(
+    conn: psycopg.Connection, database_url: str, settings: Settings
+) -> None:
+    found = listed(11)
+    JsonStore(settings.listings_dir / SLUG).write(EPISODES, [found])
+    write_run(settings, found, [play("a")])
+    conn.execute("set lock_timeout = '200ms'")
+    with psycopg.connect(database_url) as other, other.transaction():
+        other.execute("lock table plays in access exclusive mode")
+        with pytest.raises(psycopg.errors.LockNotAvailable):
+            load_all(conn, settings)
+    assert rows(conn, "select count(*) from episodes") == [(0,)]
+
+
+def test_loads_take_turns(conn: psycopg.Connection, database_url: str) -> None:
+    with psycopg.connect(database_url, autocommit=True) as other, exclusive_load(conn):
+        assert rows(other, f"select pg_try_advisory_lock({LOAD_LOCK})") == [(False,)]
+    with psycopg.connect(database_url, autocommit=True) as other:
+        assert rows(other, f"select pg_try_advisory_lock({LOAD_LOCK})") == [(True,)]
+
+
+def test_a_song_no_longer_played_keeps_its_track(
+    conn: psycopg.Connection, settings: Settings
+) -> None:
+    found = listed(11)
+    write_run(settings, found, [play("a"), play("b", 120, artist="Solo")])
+    load_all(conn, settings)
+    write_run(settings, found, [play("a")])
+    load_all(conn, settings)
+    assert rows(conn, "select key from tracks order by key") == [("a",), ("b",)]
+    played = "select t.key from plays p join tracks t on t.id = p.track_id"
+    assert rows(conn, played) == [("a",)]
+
+
+def test_a_rejected_run_keeps_what_earlier_runs_scanned(
+    conn: psycopg.Connection, settings: Settings
+) -> None:
+    write_run(settings, listed(11), [released("a", "Artist", "Song a", genre="Rock")])
+    write_run(settings, listed(18), [play("bad", title="Null \x00 byte")])
+    write_run(settings, listed(4), [play("a")])
+    fresh = play("a").track.model_copy(update={"genre": "Pop"})
+    load_all(conn, settings, Catalog(details={"a": fresh}))
+    assert rows(conn, "select genre from tracks") == [("Rock",)]
+
+
+def test_the_load_command_fails_when_files_are_skipped(
+    database_url: str, settings: Settings, monkeypatch
+) -> None:
+    write_run(settings, listed(11), [play("bad", title="Null \x00 byte")])
+    monkeypatch.setenv("AUDIO_SCRAPER_DATABASE_URL", database_url)
+    monkeypatch.setenv("AUDIO_SCRAPER_DATA_DIR", str(settings.data_dir))
+    monkeypatch.setenv("AUDIO_SCRAPER_SHOWS_DIR", str(settings.shows_dir))
+    result = CliRunner().invoke(app, ["load", "--offline"])
+    assert result.exit_code == 1
+    assert "Skipped 1 damaged or rejected files" in result.output

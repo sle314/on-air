@@ -1,5 +1,6 @@
 import logging
 
+import psycopg
 from psycopg import Connection
 
 from audio_scraper import storage
@@ -33,46 +34,67 @@ class LoadSummary(Model):
     episodes: int
     analysed: int
     plays: int
+    skipped: int
 
 
 def load_all(conn: Connection, settings: Settings, catalog: Catalog | None = None) -> LoadSummary:
-    """Load every show, its listed episodes and every finished run; safe to repeat."""
+    """Load every show, its listed episodes and every finished run in one transaction, so
+    readers never see a load half done; safe to repeat."""
     tracks = TrackWriter(conn, catalog or Catalog())
     shows = [Show.load(path) for path in sorted(settings.shows_dir.glob("*.toml"))]
     listed: Listed = {}
-    for show in shows:
-        show_id = upsert(conn, SHOWS, show_row(show))
-        for episode in _listing(JsonStore(settings.listings_dir / show.slug)):
-            upsert(conn, EPISODES, episode_row(episode, show_id))
-            listed[episode.source, episode.external_id] = (episode, show_id)
+    damaged_listings = 0
     run_dirs = sorted(path.parent for path in settings.runs_dir.glob("*/*/run.json"))
-    plays = sum(_load_readable(conn, JsonStore(run_dir), listed, tracks) for run_dir in run_dirs)
     with conn.transaction():
+        for show in shows:
+            show_id = upsert(conn, SHOWS, show_row(show))
+            listing = _listing(JsonStore(settings.listings_dir / show.slug))
+            damaged_listings += listing is None
+            for episode in listing or []:
+                upsert(conn, EPISODES, episode_row(episode, show_id))
+                listed[episode.source, episode.external_id] = (episode, show_id)
+        loaded = [_load_or_skip(conn, JsonStore(run_dir), listed, tracks) for run_dir in run_dirs]
         merge_duplicates(conn)
-    return LoadSummary(shows=len(shows), episodes=len(listed), analysed=len(run_dirs), plays=plays)
+    return LoadSummary(
+        shows=len(shows),
+        episodes=len(listed),
+        analysed=len(run_dirs) - loaded.count(None),
+        plays=sum(plays for plays in loaded if plays is not None),
+        skipped=damaged_listings + loaded.count(None),
+    )
 
 
-def _listing(store: JsonStore) -> list[Episode]:
+def _listing(store: JsonStore) -> list[Episode] | None:
+    """A show's listed episodes, or None when the listing is damaged. Its episodes then keep the
+    show they were loaded with before; new ones join it on the next load with a good listing."""
     try:
         return store.read(storage.EPISODES) or []
     except UnreadableArtifactError:
         LOG.warning("listing_unreadable", extra={"path": str(store.root)}, exc_info=True)
-        return []
+        return None
 
 
-def _load_readable(conn: Connection, store: JsonStore, listed: Listed, tracks: TrackWriter) -> int:
-    """A damaged run is skipped, so its plays already in the database stay as they were."""
+def _load_or_skip(
+    conn: Connection, store: JsonStore, listed: Listed, tracks: TrackWriter
+) -> int | None:
+    """The run's play count, or None when it is skipped: a damaged run, or one whose data the
+    database rejects, keeps its plays as they were without holding back the rest; any other
+    database error aborts the whole load."""
+    tracks.checkpoint()
     try:
         return load_run(conn, store, listed, tracks)
     except UnreadableArtifactError:
         LOG.warning("run_unreadable", extra={"path": str(store.root)}, exc_info=True)
-        return 0
+    except psycopg.IntegrityError, psycopg.DataError:
+        LOG.warning("run_load_failed", extra={"path": str(store.root)}, exc_info=True)
+        tracks.roll_back()
+    return None
 
 
 def load_run(conn: Connection, store: JsonStore, listed: Listed, tracks: TrackWriter) -> int:
-    """Replace one episode's plays and run in a single transaction, using its listing so the
+    """Replace one episode's plays and run in a single savepoint, using its listing so the
     episode keeps the show and air date it was listed with. Every file is read first, so a
-    damaged one never leaves the transaction half done."""
+    damaged one never leaves the savepoint half done."""
     episode, record = store.read(EPISODE), store.read(RUN)
     if episode is None or record is None:
         return 0

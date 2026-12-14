@@ -65,6 +65,7 @@ class TrackWriter:
         self._conn = conn
         self._catalog = catalog
         self._written: dict[str, tuple[int, Track]] = {}
+        self._before: dict[str, tuple[int, Track] | None] = {}
 
     def id_of(self, scanned: Track) -> int:
         if written := self._written.get(scanned.key):
@@ -77,8 +78,21 @@ class TrackWriter:
         for provider, kind, external_id in track_ids(track):
             self._conn.execute(UPSERT_TRACK_ID, (track_id, provider, kind, external_id))
         self._credit(track_id, self._catalog.credits(track))
+        self._before.setdefault(track.key, self._written.get(track.key))
         self._written[track.key] = (track_id, scanned)
         return track_id
+
+    def checkpoint(self) -> None:
+        self._before = {}
+
+    def roll_back(self) -> None:
+        """Forget the writes since the checkpoint, which a rolled-back savepoint undid."""
+        for key, before in self._before.items():
+            if before is None:
+                del self._written[key]
+            else:
+                self._written[key] = before
+        self._before = {}
 
     def _credit(self, track_id: int, artists: list[Credit]) -> None:
         self._conn.execute("delete from track_artists where track_id = %s", (track_id,))

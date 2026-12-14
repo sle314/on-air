@@ -51,7 +51,12 @@ it off). `index` catches up on episodes analysed before a song was indexed.
 
 `load` applies the SQL migrations in `src/audio_scraper/db/migrations/` and upserts every show,
 listed episode and finished run. The JSON files stay the source of truth, so loading into another
-database is the same command with `AUDIO_SCRAPER_DATABASE_URL` pointing at it. Before loading it
+database is the same command with `AUDIO_SCRAPER_DATABASE_URL` pointing at it. A load commits
+all at once, so readers never see it half done, and two loads run one after the other. A run whose
+files are damaged, or whose data the database rejects, is skipped with a warning and keeps what
+it had loaded before; the rest still lands, and the command then exits with an error. A damaged
+listing is skipped the same way: its episodes keep their show, and new ones join it on the next
+load with a good listing. Before loading it
 fetches, once each, the details Shazam left out of a scan and the names of credited artists (from
 Apple's free lookup); both are cached in `pipeline/data/catalog/`.
 
