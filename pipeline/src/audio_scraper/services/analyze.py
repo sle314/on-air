@@ -1,0 +1,139 @@
+import logging
+from collections.abc import Callable
+from operator import attrgetter
+from pathlib import Path
+
+from audio_scraper.aggregation.plays import aggregate
+from audio_scraper.audio.ffmpeg import probe_duration
+from audio_scraper.audio.schedule import ClipSchedule
+from audio_scraper.context import Context
+from audio_scraper.domain.models import (
+    ClipResult,
+    ClipStatus,
+    Episode,
+    Model,
+    ReferenceTrack,
+    TrackPlay,
+)
+from audio_scraper.evaluation.compare import Evaluation, evaluate
+from audio_scraper.params import AnalysisParams
+from audio_scraper.recognition.local import answered_by_dropped, answered_by_index, revoke_dropped
+from audio_scraper.recognition.lookup import ClipLookup
+from audio_scraper.recognition.scan import scan
+from audio_scraper.runs import RunRecord
+from audio_scraper.services.failures import EPISODE_ERRORS
+from audio_scraper.services.learning import Scanned, learn
+from audio_scraper.sources.base import ReferenceUnavailableError, Source
+from audio_scraper.storage import (
+    CLIPS,
+    EPISODE,
+    EVALUATION,
+    PLAYS,
+    RUN,
+    JsonStore,
+    UnreadableArtifactError,
+    episode_dir,
+)
+
+LOG = logging.getLogger(__name__)
+
+type Progress = Callable[[int, int], None]
+
+
+class Analysis(Model):
+    episode: Episode
+    audio: Path
+    clips: tuple[ClipResult, ...]
+    plays: tuple[TrackPlay, ...]
+    evaluation: Evaluation | None = None
+
+
+async def analyze(
+    context: Context, url: str, params: AnalysisParams, progress: Progress
+) -> Analysis:
+    source = context.sources.for_url(url)
+    return await analyze_episode(context, await source.episode(url), params, progress)
+
+
+async def analyze_episode(
+    context: Context, episode: Episode, params: AnalysisParams, progress: Progress
+) -> Analysis:
+    """Takes the episode as listed for its show, so its air date carries into the results."""
+    source = context.sources.for_url(episode.url)
+    store = JsonStore(episode_dir(context.settings.runs_dir, episode))
+    store.write(EPISODE, episode)
+    audio = await source.audio(episode, context.settings.audio_dir)
+    duration_s = await probe_duration(audio) or episode.duration_s
+    schedule = ClipSchedule.spanning(duration_s, params.step_s, params.clip_s, params.stride)
+    clips = revoke_dropped(
+        await _recognize(context, store, audio, schedule, progress), context.index
+    )
+    plays = aggregate(clips, params.aggregation)
+    store.write(PLAYS, plays)
+    reference = await _reference(source, episode)
+    evaluation = evaluate(reference, plays) if reference else None
+    if evaluation:
+        store.write(EVALUATION, evaluation)
+    else:
+        store.delete(EVALUATION)
+    failed = sum(clip.failed for clip in clips)
+    local = answered_by_index(clips)
+    record = RunRecord(params=params, clips=len(clips), failed=failed, from_index=local)
+    store.write(RUN, record)
+    try:
+        await learn(context.index, Scanned(episode, clips, plays, params.step_s), audio)
+    except EPISODE_ERRORS:
+        # Indexing only speeds up later scans; `audio-scraper index` catches up on it.
+        LOG.warning("index_learning_skipped", extra={"url": episode.url}, exc_info=True)
+    return Analysis(
+        episode=episode, audio=audio, clips=tuple(clips), plays=tuple(plays), evaluation=evaluation
+    )
+
+
+async def _reference(source: Source, episode: Episode) -> list[ReferenceTrack]:
+    """A missing reference only skips the comparison; it must not discard a finished scan."""
+    try:
+        return await source.reference_tracklist(episode)
+    except ReferenceUnavailableError:
+        LOG.warning(
+            "reference_tracklist_unavailable",
+            extra={"episode": episode.external_id},
+            exc_info=True,
+        )
+        return []
+
+
+async def _recognize(
+    context: Context, store: JsonStore, audio: Path, schedule: ClipSchedule, progress: Progress
+) -> list[ClipResult]:
+    """Resume from cached clip results, so an interrupted run never queries a clip twice.
+    Only recognized clips are cached: failed ones are retried and skipped ones re-derived."""
+    stored = {
+        (c.offset_s, c.length_s): c
+        for c in _cached_clips(store)
+        if not answered_by_dropped(c, context.index)
+    }
+    known = {offset: c for (offset, length), c in stored.items() if length == schedule.clip_s}
+    lookup = ClipLookup(audio, schedule.clip_s, context.recognizer, known)
+    results: dict[float, ClipResult] = {}
+    total, counted = len(schedule.offsets), known.keys() & set(schedule.offsets)
+    progress(len(counted), total)
+    async for clip in scan(schedule.offsets, schedule.stride, lookup):
+        results[clip.offset_s] = clip
+        if clip.offset_s not in counted:
+            counted.add(clip.offset_s)
+            progress(len(counted), total)
+        key = (clip.offset_s, clip.length_s)
+        if clip.status is ClipStatus.RECOGNIZED and key not in stored:
+            stored[key] = clip
+            store.write(CLIPS, sorted(stored.values(), key=attrgetter("offset_s", "length_s")))
+    return [results[offset] for offset in schedule.offsets]
+
+
+def _cached_clips(store: JsonStore) -> list[ClipResult]:
+    """A damaged cache costs a rescan, not the episode."""
+    try:
+        return store.read(CLIPS) or []
+    except UnreadableArtifactError:
+        LOG.warning("clip_cache_unreadable", extra={"path": str(store.root)}, exc_info=True)
+        return []

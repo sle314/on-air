@@ -1,0 +1,69 @@
+[project]
+name = "audio-scraper"
+version = "0.1.0"
+description = "Finds the songs played in audio episodes and builds per-show tracklists."
+requires-python = ">=3.14"
+dependencies = [
+    "aiohttp>=3.14.5",
+    "aiohttp-retry>=2.9.1",
+    "httpx>=0.29.0",
+    "numpy>=2.5.5",
+    "psycopg[binary]>=3.3.10",
+    "pydantic>=2.14.4",
+    "pydantic-settings>=2.16.4",
+    "rapidfuzz>=3.14.7",
+    "rich>=15.0.0",
+    "scipy>=1.18.1",
+    "shazamio>=0.9.0",
+    "stamina>=26.2.0",
+    "typer>=0.29.3",
+    "yt-dlp>=2026.12.12",
+]
+
+[project.scripts]
+audio-scraper = "audio_scraper.cli:app"
+
+[build-system]
+requires = ["uv_build>=0.9.26,<0.10.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "prek>=0.6.1",
+    "pytest>=9.2.0",
+    "pytest-asyncio>=1.5.0",
+    "pytest-cov>=7.1.0",
+    "pytest-xdist>=3.9.0",
+    "respx>=0.23.1",
+    "ruff>=0.17.7",
+    "ty>=1.4.0",
+]
+
+[tool.ruff]
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["ALL"]
+ignore = [
+    "D",      # names and types document the code; docstrings only where they add a why
+    "COM812", # conflicts with the formatter
+    "CPY",    # no per-file copyright headers
+    "TC",     # Python 3.14 evaluates annotations lazily; pydantic and Typer need them at runtime
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "PLR2004", "ANN", "INP001", "ASYNC240"]
+
+[tool.ty.environment]
+python-version = "3.14"
+
+[tool.pytest]
+minversion = "9.0"
+testpaths = ["tests"]
+addopts = ["--strict-markers", "--strict-config", "--numprocesses=auto", "--cov=audio_scraper", "--cov-report=term-missing:skip-covered"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.coverage.run]
+branch = true

@@ -1,0 +1,9 @@
+slug = "glazbeni-kurikulum"
+name = "Glazbeni kurikulum Borisa Jokića"
+source = "mixcloud"
+account = "yammatFM_shows"
+weekday = "friday"
+
+[titles]
+all_of = ["kurik"]
+any_of = ["glazbeni", "jokic"]

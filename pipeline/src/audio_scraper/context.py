@@ -1,0 +1,69 @@
+from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager
+from dataclasses import dataclass
+
+import httpx
+from aiohttp_retry import ExponentialRetry
+from shazamio import HTTPClient, Shazam
+
+from audio_scraper.catalog.apple import AppleArtists
+from audio_scraper.config import Settings
+from audio_scraper.fingerprint.index import FingerprintIndex
+from audio_scraper.http import create_client
+from audio_scraper.recognition.base import Recognizer
+from audio_scraper.recognition.local import IndexRecognizer, LocalFirst
+from audio_scraper.recognition.shazam import ShazamDetails, ShazamRecognizer
+from audio_scraper.sources.local import LocalSource
+from audio_scraper.sources.mixcloud.client import MixcloudClient
+from audio_scraper.sources.mixcloud.source import MixcloudSource
+from audio_scraper.sources.registry import SourceRegistry
+from audio_scraper.sources.ytdlp.source import YtDlpSource
+from audio_scraper.throttle import Throttle
+
+
+@dataclass(frozen=True, slots=True)
+class Context:
+    settings: Settings
+    sources: SourceRegistry
+    recognizer: Recognizer
+    index: FingerprintIndex
+
+
+def create_shazam_http() -> HTTPClient:
+    """Our recognizer retries with backoff; shazamio's own 20 retries would multiply it."""
+    return HTTPClient(retry_options=ExponentialRetry(attempts=1))
+
+
+@asynccontextmanager
+async def _clients() -> AsyncGenerator[tuple[httpx.AsyncClient, Shazam]]:
+    shazam_http = create_shazam_http()
+    async with create_client() as http, shazam_http, Shazam(http_client=shazam_http) as shazam:
+        yield http, shazam
+
+
+@asynccontextmanager
+async def open_catalog(settings: Settings) -> AsyncGenerator[tuple[ShazamDetails, AppleArtists]]:
+    async with _clients() as (http, shazam):
+        yield ShazamDetails(shazam, Throttle(settings.recognizer_interval_s)), AppleArtists(http)
+
+
+@asynccontextmanager
+async def open_context(settings: Settings) -> AsyncGenerator[Context]:
+    index = FingerprintIndex.load(settings.index_dir, settings.index_min_score)
+    async with _clients() as (http, shazam):
+        remote = ShazamRecognizer(shazam, Throttle(settings.recognizer_interval_s))
+        yield Context(
+            settings=settings,
+            # The first source that handles a link wins, so the specific ones come first.
+            sources=SourceRegistry(
+                [MixcloudSource(MixcloudClient(http)), YtDlpSource(), LocalSource()]
+            ),
+            recognizer=_local_first(index, remote, settings),
+            index=index,
+        )
+
+
+def _local_first(index: FingerprintIndex, remote: Recognizer, settings: Settings) -> LocalFirst:
+    """A recording the audit finds wrong is dropped, so it stops answering for that song."""
+    local = IndexRecognizer(index)
+    return LocalFirst(local, remote, settings.index_audit_every, on_disagreement=local.forget)

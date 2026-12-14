@@ -1,0 +1,95 @@
+import logging
+from collections.abc import Iterable, Sequence
+from dataclasses import replace
+from typing import Protocol
+
+import httpx
+
+from audio_scraper.catalog.store import Catalog, fill_missing, read_catalog
+from audio_scraper.config import Settings
+from audio_scraper.domain.models import Track
+from audio_scraper.recognition.base import RecognitionError
+from audio_scraper.recognition.shazam_answer import SHAZAM_KEY
+from audio_scraper.storage import (
+    ARTIST_NAMES,
+    PLAYS,
+    TRACK_DETAILS,
+    JsonStore,
+    UnreadableArtifactError,
+)
+
+LOG = logging.getLogger(__name__)
+
+
+class TrackDetails(Protocol):
+    async def track(self, key: str) -> Track | None: ...
+
+
+class ArtistDirectory(Protocol):
+    async def names(self, ids: Sequence[str]) -> dict[str, str]: ...
+
+
+def played_tracks(settings: Settings) -> list[Track]:
+    """Every song of every analysed episode, each version of one song merged."""
+    tracks: dict[str, Track] = {}
+    for path in sorted(settings.runs_dir.glob("*/*/plays.json")):
+        try:
+            plays = JsonStore(path.parent).read(PLAYS) or []
+        except UnreadableArtifactError:
+            LOG.warning("run_unreadable", extra={"path": str(path.parent)}, exc_info=True)
+            continue
+        for play in plays:
+            known = tracks.get(play.track.key)
+            tracks[play.track.key] = fill_missing(known, play.track) if known else play.track
+    return list(tracks.values())
+
+
+def lacks_details(track: Track) -> bool:
+    missing = None in {track.apple_artist_id, track.genre, track.cover_url}
+    return track.key.startswith(SHAZAM_KEY) and missing
+
+
+async def refresh_catalog(
+    store: JsonStore, tracks: Iterable[Track], details: TrackDetails, artists: ArtistDirectory
+) -> Catalog:
+    """Fetches what the catalog lacks; a failed fetch is skipped and tried on the next load."""
+    catalog = read_catalog(store)
+    tracks = list(tracks)
+    catalog = await _fetch_details(store, catalog, tracks, details)
+    return await _fetch_artist_names(store, catalog, tracks, artists)
+
+
+async def _fetch_details(
+    store: JsonStore, catalog: Catalog, tracks: Sequence[Track], details: TrackDetails
+) -> Catalog:
+    fetched = dict(catalog.details)
+    for track in tracks:
+        if track.key in fetched or not lacks_details(track):
+            continue
+        try:
+            found = await details.track(track.key)
+        except RecognitionError:
+            LOG.warning("track_details_skipped", extra={"key": track.key}, exc_info=True)
+            continue
+        # Kept even when nothing new came back, so the song is asked about once.
+        fetched[track.key] = found or track
+        store.write(TRACK_DETAILS, fetched)
+        LOG.info("track_details_fetched", extra={"key": track.key})
+    return replace(catalog, details=fetched)
+
+
+async def _fetch_artist_names(
+    store: JsonStore, catalog: Catalog, tracks: Sequence[Track], artists: ArtistDirectory
+) -> Catalog:
+    ids = {track.apple_artist_id for track in map(catalog.track, tracks) if track.apple_artist_id}
+    unknown = sorted(ids - catalog.artist_names.keys())
+    if not unknown:
+        return catalog
+    try:
+        found = await artists.names(unknown)
+    except httpx.HTTPError:
+        LOG.warning("artist_names_skipped", extra={"count": len(unknown)}, exc_info=True)
+        return catalog
+    names = {**catalog.artist_names, **{artist: found.get(artist) for artist in unknown}}
+    store.write(ARTIST_NAMES, names)
+    return replace(catalog, artist_names=names)

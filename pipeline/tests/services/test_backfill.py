@@ -1,0 +1,138 @@
+import shutil
+from datetime import date
+from pathlib import Path
+
+import pytest
+from yt_dlp.utils import DownloadError
+
+from audio_scraper.config import Settings
+from audio_scraper.domain.models import Episode
+from audio_scraper.params import AnalysisParams
+from audio_scraper.recognition.base import RecognizerUnavailableError
+from audio_scraper.services.backfill import BackfillOptions, backfill, newest_first
+from audio_scraper.storage import RUN, episode_dir
+from tests.conftest import make_context
+from tests.factories import episode
+from tests.fakes import FAIL, FakeRecognizer, FakeSource
+
+PARAMS = AnalysisParams(step_s=20, clip_s=12, stride=1)
+CLIPS_PER_EPISODE = 5
+
+
+def show_episode(day: int) -> Episode:
+    found = episode(f"Show - {day:02}.12.2026.", f"2026-12-{day:02}T12:00:00Z")
+    update = {
+        "url": f"fake://{day}",
+        "external_id": f"/show-{day}/",
+        "aired_on": date(2026, 12, day),
+    }
+    return found.model_copy(update=update)
+
+
+EPISODES = [show_episode(4), show_episode(18), show_episode(11)]
+
+
+class Recorder:
+    def __init__(self) -> None:
+        self.episodes: list[str] = []
+
+    def episode(self, episode: Episode, index: int, total: int) -> None:
+        self.episodes.append(f"{episode.url} {index}/{total}")
+
+    def clips(self, done: int, total: int) -> None:
+        pass
+
+
+@pytest.fixture(autouse=True)
+def _copied_audio(monkeypatch: pytest.MonkeyPatch, audio_file: Path) -> None:
+    def copy_into(target: Path, name: str) -> Path:
+        target.mkdir(parents=True, exist_ok=True)
+        return Path(shutil.copy(audio_file, target / f"{name}.ogg"))
+
+    async def download(_source: FakeSource, episode: Episode, target: Path) -> Path:
+        return copy_into(target, episode.url.removeprefix("fake://"))
+
+    monkeypatch.setattr(FakeSource, "audio", download)
+
+
+async def run(settings: Settings, answers: list[str | None], **options: object):
+    context = make_context(settings, FakeSource(EPISODES), FakeRecognizer(answers))
+    recorder = Recorder()
+    chosen = BackfillOptions(params=PARAMS, **options)  # ty: ignore[invalid-argument-type]
+    return await backfill(context, EPISODES, chosen, recorder), recorder
+
+
+def test_newest_first_orders_by_air_date() -> None:
+    assert [e.url for e in newest_first(EPISODES)] == ["fake://18", "fake://11", "fake://4"]
+
+
+async def test_backfill_goes_newest_first_and_deletes_audio(settings: Settings) -> None:
+    results, recorder = await run(settings, ["a", "a", None, "b", "b"] * 3)
+    assert recorder.episodes == ["fake://18 1/3", "fake://11 2/3", "fake://4 3/3"]
+    assert all(not result.audio.exists() for result in results)
+    assert all(len(result.plays) == 2 for result in results)
+    assert [r.episode.aired_on.day for r in results if r.episode.aired_on] == [18, 11, 4]
+
+
+async def test_backfill_skips_finished_episodes_and_honours_limit(settings: Settings) -> None:
+    await run(settings, ["a"] * CLIPS_PER_EPISODE, limit=1)
+    _, recorder = await run(settings, ["a"] * CLIPS_PER_EPISODE, limit=1)
+    assert recorder.episodes == ["fake://11 1/1"]
+
+
+async def test_episode_with_failed_clips_keeps_audio_and_is_redone(settings: Settings) -> None:
+    (result,), _ = await run(settings, ["a", FAIL, "a", "b", "b"], limit=1)
+    assert result.audio.exists()
+    _, recorder = await run(settings, [None], limit=1)
+    assert recorder.episodes == ["fake://18 1/1"]
+
+
+async def test_keep_audio_keeps_it(settings: Settings) -> None:
+    (result,), _ = await run(settings, ["a"] * CLIPS_PER_EPISODE, limit=1, keep_audio=True)
+    assert result.audio.exists()
+
+
+async def test_changed_settings_redo_an_episode(settings: Settings) -> None:
+    await run(settings, ["a"] * CLIPS_PER_EPISODE, limit=1)
+    context = make_context(settings, FakeSource(EPISODES), FakeRecognizer(["a"] * 9))
+    options = BackfillOptions(params=PARAMS.model_copy(update={"clip_s": 10}), limit=1)
+    recorder = Recorder()
+    await backfill(context, EPISODES, options, recorder)
+    assert recorder.episodes == ["fake://18 1/1"]
+
+
+async def test_backfill_stops_when_the_recognizer_is_down(settings: Settings) -> None:
+    with pytest.raises(RecognizerUnavailableError):
+        await run(settings, [FAIL] * 3)
+
+
+async def test_an_unreachable_episode_is_skipped(
+    settings: Settings, monkeypatch: pytest.MonkeyPatch, audio_file: Path
+) -> None:
+    async def audio(_source: FakeSource, episode: Episode, _target: Path) -> Path:
+        if episode.url == "fake://18":
+            raise DownloadError(episode.url)
+        return audio_file
+
+    monkeypatch.setattr(FakeSource, "audio", audio)
+    results, recorder = await run(settings, ["a"] * CLIPS_PER_EPISODE * 2)
+    assert len(recorder.episodes) == 3
+    assert [result.episode.url for result in results] == ["fake://11", "fake://4"]
+
+
+async def test_an_episode_no_source_can_open_is_skipped(settings: Settings) -> None:
+    moved = EPISODES[1].model_copy(update={"url": "/no/longer/here.mp3"})
+    context = make_context(
+        settings, FakeSource(EPISODES), FakeRecognizer(["a"] * CLIPS_PER_EPISODE * 2)
+    )
+    results = await backfill(
+        context, [EPISODES[0], moved, EPISODES[2]], BackfillOptions(params=PARAMS), Recorder()
+    )
+    assert [result.episode.url for result in results] == ["fake://11", "fake://4"]
+
+
+async def test_an_episode_with_an_unreadable_record_is_redone(settings: Settings) -> None:
+    (result,), _ = await run(settings, ["a"] * CLIPS_PER_EPISODE, limit=1)
+    (episode_dir(settings.runs_dir, result.episode) / RUN.filename).write_text("{")
+    _, recorder = await run(settings, ["a"] * CLIPS_PER_EPISODE, limit=1)
+    assert recorder.episodes == ["fake://18 1/1"]

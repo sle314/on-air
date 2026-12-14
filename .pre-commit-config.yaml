@@ -1,0 +1,21 @@
+repos:
+  - repo: local
+    hooks:
+      - id: ruff-format
+        name: ruff format
+        entry: bash -c 'cd pipeline && uv run ruff format .'
+        language: system
+        types: [python]
+        pass_filenames: false
+      - id: ruff-check
+        name: ruff check
+        entry: bash -c 'cd pipeline && uv run ruff check --fix .'
+        language: system
+        types: [python]
+        pass_filenames: false
+      - id: ty
+        name: ty
+        entry: bash -c 'cd pipeline && uv run ty check'
+        language: system
+        types: [python]
+        pass_filenames: false

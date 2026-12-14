@@ -1,0 +1,273 @@
+import importlib
+from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager
+from datetime import date
+from pathlib import Path
+
+import psycopg
+from tests.factories import episode, play, reference
+from tests.services.test_catalog import FakeArtists, FakeDetails
+from typer.testing import CliRunner
+
+from audio_scraper.catalog.store import Catalog
+from audio_scraper.cli import app
+from audio_scraper.config import Settings
+from audio_scraper.db.load import load_all
+from audio_scraper.db.migrate import migrate
+from audio_scraper.domain.models import Episode, TrackPlay
+from audio_scraper.evaluation.compare import evaluate
+from audio_scraper.params import AnalysisParams
+from audio_scraper.runs import RunRecord
+from audio_scraper.storage import EPISODE, EPISODES, EVALUATION, PLAYS, RUN, JsonStore, episode_dir
+
+SLUG = "glazbeni-kurikulum"
+
+
+def listed(day: int) -> Episode:
+    found = episode(f"Show - {day:02}.12.2026.", f"2026-12-{day:02}T12:00:00Z")
+    update = {"external_id": f"/show-{day}/", "aired_on": date(2026, 12, day)}
+    return found.model_copy(update=update)
+
+
+def write_run(settings: Settings, found: Episode, plays: list[TrackPlay], failed: int = 0) -> None:
+    store = JsonStore(episode_dir(settings.runs_dir, found))
+    store.write(EPISODE, found.model_copy(update={"aired_on": None}))
+    store.write(PLAYS, plays)
+    store.write(RUN, RunRecord(params=AnalysisParams(), clips=10, failed=failed))
+
+
+def rows(conn: psycopg.Connection, query: str) -> list[tuple]:
+    return conn.execute(query).fetchall()  # ty: ignore[no-matching-overload]
+
+
+def test_migrations_apply_once(conn: psycopg.Connection) -> None:
+    assert migrate(conn) == []
+    names = rows(conn, "select name from schema_migrations order by name")
+    assert [name for (name,) in names] == [
+        "0001_initial.sql",
+        "0002_clips_from_index.sql",
+        "0003_catalog.sql",
+        "0004_external_ids.sql",
+    ]
+
+
+def test_load_is_idempotent_and_keeps_listed_air_dates(
+    conn: psycopg.Connection, settings: Settings
+) -> None:
+    episodes = [listed(4), listed(11)]
+    JsonStore(settings.listings_dir / SLUG).write(EPISODES, episodes)
+    write_run(settings, episodes[1], [play("a", 0), play("b", 150)])
+    first = load_all(conn, settings)
+    again = load_all(conn, settings)
+    assert first == again
+    assert (first.shows, first.episodes, first.analysed, first.plays) == (1, 2, 1, 2)
+    assert rows(conn, "select count(*) from plays") == [(2,)]
+    played = "select e.aired_on, s.slug from plays p join episodes e on e.id = p.episode_id"
+    assert set(rows(conn, played + " join shows s on s.id = e.show_id")) == {
+        (date(2026, 12, 11), SLUG)
+    }
+
+
+def test_reloading_replaces_plays_and_keeps_track_metadata(
+    conn: psycopg.Connection, settings: Settings
+) -> None:
+    found = listed(11)
+    JsonStore(settings.listings_dir / SLUG).write(EPISODES, [found])
+    rich = play("a", 0)
+    rich = rich.model_copy(update={"track": rich.track.model_copy(update={"genre": "Rock"})})
+    write_run(settings, found, [rich, play("b", 150)])
+    load_all(conn, settings)
+    write_run(settings, found, [play("a", 0)], failed=1)
+    load_all(conn, settings)
+    assert rows(conn, "select count(*) from plays") == [(1,)]
+    assert rows(conn, "select genre from tracks where key = 'a'") == [("Rock",)]
+    assert rows(conn, "select failed from analysis_runs") == [(1,)]
+
+
+def test_unfinished_runs_and_unlisted_episodes(
+    conn: psycopg.Connection, settings: Settings
+) -> None:
+    store = JsonStore(episode_dir(settings.runs_dir, listed(4)))
+    store.write(EPISODE, listed(4))
+    write_run(settings, listed(18), [play("a", 0)])
+    summary = load_all(conn, settings)
+    assert (summary.analysed, summary.plays) == (1, 1)
+    assert rows(conn, "select show_id from episodes") == [(None,)]
+
+
+def test_load_command(database_url: str, settings: Settings, monkeypatch) -> None:
+    monkeypatch.setenv("AUDIO_SCRAPER_DATABASE_URL", database_url)
+    monkeypatch.setenv("AUDIO_SCRAPER_DATA_DIR", str(settings.data_dir))
+    monkeypatch.setenv("AUDIO_SCRAPER_SHOWS_DIR", str(settings.shows_dir))
+    result = CliRunner().invoke(app, ["load", "--offline"])
+    assert result.exit_code == 0, result.output
+    assert "0003_catalog.sql" in result.output
+    assert "Loaded 1 shows" in result.output
+
+
+def test_a_run_without_evaluation_clears_the_old_scores(
+    conn: psycopg.Connection, settings: Settings
+) -> None:
+    found = listed(11)
+    write_run(settings, found, [play("a")])
+    store = JsonStore(episode_dir(settings.runs_dir, found))
+    store.write(EVALUATION, evaluate([reference("Artist", "Song a")], [play("a")]))
+    load_all(conn, settings)
+    assert rows(conn, "select recall from analysis_runs") == [(1.0,)]
+    store.delete(EVALUATION)
+    load_all(conn, settings)
+    assert rows(conn, "select recall, precision from analysis_runs") == [(None, None)]
+
+
+def test_a_damaged_run_keeps_its_plays_in_the_database(
+    conn: psycopg.Connection, settings: Settings
+) -> None:
+    found = listed(11)
+    JsonStore(settings.listings_dir / SLUG).write(EPISODES, [found])
+    write_run(settings, found, [play("a"), play("b", 120)])
+    load_all(conn, settings)
+    run_dir = episode_dir(settings.runs_dir, found)
+    (run_dir / PLAYS.filename).write_text("[{")
+    (settings.listings_dir / SLUG / EPISODES.filename).write_text("[{")
+    summary = load_all(conn, settings)
+    assert summary.plays == 0
+    assert rows(conn, "select count(*) from plays") == [(2,)]
+
+
+def released(key: str, artist: str, title: str, **fields: object) -> TrackPlay:
+    found = play(key, artist=artist, title=title)
+    return found.model_copy(update={"track": found.track.model_copy(update=fields)})
+
+
+def test_copies_of_one_recording_count_as_one_and_versions_stay_apart(
+    conn: psycopg.Connection, settings: Settings
+) -> None:
+    plays = [
+        released("a1", "Queen", "Somebody To Love", isrc="GBUM71405411"),
+        released("a2", "Queen", "Somebody To Love (Remastered)", isrc="GBUM71405411"),
+        released("a3", "Queen", "Somebody To Love"),
+        released("b1", "Queen", "Somebody To Love (Live)"),
+        released("c1", "Aretha Franklin", "Somebody To Love"),
+        released("d1", "Otis Redding", "Respect", isrc="USAT21200001"),
+        released("d2", "Otis Redding", "Respect", isrc="USAT21200002"),
+        released("d3", "Otis Redding", "Respect"),
+    ]
+    write_run(settings, listed(11), plays)
+    load_all(conn, settings)
+    groups = rows(
+        conn,
+        "select string_agg(key, ',' order by key) from tracks group by recording order by 1",
+    )
+    assert groups == [("a1,a2,a3",), ("b1",), ("c1",), ("d1",), ("d2",), ("d3",)]
+    assert rows(conn, "select count(*) from recordings") == [(6,)]
+
+
+def test_artists_are_credited_and_names_join_their_apple_artist(
+    conn: psycopg.Connection, settings: Settings
+) -> None:
+    plays = [
+        released("a", "Mac Miller & Empire Of The Sun", "Song", apple_artist_id="1"),
+        released("b", "Empire of the Sun", "Walking On A Dream", apple_artist_id="2"),
+        released("c", "Nick Cave & The Bad Seeds", "Red Right Hand", apple_artist_id="3"),
+        released("d", "Unknown Band", "Demo"),
+    ]
+    write_run(settings, listed(11), plays)
+    names = {"1": "Mac Miller", "2": "Empire Of The Sun", "3": "Nick Cave & The Bad Seeds"}
+    load_all(conn, settings, Catalog(artist_names=names))
+    credited = rows(
+        conn,
+        "select t.key, string_agg(a.name, ' + ' order by c.position) from tracks t"
+        " join track_artists c on c.track_id = t.id join artists a on a.id = c.artist_id"
+        " group by t.key order by 1",
+    )
+    assert credited == [
+        ("a", "Mac Miller + Empire Of The Sun"),
+        ("b", "Empire Of The Sun"),
+        ("c", "Nick Cave & The Bad Seeds"),
+        ("d", "Unknown Band"),
+    ]
+    assert rows(conn, "select count(*) from artists") == [(4,)]
+    load_all(conn, settings, Catalog(artist_names=names))
+    assert rows(conn, "select count(*) from artists") == [(4,)]
+    identified = rows(
+        conn,
+        "select a.name, x.provider, x.external_id from artist_external_ids x"
+        " join artists a on a.id = x.artist_id order by 3",
+    )
+    assert identified == [
+        ("Mac Miller", "apple_music", "1"),
+        ("Empire Of The Sun", "apple_music", "2"),
+        ("Nick Cave & The Bad Seeds", "apple_music", "3"),
+    ]
+
+
+def test_ids_from_other_services_live_beside_the_song(
+    conn: psycopg.Connection, settings: Settings
+) -> None:
+    ids = {"apple_track_id": "11", "apple_album_id": "22", "apple_artist_id": "33"}
+    write_run(settings, listed(11), [released("a", "Artist", "Song", **ids)])
+    load_all(conn, settings)
+    columns = rows(
+        conn,
+        "select column_name from information_schema.columns"
+        " where table_name in ('tracks', 'artists') and column_name like '%apple%'",
+    )
+    assert columns == []
+    linked = rows(conn, "select provider, kind, external_id from track_external_ids order by 2")
+    assert linked == [("apple_music", "album", "22"), ("apple_music", "track", "11")]
+
+
+def test_details_fetched_later_and_from_other_versions_are_added(
+    conn: psycopg.Connection, settings: Settings
+) -> None:
+    write_run(settings, listed(4), [play("a")])
+    write_run(settings, listed(11), [released("a", "Artist", "Song a", genre="Rock")])
+    fresh = play("a").track.model_copy(update={"cover_url": "https://img", "genre": "Pop"})
+    load_all(conn, settings, Catalog(details={"a": fresh}))
+    assert rows(conn, "select genre, cover_url from tracks") == [("Rock", "https://img")]
+
+
+def test_artwork_descriptions_and_read_only_access(
+    conn: psycopg.Connection, settings: Settings, tmp_path: Path
+) -> None:
+    pictured = listed(11).model_copy(update={"image_url": "https://img/ep.jpg"})
+    JsonStore(settings.listings_dir / SLUG).write(EPISODES, [pictured])
+    shows = tmp_path / "shows"
+    shows.mkdir()
+    show = settings.show_file(SLUG).read_text()
+    (shows / f"{SLUG}.toml").write_text(f'description = "Weekly"\n{show}')
+    load_all(conn, settings.model_copy(update={"shows_dir": shows}))
+    assert rows(conn, "select image_url from episodes") == [("https://img/ep.jpg",)]
+    assert rows(conn, "select description from shows") == [("Weekly",)]
+    readable = rows(
+        conn,
+        "select has_table_privilege('audio_scraper_reader', 'plays', 'select'),"
+        " has_table_privilege('audio_scraper_reader', 'plays', 'insert'),"
+        " has_table_privilege('audio_scraper_reader', 'recordings', 'select')",
+    )
+    assert readable == [(True, False, True)]
+
+
+def test_load_command_fetches_missing_details_first(
+    database_url: str, settings: Settings, monkeypatch
+) -> None:
+    for name, value in (
+        ("DATABASE_URL", database_url),
+        ("DATA_DIR", str(settings.data_dir)),
+        ("SHOWS_DIR", str(settings.shows_dir)),
+    ):
+        monkeypatch.setenv(f"AUDIO_SCRAPER_{name}", value)
+    write_run(settings, listed(11), [released("shazam:1", "Artist", "Song", apple_artist_id="9")])
+    found = released("shazam:1", "Artist", "Song", genre="Jazz").track
+
+    @asynccontextmanager
+    async def fake_catalog(_: Settings) -> AsyncGenerator[tuple[FakeDetails, FakeArtists]]:
+        yield FakeDetails({"shazam:1": found}), FakeArtists({"9": "Named"})
+
+    load_module = importlib.import_module("audio_scraper.cli.load")
+    monkeypatch.setattr(load_module, "open_catalog", fake_catalog)
+    result = CliRunner().invoke(app, ["load"])
+    assert result.exit_code == 0, result.output
+    with psycopg.connect(database_url) as conn:
+        assert rows(conn, "select genre from tracks") == [("Jazz",)]
+        assert rows(conn, "select name from artists") == [("Named",)]

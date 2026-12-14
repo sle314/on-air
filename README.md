@@ -1,0 +1,104 @@
+# audio-scraper
+
+Finds the songs played in audio episodes (radio shows, DJ mixes) and builds per-show tracklists
+and statistics.
+
+| Part | Stack | Status |
+|---|---|---|
+| [`pipeline/`](pipeline) | Python 3.14, uv, yt-dlp, Shazam (shazamio), Typer | in progress |
+| `web/` | Next.js | planned |
+
+## Pipeline
+
+Requires [uv](https://docs.astral.sh/uv/), `ffmpeg` and Docker (for Postgres).
+
+```sh
+docker compose up -d db                             # Postgres 18 on localhost:5440
+cd pipeline
+uv sync
+uv run audio-scraper episodes glazbeni-kurikulum   # every episode of a show, and missing weeks
+uv run audio-scraper analyze <link-or-file>         # tracklist, compared with the published one
+uv run audio-scraper backfill glazbeni-kurikulum   # every episode, newest first; resumable
+uv run audio-scraper index                          # fingerprint songs of analysed episodes
+uv run audio-scraper load                           # results into Postgres; safe to repeat
+uv run audio-scraper load --offline                 # the same, without fetching song details
+```
+
+`analyze` takes a link or a file. Links go to the first source that knows them:
+
+| Source | Takes | Show `account` | Published tracklist |
+|---|---|---|---|
+| `mixcloud` | Mixcloud links | user name | the episode's tracklist |
+| `ytdlp` | any site [yt-dlp](https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md) supports: YouTube, SoundCloud, Bandcamp… | channel or playlist link | chapters named "Artist - Title" |
+| `local` | audio and video files on disk | folder | none |
+
+A show is a TOML file in [`pipeline/shows/`](pipeline/shows): the source and account, the title
+words that pick its episodes out of the account, and optionally the weekday it airs on, a
+`description` and an `image_url` (pages fall back to the latest episode's artwork). The
+backfill deletes audio it downloaded once an episode is done, never your own files.
+
+`analyze` cuts a 12 s clip every 60 s, asks Shazam about each, and joins the matches into plays;
+a song needs two matching clips. Results go to `pipeline/data/runs/<source>/<episode>/` as JSON.
+Clip results are cached, so an interrupted run resumes where it stopped, and the scan stops on its
+own when Shazam keeps refusing. When the source publishes a tracklist, the report scores the
+result against it.
+
+Every identified song is also fingerprinted into a local index (`pipeline/data/index/`), from
+the stretch of the episode where it played. Clips are checked against it before Shazam, so a song
+the show plays again costs no Shazam call. Every 10th clip the index answers is checked with
+Shazam as well, which wins and is logged if they disagree (`AUDIO_SCRAPER_INDEX_AUDIT_EVERY`, 0 turns
+it off). `index` catches up on episodes analysed before a song was indexed.
+
+`load` applies the SQL migrations in `src/audio_scraper/db/migrations/` and upserts every show,
+listed episode and finished run. The JSON files stay the source of truth, so loading into another
+database is the same command with `AUDIO_SCRAPER_DATABASE_URL` pointing at it. Before loading it
+fetches, once each, the details Shazam left out of a scan and the names of credited artists (from
+Apple's free lookup); both are cached in `pipeline/data/catalog/`.
+
+In the database a song is a `track`: one Shazam entry. Copies of one recording found under
+different entries share its `recording` (the `recordings` view has one row each): the same ISRC
+makes them one, and without an ISRC so does the exact same artist and title. Covers, live takes,
+remixes and remasters stay apart. Artists are credited per track in `track_artists`: the main
+artist by Apple id, and the names that follow it in the credit ("Khruangbin & Leon Bridges"),
+while a band named with an "&" stays one artist.
+
+The site should connect as a login role that is a member of `audio_scraper_reader`, which can only
+read:
+
+```sql
+create role site login password '…' in role audio_scraper_reader;
+```
+
+### Layout
+
+```
+src/audio_scraper/
+├── domain/        models, shows, date and text rules; no I/O
+├── sources/       Source protocol + registry; mixcloud/, ytdlp/ and local file sources
+├── audio/         download (yt-dlp), ffmpeg, clip schedule
+├── recognition/   Recognizer protocol, Shazam, local-first chain, clip scanner
+├── fingerprint/   landmark hashing and the local index of songs already identified
+├── aggregation/   clip matches → plays
+├── evaluation/    plays vs a reference tracklist
+├── services/      use cases: list episodes, analyze, backfill, report
+├── catalog/       recordings and artist credits; song details and artist names cached
+├── db/            Postgres: migrations, upserts, loading runs
+└── cli/           Typer commands
+```
+
+New services plug in as a `Source` (see `sources/base.py`); new recognizers as a `Recognizer`.
+
+### Checks
+
+```sh
+uv run ruff format . && uv run ruff check . && uv run ty check && uv run pytest
+```
+
+Database tests create and drop their own database on the local Postgres, and are skipped when it
+is not running (in CI they fail instead).
+
+The same checks run as git hooks ([prek](https://github.com/j178/prek), installed with
+`uv run prek install`) and in CI.
+
+Settings can be overridden with `AUDIO_SCRAPER_*` environment variables or a `.env` file, e.g.
+`AUDIO_SCRAPER_ANALYSIS__STEP_S=20`.
