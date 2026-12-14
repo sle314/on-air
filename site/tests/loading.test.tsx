@@ -1,9 +1,19 @@
 import { readFileSync } from "node:fs";
+import { NextIntlClientProvider } from "next-intl";
+import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { LoadingPage } from "@/components/loading-page";
 import { SkeletonGrid } from "@/components/skeleton-grid";
 import { Spinner } from "@/components/spinner";
+import messages from "../messages/en.json";
+
+const render = (node: ReactNode) =>
+  renderToStaticMarkup(
+    <NextIntlClientProvider locale="en" messages={messages}>
+      {node}
+    </NextIntlClientProvider>,
+  );
 
 const blocks = (html: string) => html.match(/data-slot="skeleton"/g)?.length ?? 0;
 
@@ -35,7 +45,7 @@ describe("SkeletonGrid", () => {
 
 describe("LoadingPage", () => {
   it("says it is loading once, however many skeletons it holds", () => {
-    const html = renderToStaticMarkup(
+    const html = render(
       <LoadingPage>
         <SkeletonGrid cols={4} />
         <SkeletonGrid rows={8} variant="line" />
@@ -49,14 +59,14 @@ describe("LoadingPage", () => {
 
 describe("Spinner", () => {
   it("spins with an accessible label", () => {
-    const html = renderToStaticMarkup(<Spinner label="Searching…" />);
+    const html = render(<Spinner label="Searching…" />);
     expect(html).toContain("animate-spin");
     expect(html).toContain("Searching…");
-    expect(renderToStaticMarkup(<Spinner />)).toContain("Loading…");
+    expect(render(<Spinner />)).toContain("Loading…");
   });
 
   it("stays mounted but silent and still while inactive", () => {
-    const html = renderToStaticMarkup(<Spinner active={false} label="Searching…" />);
+    const html = render(<Spinner active={false} label="Searching…" />);
     expect(html).toMatch(/^<output/);
     expect(html).not.toContain("animate-spin");
     expect(html).not.toContain("Searching…");

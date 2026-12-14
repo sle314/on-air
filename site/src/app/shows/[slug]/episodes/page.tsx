@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { getTranslations } from "next-intl/server";
 import { EpisodeGrid } from "@/components/episode-grid";
 import { latestEpisodes } from "@/db/queries/episodes";
 import { getShow, showParams } from "@/db/queries/shows";
-import { getMessages } from "@/i18n";
 import { decoded, showPath } from "@/lib/urls";
 
 interface Props {
@@ -14,14 +14,15 @@ interface Props {
 export const generateStaticParams = showParams;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const t = await getTranslations();
   const show = await getShow(decoded((await params).slug));
-  return { title: show ? getMessages().episodes.title(show.name) : getMessages().notFound.title };
+  return { title: show ? t("episodes.title", { show: show.name }) : t("notFound.title") };
 }
 
 export default async function ShowEpisodesPage({ params }: Props) {
   const show = await getShow(decoded((await params).slug));
   if (!show) notFound();
-  const messages = getMessages();
+  const t = await getTranslations();
   const episodes = await latestEpisodes(show.id, null);
   return (
     <div className="space-y-6">
@@ -30,14 +31,14 @@ export default async function ShowEpisodesPage({ params }: Props) {
           {show.name}
         </Link>
         <h1 className="font-heading text-2xl font-semibold tracking-tight">
-          {messages.units.episodes(episodes.length)}
+          {t("units.episodes", { count: episodes.length })}
         </h1>
         <p className="text-sm text-muted-foreground">
-          {messages.show.progress(show.analysed, show.listed)}
+          {t("show.progress", { analysed: show.analysed, listed: show.listed })}
         </p>
       </header>
       {episodes.length === 0 ? (
-        <p className="text-muted-foreground">{messages.episodes.empty}</p>
+        <p className="text-muted-foreground">{t("episodes.empty")}</p>
       ) : (
         <EpisodeGrid episodes={episodes} />
       )}

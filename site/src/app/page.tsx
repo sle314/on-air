@@ -1,17 +1,17 @@
 import Link from "next/link";
+import { getTranslations } from "next-intl/server";
 import { Artwork } from "@/components/artwork";
 import { listShows } from "@/db/queries/shows";
-import { getMessages } from "@/i18n";
 import { showPath } from "@/lib/urls";
 
 export default async function Home() {
-  const messages = getMessages();
+  const t = await getTranslations();
   const shows = await listShows();
   return (
     <section className="space-y-6">
-      <h1 className="font-heading text-2xl font-semibold tracking-tight">{messages.home.title}</h1>
+      <h1 className="font-heading text-2xl font-semibold tracking-tight">{t("home.title")}</h1>
       {shows.length === 0 ? (
-        <p className="text-muted-foreground">{messages.home.empty}</p>
+        <p className="text-muted-foreground">{t("home.empty")}</p>
       ) : (
         <ul className="grid grid-cols-2 gap-6 sm:grid-cols-3 lg:grid-cols-4">
           {shows.map((show) => (
@@ -25,7 +25,7 @@ export default async function Home() {
                 />
                 <div className="font-medium leading-tight">{show.name}</div>
                 <div className="text-sm text-muted-foreground">
-                  {messages.show.progress(show.analysed, show.listed)}
+                  {t("show.progress", { analysed: show.analysed, listed: show.listed })}
                 </div>
               </Link>
             </li>

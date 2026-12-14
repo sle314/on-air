@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { NextIntlClientProvider } from "next-intl";
+import { getMessages, getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 import { SiteHeader } from "@/components/site-header";
-import { getMessages, locale } from "@/i18n";
+import { locale } from "@/i18n";
 import { metadataBase } from "@/lib/canonical";
 import { themeScript } from "@/lib/theme";
 import "./globals.css";
@@ -10,15 +12,17 @@ import "./globals.css";
 const sans = Geist({ variable: "--font-sans", subsets: ["latin", "latin-ext"] });
 const mono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
-const messages = getMessages();
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("site");
+  return {
+    metadataBase,
+    title: { default: t("name"), template: `%s · ${t("name")}` },
+    description: t("description"),
+  };
+}
 
-export const metadata: Metadata = {
-  metadataBase,
-  title: { default: messages.site.name, template: `%s · ${messages.site.name}` },
-  description: messages.site.description,
-};
-
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  const { status, error } = await getMessages();
   return (
     <html
       lang={locale}
@@ -30,8 +34,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body className="flex min-h-full flex-col bg-background text-foreground">
-        <SiteHeader />
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">{children}</main>
+        <NextIntlClientProvider messages={{ status, error }}>
+          <SiteHeader />
+          <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">{children}</main>
+        </NextIntlClientProvider>
       </body>
     </html>
   );

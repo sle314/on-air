@@ -157,6 +157,6 @@ in `pipeline/tests/fixtures/fold_cases.json`.
 
 Canonical links need the site's public address in `SITE_URL`; without it they are left out.
 
-All interface text lives in `src/i18n/messages/`; adding a language means adding a file of the
-same `Messages` type. The theme follows the system, with a toggle in the header.
+All interface text lives in `messages/en.json` as ICU messages read through next-intl; adding a
+language means adding a file with the same keys and choosing the locale in `src/i18n/request.ts`. The theme follows the system, with a toggle in the header.
 

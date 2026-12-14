@@ -1,5 +1,5 @@
 import { LoaderCircle } from "lucide-react";
-import { getMessages } from "@/i18n";
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 
 /** Shows that an action is under way. Keep it mounted and toggle `active`: screen readers
@@ -13,6 +13,7 @@ export function Spinner({
   label?: string;
   className?: string;
 }) {
+  const t = useTranslations("status");
   return (
     <output className="inline-flex items-center">
       {active && (
@@ -21,7 +22,7 @@ export function Spinner({
           className={cn("size-4 animate-spin motion-reduce:animate-none", className)}
         />
       )}
-      <span className="sr-only">{active ? (label ?? getMessages().status.loading) : ""}</span>
+      <span className="sr-only">{active ? (label ?? t("loading")) : ""}</span>
     </output>
   );
 }

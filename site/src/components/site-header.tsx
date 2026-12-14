@@ -1,10 +1,10 @@
 import Link from "next/link";
+import { getTranslations } from "next-intl/server";
 import { SearchBox } from "@/components/search-box";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { getMessages } from "@/i18n";
 
-export function SiteHeader() {
-  const messages = getMessages();
+export async function SiteHeader() {
+  const t = await getTranslations();
   return (
     <header className="border-b">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
@@ -12,14 +12,21 @@ export function SiteHeader() {
           href="/"
           className="mr-auto shrink-0 font-heading text-lg font-semibold tracking-tight"
         >
-          {messages.site.name}
+          {t("site.name")}
         </Link>
         <SearchBox
-          label={messages.search.label}
-          searching={messages.search.searching}
+          label={t("search.label")}
+          searching={t("search.searching")}
           className="order-last w-full sm:order-none sm:w-auto sm:min-w-64"
         />
-        <ThemeToggle labels={messages.theme} />
+        <ThemeToggle
+          labels={{
+            toggle: t("theme.toggle"),
+            system: t("theme.system"),
+            light: t("theme.light"),
+            dark: t("theme.dark"),
+          }}
+        />
       </div>
     </header>
   );

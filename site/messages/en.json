@@ -1,0 +1,82 @@
+{
+  "site": {
+    "name": "Playlist archive",
+    "description": "Which songs radio shows played, and when."
+  },
+  "theme": {
+    "toggle": "Change theme",
+    "system": "System theme",
+    "light": "Light theme",
+    "dark": "Dark theme"
+  },
+  "status": {
+    "loading": "Loading…"
+  },
+  "notFound": {
+    "title": "Not found",
+    "body": "There is nothing at this address.",
+    "home": "Back to all shows"
+  },
+  "error": {
+    "title": "Something went wrong",
+    "body": "The page could not be loaded. Try again in a moment.",
+    "retry": "Try again"
+  },
+  "home": {
+    "title": "Shows",
+    "empty": "No shows yet."
+  },
+  "show": {
+    "progress": "{analysed, number} of {listed, plural, one {# episode} other {# episodes}} analysed",
+    "incomplete": "{count, number} incomplete",
+    "topSongs": "Most played songs",
+    "topArtists": "Most played artists",
+    "latestEpisodes": "Latest episodes",
+    "allEpisodes": "All episodes",
+    "notAnalysed": "No episode of this show has been analysed yet.",
+    "noSongs": "No songs have been recognised in this show’s episodes yet.",
+    "lastAired": "last {date}"
+  },
+  "episode": {
+    "incomplete": "Incomplete",
+    "notAnalysed": "Not analysed yet",
+    "tracklist": "Songs played",
+    "noSongs": "No songs were recognised in this episode.",
+    "notAnalysedBody": "This episode has not been analysed yet, so its songs are not known.",
+    "incompleteBody": "{failed, plural, one {# clip} other {# clips}} of {clips, number} could not be checked, so some songs may be missing.",
+    "approximate": "Times are approximate: songs are recognised from short clips.",
+    "listen": "Listen to the episode"
+  },
+  "episodes": {
+    "title": "{show}: all episodes",
+    "empty": "No episodes listed yet."
+  },
+  "song": {
+    "album": "from {album}",
+    "airings": "Where it was played",
+    "at": "at {time}",
+    "guestMix": "Not part of a show",
+    "otherVersions": "Other versions",
+    "allVersions": "{count, plural, one {# play} other {# plays}} of all versions"
+  },
+  "search": {
+    "label": "Search songs and artists",
+    "searching": "Searching…",
+    "title": "Search",
+    "results": "Results for “{query}”",
+    "songs": "Songs",
+    "artists": "Artists",
+    "none": "Nothing played matches that.",
+    "tooShort": "Type at least two letters or digits."
+  },
+  "artist": {
+    "songs": "Songs played",
+    "playedOn": "played on {date}",
+    "playedFrom": "played from {first} to {last}"
+  },
+  "units": {
+    "episodes": "{count, plural, one {# episode} other {# episodes}}",
+    "plays": "{count, plural, one {# play} other {# plays}}",
+    "songs": "{count, plural, one {# song} other {# songs}}"
+  }
+}

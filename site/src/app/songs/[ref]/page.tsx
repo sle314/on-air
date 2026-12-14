@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { getTranslations } from "next-intl/server";
 import { Fragment } from "react";
 import { Artwork } from "@/components/artwork";
 import { RankedList } from "@/components/ranked-list";
 import { SectionHeading } from "@/components/section-heading";
 import { songParams } from "@/db/queries/routes";
 import { getSong, songAirings, songArtists, songVersions } from "@/db/queries/songs";
-import { getMessages } from "@/i18n";
 import { airDate, approximateTime } from "@/i18n/format";
 import { canonical } from "@/lib/canonical";
 import { fromRef } from "@/lib/ref";
@@ -20,8 +20,9 @@ interface Props {
 export const generateStaticParams = songParams;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const t = await getTranslations();
   const song = await fromRef(params, getSong);
-  if (!song) return { title: getMessages().notFound.title };
+  if (!song) return { title: t("notFound.title") };
   return {
     title: `${song.title} – ${song.artist}`,
     alternates: canonical(songPath(song.trackId, song.songKey)),
@@ -31,7 +32,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function SongPage({ params }: Props) {
   const song = await fromRef(params, getSong);
   if (!song) notFound();
-  const messages = getMessages();
+  const t = await getTranslations();
   const [artists, airings, versions] = await Promise.all([
     songArtists(song.recording),
     songAirings(song.recording),
@@ -58,15 +59,16 @@ export default async function SongPage({ params }: Props) {
                 ))}
           </p>
           <p className="text-sm text-muted-foreground">
-            {song.album && `${messages.song.album(song.album)} · `}
-            {messages.units.plays(airings.length)} · {messages.units.episodes(episodes)}
-            {versions.length > 0 && ` · ${messages.song.allVersions(allVersions)}`}
+            {song.album && `${t("song.album", { album: song.album })} · `}
+            {t("units.plays", { count: airings.length })} ·{" "}
+            {t("units.episodes", { count: episodes })}
+            {versions.length > 0 && ` · ${t("song.allVersions", { count: allVersions })}`}
           </p>
         </div>
       </header>
 
       <section>
-        <SectionHeading>{messages.song.airings}</SectionHeading>
+        <SectionHeading>{t("song.airings")}</SectionHeading>
         <ol className="divide-y">
           {airings.map((airing) => (
             <li
@@ -85,10 +87,10 @@ export default async function SongPage({ params }: Props) {
                     {airing.showName}
                   </Link>
                 ) : (
-                  messages.song.guestMix
+                  t("song.guestMix")
                 )}
                 {" · "}
-                {messages.song.at(approximateTime(airing.startS))}
+                {t("song.at", { time: approximateTime(airing.startS) })}
               </span>
             </li>
           ))}
@@ -97,14 +99,14 @@ export default async function SongPage({ params }: Props) {
 
       {versions.length > 0 && (
         <section>
-          <SectionHeading>{messages.song.otherVersions}</SectionHeading>
+          <SectionHeading>{t("song.otherVersions")}</SectionHeading>
           <RankedList
             items={versions.map((version) => ({
               key: String(version.trackId),
               href: songPath(version.trackId, version.songKey),
               title: version.title,
               detail: version.artist,
-              count: messages.units.plays(version.airings),
+              count: t("units.plays", { count: version.airings }),
             }))}
           />
         </section>
