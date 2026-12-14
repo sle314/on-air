@@ -1,0 +1,53 @@
+name: site
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths: ["site/**", "pipeline/**", ".github/workflows/site.yml"]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: site
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: audio_scraper
+          POSTGRES_PASSWORD: audio_scraper
+          POSTGRES_DB: audio_scraper
+        ports: ["5440:5432"]
+        options: >-
+          --health-cmd "pg_isready -U audio_scraper"
+          --health-interval 2s
+          --health-retries 15
+    steps:
+      - uses: actions/checkout@v5
+      # The site's sample data is loaded through the pipeline's own `load`.
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+      - run: uv sync --locked
+        working-directory: pipeline
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: site/package.json
+          # Brings its own Node, so pnpm 12 never runs on the runner's older default.
+          standalone: true
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: site/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm db:check
+      - run: pnpm exec biome ci
+      - run: pnpm typecheck
+      - run: pnpm test
