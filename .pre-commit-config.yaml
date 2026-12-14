@@ -19,3 +19,15 @@ repos:
         language: system
         types: [python]
         pass_filenames: false
+      - id: biome
+        name: biome
+        entry: bash -c 'cd site && pnpm exec biome check --write --no-errors-on-unmatched'
+        language: system
+        files: ^site/
+        pass_filenames: false
+      - id: tsc
+        name: tsc
+        entry: bash -c 'cd site && pnpm typecheck'
+        language: system
+        files: ^site/.*\.(ts|tsx)$
+        pass_filenames: false

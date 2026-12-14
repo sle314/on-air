@@ -6,7 +6,7 @@ and statistics.
 | Part | Stack | Status |
 |---|---|---|
 | [`pipeline/`](pipeline) | Python 3.14, uv, yt-dlp, Shazam (shazamio), Typer | in progress |
-| `web/` | Next.js | planned |
+| [`site/`](site) | Next.js 16, Tailwind, shadcn/ui, Drizzle (read-only) | in progress |
 
 ## Pipeline
 
@@ -109,3 +109,18 @@ The same checks run as git hooks ([prek](https://github.com/j178/prek), installe
 
 Settings can be overridden with `AUDIO_SCRAPER_*` environment variables or a `.env` file, e.g.
 `AUDIO_SCRAPER_ANALYSIS__STEP_S=20`.
+
+## Site
+
+A Next.js app in `site/` that reads the database the pipeline loads; it never writes to it.
+
+```sh
+cd site
+pnpm install
+pnpm dev                                  # http://localhost:3000
+pnpm check                                # Biome, TypeScript, Vitest
+```
+
+All interface text lives in `src/i18n/messages/`; adding a language means adding a file of the
+same `Messages` type. The theme follows the system, with a toggle in the header.
+

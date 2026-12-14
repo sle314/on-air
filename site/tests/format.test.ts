@@ -1,0 +1,43 @@
+import { describe, expect, it } from "vitest";
+import { airDate, approximateTime, duration, number } from "@/i18n/format";
+
+describe("approximateTime", () => {
+  it("shows minutes and seconds under an hour", () => {
+    expect(approximateTime(725)).toBe("≈ 12:05");
+  });
+  it("adds hours from an hour on", () => {
+    expect(approximateTime(4320)).toBe("≈ 1:12:00");
+  });
+  it("rounds and never goes negative", () => {
+    expect(approximateTime(59.6)).toBe("≈ 1:00");
+    expect(approximateTime(-3)).toBe("≈ 0:00");
+    expect(approximateTime(Number.NaN)).toBe("≈ 0:00");
+  });
+});
+
+describe("duration", () => {
+  it("uses minutes, hours, or both", () => {
+    expect(duration(45 * 60)).toBe("45 min");
+    expect(duration(2 * 3600)).toBe("2 hr");
+    expect(duration(7080)).toBe("1 hr 58 min");
+  });
+  it("never shows a negative or missing length", () => {
+    expect(duration(-90)).toBe("0 min");
+    expect(duration(Number.NaN)).toBe("0 min");
+  });
+});
+
+describe("airDate", () => {
+  it("formats the calendar day whatever the time zone", () => {
+    expect(airDate("2026-12-11")).toBe("Dec 11, 2026");
+    expect(airDate("2027-01-01")).toBe("Jan 1, 2027");
+    expect(airDate("2026-12-11T05:00:00Z")).toBe("Dec 11, 2026");
+    expect(airDate("unknown")).toBe("unknown");
+  });
+});
+
+describe("number", () => {
+  it("groups thousands", () => {
+    expect(number(12345)).toBe("12,345");
+  });
+});
