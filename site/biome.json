@@ -14,7 +14,8 @@
       "!src/components/ui",
       "!next-env.d.ts",
       "!src/db/schema.ts",
-      "!src/db/relations.ts"
+      "!src/db/relations.ts",
+      "!src/lib/unicode.generated.ts"
     ]
   },
   "formatter": {

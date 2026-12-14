@@ -145,6 +145,14 @@ they go. Show pages are built ahead; every query's result is cached for an hour,
 only changes when `load` runs. Queries are plain SQL, so the pulled schema does not type them:
 the database tests, one or more per query, are what catch a query a migration breaks.
 
+Search folds what is typed exactly as the pipeline folds names (`name_key`), so "balasevic"
+finds "Đorđe Balašević". JavaScript has no `casefold` and other word characters, so
+`src/lib/unicode.generated.ts` holds the pipeline's own answers; after a Python upgrade, rerun
+`uv run --project ../pipeline python scripts/unicode-tables.py`. Both sides test the same cases
+in `pipeline/tests/fixtures/fold_cases.json`.
+
+Canonical links need the site's public address in `SITE_URL`; without it they are left out.
+
 All interface text lives in `src/i18n/messages/`; adding a language means adding a file of the
 same `Messages` type. The theme follows the system, with a toggle in the header.
 

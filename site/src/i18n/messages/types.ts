@@ -35,6 +35,16 @@ export interface Messages {
     at: (time: string) => string;
     guestMix: string;
   };
+  search: {
+    label: string;
+    searching: string;
+    title: string;
+    results: (query: string) => string;
+    songs: string;
+    artists: string;
+    none: string;
+    tooShort: string;
+  };
   artist: {
     songs: string;
     span: (first: string, last: string) => string;

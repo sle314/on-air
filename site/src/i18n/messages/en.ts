@@ -67,6 +67,16 @@ export const en: Messages = {
     at: (time) => `at ${time}`,
     guestMix: "Not part of a show",
   },
+  search: {
+    label: "Search songs and artists",
+    searching: "Searching…",
+    title: "Search",
+    results: (query) => `Results for “${query}”`,
+    songs: "Songs",
+    artists: "Artists",
+    none: "Nothing played matches that.",
+    tooShort: "Type at least two letters or digits.",
+  },
   artist: {
     songs: "Songs played",
     span: (first, last) =>

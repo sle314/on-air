@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    paths: ["pipeline/**", ".github/workflows/pipeline.yml"]
+    paths: ["pipeline/**", "site/src/lib/unicode.generated.ts", ".github/workflows/pipeline.yml"]
 
 defaults:
   run:

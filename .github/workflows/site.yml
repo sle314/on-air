@@ -48,6 +48,10 @@ jobs:
           cache-dependency-path: site/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
       - run: pnpm db:check
+      - name: Fold tables match the pipeline
+        run: |
+          uv run --project ../pipeline python scripts/unicode-tables.py
+          git diff --exit-code src/lib/unicode.generated.ts
       - run: pnpm exec biome ci
       - run: pnpm typecheck
       - run: pnpm test
