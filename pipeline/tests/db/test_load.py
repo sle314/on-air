@@ -15,7 +15,7 @@ from audio_scraper.cli import app
 from audio_scraper.config import Settings
 from audio_scraper.db.load import load_all
 from audio_scraper.db.lock import LOAD_LOCK, exclusive_load
-from audio_scraper.db.migrate import migrate
+from audio_scraper.db.migrate import MIGRATIONS, migrate
 from audio_scraper.domain.models import Episode, TrackPlay
 from audio_scraper.evaluation.compare import evaluate
 from audio_scraper.params import AnalysisParams
@@ -50,6 +50,7 @@ def test_migrations_apply_once(conn: psycopg.Connection) -> None:
         "0002_clips_from_index.sql",
         "0003_catalog.sql",
         "0004_external_ids.sql",
+        "0005_recording_required.sql",
     ]
 
 
@@ -358,3 +359,42 @@ def test_the_load_command_fails_when_files_are_skipped(
     result = CliRunner().invoke(app, ["load", "--offline"])
     assert result.exit_code == 1
     assert "Skipped 1 damaged or rejected files" in result.output
+
+
+def apply_migrations_before(conn: psycopg.Connection, name: str) -> None:
+    conn.execute("create table schema_migrations (name text primary key, applied_at timestamptz)")
+    for script in sorted(MIGRATIONS.iterdir(), key=lambda script: script.name):
+        if script.name.endswith(".sql") and script.name < name:
+            conn.execute(script.read_bytes())
+            conn.execute("insert into schema_migrations (name) values (%s)", (script.name,))
+
+
+def test_tracks_saved_without_keys_get_them_played_or_not(
+    database_url: str, settings: Settings
+) -> None:
+    with psycopg.connect(database_url, autocommit=True) as conn:
+        apply_migrations_before(conn, "0005")
+        conn.execute(
+            "insert into tracks (key, title, artist, isrc) values"
+            " ('old', 'Song', 'Đuro Ćiro', null), ('copy', 'Song', 'Đuro Ćiro', 'HRA011100001'),"
+            " ('unplayed', 'Other', 'Band', null)"
+        )
+        conn.execute(
+            "insert into episodes (source, external_id, url, title, published_at, duration_s)"
+            " values ('mixcloud', '/e/', 'https://e', 'E', now(), 60)"
+        )
+        conn.execute(
+            "insert into plays (episode_id, track_id, start_s, end_s, hits)"
+            " select e.id, t.id, 0, 60, 2 from episodes e, tracks t where t.key <> 'unplayed'"
+        )
+        assert migrate(conn) == ["0005_recording_required.sql"]
+        with pytest.raises(psycopg.errors.CheckViolation):
+            conn.execute("insert into tracks (key, title, artist) values ('new', 'T', 'A')")
+        load_all(conn, settings)
+        assert rows(conn, "select key, recording, song_key from tracks order by key") == [
+            ("copy", "isrc:HRA011100001", "djuro ciro|song"),
+            ("old", "isrc:HRA011100001", "djuro ciro|song"),
+            ("unplayed", "name:band|other", "band|other"),
+        ]
+        validated = "select convalidated from pg_constraint where conname = 'tracks_keys_set'"
+        assert rows(conn, validated) == [(True,)]

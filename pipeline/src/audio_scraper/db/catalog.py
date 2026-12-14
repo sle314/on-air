@@ -1,6 +1,6 @@
 from psycopg import Connection
 
-from audio_scraper.catalog.credits import Credit
+from audio_scraper.catalog.credits import Credit, recording_key, song_key
 from audio_scraper.catalog.store import Catalog, fill_missing
 from audio_scraper.db.rows import APPLE_MUSIC, artist_row, track_ids, track_row
 from audio_scraper.db.upsert import ARTISTS, TRACKS, upsert
@@ -101,6 +101,24 @@ class TrackWriter:
             if credit.apple_id:
                 self._conn.execute(UPSERT_ARTIST_ID, (artist_id, APPLE_MUSIC, credit.apple_id))
             self._conn.execute(INSERT_CREDIT, (track_id, artist_id, position))
+
+
+KEYS_CHECK_VALIDATED = "select convalidated from pg_constraint where conname = 'tracks_keys_set'"
+
+
+def fill_missing_keys(conn: Connection) -> None:
+    """For tracks written before every load set these, whose runs may never load again."""
+    missing = conn.execute(
+        "select id, isrc, artist, title from tracks where recording is null or song_key is null"
+    ).fetchall()
+    for track_id, isrc, artist, title in missing:
+        track = Track(key="", isrc=isrc, artist=artist, title=title)
+        conn.execute(
+            "update tracks set recording = %s, song_key = %s where id = %s",
+            (recording_key(track), song_key(track), track_id),
+        )
+    if conn.execute(KEYS_CHECK_VALIDATED).fetchone() == (False,):
+        conn.execute("alter table tracks validate constraint tracks_keys_set")
 
 
 def merge_duplicates(conn: Connection) -> None:

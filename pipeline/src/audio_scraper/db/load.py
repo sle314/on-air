@@ -6,7 +6,7 @@ from psycopg import Connection
 from audio_scraper import storage
 from audio_scraper.catalog.store import Catalog
 from audio_scraper.config import Settings
-from audio_scraper.db.catalog import TrackWriter, merge_duplicates
+from audio_scraper.db.catalog import TrackWriter, fill_missing_keys, merge_duplicates
 from audio_scraper.db.rows import episode_row, run_row, show_row
 from audio_scraper.db.upsert import ANALYSIS_RUNS, EPISODES, SHOWS, upsert
 from audio_scraper.domain.models import Episode, Model
@@ -54,6 +54,7 @@ def load_all(conn: Connection, settings: Settings, catalog: Catalog | None = Non
                 upsert(conn, EPISODES, episode_row(episode, show_id))
                 listed[episode.source, episode.external_id] = (episode, show_id)
         loaded = [_load_or_skip(conn, JsonStore(run_dir), listed, tracks) for run_dir in run_dirs]
+        fill_missing_keys(conn)
         merge_duplicates(conn)
     return LoadSummary(
         shows=len(shows),
