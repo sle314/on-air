@@ -19,7 +19,16 @@ export interface Messages {
     lastAired: (date: string) => string;
     songs: Count;
   };
-  episode: { analysed: string; incomplete: string; notAnalysed: string };
-  artwork: { none: string };
+  episode: {
+    incomplete: string;
+    notAnalysed: string;
+    tracklist: string;
+    noSongs: string;
+    notAnalysedBody: string;
+    incompleteBody: (failed: number, clips: number) => string;
+    approximate: string;
+    listen: string;
+  };
+  episodes: { title: (show: string) => string; empty: string };
   units: { episodes: Count; plays: Count };
 }

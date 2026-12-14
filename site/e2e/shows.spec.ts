@@ -30,3 +30,18 @@ test("the theme toggle cycles system, light and dark", async ({ page }) => {
   await page.reload();
   await expect(html).toHaveClass(/dark/);
 });
+
+test("an episode lists its songs and marks missing clips", async ({ page }) => {
+  await page.goto("/shows/sample-show");
+  await page.getByRole("link", { name: "All episodes" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "6 episodes" })).toBeVisible();
+  await page.getByRole("link", { name: /Jan 9, 2026/ }).click();
+  await expect(page.getByText("3 clips of 120 could not be checked")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Кукавица" })).toBeVisible();
+});
+
+test("an episode not analysed says so", async ({ page }) => {
+  await page.goto("/shows/sample-show/episodes");
+  await page.getByRole("link", { name: /Jan 16, 2026/ }).click();
+  await expect(page.getByText("has not been analysed yet")).toBeVisible();
+});

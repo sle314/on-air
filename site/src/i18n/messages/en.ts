@@ -48,12 +48,19 @@ export const en: Messages = {
     songs: (n) => count(n, "song", "songs"),
   },
   episode: {
-    analysed: "Analysed",
     incomplete: "Incomplete",
     notAnalysed: "Not analysed yet",
+    tracklist: "Songs played",
+    noSongs: "No songs were recognised in this episode.",
+    notAnalysedBody: "This episode has not been analysed yet, so its songs are not known.",
+    incompleteBody: (failed, clips) =>
+      `${count(failed, "clip", "clips")} of ${clips.toLocaleString("en")} could not be checked, so some songs may be missing.`,
+    approximate: "Times are approximate: songs are recognised from short clips.",
+    listen: "Listen to the episode",
   },
-  artwork: {
-    none: "No artwork",
+  episodes: {
+    title: (show) => `${show}: all episodes`,
+    empty: "No episodes listed yet.",
   },
   units: {
     episodes: (n) => count(n, "episode", "episodes"),

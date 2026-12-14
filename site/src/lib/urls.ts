@@ -42,3 +42,12 @@ export function parseRef(segment: string): Ref | null {
   const match = REF.exec(decoded(segment));
   return match?.[1] ? { id: Number(match[1]), slug: match[2] ?? "" } : null;
 }
+
+/** A link out to where an episode is hosted, only when it is an ordinary web address. */
+export function webUrl(url: string): string | undefined {
+  try {
+    return ["http:", "https:"].includes(new URL(url).protocol) ? url : undefined;
+  } catch {
+    return undefined;
+  }
+}

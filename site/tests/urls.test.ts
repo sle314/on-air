@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { artistPath, parseRef, slugFromKey, songPath } from "@/lib/urls";
+import { artistPath, parseRef, slugFromKey, songPath, webUrl } from "@/lib/urls";
 
 describe("slugs", () => {
   it("come from stored keys, in any script", () => {
@@ -38,6 +38,15 @@ describe("parseRef", () => {
       "07-x",
     ]) {
       expect(parseRef(bad)).toBeNull();
+    }
+  });
+});
+
+describe("webUrl", () => {
+  it("keeps web addresses and drops anything else", () => {
+    expect(webUrl("https://www.mixcloud.com/sample/x/")).toBe("https://www.mixcloud.com/sample/x/");
+    for (const bad of ["javascript:alert(1)", "data:text/html,x", "not a url"]) {
+      expect(webUrl(bad)).toBeUndefined();
     }
   });
 });
