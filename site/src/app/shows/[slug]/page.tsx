@@ -73,7 +73,7 @@ export default async function ShowPage({ params }: Props) {
                 key: artist.id,
                 href: artistPath(artist.id, artist.nameKey),
                 title: artist.name,
-                detail: messages.show.songs(artist.songs),
+                detail: messages.units.songs(artist.songs),
                 count: messages.units.plays(artist.airings),
               }))}
             />

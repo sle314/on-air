@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import type { ReactNode } from "react";
 import { SiteHeader } from "@/components/site-header";
 import { getMessages, locale } from "@/i18n";
+import { metadataBase } from "@/lib/canonical";
 import { themeScript } from "@/lib/theme";
 import "./globals.css";
 
@@ -12,6 +13,7 @@ const mono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 const messages = getMessages();
 
 export const metadata: Metadata = {
+  metadataBase,
   title: { default: messages.site.name, template: `%s · ${messages.site.name}` },
   description: messages.site.description,
 };

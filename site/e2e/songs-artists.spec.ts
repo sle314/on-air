@@ -1,0 +1,25 @@
+import { expect, test } from "@playwright/test";
+
+test("a song links to its artists and the episodes that played it", async ({ page }) => {
+  await page.goto("/shows/sample-show");
+  await page.getByRole("link", { name: "Texas Sun" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Texas Sun" })).toBeVisible();
+  await expect(page.getByText("2 plays · 1 episode")).toBeVisible();
+  await page.getByRole("link", { name: "Leon Bridges" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Leon Bridges" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Texas Sun" })).toBeVisible();
+});
+
+test("a non-Latin artist URL opens as linked", async ({ page }) => {
+  await page.goto("/shows/sample-show");
+  await page.getByRole("link", { name: "Цеца" }).click();
+  await expect(page).toHaveURL(/\/artists\/\d+-%D1%86%D0%B5%D1%86%D0%B0$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Цеца" })).toBeVisible();
+});
+
+test("oversized or malformed ids are not found", async ({ page }) => {
+  for (const path of ["/songs/99999999999999999999", "/artists/abc", "/episodes/0-x"]) {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { name: "Not found" })).toBeVisible();
+  }
+});

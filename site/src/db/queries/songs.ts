@@ -1,0 +1,77 @@
+import { sql } from "drizzle-orm";
+import { cacheLife } from "next/cache";
+import { rows } from "@/db/client";
+import { airDate, creditedArtists } from "./sql";
+
+export interface Song {
+  recording: string;
+  trackId: number;
+  title: string;
+  artist: string;
+  album: string | null;
+  coverUrl: string | null;
+  songKey: string;
+}
+
+/** The song a track belongs to, shown as its recording's display copy: any copy's id finds it.
+ * Like artists, a song has a page only once it has aired. */
+export async function getSong(trackId: number): Promise<Song | undefined> {
+  "use cache";
+  cacheLife("hours");
+  const [song] = await rows<Song>(sql`
+    select
+        r.recording, r.track_id::int as "trackId", r.title, r.artist, r.album,
+        r.cover_url as "coverUrl", display.song_key as "songKey"
+    from tracks copy
+    join recordings r on r.recording = copy.recording
+    join tracks display on display.id = r.track_id
+    where copy.id = ${trackId}
+      and exists (select from airings a where a.recording = r.recording)`);
+  return song;
+}
+
+export interface CreditedArtist {
+  id: number;
+  name: string;
+  nameKey: string;
+}
+
+export async function songArtists(recording: string): Promise<CreditedArtist[]> {
+  "use cache";
+  cacheLife("hours");
+  return rows<CreditedArtist>(sql`
+    with ${creditedArtists}
+    select ar.id::int, ar.name, ar.name_key as "nameKey"
+    from credited c
+    join artists ar on ar.id = c.artist_id
+    where c.recording = ${recording}
+    order by (
+        select min(credit.position) from track_artists credit
+        join tracks t on t.id = credit.track_id
+        where t.recording = c.recording and credit.artist_id = c.artist_id
+    ), ar.name`);
+}
+
+export interface SongAiring {
+  startS: number;
+  episodeId: number;
+  episodeTitle: string;
+  airDate: string;
+  showSlug: string | null;
+  showName: string | null;
+}
+
+/** Every airing of a recording, newest first. */
+export async function songAirings(recording: string): Promise<SongAiring[]> {
+  "use cache";
+  cacheLife("hours");
+  return rows<SongAiring>(sql`
+    select
+        a.start_s as "startS", e.id::int as "episodeId", e.title as "episodeTitle",
+        ${airDate("e")}::text as "airDate", s.slug as "showSlug", s.name as "showName"
+    from airings a
+    join episodes e on e.id = a.episode_id
+    left join shows s on s.id = e.show_id
+    where a.recording = ${recording}
+    order by "airDate" desc, e.id desc, a.start_s`);
+}

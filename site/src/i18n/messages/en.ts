@@ -45,7 +45,6 @@ export const en: Messages = {
     notAnalysed: "No episode of this show has been analysed yet.",
     noSongs: "No songs have been recognised in this show's episodes yet.",
     lastAired: (date) => `last ${date}`,
-    songs: (n) => count(n, "song", "songs"),
   },
   episode: {
     incomplete: "Incomplete",
@@ -62,8 +61,20 @@ export const en: Messages = {
     title: (show) => `${show}: all episodes`,
     empty: "No episodes listed yet.",
   },
+  song: {
+    album: (album) => `from ${album}`,
+    airings: "Where it was played",
+    at: (time) => `at ${time}`,
+    guestMix: "Not part of a show",
+  },
+  artist: {
+    songs: "Songs played",
+    span: (first, last) =>
+      first === last ? `played on ${first}` : `played from ${first} to ${last}`,
+  },
   units: {
     episodes: (n) => count(n, "episode", "episodes"),
     plays: (n) => count(n, "play", "plays"),
+    songs: (n) => count(n, "song", "songs"),
   },
 };

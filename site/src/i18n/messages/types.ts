@@ -17,7 +17,6 @@ export interface Messages {
     notAnalysed: string;
     noSongs: string;
     lastAired: (date: string) => string;
-    songs: Count;
   };
   episode: {
     incomplete: string;
@@ -30,5 +29,15 @@ export interface Messages {
     listen: string;
   };
   episodes: { title: (show: string) => string; empty: string };
-  units: { episodes: Count; plays: Count };
+  song: {
+    album: (album: string) => string;
+    airings: string;
+    at: (time: string) => string;
+    guestMix: string;
+  };
+  artist: {
+    songs: string;
+    span: (first: string, last: string) => string;
+  };
+  units: { episodes: Count; plays: Count; songs: Count };
 }
