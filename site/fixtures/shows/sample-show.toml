@@ -1,0 +1,6 @@
+slug = "sample-show"
+name = "Sample Show"
+source = "mixcloud"
+account = "sample"
+weekday = "friday"
+description = "A weekly show used by the site's tests."

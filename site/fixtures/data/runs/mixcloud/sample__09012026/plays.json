@@ -1,0 +1,44 @@
+[
+  {
+    "track": {
+      "key": "shazam:q3",
+      "title": "Somebody To Love (Live)",
+      "artist": "Queen",
+      "isrc": "GBUM70000001",
+      "album": null,
+      "label": null,
+      "released": null,
+      "url": null,
+      "genre": null,
+      "cover_url": "https://is1-ssl.mzstatic.com/image/thumb/sample/q3/400x400cc.jpg",
+      "preview_url": null,
+      "apple_track_id": null,
+      "apple_album_id": null,
+      "apple_artist_id": "3296287"
+    },
+    "start_s": 300.0,
+    "end_s": 492.0,
+    "hits": 3
+  },
+  {
+    "track": {
+      "key": "shazam:cc",
+      "title": "Кукавица",
+      "artist": "Цеца",
+      "isrc": null,
+      "album": null,
+      "label": null,
+      "released": null,
+      "url": null,
+      "genre": null,
+      "cover_url": "https://is1-ssl.mzstatic.com/image/thumb/sample/cc/400x400cc.jpg",
+      "preview_url": null,
+      "apple_track_id": null,
+      "apple_album_id": null,
+      "apple_artist_id": "40981218"
+    },
+    "start_s": 1200.0,
+    "end_s": 1392.0,
+    "hits": 2
+  }
+]

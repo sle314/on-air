@@ -1,0 +1,86 @@
+[
+  {
+    "track": {
+      "key": "shazam:kb",
+      "title": "Texas Sun",
+      "artist": "Khruangbin & Leon Bridges",
+      "isrc": "US38W1945606",
+      "album": null,
+      "label": null,
+      "released": null,
+      "url": null,
+      "genre": null,
+      "cover_url": "https://is1-ssl.mzstatic.com/image/thumb/sample/kb/400x400cc.jpg",
+      "preview_url": null,
+      "apple_track_id": null,
+      "apple_album_id": null,
+      "apple_artist_id": "1046467"
+    },
+    "start_s": 0.0,
+    "end_s": 192.0,
+    "hits": 3
+  },
+  {
+    "track": {
+      "key": "shazam:nc",
+      "title": "Red Right Hand",
+      "artist": "Nick Cave & The Bad Seeds",
+      "isrc": null,
+      "album": null,
+      "label": null,
+      "released": null,
+      "url": null,
+      "genre": null,
+      "cover_url": "https://is1-ssl.mzstatic.com/image/thumb/sample/nc/400x400cc.jpg",
+      "preview_url": null,
+      "apple_track_id": null,
+      "apple_album_id": null,
+      "apple_artist_id": "1225433"
+    },
+    "start_s": 900.0,
+    "end_s": 1092.0,
+    "hits": 3
+  },
+  {
+    "track": {
+      "key": "shazam:kn",
+      "title": "Texas Sun",
+      "artist": "Khruangbin & Leon Bridges",
+      "isrc": "US38W1945606",
+      "album": null,
+      "label": null,
+      "released": null,
+      "url": null,
+      "genre": null,
+      "cover_url": "https://is1-ssl.mzstatic.com/image/thumb/sample/kn/400x400cc.jpg",
+      "preview_url": null,
+      "apple_track_id": null,
+      "apple_album_id": null,
+      "apple_artist_id": null
+    },
+    "start_s": 1800.0,
+    "end_s": 1992.0,
+    "hits": 3
+  },
+  {
+    "track": {
+      "key": "shazam:af",
+      "title": "Somebody To Love",
+      "artist": "Aretha Franklin",
+      "isrc": null,
+      "album": null,
+      "label": null,
+      "released": null,
+      "url": null,
+      "genre": null,
+      "cover_url": "https://is1-ssl.mzstatic.com/image/thumb/sample/af/400x400cc.jpg",
+      "preview_url": null,
+      "apple_track_id": null,
+      "apple_album_id": null,
+      "apple_artist_id": "197"
+    },
+    "start_s": 2400.0,
+    "end_s": 2592.0,
+    "hits": 3
+  }
+]

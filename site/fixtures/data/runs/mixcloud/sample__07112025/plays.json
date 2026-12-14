@@ -1,0 +1,65 @@
+[
+  {
+    "track": {
+      "key": "shazam:q1",
+      "title": "Somebody To Love",
+      "artist": "Queen",
+      "isrc": "GBUM71405411",
+      "album": null,
+      "label": null,
+      "released": null,
+      "url": null,
+      "genre": null,
+      "cover_url": "https://is1-ssl.mzstatic.com/image/thumb/sample/q1/400x400cc.jpg",
+      "preview_url": null,
+      "apple_track_id": null,
+      "apple_album_id": null,
+      "apple_artist_id": "3296287"
+    },
+    "start_s": 0.0,
+    "end_s": 120.0,
+    "hits": 3
+  },
+  {
+    "track": {
+      "key": "shazam:q2",
+      "title": "Somebody To Love (Remastered 2011)",
+      "artist": "Queen",
+      "isrc": "GBUM71405411",
+      "album": null,
+      "label": null,
+      "released": null,
+      "url": null,
+      "genre": null,
+      "cover_url": "https://is1-ssl.mzstatic.com/image/thumb/sample/q2/400x400cc.jpg",
+      "preview_url": null,
+      "apple_track_id": null,
+      "apple_album_id": null,
+      "apple_artist_id": "3296287"
+    },
+    "start_s": 120.0,
+    "end_s": 252.0,
+    "hits": 3
+  },
+  {
+    "track": {
+      "key": "shazam:nc",
+      "title": "Red Right Hand",
+      "artist": "Nick Cave & The Bad Seeds",
+      "isrc": null,
+      "album": null,
+      "label": null,
+      "released": null,
+      "url": null,
+      "genre": null,
+      "cover_url": "https://is1-ssl.mzstatic.com/image/thumb/sample/nc/400x400cc.jpg",
+      "preview_url": null,
+      "apple_track_id": null,
+      "apple_album_id": null,
+      "apple_artist_id": "1225433"
+    },
+    "start_s": 600.0,
+    "end_s": 852.0,
+    "hits": 3
+  }
+]

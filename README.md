@@ -121,6 +121,18 @@ pnpm dev                                  # http://localhost:3000
 pnpm check                                # Biome, TypeScript, Vitest
 ```
 
+The site reads as its own login, a member of `audio_scraper_reader`. Copy `.env.example` to
+`.env.local` and choose a password; for a server other than the local one, also copy
+`.env.admin.example` to `.env.admin` (only the scripts read it, never the site). Then create the
+login once with `pnpm db:reader`.
+
+`src/db/schema.ts` is pulled from the database, never edited: the pipeline's SQL migrations stay
+the only definition. After changing a migration, `pnpm db:pull` loads the sample runs (`fixtures/`)
+into a scratch database through the pipeline's own `load` and pulls the schema from it;
+`pnpm db:check` fails when the committed copy differs. Tests load the same sample data into a
+database and login of their own; `pnpm db:fixtures` keeps one, `audio_scraper_fixtures`, for
+builds and end-to-end tests.
+
 All interface text lives in `src/i18n/messages/`; adding a language means adding a file of the
 same `Messages` type. The theme follows the system, with a toggle in the header.
 

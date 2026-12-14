@@ -1,0 +1,114 @@
+"""Writes the site's sample data with the pipeline's own models, so it is always data the
+pipeline could have produced. Run from site/: uv run --project ../pipeline python fixtures/build.py"""
+
+import shutil
+from datetime import UTC, date, datetime
+from pathlib import Path
+
+from audio_scraper.domain.models import Episode, Track, TrackPlay
+from audio_scraper.params import AnalysisParams
+from audio_scraper.runs import RunRecord
+from audio_scraper.storage import (
+    ARTIST_NAMES,
+    EPISODE,
+    EPISODES,
+    PLAYS,
+    RUN,
+    JsonStore,
+    episode_dir,
+)
+
+DATA = Path(__file__).parent / "data"
+SHOW = "sample-show"
+COVER = "https://is1-ssl.mzstatic.com/image/thumb/sample/{}/400x400cc.jpg"
+
+
+def episode(slug: str, aired: date | None, published: str) -> Episode:
+    return Episode(
+        source="mixcloud",
+        external_id=f"/sample/{slug}/",
+        url=f"https://www.mixcloud.com/sample/{slug}/",
+        title=f"Sample Show - {slug}",
+        published_at=datetime.fromisoformat(published).astimezone(UTC),
+        duration_s=7200,
+        aired_on=aired,
+        image_url=f"https://thumbnailer.mixcloud.com/unsafe/600x600/sample/{slug}.jpg",
+    )
+
+
+def track(key: str, artist: str, title: str, **details: str) -> Track:
+    return Track(key=f"shazam:{key}", artist=artist, title=title, cover_url=COVER.format(key), **details)
+
+
+QUEEN = {"apple_artist_id": "3296287"}
+SOMEBODY = track("q1", "Queen", "Somebody To Love", isrc="GBUM71405411", **QUEEN)
+REMASTER = track("q2", "Queen", "Somebody To Love (Remastered 2011)", isrc="GBUM71405411", **QUEEN)
+LIVE = track("q3", "Queen", "Somebody To Love (Live)", isrc="GBUM70000001", **QUEEN)
+COVER_VERSION = track("af", "Aretha Franklin", "Somebody To Love", apple_artist_id="197")
+TEXAS_SUN = track(
+    "kb", "Khruangbin & Leon Bridges", "Texas Sun", isrc="US38W1945606", apple_artist_id="1046467"
+)
+TEXAS_SUN_NAMED = track("kn", "Khruangbin & Leon Bridges", "Texas Sun", isrc="US38W1945606")
+RED_RIGHT_HAND = track(
+    "nc", "Nick Cave & The Bad Seeds", "Red Right Hand", apple_artist_id="1225433"
+)
+CECA = track("cc", "Цеца", "Кукавица", apple_artist_id="40981218")
+BANGS = track("bg", "!!!", "Me and Giuliani Down by the School Yard", apple_artist_id="1112")
+BALASEVIC = track("db", "Đorđe Balašević", "Ne lomite mi bagrenje", apple_artist_id="2104")
+
+ARTISTS = {
+    "3296287": "Queen",
+    "197": "Aretha Franklin",
+    "1046467": "Khruangbin",
+    "1225433": "Nick Cave & The Bad Seeds",
+    "40981218": "Цеца",
+    "1112": "!!!",
+    "2104": "Đorđe Balašević",
+}
+
+
+def at(song: Track, start_s: float, end_s: float, hits: int = 3) -> TrackPlay:
+    return TrackPlay(track=song, start_s=start_s, end_s=end_s, hits=hits)
+
+
+COMPLETE_2025 = episode("07112025", date(2025, 11, 7), "2025-11-07T12:00:00Z")
+SECOND_2025 = episode("05122025", date(2025, 12, 5), "2025-12-05T12:00:00Z")
+INCOMPLETE = episode("09012026", date(2026, 1, 9), "2026-01-09T12:00:00Z")
+LISTED_ONLY = episode("16012026", date(2026, 1, 16), "2026-01-16T12:00:00Z")
+UNDATED = episode("special", None, "2026-02-06T23:30:00Z")
+LATEST = episode("13022026", date(2026, 2, 13), "2026-02-13T12:00:00Z")
+UNLISTED = episode("guest-mix", None, "2026-01-20T12:00:00Z")
+
+RUNS: dict[Episode, tuple[list[TrackPlay], int]] = {
+    # The two Queen copies back to back are one airing.
+    COMPLETE_2025: ([at(SOMEBODY, 0, 120), at(REMASTER, 120, 252), at(RED_RIGHT_HAND, 600, 852)], 0),
+    SECOND_2025: (
+        [
+            at(TEXAS_SUN, 0, 192),
+            at(RED_RIGHT_HAND, 900, 1092),
+            at(TEXAS_SUN_NAMED, 1800, 1992),
+            at(COVER_VERSION, 2400, 2592),
+        ],
+        0,
+    ),
+    INCOMPLETE: ([at(LIVE, 300, 492), at(CECA, 1200, 1392, hits=2)], 3),
+    UNDATED: ([at(BANGS, 0, 312), at(BALASEVIC, 600, 792)], 0),
+    LATEST: ([at(SOMEBODY, 60, 252), at(RED_RIGHT_HAND, 1200, 1392), at(CECA, 3000, 3192)], 0),
+    UNLISTED: ([at(COVER_VERSION, 0, 192)], 0),
+}
+
+
+def main() -> None:
+    shutil.rmtree(DATA, ignore_errors=True)
+    listed = [COMPLETE_2025, SECOND_2025, INCOMPLETE, LISTED_ONLY, UNDATED, LATEST]
+    JsonStore(DATA / "shows" / SHOW).write(EPISODES, listed)
+    JsonStore(DATA / "catalog").write(ARTIST_NAMES, ARTISTS)
+    for found, (plays, failed) in RUNS.items():
+        store = JsonStore(episode_dir(DATA / "runs", found))
+        store.write(EPISODE, found)
+        store.write(PLAYS, plays)
+        store.write(RUN, RunRecord(params=AnalysisParams(), clips=120, failed=failed))
+
+
+if __name__ == "__main__":
+    main()

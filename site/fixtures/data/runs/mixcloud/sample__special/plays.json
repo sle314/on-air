@@ -1,0 +1,44 @@
+[
+  {
+    "track": {
+      "key": "shazam:bg",
+      "title": "Me and Giuliani Down by the School Yard",
+      "artist": "!!!",
+      "isrc": null,
+      "album": null,
+      "label": null,
+      "released": null,
+      "url": null,
+      "genre": null,
+      "cover_url": "https://is1-ssl.mzstatic.com/image/thumb/sample/bg/400x400cc.jpg",
+      "preview_url": null,
+      "apple_track_id": null,
+      "apple_album_id": null,
+      "apple_artist_id": "1112"
+    },
+    "start_s": 0.0,
+    "end_s": 312.0,
+    "hits": 3
+  },
+  {
+    "track": {
+      "key": "shazam:db",
+      "title": "Ne lomite mi bagrenje",
+      "artist": "Đorđe Balašević",
+      "isrc": null,
+      "album": null,
+      "label": null,
+      "released": null,
+      "url": null,
+      "genre": null,
+      "cover_url": "https://is1-ssl.mzstatic.com/image/thumb/sample/db/400x400cc.jpg",
+      "preview_url": null,
+      "apple_track_id": null,
+      "apple_album_id": null,
+      "apple_artist_id": "2104"
+    },
+    "start_s": 600.0,
+    "end_s": 792.0,
+    "hits": 3
+  }
+]

@@ -7,7 +7,15 @@
   },
   "files": {
     "ignoreUnknown": true,
-    "includes": ["**", "!node_modules", "!.next", "!src/components/ui", "!next-env.d.ts"]
+    "includes": [
+      "**",
+      "!node_modules",
+      "!.next",
+      "!src/components/ui",
+      "!next-env.d.ts",
+      "!src/db/schema.ts",
+      "!src/db/relations.ts"
+    ]
   },
   "formatter": {
     "enabled": true,

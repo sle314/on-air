@@ -1,0 +1,15 @@
+{
+  "params": {
+    "step_s": 60.0,
+    "clip_s": 12.0,
+    "stride": 1,
+    "aggregation": {
+      "min_hits": 2,
+      "max_gap": 3,
+      "min_density": 0.5
+    }
+  },
+  "clips": 120,
+  "failed": 0,
+  "from_index": 0
+}
