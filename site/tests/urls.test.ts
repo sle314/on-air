@@ -1,0 +1,43 @@
+import { describe, expect, it } from "vitest";
+import { artistPath, parseRef, slugFromKey, songPath } from "@/lib/urls";
+
+describe("slugs", () => {
+  it("come from stored keys, in any script", () => {
+    expect(slugFromKey("nick cave the bad seeds")).toBe("nick-cave-the-bad-seeds");
+    expect(slugFromKey("queen|somebody to love")).toBe("queen-somebody-to-love");
+    expect(slugFromKey("цеца")).toBe("цеца");
+  });
+
+  it("are left out when a name folds to nothing", () => {
+    expect(artistPath(42, "")).toBe("/artists/42");
+    expect(songPath(7, "|me and giuliani")).toBe("/songs/7-me-and-giuliani");
+  });
+
+  it("are percent-encoded in paths", () => {
+    expect(artistPath(3, "цеца")).toBe(`/artists/3-${encodeURIComponent("цеца")}`);
+  });
+});
+
+describe("parseRef", () => {
+  it("reads the id and slug, decoding non-ASCII slugs", () => {
+    expect(parseRef("12-red-right-hand")).toEqual({ id: 12, slug: "red-right-hand" });
+    expect(parseRef(encodeURIComponent("3-цеца"))).toEqual({ id: 3, slug: "цеца" });
+    expect(parseRef("42")).toEqual({ id: 42, slug: "" });
+    expect(parseRef("5-100%-pure")).toEqual({ id: 5, slug: "100%-pure" });
+  });
+
+  it("refuses anything that isn't a sensible id", () => {
+    for (const bad of [
+      "",
+      "0-x",
+      "-1",
+      "abc",
+      "12345678901234567890-x",
+      "%E0%A4%A",
+      "1.5",
+      "07-x",
+    ]) {
+      expect(parseRef(bad)).toBeNull();
+    }
+  });
+});

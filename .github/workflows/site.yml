@@ -51,3 +51,11 @@ jobs:
       - run: pnpm exec biome ci
       - run: pnpm typecheck
       - run: pnpm test
+      - run: pnpm db:fixtures
+      - run: pnpm build
+        env:
+          DATABASE_URL: postgres://audio_scraper_site:audio_scraper_site@localhost:5440/audio_scraper_fixtures
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm e2e
+        env:
+          DATABASE_URL: postgres://audio_scraper_site:audio_scraper_site@localhost:5440/audio_scraper_fixtures

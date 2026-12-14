@@ -1,11 +1,37 @@
+import Link from "next/link";
+import { Artwork } from "@/components/artwork";
+import { listShows } from "@/db/queries/shows";
 import { getMessages } from "@/i18n";
+import { showPath } from "@/lib/urls";
 
-export default function Home() {
+export default async function Home() {
   const messages = getMessages();
+  const shows = await listShows();
   return (
-    <section className="space-y-4">
+    <section className="space-y-6">
       <h1 className="font-heading text-2xl font-semibold tracking-tight">{messages.home.title}</h1>
-      <p className="text-muted-foreground">{messages.home.empty}</p>
+      {shows.length === 0 ? (
+        <p className="text-muted-foreground">{messages.home.empty}</p>
+      ) : (
+        <ul className="grid grid-cols-2 gap-6 sm:grid-cols-3 lg:grid-cols-4">
+          {shows.map((show) => (
+            <li key={show.id}>
+              <Link href={showPath(show.slug)} className="group block space-y-2">
+                <Artwork
+                  src={show.imageUrl}
+                  alt=""
+                  sizes="(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"
+                  className="transition-opacity group-hover:opacity-90"
+                />
+                <div className="font-medium leading-tight">{show.name}</div>
+                <div className="text-sm text-muted-foreground">
+                  {messages.show.progress(show.analysed, show.listed)}
+                </div>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 }

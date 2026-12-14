@@ -15,7 +15,8 @@
     "db:reader": "tsx scripts/db-reader.ts",
     "db:fixtures": "tsx scripts/db-fixtures.ts",
     "db:pull": "tsx scripts/db-pull.ts",
-    "db:check": "tsx scripts/db-pull.ts --check"
+    "db:check": "tsx scripts/db-pull.ts --check",
+    "e2e": "playwright test"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -34,6 +35,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",
+    "@playwright/test": "1.66.0",
     "@tailwindcss/turbopack": "4.3.5",
     "@types/node": "^24.19.5",
     "@types/pg": "^8.23.1",

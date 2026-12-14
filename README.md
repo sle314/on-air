@@ -131,7 +131,19 @@ the only definition. After changing a migration, `pnpm db:pull` loads the sample
 into a scratch database through the pipeline's own `load` and pulls the schema from it;
 `pnpm db:check` fails when the committed copy differs. Tests load the same sample data into a
 database and login of their own; `pnpm db:fixtures` keeps one, `audio_scraper_fixtures`, for
-builds and end-to-end tests.
+builds and end-to-end tests:
+
+```sh
+pnpm db:fixtures
+export DATABASE_URL=postgres://audio_scraper_site:<password>@localhost:5440/audio_scraper_fixtures
+pnpm build && pnpm e2e                    # Playwright, against the production build
+```
+
+Statistics count airings (see above), so a song heard twice back to back counts once. Episodes
+still waiting for analysis, or with clips that failed, are shown as such and counted as far as
+they go. Show pages are built ahead; every query's result is cached for an hour, since data
+only changes when `load` runs. Queries are plain SQL, so the pulled schema does not type them:
+the database tests, one or more per query, are what catch a query a migration breaks.
 
 All interface text lives in `src/i18n/messages/`; adding a language means adding a file of the
 same `Messages` type. The theme follows the system, with a toggle in the header.

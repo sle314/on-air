@@ -1,4 +1,5 @@
 import "server-only";
+import type { SQL } from "drizzle-orm";
 import { createDatabase, type Database } from "./database";
 
 function connect(): Database {
@@ -11,3 +12,7 @@ function connect(): Database {
 const cached = globalThis as typeof globalThis & { siteDatabase?: Database };
 export const db: Database = cached.siteDatabase ?? connect();
 if (process.env.NODE_ENV !== "production") cached.siteDatabase = db;
+
+export async function rows<T>(query: SQL): Promise<T[]> {
+  return (await db.execute(query)).rows as T[];
+}
