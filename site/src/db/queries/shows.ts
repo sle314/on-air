@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { cacheLife } from "next/cache";
+import { cacheLoadedData } from "@/db/cache";
 import { rows } from "@/db/client";
 import { airDate } from "./sql";
 
@@ -31,13 +31,13 @@ from shows s`;
 
 export async function listShows(): Promise<ShowSummary[]> {
   "use cache";
-  cacheLife("hours");
+  cacheLoadedData();
   return rows<ShowSummary>(sql`${SUMMARY} order by s.name`);
 }
 
 export async function getShow(slug: string): Promise<ShowSummary | undefined> {
   "use cache";
-  cacheLife("hours");
+  cacheLoadedData();
   const [show] = await rows<ShowSummary>(sql`${SUMMARY} where s.slug = ${slug}`);
   return show;
 }

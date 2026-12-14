@@ -12,6 +12,7 @@ from audio_scraper.db.load import load_all
 from audio_scraper.db.lock import exclusive_load
 from audio_scraper.db.migrate import migrate
 from audio_scraper.services.catalog import played_tracks, refresh_catalog
+from audio_scraper.services.site import refresh_site
 from audio_scraper.storage import JsonStore
 
 
@@ -36,10 +37,16 @@ def load(
         f"Loaded {summary.shows} shows, {summary.episodes} listed episodes,"
         f" {summary.analysed} analysed episodes and {summary.plays} plays."
     )
+    refreshed = refresh_site(settings)
+    if refreshed:
+        console.print("Refreshed the site.")
+    elif refreshed is False:
+        console.print("[red]Could not refresh the site; the log says why.[/red]")
     if summary.skipped:
         console.print(
             f"[red]Skipped {summary.skipped} damaged or rejected files; the log says why.[/red]"
         )
+    if summary.skipped or refreshed is False:
         raise typer.Exit(1)
 
 

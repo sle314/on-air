@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { cacheLife } from "next/cache";
+import { cacheLoadedData } from "@/db/cache";
 import { rows } from "@/db/client";
 import { airDate, creditedArtists } from "./sql";
 
@@ -17,7 +17,7 @@ export interface Song {
  * Like artists, a song has a page only once it has aired. */
 export async function getSong(trackId: number): Promise<Song | undefined> {
   "use cache";
-  cacheLife("hours");
+  cacheLoadedData();
   const [song] = await rows<Song>(sql`
     select
         r.recording, r.track_id::int as "trackId", r.title, r.artist, r.album,
@@ -38,7 +38,7 @@ export interface CreditedArtist {
 
 export async function songArtists(recording: string): Promise<CreditedArtist[]> {
   "use cache";
-  cacheLife("hours");
+  cacheLoadedData();
   return rows<CreditedArtist>(sql`
     with ${creditedArtists}
     select ar.id::int, ar.name, ar.name_key as "nameKey"
@@ -64,7 +64,7 @@ export interface SongAiring {
 /** Every airing of a recording, newest first. */
 export async function songAirings(recording: string): Promise<SongAiring[]> {
   "use cache";
-  cacheLife("hours");
+  cacheLoadedData();
   return rows<SongAiring>(sql`
     select
         a.start_s as "startS", e.id::int as "episodeId", e.title as "episodeTitle",
@@ -90,7 +90,7 @@ export interface SongVersion {
  * copy gains a cover and every song of a group lists the same set. */
 export async function songVersions(recording: string): Promise<SongVersion[]> {
   "use cache";
-  cacheLife("hours");
+  cacheLoadedData();
   return rows<SongVersion>(sql`
     with mine as (
         select min(version_key) as version_key

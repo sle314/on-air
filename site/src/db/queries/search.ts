@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { cacheLife } from "next/cache";
+import { cacheLoadedData } from "@/db/cache";
 import { rows } from "@/db/client";
 import { creditedArtists } from "./sql";
 
@@ -26,7 +26,7 @@ const LIMIT = 20;
  * spelling counts, so a song is found under every name it was recognised as. */
 export async function searchSongs(key: string): Promise<SongMatch[]> {
   "use cache";
-  cacheLife("minutes");
+  cacheLoadedData("minutes");
   return rows<SongMatch>(sql`
     select
         r.track_id::int as "trackId", r.title, r.artist, display.song_key as "songKey",
@@ -47,7 +47,7 @@ export async function searchSongs(key: string): Promise<SongMatch[]> {
 /** Credited artists whose folded name contains the folded query, most played first. */
 export async function searchArtists(key: string): Promise<ArtistMatch[]> {
   "use cache";
-  cacheLife("minutes");
+  cacheLoadedData("minutes");
   return rows<ArtistMatch>(sql`
     with ${creditedArtists}
     select ar.id::int, ar.name, ar.name_key as "nameKey", count(*)::int as airings

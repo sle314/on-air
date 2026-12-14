@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { cacheLife } from "next/cache";
+import { cacheLoadedData } from "@/db/cache";
 import { rows } from "@/db/client";
 import { airDate } from "./sql";
 
@@ -29,7 +29,7 @@ export async function latestEpisodes(
   limit: number | null = 8,
 ): Promise<EpisodeSummary[]> {
   "use cache";
-  cacheLife("hours");
+  cacheLoadedData();
   return rows<EpisodeSummary>(sql`
     ${EPISODE_SUMMARY}
     where e.show_id = ${showId}
@@ -47,7 +47,7 @@ export interface Episode extends EpisodeSummary {
 
 export async function getEpisode(id: number): Promise<Episode | undefined> {
   "use cache";
-  cacheLife("hours");
+  cacheLoadedData();
   const [episode] = await rows<Episode>(sql`
     select ${SUMMARY_COLUMNS}, e.url, r.clips, r.failed, s.slug as "showSlug", s.name as "showName"
     ${WITH_RUN}
@@ -68,7 +68,7 @@ export interface TracklistEntry {
 /** An episode's songs in the order they aired, each airing once. */
 export async function tracklist(episodeId: number): Promise<TracklistEntry[]> {
   "use cache";
-  cacheLife("hours");
+  cacheLoadedData();
   return rows<TracklistEntry>(sql`
     select
         a.start_s as "startS", r.track_id::int as "trackId", r.title, r.artist,

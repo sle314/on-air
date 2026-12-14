@@ -141,8 +141,12 @@ pnpm build && pnpm e2e                    # Playwright, against the production b
 
 Statistics count airings (see above), so a song heard twice back to back counts once. Episodes
 still waiting for analysis, or with clips that failed, are shown as such and counted as far as
-they go. Show pages are built ahead; every query's result is cached for an hour, since data
-only changes when `load` runs. Queries are plain SQL, so the pulled schema does not type them:
+they go. Every page is built ahead, and every query's result stays cached until `load`
+refreshes the site: give the site a `REFRESH_TOKEN` and the pipeline the same value in
+`AUDIO_SCRAPER_SITE_REFRESH_TOKEN`, with the site's address in `AUDIO_SCRAPER_SITE_URL`. A load
+that cannot reach the site says so and exits with an error; pages then refresh within an hour,
+as they also do after the site restarts, which forgets a refresh.
+Queries are plain SQL, so the pulled schema does not type them:
 the database tests, one or more per query, are what catch a query a migration breaks.
 
 Search folds what is typed exactly as the pipeline folds names (`name_key`), so "balasevic"

@@ -55,6 +55,13 @@ def music_file(tmp_path_factory: pytest.TempPathFactory) -> Path:
     return path
 
 
+@pytest.fixture(autouse=True)
+def no_site_to_refresh(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A developer's .env may name a real site, which no test may refresh."""
+    monkeypatch.setenv("AUDIO_SCRAPER_SITE_URL", "")
+    monkeypatch.setenv("AUDIO_SCRAPER_SITE_REFRESH_TOKEN", "")
+
+
 @pytest.fixture
 def settings(tmp_path: Path) -> Settings:
     return Settings(data_dir=tmp_path / "data", shows_dir=Path(__file__).parents[1] / "shows")

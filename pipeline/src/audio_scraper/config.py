@@ -1,5 +1,6 @@
 from pathlib import Path
 
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from audio_scraper.params import AnalysisParams
@@ -22,6 +23,9 @@ class Settings(BaseSettings):
     # Every Nth clip the index answers is checked with Shazam too; 0 turns it off.
     index_audit_every: int = 10
     analysis: AnalysisParams = AnalysisParams()
+    # Where the site runs and the REFRESH_TOKEN it was given; with both, load refreshes it.
+    site_url: str | None = None
+    site_refresh_token: SecretStr | None = None
 
     @property
     def audio_dir(self) -> Path:

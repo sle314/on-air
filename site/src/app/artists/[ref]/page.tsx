@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { RankedList } from "@/components/ranked-list";
 import { SectionHeading } from "@/components/section-heading";
 import { artistSongs, getArtist } from "@/db/queries/artists";
+import { artistParams } from "@/db/queries/routes";
 import { getMessages } from "@/i18n";
 import { airDate } from "@/i18n/format";
 import { canonical } from "@/lib/canonical";
@@ -12,6 +13,8 @@ import { artistPath, songPath } from "@/lib/urls";
 interface Props {
   params: Promise<{ ref: string }>;
 }
+
+export const generateStaticParams = artistParams;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const artist = await fromRef(params, getArtist);

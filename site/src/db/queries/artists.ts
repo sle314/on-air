@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { cacheLife } from "next/cache";
+import { cacheLoadedData } from "@/db/cache";
 import { rows } from "@/db/client";
 import { airDate, creditedArtists } from "./sql";
 
@@ -17,7 +17,7 @@ export interface Artist {
 /** An artist the site credits with at least one airing; others have no page. */
 export async function getArtist(id: number): Promise<Artist | undefined> {
   "use cache";
-  cacheLife("hours");
+  cacheLoadedData();
   const [artist] = await rows<Artist>(sql`
     with ${creditedArtists}
     select
@@ -47,7 +47,7 @@ export interface ArtistSong {
 
 export async function artistSongs(artistId: number): Promise<ArtistSong[]> {
   "use cache";
-  cacheLife("hours");
+  cacheLoadedData();
   return rows<ArtistSong>(sql`
     with ${creditedArtists}
     select

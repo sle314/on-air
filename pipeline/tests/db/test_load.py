@@ -4,8 +4,10 @@ from contextlib import asynccontextmanager
 from datetime import date
 from pathlib import Path
 
+import httpx
 import psycopg
 import pytest
+import respx
 from tests.factories import episode, play, reference
 from tests.services.test_catalog import FakeArtists, FakeDetails
 from typer.testing import CliRunner
@@ -391,6 +393,22 @@ def test_the_load_command_fails_when_files_are_skipped(
     result = CliRunner().invoke(app, ["load", "--offline"])
     assert result.exit_code == 1
     assert "Skipped 1 damaged or rejected files" in result.output
+
+
+@respx.mock
+def test_the_load_command_fails_when_the_site_cannot_be_refreshed(
+    database_url: str, settings: Settings, monkeypatch
+) -> None:
+    respx.post("https://site.example/api/refresh").mock(return_value=httpx.Response(401))
+    monkeypatch.setenv("AUDIO_SCRAPER_DATABASE_URL", database_url)
+    monkeypatch.setenv("AUDIO_SCRAPER_DATA_DIR", str(settings.data_dir))
+    monkeypatch.setenv("AUDIO_SCRAPER_SHOWS_DIR", str(settings.shows_dir))
+    monkeypatch.setenv("AUDIO_SCRAPER_SITE_URL", "https://site.example")
+    monkeypatch.setenv("AUDIO_SCRAPER_SITE_REFRESH_TOKEN", "secret")
+    result = CliRunner().invoke(app, ["load", "--offline"])
+    assert result.exit_code == 1
+    assert "Loaded 1 shows" in result.output
+    assert "Could not refresh the site" in result.output
 
 
 def apply_migrations_before(conn: psycopg.Connection, name: str) -> None:

@@ -5,6 +5,7 @@ import { Artwork } from "@/components/artwork";
 import { EpisodeStatus } from "@/components/episode-status";
 import { SectionHeading } from "@/components/section-heading";
 import { getEpisode, tracklist } from "@/db/queries/episodes";
+import { episodeParams } from "@/db/queries/routes";
 import { getMessages } from "@/i18n";
 import { airDate, approximateTime, duration } from "@/i18n/format";
 import { fromRef } from "@/lib/ref";
@@ -13,6 +14,8 @@ import { showPath, songPath, webUrl } from "@/lib/urls";
 interface Props {
   params: Promise<{ ref: string }>;
 }
+
+export const generateStaticParams = episodeParams;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const episode = await fromRef(params, getEpisode);

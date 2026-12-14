@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { cacheLife } from "next/cache";
+import { cacheLoadedData } from "@/db/cache";
 import { rows } from "@/db/client";
 import { airDate, creditedArtists } from "./sql";
 
@@ -25,7 +25,7 @@ export interface TopArtist {
 /** A show's most aired recordings, counting incomplete episodes too. */
 export async function topRecordings(showId: number, limit = 10): Promise<TopRecording[]> {
   "use cache";
-  cacheLife("hours");
+  cacheLoadedData();
   return rows<TopRecording>(sql`
     select
         r.track_id::int as "trackId", r.title, r.artist, t.song_key as "songKey",
@@ -46,7 +46,7 @@ export async function topRecordings(showId: number, limit = 10): Promise<TopReco
 /** A show's most aired artists: each airing counts once for every artist it credits. */
 export async function topArtists(showId: number, limit = 10): Promise<TopArtist[]> {
   "use cache";
-  cacheLife("hours");
+  cacheLoadedData();
   return rows<TopArtist>(sql`
     with ${creditedArtists}
     select

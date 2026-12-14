@@ -7,17 +7,23 @@ export function slugFromKey(key: string): string {
     .join("-");
 }
 
+/** The "<id>-<slug>" route segment naming a record, before percent-encoding. */
+export const episodeRef = (id: number, airDate: string) => ref(id, airDate);
+export const songRef = (trackId: number, songKey: string) => ref(trackId, slugFromKey(songKey));
+export const artistRef = (id: number, nameKey: string) => ref(id, slugFromKey(nameKey));
+
 function ref(id: number, slug: string): string {
-  return slug ? `${id}-${encodeURIComponent(slug)}` : String(id);
+  return slug ? `${id}-${slug}` : String(id);
 }
 
 export const showPath = (slug: string) => `/shows/${encodeURIComponent(slug)}`;
 export const showEpisodesPath = (slug: string) => `${showPath(slug)}/episodes`;
-export const episodePath = (id: number, airDate: string) => `/episodes/${ref(id, airDate)}`;
+export const episodePath = (id: number, airDate: string) =>
+  `/episodes/${encodeURIComponent(episodeRef(id, airDate))}`;
 export const songPath = (trackId: number, songKey: string) =>
-  `/songs/${ref(trackId, slugFromKey(songKey))}`;
+  `/songs/${encodeURIComponent(songRef(trackId, songKey))}`;
 export const artistPath = (id: number, nameKey: string) =>
-  `/artists/${ref(id, slugFromKey(nameKey))}`;
+  `/artists/${encodeURIComponent(artistRef(id, nameKey))}`;
 
 export interface Ref {
   id: number;

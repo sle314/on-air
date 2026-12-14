@@ -5,6 +5,7 @@ import { Fragment } from "react";
 import { Artwork } from "@/components/artwork";
 import { RankedList } from "@/components/ranked-list";
 import { SectionHeading } from "@/components/section-heading";
+import { songParams } from "@/db/queries/routes";
 import { getSong, songAirings, songArtists, songVersions } from "@/db/queries/songs";
 import { getMessages } from "@/i18n";
 import { airDate, approximateTime } from "@/i18n/format";
@@ -15,6 +16,8 @@ import { artistPath, episodePath, showPath, songPath } from "@/lib/urls";
 interface Props {
   params: Promise<{ ref: string }>;
 }
+
+export const generateStaticParams = songParams;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const song = await fromRef(params, getSong);
