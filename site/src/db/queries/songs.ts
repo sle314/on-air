@@ -75,3 +75,47 @@ export async function songAirings(recording: string): Promise<SongAiring[]> {
     where a.recording = ${recording}
     order by "airDate" desc, e.id desc, a.start_s`);
 }
+
+export interface SongVersion {
+  trackId: number;
+  title: string;
+  artist: string;
+  songKey: string;
+  airings: number;
+}
+
+/** Other aired recordings with this one's version key: the same lead artist and title once
+ * version words such as "(Live)" or " - 2011 Remaster" are dropped. Each stays a song of its
+ * own. A recording takes the lowest key among its copies, so a group doesn't change when a
+ * copy gains a cover and every song of a group lists the same set. */
+export async function songVersions(recording: string): Promise<SongVersion[]> {
+  "use cache";
+  cacheLife("hours");
+  return rows<SongVersion>(sql`
+    with mine as (
+        select min(version_key) as version_key
+        from tracks where recording = ${recording} and version_key <> ''
+    ),
+    others as (
+        select copy.recording
+        from tracks shared
+        join mine on mine.version_key = shared.version_key
+        join tracks copy on copy.recording = shared.recording and copy.version_key <> ''
+        where shared.recording <> ${recording}
+        group by copy.recording
+        having min(copy.version_key) = min(mine.version_key)
+    )
+    select
+        r.track_id::int as "trackId", r.title, r.artist, display.song_key as "songKey",
+        heard.airings
+    from others o
+    cross join lateral (
+        select track_id, title, artist from recordings where recording = o.recording
+    ) r
+    join tracks display on display.id = r.track_id
+    cross join lateral (
+        select count(*)::int as airings from airings where recording = o.recording
+    ) heard
+    where heard.airings > 0
+    order by heard.airings desc, r.title`);
+}

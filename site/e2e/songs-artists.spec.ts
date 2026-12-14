@@ -23,3 +23,13 @@ test("oversized or malformed ids are not found", async ({ page }) => {
     await expect(page.getByRole("heading", { name: "Not found" })).toBeVisible();
   }
 });
+
+test("a song links to its other versions", async ({ page }) => {
+  await page.goto("/search?q=queen");
+  await page.getByRole("link", { name: "Somebody To Love", exact: true }).click();
+  await expect(page.getByText("3 plays of all versions")).toBeVisible();
+  await page.getByRole("link", { name: "Somebody To Love (Live)" }).click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Somebody To Love (Live)" }),
+  ).toBeVisible();
+});

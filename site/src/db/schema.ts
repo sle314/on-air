@@ -19,8 +19,10 @@ export const tracks = pgTable("tracks", {
 	previewUrl: text("preview_url"),
 	recording: text(),
 	songKey: text("song_key"),
+	versionKey: text("version_key"),
 }, (table) => [
 	index("tracks_recording").using("btree", table.recording.asc().nullsLast().op("text_ops")),
+	index("tracks_version_key").using("btree", table.versionKey.asc().nullsLast().op("text_ops")),
 	unique("tracks_key_key").on(table.key),
 	check("tracks_keys_set", sql`(recording IS NOT NULL) AND (song_key IS NOT NULL)`),
 ]);

@@ -9,6 +9,21 @@ _ISRC = re.compile(r"^[A-Z]{2}[A-Z0-9]{3}\d{7}$")
 _NOT_ISRC = re.compile(r"[^A-Z0-9]")
 _MORE = re.compile(r"^\s*(?:,|&|(?:feat\.?|ft\.?|featuring)\s)", re.IGNORECASE)
 _BETWEEN = re.compile(r"\s*,\s*|\s+&\s+|\s+(?:feat\.?|ft\.?|featuring)\s+", re.IGNORECASE)
+_INNER_BRACKETS = re.compile(r"(?:^|\s+|(?<=[)\]]))[(\[]([^()\[\]]*)[)\]](?=[\s()\[\]]|$)")
+_LAST_DASH_PART = re.compile(r"\s+[-\u2013\u2014]\s+((?:(?!\s[-\u2013\u2014]\s).)*)$")
+# A part names a version when every word besides years is one of these, when it opens with a
+# featured credit or a live venue, or when it ends like "X Remix". A part that names a part of
+# the song ("Part 2 Remix") or reads as a phrase ("On the Radio") stays.
+_VERSION_WORDS = frozenset(
+    "live uzivo remix remixed remiks mix mixed rmx edit re remaster remastered rerecorded"  # noqa: SIM905
+    " recorded version verzija acoustic akusticno demo mono stereo instrumental extended radio"
+    " single original unplugged rework reprise vip dub".split()
+)
+_ARTICLES = frozenset(["a", "an", "the", "my", "your", "our", "this"])
+_YEAR = re.compile(r"\d{4}")
+_FEATURING = frozenset(["feat", "ft", "featuring"])
+_PART_WORDS = frozenset(["part", "pt", "vol", "chapter", "dio"])
+_VERSION_ENDINGS = frozenset(["remix", "remiks", "mix", "rmx", "edit", "version", "verzija"])
 
 
 @dataclass(frozen=True)
@@ -28,6 +43,53 @@ def name_key(text: str) -> str:
 
 def song_key(track: Track) -> str:
     return f"{name_key(track.artist)}|{name_key(track.title)}"
+
+
+def version_key(lead: Credit | None, title: str) -> str:
+    """The lead artist and the title without the bracketed or dashed parts that only name a
+    version ("(Live)", "[Remix]", " - 2011 Remaster"); recordings that share it are versions
+    of one song. When unsure a part stays, so different songs are never merged. Empty when
+    either side folds to nothing."""
+    plain_title = words(_without_version_parts(fold(title)))
+    if not (lead and lead.name_key and plain_title):
+        return ""
+    return f"{lead.name_key}|{plain_title}"
+
+
+def _without_version_parts(text: str) -> str:
+    """Brackets first, so a version tag after a dashed subtitle never takes the subtitle."""
+    while True:
+        shorter = _INNER_BRACKETS.sub(_drop_version, text)
+        if shorter == text:
+            shorter = _LAST_DASH_PART.sub(_drop_version, text)
+        if shorter == text:
+            return text
+        text = shorter
+
+
+def _drop_version(part: re.Match[str]) -> str:
+    return "" if _names_a_version(words(part[1])) else part[0]
+
+
+def _names_a_version(part: str) -> bool:
+    named = [word for word in part.split() if not _YEAR.fullmatch(word)]
+    if not named or any(word in _PART_WORDS for word in named):
+        return False
+    if named[0] in _FEATURING or _names_a_venue(named):
+        return True
+    if any(word.isdigit() for word in named):
+        return False
+    return all(word in _VERSION_WORDS for word in named) or named[-1] in _VERSION_ENDINGS
+
+
+def _names_a_venue(named: list[str]) -> bool:
+    match named:
+        case ["live", "at" | "from", _, *_]:
+            return True
+        case ["live", "in", place, *_]:
+            return place not in _ARTICLES  # "Live in the Moment" is a phrase, not a venue
+        case _:
+            return False
 
 
 def recording_key(track: Track) -> str:

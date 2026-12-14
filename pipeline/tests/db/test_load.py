@@ -52,6 +52,7 @@ def test_migrations_apply_once(conn: psycopg.Connection) -> None:
         "0004_external_ids.sql",
         "0005_recording_required.sql",
         "0006_airings.sql",
+        "0007_version_key.sql",
     ]
 
 
@@ -222,6 +223,36 @@ def test_ids_from_other_services_live_beside_the_song(
     assert linked == [("apple_music", "album", "22"), ("apple_music", "track", "11")]
 
 
+def test_every_load_rekeys_versions_from_the_stored_lead_credit(
+    conn: psycopg.Connection, settings: Settings
+) -> None:
+    write_run(
+        settings,
+        listed(11),
+        [
+            released("a", "Queen", "Somebody To Love"),
+            released("b", "Queen", "Somebody To Love (Live)"),
+        ],
+    )
+    load_all(conn, settings)
+    conn.execute("update tracks set version_key = 'stale'")
+    conn.execute(
+        "insert into tracks (key, title, artist, recording, song_key)"
+        " values ('kept', 'Somebody To Love - 2011 Remaster', 'Queen + Choir', 'name:x', 'x')"
+    )
+    conn.execute(
+        "insert into track_artists (track_id, artist_id, position)"
+        " select t.id, a.id, 1 from tracks t, artists a where t.key = 'kept'"
+    )
+    load_all(conn, settings)
+    versions = "select key, version_key from tracks order by key"
+    assert rows(conn, versions) == [
+        ("a", "queen|somebody to love"),
+        ("b", "queen|somebody to love"),
+        ("kept", "queen|somebody to love"),
+    ]
+
+
 def test_details_fetched_later_and_from_other_versions_are_added(
     conn: psycopg.Connection, settings: Settings
 ) -> None:
@@ -388,14 +419,27 @@ def test_tracks_saved_without_keys_get_them_played_or_not(
             "insert into plays (episode_id, track_id, start_s, end_s, hits)"
             " select e.id, t.id, 0, 60, 2 from episodes e, tracks t where t.key <> 'unplayed'"
         )
-        assert migrate(conn) == ["0005_recording_required.sql", "0006_airings.sql"]
+        conn.execute(
+            "insert into artists (key, name, name_key)"
+            " values ('name:djuro ciro', 'Đuro Ćiro', 'djuro ciro')"
+        )
+        conn.execute(
+            "insert into track_artists (track_id, artist_id, position)"
+            " select t.id, a.id, 0 from tracks t, artists a where t.key = 'copy'"
+        )
+        assert migrate(conn) == [
+            "0005_recording_required.sql",
+            "0006_airings.sql",
+            "0007_version_key.sql",
+        ]
         with pytest.raises(psycopg.errors.CheckViolation):
             conn.execute("insert into tracks (key, title, artist) values ('new', 'T', 'A')")
         load_all(conn, settings)
-        assert rows(conn, "select key, recording, song_key from tracks order by key") == [
-            ("copy", "isrc:HRA011100001", "djuro ciro|song"),
-            ("old", "isrc:HRA011100001", "djuro ciro|song"),
-            ("unplayed", "name:band|other", "band|other"),
+        keys = "select key, recording, song_key, version_key from tracks order by key"
+        assert rows(conn, keys) == [
+            ("copy", "isrc:HRA011100001", "djuro ciro|song", "djuro ciro|song"),
+            ("old", "isrc:HRA011100001", "djuro ciro|song", ""),
+            ("unplayed", "name:band|other", "band|other", ""),
         ]
         validated = "select convalidated from pg_constraint where conname = 'tracks_keys_set'"
         assert rows(conn, validated) == [(True,)]

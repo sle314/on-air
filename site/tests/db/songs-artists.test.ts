@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { artistSongs, getArtist } from "@/db/queries/artists";
 import { getShow } from "@/db/queries/shows";
-import { getSong, songAirings, songArtists } from "@/db/queries/songs";
+import { getSong, songAirings, songArtists, songVersions } from "@/db/queries/songs";
 import { topArtists } from "@/db/queries/stats";
 import { query, skipWithoutDatabase, testAdminUrl } from "./helpers";
 
@@ -43,6 +43,19 @@ describe.skipIf(skipWithoutDatabase)("songs and artists", () => {
     const song = await getSong(tracks("Texas Sun")[0] ?? 0);
     const names = (await songArtists(song?.recording ?? "")).map((artist) => artist.name);
     expect(names).toEqual(["Khruangbin", "Leon Bridges"]);
+  });
+
+  it("shows a song's other versions by the same artist, never another artist's song", async () => {
+    const songs = await Promise.all(tracks("Somebody To Love").map((id) => getSong(id)));
+    const queen = songs.find((song) => song?.artist === "Queen");
+    const aretha = songs.find((song) => song?.artist === "Aretha Franklin");
+    const versions = await songVersions(queen?.recording ?? "");
+    expect(versions.map((v) => [v.title, v.airings])).toEqual([["Somebody To Love (Live)", 1]]);
+    expect(await songVersions(aretha?.recording ?? "")).toEqual([]);
+    const live = await getSong(versions[0]?.trackId ?? 0);
+    expect((await songVersions(live?.recording ?? "")).map((v) => v.title)).toEqual([
+      "Somebody To Love",
+    ]);
   });
 
   it("lists every airing, dating an undated episode by when it was published", async () => {

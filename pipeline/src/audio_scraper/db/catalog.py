@@ -1,6 +1,6 @@
 from psycopg import Connection
 
-from audio_scraper.catalog.credits import Credit, recording_key, song_key
+from audio_scraper.catalog.credits import Credit, recording_key, song_key, version_key
 from audio_scraper.catalog.store import Catalog, fill_missing
 from audio_scraper.db.rows import APPLE_MUSIC, artist_row, track_ids, track_row
 from audio_scraper.db.upsert import ARTISTS, TRACKS, upsert
@@ -74,10 +74,11 @@ class TrackWriter:
             if scanned == known:
                 return track_id
         track = self._catalog.track(scanned)
+        artists = self._catalog.credits(track)
         track_id = upsert(self._conn, TRACKS, track_row(track))
         for provider, kind, external_id in track_ids(track):
             self._conn.execute(UPSERT_TRACK_ID, (track_id, provider, kind, external_id))
-        self._credit(track_id, self._catalog.credits(track))
+        self._credit(track_id, artists)
         self._before.setdefault(track.key, self._written.get(track.key))
         self._written[track.key] = (track_id, scanned)
         return track_id
@@ -103,6 +104,12 @@ class TrackWriter:
             self._conn.execute(INSERT_CREDIT, (track_id, artist_id, position))
 
 
+TRACK_LEADS = """
+select distinct on (t.id) t.id, t.version_key, lead.name, t.title from tracks t
+left join track_artists credit on credit.track_id = t.id
+left join artists lead on lead.id = credit.artist_id
+order by t.id, credit.position, credit.artist_id
+"""
 KEYS_CHECK_VALIDATED = "select convalidated from pg_constraint where conname = 'tracks_keys_set'"
 
 
@@ -119,6 +126,19 @@ def fill_missing_keys(conn: Connection) -> None:
         )
     if conn.execute(KEYS_CHECK_VALIDATED).fetchone() == (False,):
         conn.execute("alter table tracks validate constraint tracks_keys_set")
+
+
+def rekey_versions(conn: Connection) -> None:
+    """Every track, every load, from its first stored credit, so a key never lags behind a
+    renamed artist or a merge. A track with no credit gets none; its recording is grouped
+    through the copies that have one."""
+    changed = [
+        (key, track_id)
+        for track_id, stored, lead, title in conn.execute(TRACK_LEADS).fetchall()
+        if (key := version_key(Credit("", lead) if lead else None, title)) != stored
+    ]
+    with conn.cursor() as cursor:
+        cursor.executemany("update tracks set version_key = %s where id = %s", changed)
 
 
 def merge_duplicates(conn: Connection) -> None:

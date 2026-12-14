@@ -66,6 +66,8 @@ export const en: Messages = {
     airings: "Where it was played",
     at: (time) => `at ${time}`,
     guestMix: "Not part of a show",
+    otherVersions: "Other versions",
+    allVersions: (plays) => `${count(plays, "play", "plays")} of all versions`,
   },
   search: {
     label: "Search songs and artists",

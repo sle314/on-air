@@ -3,8 +3,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Fragment } from "react";
 import { Artwork } from "@/components/artwork";
+import { RankedList } from "@/components/ranked-list";
 import { SectionHeading } from "@/components/section-heading";
-import { getSong, songAirings, songArtists } from "@/db/queries/songs";
+import { getSong, songAirings, songArtists, songVersions } from "@/db/queries/songs";
 import { getMessages } from "@/i18n";
 import { airDate, approximateTime } from "@/i18n/format";
 import { canonical } from "@/lib/canonical";
@@ -28,10 +29,12 @@ export default async function SongPage({ params }: Props) {
   const song = await fromRef(params, getSong);
   if (!song) notFound();
   const messages = getMessages();
-  const [artists, airings] = await Promise.all([
+  const [artists, airings, versions] = await Promise.all([
     songArtists(song.recording),
     songAirings(song.recording),
+    songVersions(song.recording),
   ]);
+  const allVersions = versions.reduce((sum, version) => sum + version.airings, airings.length);
   const episodes = new Set(airings.map((airing) => airing.episodeId)).size;
   return (
     <div className="space-y-10">
@@ -54,6 +57,7 @@ export default async function SongPage({ params }: Props) {
           <p className="text-sm text-muted-foreground">
             {song.album && `${messages.song.album(song.album)} · `}
             {messages.units.plays(airings.length)} · {messages.units.episodes(episodes)}
+            {versions.length > 0 && ` · ${messages.song.allVersions(allVersions)}`}
           </p>
         </div>
       </header>
@@ -87,6 +91,21 @@ export default async function SongPage({ params }: Props) {
           ))}
         </ol>
       </section>
+
+      {versions.length > 0 && (
+        <section>
+          <SectionHeading>{messages.song.otherVersions}</SectionHeading>
+          <RankedList
+            items={versions.map((version) => ({
+              key: String(version.trackId),
+              href: songPath(version.trackId, version.songKey),
+              title: version.title,
+              detail: version.artist,
+              count: messages.units.plays(version.airings),
+            }))}
+          />
+        </section>
+      )}
     </div>
   );
 }

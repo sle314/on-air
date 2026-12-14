@@ -34,6 +34,8 @@ export interface Messages {
     airings: string;
     at: (time: string) => string;
     guestMix: string;
+    otherVersions: string;
+    allVersions: (plays: number) => string;
   };
   search: {
     label: string;

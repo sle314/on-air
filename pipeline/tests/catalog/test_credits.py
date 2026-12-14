@@ -1,6 +1,6 @@
 import pytest
 
-from audio_scraper.catalog.credits import credited, recording_key
+from audio_scraper.catalog.credits import Credit, credited, recording_key, version_key
 from audio_scraper.domain.models import Track
 from tests.factories import track
 
@@ -71,3 +71,73 @@ def test_without_an_artist_id_or_name_the_credit_is_one_artist() -> None:
     unnamed = credited(song("A & B", "T", apple="5"), None)
     assert [(c.key, c.name) for c in unnamed] == [("apple:5", "A & B")]
     assert credited(song("", "T"), None) == []
+
+
+QUEEN = Credit("apple:3296287", "Queen", "3296287")
+
+
+@pytest.mark.parametrize(
+    "title",
+    [
+        "Song (Live)",
+        "Song (feat. X) [Remix]",
+        "Song (X Remix)",
+        "Song (Radio Edit)",
+        "Song - 2011 Remaster",
+        "Song \u2013 Remastered 2009",
+        "Song (Live) - 2011 Remaster",
+        "Song (Remix (Extended))",
+        "Song - Live at Wembley - 2011 Remaster",
+        "Song - Re-Edit",
+        "Song (Re-Recorded)",
+        "Song (U\u017eivo)",
+        "Song (Live)(Remix)",
+        "Song (Live in Zagreb 1999)",
+        "Song (Tiesto 2011 Remix)",
+        "Song (2011 Club Mix)",
+        "Song (feat. 50 Cent)",
+        "Song (Live at the Royal Albert Hall)",
+        "Song - Live from the Basement",
+        "Song (Live at Budokan '78)",
+    ],
+)
+def test_a_title_naming_a_version_keys_like_the_song(title: str) -> None:
+    assert version_key(QUEEN, title) == "queen|song"
+
+
+@pytest.mark.parametrize(
+    ("title", "key"),
+    [
+        ("Song (Part 1)", "queen|song part 1"),
+        ("Hey - You", "queen|hey you"),
+        ("Hey - You (Live)", "queen|hey you"),
+        ("(Intro)", "queen|intro"),
+        ("Song (1999)", "queen|song 1999"),
+        ("Song (Jam Session)", "queen|song jam session"),
+        ("Song (Live Your Life)", "queen|song live your life"),
+        ("Song - Radio Days", "queen|song radio days"),
+        ("Song - 2011 Remaster (Part 2)", "queen|song 2011 remaster part 2"),
+        ("Song (Part 2 Remix)", "queen|song part 2 remix"),
+        ("Bird (Feathers)", "queen|bird feathers"),
+        ("Song (Live Inside Out)", "queen|song live inside out"),
+        ("(Re)Born", "queen|re born"),
+        ("[Live]Wire", "queen|live wire"),
+        ("Song - Live at Wembley (Part 2)", "queen|song live at wembley part 2"),
+        ("Song (Live On)", "queen|song live on"),
+        ("Song (On the Radio)", "queen|song on the radio"),
+        ("Song (Live in the Moment)", "queen|song live in the moment"),
+    ],
+)
+def test_title_parts_naming_something_else_stay(title: str, key: str) -> None:
+    assert version_key(QUEEN, title) == key
+
+
+def test_titles_fold_like_song_keys() -> None:
+    assert version_key(QUEEN, "Don\u2019t Stop Me Now (Live)") == version_key(
+        QUEEN, "Don't stop me now"
+    )
+
+
+def test_without_a_lead_or_a_title_there_is_no_key() -> None:
+    assert version_key(None, "Song") == ""
+    assert version_key(QUEEN, "(Live)") == ""
