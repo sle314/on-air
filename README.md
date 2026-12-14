@@ -63,7 +63,9 @@ Apple's free lookup); both are cached in `pipeline/data/catalog/`.
 In the database a song is a `track`: one Shazam entry. Copies of one recording found under
 different entries share its `recording` (the `recordings` view has one row each): the same ISRC
 makes them one, and without an ISRC so does the exact same artist and title. Covers, live takes,
-remixes and remasters stay apart. Artists are credited per track in `track_artists`: the main
+remixes and remasters stay apart. Copies heard in one stretch are separate plays, so counts of how
+often a song aired use the `airings` view: consecutive plays of one recording, with no other song
+between them, are one airing (copies split by a long stretch of failed clips still count twice). Artists are credited per track in `track_artists`: the main
 artist by Apple id, and the names that follow it in the credit ("Khruangbin & Leon Bridges"),
 while a band named with an "&" stays one artist.
 

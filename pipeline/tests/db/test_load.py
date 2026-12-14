@@ -51,6 +51,7 @@ def test_migrations_apply_once(conn: psycopg.Connection) -> None:
         "0003_catalog.sql",
         "0004_external_ids.sql",
         "0005_recording_required.sql",
+        "0006_airings.sql",
     ]
 
 
@@ -387,7 +388,7 @@ def test_tracks_saved_without_keys_get_them_played_or_not(
             "insert into plays (episode_id, track_id, start_s, end_s, hits)"
             " select e.id, t.id, 0, 60, 2 from episodes e, tracks t where t.key <> 'unplayed'"
         )
-        assert migrate(conn) == ["0005_recording_required.sql"]
+        assert migrate(conn) == ["0005_recording_required.sql", "0006_airings.sql"]
         with pytest.raises(psycopg.errors.CheckViolation):
             conn.execute("insert into tracks (key, title, artist) values ('new', 'T', 'A')")
         load_all(conn, settings)
