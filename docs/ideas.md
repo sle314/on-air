@@ -3,6 +3,16 @@
 Work I'd like to do some day, not yet planned. Newest at the top. When one is picked up, it
 moves to a plan in `docs/tasks/` and is crossed off here.
 
+## Say what `load` added — 2026-12-15
+
+- `audio-scraper load` prints only totals today ("Loaded 1 shows, 456 listed episodes, 12
+  analysed episodes and 490 plays"), the same on every run. Make it list what's new since
+  the last load: new shows, new episodes, and episodes newly analysed (or re-analysed),
+  each by name and air date, with how many songs they added.
+- To settle: how "new" is told apart (compare with what's in the database before loading,
+  inside the same transaction); a short summary by default with the full list behind a
+  flag when many episodes are new, e.g. after a backfill.
+
 ## Page through the show overview's lists — 2026-12-15
 
 - The overview shows the top 10 songs, artists and episodes, each with a link to its full
