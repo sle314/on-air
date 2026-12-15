@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { RowList } from "@/components/row-view";
+import { DrillList } from "@/components/drill-list";
 import { SectionHeading } from "@/components/section-heading";
 import { type Matches, searchArtists, searchSongs } from "@/db/queries/search";
 import { nameKey } from "@/lib/fold";
@@ -40,14 +40,14 @@ export default async function SearchPage({ searchParams }: Props) {
             <section>
               <SectionHeading>{t("search.songs")}</SectionHeading>
               <Shown count={songs.rows.length} total={songs.total} />
-              <RowList rows={songs.rows.map((song) => songRow(song, t))} />
+              <DrillList rows={songs.rows.map((song) => songRow(song, t))} />
             </section>
           )}
           {artists.total > 0 && (
             <section>
               <SectionHeading>{t("search.artists")}</SectionHeading>
               <Shown count={artists.rows.length} total={artists.total} />
-              <RowList rows={artists.rows.map((artist) => artistRow(artist, t))} />
+              <DrillList rows={artists.rows.map((artist) => artistRow(artist, t))} />
             </section>
           )}
         </div>

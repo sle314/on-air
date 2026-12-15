@@ -3,8 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { Artwork } from "@/components/artwork";
+import { DrillList } from "@/components/drill-list";
 import { EpisodeStatus } from "@/components/episode-status";
-import { RowList } from "@/components/row-view";
 import { SectionHeading } from "@/components/section-heading";
 import { getEpisode, tracklist } from "@/db/queries/episodes";
 import { episodeParams } from "@/db/queries/routes";
@@ -81,7 +81,8 @@ export default async function EpisodePage({ params }: Props) {
             {songs.length === 0 ? (
               <p className="text-muted-foreground">{t("episode.noSongs")}</p>
             ) : (
-              <RowList
+              <DrillList
+                above={["episode"]}
                 numbered={false}
                 rows={songs.map((song) =>
                   songRow(song, t, {

@@ -1,7 +1,7 @@
 import { createTranslator } from "next-intl";
 import { describe, expect, it } from "vitest";
 import type { EpisodeRowInput } from "@/lib/rows";
-import { artistRow, episodeRow, songRow, subtitle } from "@/lib/rows";
+import { artistRow, episodeRow, opensUnder, songRow, subtitle } from "@/lib/rows";
 import messages from "../messages/en.json";
 
 const t = createTranslator({ locale: "en", messages });
@@ -129,6 +129,16 @@ describe("episodeRow", () => {
 
   it("offers no listen link for an address that isn't a web page", () => {
     expect(episodeRow({ ...episode, url: "javascript:alert(1)" }, t).listen).toBeUndefined();
+  });
+});
+
+describe("opensUnder", () => {
+  it("opens a row only to something not already shown above it", () => {
+    expect(opensUnder("artist", [])).toBe(true);
+    expect(opensUnder("song", ["artist"])).toBe(true);
+    expect(opensUnder("episode", ["artist", "song"])).toBe(false);
+    expect(opensUnder("episode", ["song"])).toBe(false);
+    expect(opensUnder("song", ["episode"])).toBe(false);
   });
 });
 

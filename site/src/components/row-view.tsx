@@ -94,25 +94,3 @@ function QuietLink({ href, children }: { href: string; children: string }) {
     </Link>
   );
 }
-
-/** A list of rows, numbered from `start` when it ranks them. */
-export function RowList({
-  rows,
-  start = 1,
-  numbered = true,
-}: {
-  rows: ListRow[];
-  start?: number;
-  numbered?: boolean;
-}) {
-  const List = numbered ? "ol" : "ul";
-  return (
-    <List start={numbered ? start : undefined} className="divide-y">
-      {rows.map((row, index) => (
-        <li key={row.key}>
-          <RowView row={row} rank={numbered ? start + index : undefined} />
-        </li>
-      ))}
-    </List>
-  );
-}

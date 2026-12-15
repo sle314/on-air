@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { RowList } from "@/components/row-view";
+import { DrillList } from "@/components/drill-list";
 import { SectionHeading } from "@/components/section-heading";
 import { artistSongs, getArtist } from "@/db/queries/artists";
 import { artistParams } from "@/db/queries/routes";
@@ -46,7 +46,7 @@ export default async function ArtistPage({ params }: Props) {
       </header>
       <section>
         <SectionHeading>{t("artist.songs")}</SectionHeading>
-        <RowList rows={songs.map((song) => songRow(song, t))} />
+        <DrillList above={["artist"]} rows={songs.map((song) => songRow(song, t))} />
       </section>
     </div>
   );

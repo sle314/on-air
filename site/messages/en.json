@@ -115,5 +115,12 @@
     "page": "Page {page}",
     "byArtist": "Artist starts with",
     "byName": "Name starts with"
+  },
+  "drill": {
+    "toggle": "What’s under {title}",
+    "failed": "This couldn’t be loaded.",
+    "retry": "Try again",
+    "showAll": "Show all {count, number}",
+    "showAllUnder": "Show all {count, number} under {title}"
   }
 }

@@ -5,6 +5,13 @@ import { artistPath, episodePath, hostName, showPath, songPath, webUrl } from "@
 
 export type NodeKind = "artist" | "song" | "episode";
 
+const OPENS_TO: Record<NodeKind, NodeKind> = { artist: "song", song: "episode", episode: "song" };
+
+/** Whether a row opens under the rows already open above it: only to something not yet shown,
+ * so a song's episodes don't open back to songs. */
+export const opensUnder = (kind: NodeKind, above: readonly NodeKind[]) =>
+  !above.includes(OPENS_TO[kind]);
+
 /** One row of any list, with every text already formatted, so a server page and a client
  * drill-down draw it the same way without messages of their own. */
 export interface ListRow {

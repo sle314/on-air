@@ -22,7 +22,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
-  const { status, error } = await getMessages();
+  const { status, error, drill } = await getMessages();
   return (
     <html
       lang={locale}
@@ -34,7 +34,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body className="flex min-h-full flex-col bg-background text-foreground">
-        <NextIntlClientProvider messages={{ status, error }}>
+        <NextIntlClientProvider messages={{ status, error, drill }}>
           <SiteHeader />
           <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">{children}</main>
         </NextIntlClientProvider>

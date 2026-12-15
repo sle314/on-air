@@ -10,6 +10,8 @@ test("a song links to its artists and the episodes that played it", async ({ pag
   await expect(
     played.getByRole("link", { name: "Listen to Dec 5, 2025 on Mixcloud" }),
   ).toHaveAttribute("target", "_blank");
+  // Its episodes would only list songs again, this one among them.
+  await expect(played.getByRole("button", { name: /^What’s under/ })).toHaveCount(0);
   await page.getByRole("link", { name: "Leon Bridges" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Leon Bridges" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Texas Sun" })).toBeVisible();

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { RowList } from "@/components/row-view";
+import { DrillList } from "@/components/drill-list";
 import { SectionHeading } from "@/components/section-heading";
 import { showEpisodeList } from "@/db/queries/episodes";
 import { getShow, showParams } from "@/db/queries/shows";
@@ -51,13 +51,13 @@ export default async function ShowPage({ params }: Props) {
             <SectionHeading action={allLink("songs", t("show.allSongs"))}>
               {t("show.topSongs")}
             </SectionHeading>
-            <RowList rows={topSongs.map((song) => songRow(song, t, { show: show.id }))} />
+            <DrillList rows={topSongs.map((song) => songRow(song, t, { show: show.id }))} />
           </section>
           <section>
             <SectionHeading action={allLink("artists", t("show.allArtists"))}>
               {t("show.topArtists")}
             </SectionHeading>
-            <RowList rows={topArtists.map((artist) => artistRow(artist, t, { show: show.id }))} />
+            <DrillList rows={topArtists.map((artist) => artistRow(artist, t, { show: show.id }))} />
           </section>
         </div>
       )}
@@ -69,7 +69,7 @@ export default async function ShowPage({ params }: Props) {
         {episodes.length === 0 ? (
           <p className="text-muted-foreground">{t("episodes.empty")}</p>
         ) : (
-          <RowList
+          <DrillList
             numbered={false}
             rows={firstRows(episodes, EPISODE_TABLE, LATEST).map((episode) =>
               episodeRow(episode, t, { show: show.id, showName: show.name }),

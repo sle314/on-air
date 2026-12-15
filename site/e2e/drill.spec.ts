@@ -1,0 +1,74 @@
+import { expect, test } from "@playwright/test";
+import { section } from "./sections";
+
+test("rows open in place from an artist to its songs' episodes, and no further", async ({
+  page,
+}) => {
+  await page.goto("/search?q=khruangbin");
+  const artists = section(page, "Artists");
+  await artists.getByRole("button", { name: "What’s under Khruangbin" }).click();
+  const texasSun = artists.getByRole("button", { name: "What’s under Texas Sun" });
+  await texasSun.click();
+  await expect(texasSun).toHaveAttribute("aria-expanded", "true");
+  const episode = artists.getByRole("link", { name: "Dec 5, 2025", exact: true });
+  await expect(episode).toBeVisible();
+  // An episode would list songs again, which are already shown above it.
+  await expect(artists.getByRole("button", { name: "What’s under Dec 5, 2025" })).toHaveCount(0);
+
+  const requests: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().includes("/api/children/")) requests.push(request.url());
+  });
+  await texasSun.click();
+  await expect(texasSun).toHaveAttribute("aria-expanded", "false");
+  await texasSun.click();
+  await expect(episode).toBeVisible();
+  expect(requests).toEqual([]);
+
+  await episode.click();
+  await expect(page).toHaveURL(/\/episodes\/\d+-2025-12-05$/);
+});
+
+test("rows opened on a show stay within that show", async ({ page }) => {
+  await page.goto("/shows/sample-show/artists");
+  const children: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().includes("/api/children/")) children.push(request.url());
+  });
+  await page.getByRole("button", { name: "What’s under Aretha Franklin" }).click();
+  await page.getByRole("button", { name: "What’s under Somebody To Love" }).click();
+  await expect(page.getByRole("link", { name: "Dec 5, 2025", exact: true })).toBeVisible();
+  await expect(page.getByText("Not part of a show")).toHaveCount(0);
+  expect(children).toHaveLength(2);
+  expect(children.every((url) => /\?show=\d+$/.test(url))).toBe(true);
+});
+
+test("an episode not analysed has nothing to open, and an incomplete one says so", async ({
+  page,
+}) => {
+  await page.goto("/shows/sample-show/episodes");
+  const rows = page.getByRole("main").getByRole("listitem");
+  await expect(rows.filter({ hasText: "Jan 16, 2026" }).getByRole("button")).toHaveCount(0);
+  await page.getByRole("button", { name: "What’s under Jan 9, 2026" }).click();
+  await expect(page.getByText("3 clips of 120 could not be checked")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Кукавица" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "What’s under Кукавица" })).toHaveCount(0);
+});
+
+test("a row that fails to load offers to try again from the keyboard", async ({ page }) => {
+  let fail = true;
+  await page.route("**/api/children/**", (route) =>
+    fail ? route.fulfill({ status: 500 }) : route.continue(),
+  );
+  await page.goto("/shows/sample-show");
+  const top = section(page, "Most played songs");
+  const disclosure = top.getByRole("button", { name: "What’s under Red Right Hand" });
+  await disclosure.focus();
+  await page.keyboard.press("Enter");
+  const retry = page.getByRole("button", { name: "Try again" });
+  await expect(retry).toBeFocused();
+  fail = false;
+  await page.keyboard.press("Enter");
+  await expect(top.getByRole("link", { name: "Nov 7, 2025", exact: true })).toBeVisible();
+  await expect(disclosure).toBeFocused();
+});

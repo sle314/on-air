@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { Fragment } from "react";
 import { Artwork } from "@/components/artwork";
-import { RowList } from "@/components/row-view";
+import { DrillList } from "@/components/drill-list";
 import { SectionHeading } from "@/components/section-heading";
 import { songParams } from "@/db/queries/routes";
 import { getSong, songArtists, songEpisodes, songVersions } from "@/db/queries/songs";
@@ -69,7 +69,8 @@ export default async function SongPage({ params }: Props) {
 
       <section>
         <SectionHeading>{t("song.airings")}</SectionHeading>
-        <RowList
+        <DrillList
+          above={["song"]}
           numbered={false}
           rows={episodes.map((episode) =>
             episodeRow(episode, t, {
@@ -82,7 +83,7 @@ export default async function SongPage({ params }: Props) {
       {versions.length > 0 && (
         <section>
           <SectionHeading>{t("song.otherVersions")}</SectionHeading>
-          <RowList rows={versions.map((version) => songRow(version, t))} />
+          <DrillList above={["song"]} rows={versions.map((version) => songRow(version, t))} />
         </section>
       )}
     </div>

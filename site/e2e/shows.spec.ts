@@ -60,6 +60,7 @@ test("an episode lists its songs and marks missing clips", async ({ page }) => {
   await page.getByRole("link", { name: "Jan 9, 2026", exact: true }).click();
   await expect(page.getByText("3 clips of 120 could not be checked")).toBeVisible();
   await expect(page.getByRole("link", { name: "Кукавица" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^What’s under/ })).toHaveCount(0);
 });
 
 test("an episode not analysed says so", async ({ page }) => {
