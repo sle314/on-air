@@ -1,0 +1,8 @@
+* text=auto eol=lf
+
+# Written by tools, never by hand: collapsed in diffs and left out of language stats.
+pipeline/uv.lock linguist-generated
+site/pnpm-lock.yaml linguist-generated
+site/src/db/schema.ts linguist-generated
+site/src/db/relations.ts linguist-generated
+site/src/lib/unicode.generated.ts linguist-generated

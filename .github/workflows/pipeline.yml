@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    paths: ["pipeline/**", "site/src/lib/unicode.generated.ts", ".github/workflows/pipeline.yml"]
+    paths: ["pipeline/**", ".claude/hooks/**", "site/src/lib/unicode.generated.ts", ".github/workflows/pipeline.yml"]
 
 defaults:
   run:
@@ -36,3 +36,8 @@ jobs:
       - run: uv run ruff check .
       - run: uv run ty check
       - run: uv run pytest
+      - name: Claude hooks
+        run: |
+          uv run ruff format --check ../.claude/hooks
+          uv run ruff check ../.claude/hooks
+          uv run pytest ../.claude/hooks/tests --no-cov -p no:cacheprovider

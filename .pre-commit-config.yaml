@@ -3,13 +3,13 @@ repos:
     hooks:
       - id: ruff-format
         name: ruff format
-        entry: bash -c 'cd pipeline && uv run ruff format .'
+        entry: bash -c 'cd pipeline && uv run ruff format . ../.claude/hooks'
         language: system
         types: [python]
         pass_filenames: false
       - id: ruff-check
         name: ruff check
-        entry: bash -c 'cd pipeline && uv run ruff check --fix .'
+        entry: bash -c 'cd pipeline && uv run ruff check --fix . ../.claude/hooks'
         language: system
         types: [python]
         pass_filenames: false

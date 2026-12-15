@@ -17,8 +17,8 @@ SITE_SUFFIXES = {".ts", ".tsx", ".js", ".mjs", ".cjs", ".json", ".jsonc", ".css"
 
 def commands(path: Path) -> tuple[Path, list[list[str]]] | None:
     rel = path.relative_to(ROOT)
-    if rel.parts[0] == "pipeline" and path.suffix == ".py":
-        target = str(path.relative_to(ROOT / "pipeline"))
+    if rel.parts[0] in {"pipeline", ".claude"} and path.suffix == ".py":
+        target = os.path.relpath(path, ROOT / "pipeline")
         return ROOT / "pipeline", [
             ["uv", "run", "--quiet", "ruff", "format", "--quiet", target],
             ["uv", "run", "--quiet", "ruff", "check", "--fix", "--quiet", target],

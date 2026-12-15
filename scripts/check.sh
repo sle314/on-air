@@ -17,6 +17,10 @@ if [[ "$part" == all || "$part" == pipeline ]]; then
   step "pipeline: lint";    uv run ruff check .
   step "pipeline: types";   uv run ty check
   step "pipeline: tests";   uv run pytest
+  step "Claude hooks: lint and tests"
+  uv run ruff format --check ../.claude/hooks
+  uv run ruff check ../.claude/hooks
+  uv run pytest ../.claude/hooks/tests --no-cov -p no:cacheprovider
 fi
 
 if [[ "$part" == all || "$part" == site ]]; then

@@ -6,3 +6,4 @@ __pycache__/
 .ruff_cache/
 .coverage
 pipeline/data/
+.claude/settings.local.json
