@@ -100,7 +100,9 @@
       "recent": "Most recent",
       "title": "Title",
       "artist": "Artist",
-      "name": "Name"
+      "name": "Name",
+      "newest": "Newest first",
+      "oldest": "Oldest first"
     },
     "all": "All",
     "other": "Other",

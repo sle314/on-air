@@ -1,10 +1,3 @@
-import { LoadingPage } from "@/components/loading-page";
-import { SkeletonGrid } from "@/components/skeleton-grid";
+import { ShowTableLoading } from "@/components/show-table";
 
-export default function Loading() {
-  return (
-    <LoadingPage>
-      <SkeletonGrid rows={3} cols={4} />
-    </LoadingPage>
-  );
-}
+export default ShowTableLoading;

@@ -1,8 +1,8 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { latestEpisodes } from "@/db/queries/episodes";
+import { showEpisodeList } from "@/db/queries/episodes";
 import { getShow, listShows, type ShowSummary } from "@/db/queries/shows";
 import { showArtistStats, showSongStats } from "@/db/queries/stats";
-import { firstRows, SONG_TABLE } from "@/lib/table";
+import { EPISODE_TABLE, firstRows, SONG_TABLE } from "@/lib/table";
 import { skipWithoutDatabase } from "./helpers";
 
 describe.skipIf(skipWithoutDatabase)("shows and their statistics", () => {
@@ -71,7 +71,7 @@ describe.skipIf(skipWithoutDatabase)("shows and their statistics", () => {
   });
 
   it("lists the latest episodes with their status", async () => {
-    const episodes = await latestEpisodes(showId);
+    const episodes = firstRows(await showEpisodeList(showId), EPISODE_TABLE, 8);
     expect(episodes.map((episode) => episode.airDate)).toEqual([
       "2026-02-13",
       "2026-02-06",

@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { type EpisodeSummary, getEpisode, latestEpisodes, tracklist } from "@/db/queries/episodes";
+import { type EpisodeSummary, getEpisode, showEpisodeList, tracklist } from "@/db/queries/episodes";
 import { getShow } from "@/db/queries/shows";
 import { skipWithoutDatabase } from "./helpers";
 
@@ -13,12 +13,13 @@ describe.skipIf(skipWithoutDatabase)("episodes", () => {
 
   beforeAll(async () => {
     const show = await getShow("sample-show");
-    episodes = show ? await latestEpisodes(show.id, null) : [];
+    episodes = show ? await showEpisodeList(show.id) : [];
   });
 
-  it("lists every listed episode of a show, newest first", () => {
+  it("lists every listed episode of a show, with its hosted address", () => {
     expect(episodes).toHaveLength(6);
     expect(episodes.map((e) => e.title)).not.toContain("Sample Show - guest-mix");
+    expect(episodes.every((e) => e.url.startsWith("https://www.mixcloud.com/"))).toBe(true);
   });
 
   it("gives an episode its show, link and how far analysis got", async () => {

@@ -1,3 +1,4 @@
+import type { EpisodeSummary } from "@/db/queries/episodes";
 import type { ShowArtist, ShowSong } from "@/db/queries/stats";
 
 /** Rows a page can show; the first is the default. */
@@ -14,8 +15,10 @@ export interface TableSpec<Row, Sort extends string> {
   /** The first is the default. */
   sorts: readonly Sort[];
   order: Record<Sort, Compare<Row>>;
-  /** The folded key whose first character files a row under a letter. */
-  letterKey: (row: Row) => string;
+  /** The folded key whose first character files a row under a letter; none for no letters. */
+  letterKey?: (row: Row) => string;
+  /** Whether the default order is a ranking worth numbering. */
+  ranks: boolean;
 }
 
 export interface TableState<Sort extends string> {
@@ -51,12 +54,12 @@ export function parseTable<Row, Sort extends string>(
 ): TableState<Sort> {
   const value = (name: string) => [raw[name]].flat()[0];
   const sort = value("sort");
-  const letter = value("letter");
+  const letter = spec.letterKey ? LETTERS.find((known) => known === value("letter")) : undefined;
   const page = value("page");
   const size = PAGE_SIZES.find((known) => String(known) === value("size"));
   return {
     sort: spec.sorts.find((known) => known === sort) ?? defaultSort(spec),
-    letter: LETTERS.find((known) => known === letter) ?? null,
+    letter: letter ?? null,
     page: page && /^[1-9]\d{0,5}$/.test(page) ? Number(page) : 1,
     size: size ?? PAGE_SIZES[0],
   };
@@ -68,10 +71,12 @@ export function tablePage<Row, Sort extends string>(
   spec: TableSpec<Row, Sort>,
   size: number = state.size,
 ): TablePage<Row> {
-  const filed = new Set(rows.map((row) => letterOf(spec.letterKey(row))));
-  const kept = state.letter
-    ? rows.filter((row) => letterOf(spec.letterKey(row)) === state.letter)
-    : rows;
+  const { letterKey } = spec;
+  const filed = new Set(letterKey ? rows.map((row) => letterOf(letterKey(row))) : []);
+  const kept =
+    letterKey && state.letter
+      ? rows.filter((row) => letterOf(letterKey(row)) === state.letter)
+      : rows;
   const pages = Math.max(1, Math.ceil(kept.length / size));
   const page = Math.min(state.page, pages);
   const first = (page - 1) * size;
@@ -86,11 +91,11 @@ export function tablePage<Row, Sort extends string>(
   };
 }
 
-/** Whether a row's place is a rank worth numbering: the default order, across every letter. */
+/** Whether a row's place is a rank worth numbering: a ranking's default order, every letter. */
 export const isRanking = <Row, Sort extends string>(
   state: TableState<Sort>,
   spec: TableSpec<Row, Sort>,
-) => state.letter === null && state.sort === defaultSort(spec);
+) => spec.ranks && state.letter === null && state.sort === defaultSort(spec);
 
 /** The first rows in the table's default order, e.g. a top 10. */
 export const firstRows = <Row, Sort extends string>(
@@ -150,6 +155,11 @@ const latest =
   (a, b) =>
     codeUnits(day(b), day(a));
 
+const earliest =
+  <Row>(day: (row: Row) => string): Compare<Row> =>
+  (a, b) =>
+    codeUnits(day(a), day(b));
+
 const lowest =
   <Row>(id: (row: Row) => number): Compare<Row> =>
   (a, b) =>
@@ -197,6 +207,7 @@ export const SONG_TABLE: TableSpec<ShowSong, "plays" | "recent" | "title" | "art
     ),
   },
   letterKey: songArtistKey,
+  ranks: true,
 };
 
 export const ARTIST_TABLE: TableSpec<ShowArtist, "plays" | "recent" | "name"> = {
@@ -221,4 +232,20 @@ export const ARTIST_TABLE: TableSpec<ShowArtist, "plays" | "recent" | "name"> = 
     ),
   },
   letterKey: (artist) => artist.nameKey,
+  ranks: true,
+};
+
+export const EPISODE_TABLE: TableSpec<EpisodeSummary, "newest" | "oldest"> = {
+  sorts: ["newest", "oldest"],
+  order: {
+    newest: byOrder(
+      latest((e) => e.airDate),
+      most((e) => e.id),
+    ),
+    oldest: byOrder(
+      earliest((e) => e.airDate),
+      lowest((e) => e.id),
+    ),
+  },
+  ranks: false,
 };

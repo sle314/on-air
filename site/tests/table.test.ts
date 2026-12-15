@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { ShowArtist, ShowSong } from "@/db/queries/stats";
 import {
   ARTIST_TABLE,
+  EPISODE_TABLE,
   isRanking,
   letterOf,
   pageNumbers,
@@ -205,5 +206,24 @@ describe("pageNumbers", () => {
     expect(pageNumbers(1, 3)).toEqual([1, 2, 3]);
     expect(pageNumbers(5, 10)).toEqual([1, "gap", 4, 5, 6, "gap", 10]);
     expect(pageNumbers(10, 10)).toEqual([1, "gap", 9, 10]);
+  });
+});
+
+describe("episode order", () => {
+  const episode = (id: number, airDate: string) =>
+    ({ id, airDate }) as Parameters<typeof EPISODE_TABLE.order.newest>[0];
+  const episodes = [episode(1, "2026-01-02"), episode(3, "2026-01-09"), episode(2, "2026-01-09")];
+  const order = (sort: "newest" | "oldest") =>
+    tablePage(episodes, state(sort), EPISODE_TABLE).rows.map((e) => e.id);
+
+  it("keeps same-day episodes in a fixed order both ways", () => {
+    expect(order("newest")).toEqual([3, 2, 1]);
+    expect(order("oldest")).toEqual([1, 2, 3]);
+  });
+
+  it("has no letters and no ranks", () => {
+    expect(parseTable({ letter: "a" }, EPISODE_TABLE).letter).toBeNull();
+    expect(tablePage(episodes, state("newest"), EPISODE_TABLE).letters).toEqual([]);
+    expect(isRanking(state("newest"), EPISODE_TABLE)).toBe(false);
   });
 });

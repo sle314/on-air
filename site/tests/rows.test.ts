@@ -1,7 +1,7 @@
 import { createTranslator } from "next-intl";
 import { describe, expect, it } from "vitest";
 import type { EpisodeRowInput } from "@/lib/rows";
-import { artistRow, episodeRow, songRow } from "@/lib/rows";
+import { artistRow, episodeRow, songRow, subtitle } from "@/lib/rows";
 import messages from "../messages/en.json";
 
 const t = createTranslator({ locale: "en", messages });
@@ -98,6 +98,19 @@ describe("episodeRow", () => {
     expect(row.badge).toBeUndefined();
   });
 
+  it("doesn't repeat its show's name or its date under the date", () => {
+    const named = { ...episode, title: "Sample Show - 09012026" };
+    expect(
+      episodeRow({ ...named, showSlug: "sample-show", showName: "Sample Show" }, t).detail,
+    ).toBeUndefined();
+    expect(episodeRow(named, t, { showName: "Sample Show" }).detail).toBeUndefined();
+  });
+
+  it("leaves the show out of a list kept to that show", () => {
+    const inShow = { ...episode, showSlug: "sample-show", showName: "Sample Show" };
+    expect(episodeRow(inShow, t, { show: 3 }).detailLink).toBeUndefined();
+  });
+
   it("marks a guest mix", () => {
     expect(episodeRow({ ...episode, showSlug: null, showName: null }, t).detail).toBe(
       "Not part of a show · Glazbeni kurikulum #41",
@@ -116,5 +129,33 @@ describe("episodeRow", () => {
 
   it("offers no listen link for an address that isn't a web page", () => {
     expect(episodeRow({ ...episode, url: "javascript:alert(1)" }, t).listen).toBeUndefined();
+  });
+});
+
+describe("subtitle", () => {
+  const day = "2026-02-13";
+
+  it("drops the show's name and a title that is only the air date", () => {
+    expect(subtitle("Sample Show - 13022026", day, "Sample Show")).toBeUndefined();
+    expect(subtitle("glazbeni kurikulum: 13.02.2026.", day, "Glazbeni kurikulum")).toBeUndefined();
+    expect(subtitle("Sample Show 2026-02-13", day, "Sample Show")).toBeUndefined();
+    expect(subtitle("Sample Show 13.2.26", day, "Sample Show")).toBeUndefined();
+    expect(subtitle("Sample Show", day, "Sample Show")).toBeUndefined();
+  });
+
+  it("keeps what says more than the date", () => {
+    expect(subtitle("Sample Show - Christmas special", day, "Sample Show")).toBe(
+      "Christmas special",
+    );
+    expect(subtitle("Sample Show 41", day, "Sample Show")).toBe("41");
+    expect(subtitle("Sample Show 2025", day, "Sample Show")).toBe("2025");
+    expect(subtitle("Sample Show - 12.02.2026", day, "Sample Show")).toBe("12.02.2026");
+    expect(subtitle("2001", day)).toBe("2001");
+  });
+
+  it("drops the name only as a whole word", () => {
+    expect(subtitle("Sample Showcase: Ana", day, "Sample Show")).toBe("Sample Showcase: Ana");
+    expect(subtitle("Jazzmatazz special", day, "Jazz")).toBe("Jazzmatazz special");
+    expect(subtitle("ЦЕЦА уживо", day, "Цеца")).toBe("уживо");
   });
 });

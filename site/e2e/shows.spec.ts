@@ -57,13 +57,33 @@ test("an episode lists its songs and marks missing clips", async ({ page }) => {
     "aria-current",
     "page",
   );
-  await page.getByRole("link", { name: /Jan 9, 2026/ }).click();
+  await page.getByRole("link", { name: "Jan 9, 2026", exact: true }).click();
   await expect(page.getByText("3 clips of 120 could not be checked")).toBeVisible();
   await expect(page.getByRole("link", { name: "Кукавица" })).toBeVisible();
 });
 
 test("an episode not analysed says so", async ({ page }) => {
   await page.goto("/shows/sample-show/episodes");
-  await page.getByRole("link", { name: /Jan 16, 2026/ }).click();
+  await page.getByRole("link", { name: "Jan 16, 2026", exact: true }).click();
   await expect(page.getByText("has not been analysed yet")).toBeVisible();
+});
+
+test("the episodes tab lists episodes newest or oldest first, each with a listen link", async ({
+  page,
+}) => {
+  await page.goto("/shows/sample-show/episodes");
+  const rows = page.getByRole("main").getByRole("listitem");
+  await expect(rows).toHaveCount(6);
+  await expect(rows.first()).toContainText("Feb 13, 2026");
+  const pending = rows.filter({ hasText: "Jan 16, 2026" });
+  await expect(pending).toContainText("Not analysed yet");
+  await expect(rows.filter({ hasText: "Jan 9, 2026" })).toContainText("Incomplete");
+  const listen = page.getByRole("link", { name: "Listen to Feb 13, 2026 on Mixcloud" });
+  await expect(listen).toHaveAttribute("href", "https://www.mixcloud.com/sample/13022026/");
+  await expect(listen).toHaveAttribute("target", "_blank");
+  await expect(listen).toHaveAttribute("rel", "noopener noreferrer");
+
+  await page.getByRole("link", { name: "Oldest first" }).click();
+  await expect(page).toHaveURL(/\?sort=oldest$/);
+  await expect(rows.first()).toContainText("Nov 7, 2025");
 });

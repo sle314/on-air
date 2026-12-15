@@ -8,7 +8,7 @@ export default function Loading() {
         <SkeletonGrid rows={8} variant="line" />
         <SkeletonGrid rows={8} variant="line" />
       </div>
-      <SkeletonGrid cols={4} />
+      <SkeletonGrid rows={8} variant="line" />
     </LoadingPage>
   );
 }

@@ -40,6 +40,8 @@ export type Translate = (key: RowMessage, values?: Record<string, string | numbe
 export interface RowOptions {
   /** Keep what the row opens to within this show. */
   show?: number;
+  /** The show a list belongs to, whose name its episode titles needn't repeat. */
+  showName?: string;
   lead?: string;
   detail?: string;
   /** Tells apart two rows of one song, e.g. two airings in one episode. */
@@ -118,10 +120,15 @@ export function episodeRow(
     key: `episode-${episode.id}`,
     href: episodePath(episode.id, episode.airDate),
     title: date,
-    detailLink: showSlug && showName ? { href: showPath(showSlug), text: showName } : undefined,
+    // A list kept to one show needn't name it on every row.
+    detailLink:
+      options.show === undefined && showSlug && showName
+        ? { href: showPath(showSlug), text: showName }
+        : undefined,
     detail: joined(
       showSlug === null ? t("song.guestMix") : undefined,
-      options.detail ?? episode.title,
+      options.detail ??
+        subtitle(episode.title, episode.airDate, options.showName ?? showName ?? undefined),
     ),
     count: episode.plays === undefined ? undefined : t("units.plays", { count: episode.plays }),
     image: episode.imageUrl,
@@ -139,6 +146,46 @@ export function episodeRow(
       : undefined,
     node: episode.analysed ? { kind: "episode", id: episode.id, show: options.show } : undefined,
   };
+}
+
+/** An episode's title without its show's name, and none when all that is left is its air
+ * date ("Sample Show - 13.02.2026"): the row's title already gives the date. */
+export function subtitle(title: string, airDay: string, showName?: string): string | undefined {
+  const rest = showName ? withoutPrefix(title, showName) : title;
+  return rest === "" || spellsDay(rest, airDay) ? undefined : rest;
+}
+
+const SEPARATORS = /^[\s\-–—:|·,]+/;
+
+function withoutPrefix(title: string, prefix: string): string {
+  const head = title.slice(0, prefix.length).toLocaleLowerCase();
+  const tail = title.slice(prefix.length);
+  const atWordEnd = tail === "" || SEPARATORS.test(tail);
+  return head === prefix.toLocaleLowerCase() && atWordEnd ? tail.replace(SEPARATORS, "") : title;
+}
+
+/** Whether text is just the given ISO day, written day-first or year-first, with or without
+ * separators ("13.02.2026", "13022026", "2026-02-13", "13.2.26"). */
+function spellsDay(text: string, isoDay: string): boolean {
+  const [year = "", month = "", day = ""] = isoDay.split("-");
+  const groups = text.replace(/\.$/, "").split(/[\s./-]+/);
+  if (!groups.every((group) => /^\d+$/.test(group))) return false;
+  const same = (a: string, b: string) => Number(a) === Number(b);
+  const isYear = (value: string) => value === year || value === year.slice(2);
+  if (groups.length === 1) {
+    const [digits = ""] = groups;
+    return [
+      `${day}${month}${year}`,
+      `${year}${month}${day}`,
+      `${day}${month}${year.slice(2)}`,
+    ].includes(digits);
+  }
+  if (groups.length !== 3) return false;
+  const [first = "", second = "", third = ""] = groups;
+  return (
+    (same(first, day) && same(second, month) && isYear(third)) ||
+    (isYear(first) && same(second, month) && same(third, day))
+  );
 }
 
 function joined(...parts: (string | undefined)[]): string | undefined {

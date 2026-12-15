@@ -2,14 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { EpisodeGrid } from "@/components/episode-grid";
 import { RowList } from "@/components/row-view";
 import { SectionHeading } from "@/components/section-heading";
-import { latestEpisodes } from "@/db/queries/episodes";
+import { showEpisodeList } from "@/db/queries/episodes";
 import { getShow, showParams } from "@/db/queries/shows";
 import { showArtistStats, showSongStats } from "@/db/queries/stats";
-import { artistRow, songRow } from "@/lib/rows";
-import { ARTIST_TABLE, firstRows, SONG_TABLE } from "@/lib/table";
+import { artistRow, episodeRow, songRow } from "@/lib/rows";
+import { ARTIST_TABLE, EPISODE_TABLE, firstRows, SONG_TABLE } from "@/lib/table";
 import { decoded, type ShowSection, showSectionPath } from "@/lib/urls";
 
 interface Props {
@@ -31,7 +30,7 @@ export default async function ShowPage({ params }: Props) {
   const [songs, artists, episodes] = await Promise.all([
     showSongStats(show.id),
     showArtistStats(show.id),
-    latestEpisodes(show.id),
+    showEpisodeList(show.id),
   ]);
   const topSongs = firstRows(songs, SONG_TABLE, TOP);
   const topArtists = firstRows(artists, ARTIST_TABLE, TOP);
@@ -67,10 +66,20 @@ export default async function ShowPage({ params }: Props) {
         <SectionHeading action={allLink("episodes", t("show.allEpisodes"))}>
           {t("show.latestEpisodes")}
         </SectionHeading>
-        <EpisodeGrid episodes={episodes} />
+        {episodes.length === 0 ? (
+          <p className="text-muted-foreground">{t("episodes.empty")}</p>
+        ) : (
+          <RowList
+            numbered={false}
+            rows={firstRows(episodes, EPISODE_TABLE, LATEST).map((episode) =>
+              episodeRow(episode, t, { show: show.id, showName: show.name }),
+            )}
+          />
+        )}
       </section>
     </div>
   );
 }
 
 const TOP = 10;
+const LATEST = 8;

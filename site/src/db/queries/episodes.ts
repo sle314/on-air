@@ -24,18 +24,11 @@ export const WITH_RUN = sql`from episodes e left join analysis_runs r on r.episo
 
 const EPISODE_SUMMARY = sql`select ${SUMMARY_COLUMNS} ${WITH_RUN}`;
 
-/** A show's newest episodes; a null limit lists them all. */
-export async function latestEpisodes(
-  showId: number,
-  limit: number | null = 8,
-): Promise<EpisodeSummary[]> {
+/** Every episode of a show, cached per show so ordering and paging never query again. */
+export async function showEpisodeList(showId: number): Promise<EpisodeSummary[]> {
   "use cache";
   cacheLoadedData();
-  return rows<EpisodeSummary>(sql`
-    ${EPISODE_SUMMARY}
-    where e.show_id = ${showId}
-    order by "airDate" desc, e.id desc
-    limit ${limit}`);
+  return rows<EpisodeSummary>(sql`${EPISODE_SUMMARY} where e.show_id = ${showId}`);
 }
 
 export interface Episode extends EpisodeSummary {

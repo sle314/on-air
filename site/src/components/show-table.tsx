@@ -21,8 +21,8 @@ interface Props<Row, Sort extends string> {
   rows: Promise<Row[]>;
   spec: TableSpec<Row, Sort>;
   sortLabels: Record<Sort, string>;
-  /** Says what the letters file rows by. */
-  letterLabel: string;
+  /** Says what the letters file rows by; a table without letters has none. */
+  letterLabel?: string;
   base: string;
   toRow: (row: Row) => ListRow;
   emptyText: string;
@@ -78,13 +78,15 @@ export async function ShowTable<Row, Sort extends string>({
           />
         )}
       </div>
-      <LetterBar
-        t={t}
-        label={letterLabel}
-        current={state.letter}
-        available={view.letters}
-        hrefFor={(letter) => href({ letter })}
-      />
+      {letterLabel && (
+        <LetterBar
+          t={t}
+          label={letterLabel}
+          current={state.letter}
+          available={view.letters}
+          hrefFor={(letter) => href({ letter })}
+        />
+      )}
       {pagination(t("pages"))}
       {view.total === 0 ? (
         <p className="text-muted-foreground">{t("emptyLetter")}</p>
