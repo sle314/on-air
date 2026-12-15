@@ -3,6 +3,15 @@
 Work I'd like to do some day, not yet planned. Newest at the top. When one is picked up, it
 moves to a plan in `docs/tasks/` and is crossed off here.
 
+## Stats for a date range, or for picked episodes — 2026-12-15
+
+- A date range picker on a show's stats: top songs and artists counted only from episodes
+  aired in that range (e.g. one year, or one season).
+- A page where you pick episodes (or shows) yourself and get the same stats for just those.
+- To settle: keep the range or the picked list in the URL so a view can be shared and
+  bookmarked; whether the full song and artist tables follow the range too; how the picker
+  works on phones; whether picked episodes can span several shows.
+
 ## Spotify playlists for episodes — 2026-12-15
 
 - Make a Spotify playlist of each episode's songs, in the order they were played, and link it
