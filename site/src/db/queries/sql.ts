@@ -22,15 +22,24 @@ const COUNTED_CREDIT = sql`
         and t.id = (select r.track_id from recordings r where r.recording = t.recording)
     )`;
 
-/** The artists each recording credits, with their first credit position. */
-export const creditedArtists = sql`
+/** The artists each recording credits, with their first credit position; only the given
+ * artist's recordings when one is given. */
+export const creditedArtists = creditsOf(null);
+
+export function creditsOf(artistId: number | null) {
+  return sql`
 credited as (
     select t.recording, credit.artist_id, min(credit.position) as position
     from tracks t
     join track_artists credit on credit.track_id = t.id
-    where ${COUNTED_CREDIT}
+    where (${artistId}::bigint is null or credit.artist_id = ${artistId}) and (${COUNTED_CREDIT})
     group by t.recording, credit.artist_id
 )`;
+}
+
+/** Restricts the `airings` view to the recordings in `credited`. A join can't reach inside
+ * the view, which would then be built for every play in the database; this filter can. */
+export const ONLY_CREDITED_AIRINGS = sql`a.recording = any(array(select recording from credited))`;
 
 export interface CreditedArtist {
   id: number;

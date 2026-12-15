@@ -35,7 +35,13 @@ type RowMessage =
   | "episode.listen"
   | "episode.listenTo";
 
-export type Translate = (key: RowMessage, values?: Record<string, string | number>) => string;
+/** Any translator that knows the given messages, so builders never depend on next-intl. */
+export type Translate<Key extends string = RowMessage> = (
+  key: Key,
+  values?: Record<string, string | number>,
+) => string;
+
+export type { RowMessage };
 
 export interface RowOptions {
   /** Keep what the row opens to within this show. */

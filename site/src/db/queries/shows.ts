@@ -42,6 +42,13 @@ export async function getShow(slug: string): Promise<ShowSummary | undefined> {
   return show;
 }
 
+export async function getShowById(id: number): Promise<ShowSummary | undefined> {
+  "use cache";
+  cacheLoadedData();
+  const [show] = await rows<ShowSummary>(sql`${SUMMARY} where s.id = ${id}`);
+  return show;
+}
+
 /** Every show's route params, for pages built ahead. The build refuses an empty list, so a
  * database not loaded yet gets one slug that renders "not found". */
 export async function showParams(): Promise<{ slug: string }[]> {

@@ -1,0 +1,111 @@
+import { createTranslator } from "next-intl";
+import { beforeAll, describe, expect, it } from "vitest";
+import { showEpisodeList } from "@/db/queries/episodes";
+import { getShow, getShowById } from "@/db/queries/shows";
+import { childrenOf } from "@/lib/children";
+import messages from "../../messages/en.json";
+import { query, skipWithoutDatabase, testAdminUrl } from "./helpers";
+
+const t = createTranslator({ locale: "en", messages });
+
+describe.skipIf(skipWithoutDatabase)("children of a row", () => {
+  let showId = 0;
+  const episodeIds = new Map<string, number>();
+  const artistIds = new Map<string, number>();
+  const trackIds = new Map<string, number>();
+
+  beforeAll(async () => {
+    const show = await getShow("sample-show");
+    showId = show?.id ?? 0;
+    for (const episode of await showEpisodeList(showId))
+      episodeIds.set(episode.airDate, episode.id);
+    for (const row of await query<{ id: string; name: string }>(
+      testAdminUrl(),
+      "select id, name from artists",
+    )) {
+      artistIds.set(row.name, Number(row.id));
+    }
+    for (const row of await query<{ id: string; artist: string; title: string }>(
+      testAdminUrl(),
+      "select id, artist, title from tracks order by id",
+    )) {
+      if (!trackIds.has(`${row.artist} / ${row.title}`)) {
+        trackIds.set(`${row.artist} / ${row.title}`, Number(row.id));
+      }
+    }
+  });
+
+  const open = (kind: "artist" | "song" | "episode", id: number, show?: number) =>
+    childrenOf({ kind, id, show }, t);
+
+  it("finds a show by its id", async () => {
+    expect((await getShowById(showId))?.slug).toBe("sample-show");
+    expect(await getShowById(999_999)).toBeUndefined();
+  });
+
+  it("opens an artist to their songs, counting only the show's plays when scoped", async () => {
+    const aretha = artistIds.get("Aretha Franklin") ?? 0;
+    const everywhere = await open("artist", aretha);
+    expect(everywhere?.rows.map((row) => [row.title, row.count])).toEqual([
+      ["Somebody To Love", "2 plays"],
+    ]);
+    const onShow = await open("artist", aretha, showId);
+    expect(onShow?.rows.map((row) => [row.title, row.count])).toEqual([
+      ["Somebody To Love", "1 play"],
+    ]);
+    expect(onShow?.rows[0]?.node).toEqual({ kind: "song", id: expect.any(Number), show: showId });
+    expect(onShow?.rows[0]?.image).toMatch(/^https:/);
+    expect(onShow?.rows[0]?.artists).toEqual([
+      { href: expect.stringMatching(/^\/artists\/\d+-aretha-franklin$/), name: "Aretha Franklin" },
+    ]);
+  });
+
+  it("opens a song to the episodes it aired in, keeping to the show when scoped", async () => {
+    const cover = trackIds.get("Aretha Franklin / Somebody To Love") ?? 0;
+    const everywhere = await open("song", cover);
+    expect(everywhere?.rows.map((row) => row.title)).toEqual(["Jan 20, 2026", "Dec 5, 2025"]);
+    expect(everywhere?.rows[0]?.detail).toBe("Not part of a show · at ≈ 0:00");
+    const onShow = await open("song", cover, showId);
+    expect(onShow?.rows.map((row) => [row.title, row.count, row.detail])).toEqual([
+      ["Dec 5, 2025", "1 play", "at ≈ 40:00"],
+    ]);
+    expect(onShow?.rows[0]?.node).toEqual({
+      kind: "episode",
+      id: expect.any(Number),
+      show: showId,
+    });
+  });
+
+  it("opens an episode to its songs in airing order, noting missing clips", async () => {
+    const incomplete = await open("episode", episodeIds.get("2026-01-09") ?? 0, showId);
+    expect(incomplete?.rows.map((row) => [row.lead, row.title])).toEqual([
+      ["≈ 5:00", "Somebody To Love (Live)"],
+      ["≈ 20:00", "Кукавица"],
+    ]);
+    expect(incomplete?.note).toBe(
+      "3 clips of 120 could not be checked, so some songs may be missing.",
+    );
+    expect(incomplete?.rows[1]?.node).toEqual({
+      kind: "song",
+      id: expect.any(Number),
+      show: showId,
+    });
+    expect(incomplete?.rows[1]).toMatchObject({
+      image: expect.stringMatching(/^https:/),
+      artists: [{ href: expect.stringMatching(/^\/artists\//), name: "Цеца" }],
+    });
+    const twice = await open("episode", episodeIds.get("2025-12-05") ?? 0);
+    const keys = twice?.rows.map((row) => row.key) ?? [];
+    expect(new Set(keys).size).toBe(keys.length);
+    expect(twice?.note).toBeUndefined();
+    expect(twice?.empty).toBeUndefined();
+  });
+
+  it("has nothing for what doesn't exist or can't be opened", async () => {
+    expect(await open("artist", 999_999)).toBeNull();
+    expect(await open("song", 999_999)).toBeNull();
+    expect(await open("episode", 999_999)).toBeNull();
+    expect(await open("episode", episodeIds.get("2026-01-16") ?? 0)).toBeNull();
+    expect(await open("artist", artistIds.get("Queen") ?? 0, 999_999)).toBeNull();
+  });
+});
