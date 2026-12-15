@@ -3,6 +3,15 @@
 Work I'd like to do some day, not yet planned. Newest at the top. When one is picked up, it
 moves to a plan in `docs/tasks/` and is crossed off here.
 
+## Page through the show overview's lists — 2026-12-15
+
+- The overview shows the top 10 songs, artists and episodes, each with a link to its full
+  tab. Let each list page on in place, 10 per page, instead of ending at 10.
+- Pagination rather than "Load more" (user's lean): the page keeps its height, so the lists
+  below don't move, and each list's page can live in the URL.
+- To settle: one page parameter per list (e.g. `songs=2&artists=1`); whether paging reloads
+  just that list or the whole page; whether the links to the full tabs stay.
+
 ## Filter songs and artists by country of origin — 2026-12-15
 
 - Filter the song and artist lists (and stats) by the artist's country, e.g. only
