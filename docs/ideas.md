@@ -3,6 +3,13 @@
 Work I'd like to do some day, not yet planned. Newest at the top. When one is picked up, it
 moves to a plan in `docs/tasks/` and is crossed off here.
 
+## Indent opened rows more — 2026-12-15
+
+- Rows opened under a row still sit too close to their parent, so scrolling an opened list
+  looks like one flat list. Indent them further, and move the guide line on their left
+  further right too (today the panel is `ml-4 border-l pl-6` in
+  `site/src/components/drill-list.tsx`).
+
 ## Say what `load` added — 2026-12-15
 
 - `audio-scraper load` prints only totals today ("Loaded 1 shows, 456 listed episodes, 12
