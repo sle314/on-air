@@ -10,9 +10,11 @@ moves to a plan in `docs/tasks/` and is crossed off here.
 - Nothing stored has a country yet (2026-12-15): artists would need one from an outside
   source, e.g. MusicBrainz (free; an artist's "area" and "country"), matched by name or
   through the song's ISRC.
-- To settle: country of the artist vs. where the recording was released; bands whose
-  country changed (Yugoslavia → its successor states) and how to group them; artists with
-  no match; a song credited to artists from different countries.
+- Decided (2026-12-15): a song can have several countries, e.g. one per credited artist from
+  different countries. Countries that no longer exist, like Yugoslavia or Czechoslovakia,
+  are countries in their own right, not mapped to today's states.
+- To settle: country of the artist vs. where the recording was released; artists with no
+  match.
 
 ## Stats for a date range, or for picked episodes — 2026-12-15
 
