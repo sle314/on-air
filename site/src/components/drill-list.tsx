@@ -166,7 +166,7 @@ function DrillRow({
           id={panel}
           aria-busy={load.state === "loading"}
           className={cn(
-            "ml-4 border-l pb-2 pl-2",
+            "ml-4 border-l pb-2 pl-6",
             // Only the outermost panel scrolls, so nested lists never trap the scroll in each other.
             !nested && "max-h-[min(32rem,70dvh)] overflow-y-auto",
           )}
