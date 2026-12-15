@@ -64,10 +64,13 @@ describe.skipIf(skipWithoutDatabase)("children of a row", () => {
     const cover = trackIds.get("Aretha Franklin / Somebody To Love") ?? 0;
     const everywhere = await open("song", cover);
     expect(everywhere?.rows.map((row) => row.title)).toEqual(["Jan 20, 2026", "Dec 5, 2025"]);
-    expect(everywhere?.rows[0]?.detail).toBe("Not part of a show · at ≈ 0:00");
+    expect(everywhere?.rows[0]).toMatchObject({
+      detail: "Not part of a show · Sample Show - guest-mix",
+      at: "appears at ≈\u00a00:00",
+    });
     const onShow = await open("song", cover, showId);
-    expect(onShow?.rows.map((row) => [row.title, row.count, row.detail])).toEqual([
-      ["Dec 5, 2025", "1 play", "at ≈ 40:00"],
+    expect(onShow?.rows.map((row) => [row.title, row.count, row.at])).toEqual([
+      ["Dec 5, 2025", "1 play", "appears at ≈\u00a040:00"],
     ]);
     expect(onShow?.rows[0]?.node).toEqual({
       kind: "episode",
@@ -78,9 +81,9 @@ describe.skipIf(skipWithoutDatabase)("children of a row", () => {
 
   it("opens an episode to its songs in airing order, noting missing clips", async () => {
     const incomplete = await open("episode", episodeIds.get("2026-01-09") ?? 0, showId);
-    expect(incomplete?.rows.map((row) => [row.lead, row.title])).toEqual([
-      ["≈ 5:00", "Somebody To Love (Live)"],
-      ["≈ 20:00", "Кукавица"],
+    expect(incomplete?.rows.map((row) => [row.at, row.title])).toEqual([
+      ["appears at ≈\u00a05:00", "Somebody To Love (Live)"],
+      ["appears at ≈\u00a020:00", "Кукавица"],
     ]);
     expect(incomplete?.note).toBe(
       "3 clips of 120 could not be checked, so some songs may be missing.",

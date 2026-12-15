@@ -3,15 +3,15 @@ import { airDate, approximateTime, duration, number } from "@/i18n/format";
 
 describe("approximateTime", () => {
   it("shows minutes and seconds under an hour", () => {
-    expect(approximateTime(725)).toBe("≈ 12:05");
+    expect(approximateTime(725)).toBe("≈\u00a012:05");
   });
   it("adds hours from an hour on", () => {
-    expect(approximateTime(4320)).toBe("≈ 1:12:00");
+    expect(approximateTime(4320)).toBe("≈\u00a01:12:00");
   });
   it("rounds and never goes negative", () => {
-    expect(approximateTime(59.6)).toBe("≈ 1:00");
-    expect(approximateTime(-3)).toBe("≈ 0:00");
-    expect(approximateTime(Number.NaN)).toBe("≈ 0:00");
+    expect(approximateTime(59.6)).toBe("≈\u00a01:00");
+    expect(approximateTime(-3)).toBe("≈\u00a00:00");
+    expect(approximateTime(Number.NaN)).toBe("≈\u00a00:00");
   });
 });
 

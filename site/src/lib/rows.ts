@@ -18,8 +18,8 @@ export interface ListRow {
   key: string;
   href: string;
   title: string;
-  /** Shown where a ranking's number would be, e.g. a song's time in an episode. */
-  lead?: string;
+  /** Where in an episode the row's song plays, e.g. "appears at ≈ 12:00". */
+  at?: string;
   artists?: { href: string; name: string }[];
   detailLink?: { href: string; text: string };
   detail?: string;
@@ -55,8 +55,7 @@ export interface RowOptions {
   show?: number;
   /** The show a list belongs to, whose name its episode titles needn't repeat. */
   showName?: string;
-  lead?: string;
-  detail?: string;
+  at?: string;
   /** Tells apart two rows of one song, e.g. two airings in one episode. */
   key?: string;
 }
@@ -71,12 +70,11 @@ export function songRow(
     key: options.key ?? `song-${song.trackId}`,
     href: songPath(song.trackId, song.songKey),
     title: song.title,
-    lead: options.lead,
+    at: options.at,
     artists: linked.length > 0 ? linked : undefined,
     detail: joined(
       linked.length > 0 ? undefined : song.artist,
-      options.detail ??
-        (song.lastAired ? t("show.lastAired", { date: airDate(song.lastAired) }) : undefined),
+      song.lastAired ? t("show.lastAired", { date: airDate(song.lastAired) }) : undefined,
     ),
     count: song.plays === undefined ? undefined : t("units.plays", { count: song.plays }),
     image: song.coverUrl,
@@ -140,9 +138,9 @@ export function episodeRow(
         : undefined,
     detail: joined(
       showSlug === null ? t("song.guestMix") : undefined,
-      options.detail ??
-        subtitle(episode.title, episode.airDate, options.showName ?? showName ?? undefined),
+      subtitle(episode.title, episode.airDate, options.showName ?? showName ?? undefined),
     ),
+    at: options.at,
     count: episode.plays === undefined ? undefined : t("units.plays", { count: episode.plays }),
     image: episode.imageUrl,
     badge: !episode.analysed

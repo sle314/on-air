@@ -10,7 +10,7 @@ export function approximateTime(seconds: number): string {
   const clock = hours
     ? `${hours}:${twoDigits(minutes)}:${twoDigits(total % 60)}`
     : `${minutes}:${twoDigits(total % 60)}`;
-  return `≈ ${clock}`;
+  return `≈\u00a0${clock}`;
 }
 
 const hourUnit = new Intl.NumberFormat(locale, {

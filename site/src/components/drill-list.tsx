@@ -41,6 +41,8 @@ export function DrillList({
   const t = useTranslations("drill");
   const shown = all || limit === undefined ? rows : rows.slice(0, limit);
   const List = numbered ? "ol" : "ul";
+  // A row keeps a chevron's width free only to line up with a row beside it that has one.
+  const gutter = rows.some((row) => row.node && opensUnder(row.node.kind, above));
 
   // The button goes away once pressed, so focus moves on to the first row it revealed.
   useEffect(() => {
@@ -61,6 +63,7 @@ export function DrillList({
             rank={numbered ? start + index : undefined}
             above={above}
             nested={nested}
+            gutter={gutter}
           />
         ))}
       </List>
@@ -90,11 +93,13 @@ function DrillRow({
   rank,
   above,
   nested,
+  gutter,
 }: {
   row: ListRow;
   rank?: number;
   above: readonly NodeKind[];
   nested: boolean;
+  gutter: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [load, setLoad] = useState<Load>({ state: "idle" });
@@ -148,7 +153,7 @@ function DrillRow({
             />
           </button>
         ) : (
-          <span className="size-8 shrink-0" />
+          gutter && <span className="size-8 shrink-0" />
         )}
         <div className="min-w-0 flex-1">
           <RowView row={row} rank={rank} />

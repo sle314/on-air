@@ -4,21 +4,14 @@ import { Fragment, type ReactElement } from "react";
 import { Artwork } from "@/components/artwork";
 import { Badge } from "@/components/ui/badge";
 import type { ListRow } from "@/lib/rows";
-import { cn } from "@/lib/utils";
 
 /** One row's content. Plain markup with no messages, so server pages and client lists share it. */
 export function RowView({ row, rank }: { row: ListRow; rank?: number }) {
-  const lead = rank ?? row.lead;
   return (
     <div className="flex items-center gap-3 py-2">
-      {lead !== undefined && (
-        <span
-          className={cn(
-            "shrink-0 text-right text-sm tabular-nums text-muted-foreground",
-            rank === undefined ? "w-20" : "w-10",
-          )}
-        >
-          {lead}
+      {rank !== undefined && (
+        <span className="w-10 shrink-0 text-right text-sm tabular-nums text-muted-foreground">
+          {rank}
         </span>
       )}
       {row.image !== undefined && (
@@ -33,6 +26,11 @@ export function RowView({ row, rank }: { row: ListRow; rank?: number }) {
         </div>
         <RowDetail row={row} />
       </div>
+      {row.at && (
+        <span className="shrink-0 text-right text-sm tabular-nums text-muted-foreground max-sm:w-20">
+          {row.at}
+        </span>
+      )}
       {row.count && (
         <span className="shrink-0 text-sm tabular-nums text-muted-foreground">{row.count}</span>
       )}

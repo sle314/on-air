@@ -52,8 +52,8 @@ describe("songRow", () => {
   });
 
   it("shows no count without plays, and takes a time and key instead", () => {
-    const row = songRow(song, t, { lead: "~12:00", key: "720-7" });
-    expect(row).toMatchObject({ lead: "~12:00", key: "720-7", count: undefined });
+    const row = songRow(song, t, { at: "appears at ~12:00", key: "720-7" });
+    expect(row).toMatchObject({ at: "appears at ~12:00", key: "720-7", count: undefined });
   });
 });
 

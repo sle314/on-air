@@ -60,7 +60,7 @@
   "song": {
     "album": "from {album}",
     "airings": "Where it was played",
-    "at": "at {time}",
+    "appearsAt": "appears at {time}",
     "guestMix": "Not part of a show",
     "otherVersions": "Other versions",
     "allVersions": "{count, plural, one {# play} other {# plays}} of all versions"

@@ -74,7 +74,7 @@ export default async function SongPage({ params }: Props) {
           numbered={false}
           rows={episodes.map((episode) =>
             episodeRow(episode, t, {
-              detail: t("song.at", { time: approximateTime(episode.firstS) }),
+              at: t("song.appearsAt", { time: approximateTime(episode.firstS) }),
             }),
           )}
         />

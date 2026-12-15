@@ -15,7 +15,8 @@ export interface Children {
   empty?: string;
 }
 
-export type ChildMessage = RowMessage | "song.at" | "episode.incompleteBody" | "episode.noSongs";
+export type ChildMessage =
+  RowMessage | "song.appearsAt" | "episode.incompleteBody" | "episode.noSongs";
 
 /** The children of a row, or null when the row (or its show) doesn't exist or has none to
  * offer. Existence is checked through the pages' own cached lookups first, so made-up ids
@@ -41,7 +42,7 @@ export async function childrenOf(
         rows: episodes.map((episode) =>
           episodeRow(episode, t, {
             show,
-            detail: t("song.at", { time: approximateTime(episode.firstS) }),
+            at: t("song.appearsAt", { time: approximateTime(episode.firstS) }),
           }),
         ),
       };
@@ -55,7 +56,7 @@ export async function childrenOf(
         rows: songs.map((song) =>
           songRow(song, t, {
             show,
-            lead: approximateTime(song.startS),
+            at: t("song.appearsAt", { time: approximateTime(song.startS) }),
             key: `${song.startS}-${song.trackId}`,
           }),
         ),
