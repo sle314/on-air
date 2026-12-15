@@ -107,9 +107,12 @@ moves to a plan in `docs/tasks/` and is crossed off here.
   `AGENTS.md` and `CLAUDE.md`.
 - Guardrails: hooks and checks that keep agents inside the rules, e.g. no evading Shazam's
   limits, no pushing without approval, read-only database login for the site, checks before
-  a commit.
+  a commit. Done 2026-12-15: `.claude/settings.json` (no `.env` reads, no push, a hook
+  against destructive SQL on the dev database).
 - A harness: a repeatable way to run and verify the whole thing end to end (pipeline on a
   sample, site against the fixtures, browser checks) so a change can be proven working.
+  Done 2026-12-15: `scripts/check.sh`. CI already ran the same steps, but there's no remote
+  yet, so it never runs.
 
 ## Paid song recognition: options and cost — 2026-12-15
 

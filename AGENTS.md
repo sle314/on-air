@@ -15,6 +15,9 @@ runs on port 3200. The user runs the dev site, backfills and loads themselves.
 
 ## Commands
 
+`scripts/check.sh` runs everything CI runs, in order (`scripts/check.sh pipeline` or `site`
+for one part). Run it before calling work done. The parts on their own:
+
 ```sh
 # pipeline/
 uv run ruff format . && uv run ruff check . && uv run ty check && uv run pytest
@@ -26,6 +29,8 @@ pnpm db:fixtures && pnpm build && pnpm e2e   # Playwright, against a production 
 ```
 
 Commit hooks (prek: ruff, ty, Biome, tsc) and CI run the same checks. Never skip a hook.
+`.claude/settings.json` blocks reading real `.env` files, `git push`, and destructive SQL
+against the dev database (`.claude/hooks/guard-sql.py`); don't work around them, ask.
 `site/AGENTS.md` is written by `next dev`; leave it as it is. This Next.js is newer than
 most training data: read `site/node_modules/next/dist/docs/` before using a Next API.
 
