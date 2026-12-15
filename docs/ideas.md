@@ -3,6 +3,18 @@
 Work I'd like to do some day, not yet planned. Newest at the top. When one is picked up, it
 moves to a plan in `docs/tasks/` and is crossed off here.
 
+## Spotify playlists for episodes — 2026-12-15
+
+- Make a Spotify playlist of each episode's songs, in the order they were played, and link it
+  from the episode page.
+- Matching songs to Spotify: most stored songs already have an ISRC (319 of 334 on
+  2026-12-15), which Spotify search takes as `isrc:<code>`; fall back to artist and title
+  for the rest, and leave out what doesn't match rather than guess.
+- To settle: whose account owns the playlists, and whether playlists are made when an
+  episode is loaded or on demand; Spotify's API terms and limits for creating many
+  playlists; keeping a playlist up to date when an episode is re-analysed.
+- Maybe also a playlist per show (most played, or everything).
+
 ## Hosting, database and deployment — 2026-12-15
 
 - Put the site online: Vercel for the site, a hosted Postgres (e.g. Neon) for the data.
