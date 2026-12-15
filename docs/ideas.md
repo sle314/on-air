@@ -13,8 +13,8 @@ moves to a plan in `docs/tasks/` and is crossed off here.
   the audio (and why it failed, if known).
 - A page listing incomplete episodes, each with the timestamps that couldn't be analysed,
   e.g. to re-run just those clips later or listen to them by hand.
-- To settle: whether that page is public or only for running the archive; linking each
-  timestamp to the episode on Mixcloud at that point, if Mixcloud allows it.
+- Decided (2026-12-15): the page is public. Each episode links to the episode itself (its
+  page and its Mixcloud listen link), not to the exact point in the audio.
 
 ## Indent opened rows more — 2026-12-15
 
