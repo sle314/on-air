@@ -53,5 +53,19 @@ Findings (2026-12-15):
   months costs more, since every month starts at the dearest tier.
 - Trial: 1,000 recognition requests (about 10 episodes at today's density), 2 per second;
   File Scanning only 1 hour of audio in total.
+- The trial costs nothing: no card is bound, and when it ends (14 days or 1,000 requests)
+  requests just stop. Don't add a card until deciding to pay. One account only: duplicate
+  accounts to stretch the trial are against ACRCloud's terms and against this project's rule
+  of not getting around services' limits.
+- Cheapest legitimate plan: keep Shazam (free) for the backfill, then send only the clips it
+  missed (about 13%, about 5,800 clips) to ACRCloud, which bills only matches: roughly
+  $10–30. Alternatives: every clip at one per 2 minutes (about $105), or stay free and
+  accept the gaps.
+- How to test (trial account created 2026-12-15): create a project under
+  Audio & Video Recognition → Projects with the "ACRCloud Music" bucket and without 3rd-party
+  ID integration; put its host, access key and secret in `pipeline/.env`. Then add an
+  ACRCloud recognizer to the pipeline (recognition services are swappable), capped at about
+  900 requests, run it on 3 episodes already analysed with Shazam (e.g. 11 Dec, 4 Dec and
+  13 Nov 2026), plus the clips Shazam missed, and compare what each finds.
 - Next: test ACRCloud's trial on 2–3 episodes already analysed with Shazam (their audio is in
   `pipeline/data/audio/`) and compare what each finds, especially ex-Yugoslav music.
