@@ -109,6 +109,9 @@ moves to a plan in `docs/tasks/` and is crossed off here.
     once the site is public (the refresh endpoint, the SQL queries).
   - GitHub settings: secret scanning with push protection, and CI required to pass on `main`.
   - Migrations as their own step before a deploy.
+  - A `LICENSE`, if the repository goes public (which licence is still to choose).
+  - Pin tool versions at the root (e.g. a `mise.toml`): Node and uv aren't pinned today
+    (CI uses Node 24); Python is in `pipeline/.python-version`, pnpm in `package.json`.
   - Not needed while solo and without PRs: PR template, CODEOWNERS, a release robot.
 
 ## ~~Guardrails, a harness and agent context~~ — done 2026-12-15
