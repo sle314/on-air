@@ -3,6 +3,17 @@
 Work I'd like to do some day, not yet planned. Newest at the top. When one is picked up, it
 moves to a plan in `docs/tasks/` and is crossed off here.
 
+## Filter songs and artists by country of origin — 2026-12-15
+
+- Filter the song and artist lists (and stats) by the artist's country, e.g. only
+  ex-Yugoslav music, or everything but the UK and US.
+- Nothing stored has a country yet (2026-12-15): artists would need one from an outside
+  source, e.g. MusicBrainz (free; an artist's "area" and "country"), matched by name or
+  through the song's ISRC.
+- To settle: country of the artist vs. where the recording was released; bands whose
+  country changed (Yugoslavia → its successor states) and how to group them; artists with
+  no match; a song credited to artists from different countries.
+
 ## Stats for a date range, or for picked episodes — 2026-12-15
 
 - A date range picker on a show's stats: top songs and artists counted only from episodes
