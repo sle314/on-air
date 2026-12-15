@@ -111,20 +111,19 @@ moves to a plan in `docs/tasks/` and is crossed off here.
   - Migrations as their own step before a deploy.
   - Not needed while solo and without PRs: PR template, CODEOWNERS, a release robot.
 
-## Guardrails, a harness and agent context — 2026-12-15
+## ~~Guardrails, a harness and agent context~~ — done 2026-12-15
 
-- A proper starting point for coding agents: one `AGENTS.md` at the repo root (with a
-  `CLAUDE.md` that imports it) covering what the project is, how the pipeline and the site
-  fit together, the commands to run, and the rules to follow. Done 2026-12-15: root
-  `AGENTS.md` and `CLAUDE.md`.
-- Guardrails: hooks and checks that keep agents inside the rules, e.g. no evading Shazam's
-  limits, no pushing without approval, read-only database login for the site, checks before
-  a commit. Done 2026-12-15: `.claude/settings.json` (no `.env` reads, no push, a hook
-  against destructive SQL on the dev database).
-- A harness: a repeatable way to run and verify the whole thing end to end (pipeline on a
-  sample, site against the fixtures, browser checks) so a change can be proven working.
-  Done 2026-12-15: `scripts/check.sh`. CI already ran the same steps, but there's no remote
-  yet, so it never runs.
+- Agent context: root `AGENTS.md` (with `CLAUDE.md` importing it), `docs/comment-style.md`
+  for the comment and logging rules, and project skills in `.claude/skills/`
+  (`add-migration`, `add-site-query`).
+- Guardrails: `.claude/settings.json` blocks reading real `.env` files and `git push`;
+  hooks block destructive SQL on the dev database and lint every edited file; a Biome rule
+  (`site/lint/interface-text.grit`) keeps interface text in `messages/en.json`; commit
+  hooks run ruff, ty, Biome and tsc. Shazam's limits are respected in code: the throttle
+  backs off on refusals and a scan stops when the recognizer keeps failing (tested).
+- Harness: `scripts/check.sh` runs everything CI runs, including loading the sample data
+  through the pipeline and the browser tests.
+- Left for going remote: see the hosting idea above.
 
 ## Paid song recognition: options and cost — 2026-12-15
 
