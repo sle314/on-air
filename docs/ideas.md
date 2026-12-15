@@ -30,3 +30,18 @@ moves to a plan in `docs/tasks/` and is crossed off here.
   456 episodes of Glazbeni kurikulum and the other shows to backfill), given how many clips
   each episode is cut into.
 - Weigh accuracy, rate limits and terms of use, not only price.
+
+Findings (2026-12-15):
+- The backlog: 444 episodes, about 742 hours; about 44,700 clips at today's density (12 s per
+  minute), about 222,600 for every 12 s.
+- AudD (published prices): $5 per 1,000 requests, billed per 12 s checked. About $225 at
+  today's density, about $110 at one clip per 2 minutes, about $950 for every 12 s. Too
+  expensive for this project.
+- ACRCloud: prices only after sign-up. Its "File Scanning" takes whole episode files and
+  returns a timestamped tracklist. 14-day trial, no card, but the trial also ends when its
+  usage limit (shown at sign-up) is reached, and extra accounts to get around that are
+  against its terms. Good for testing quality, probably not for the whole backlog.
+- Shazam has no server API (ShazamKit runs only inside apps); Gracenote, Audible Magic and
+  Pex are enterprise sales only.
+- Next: test ACRCloud's trial on 2–3 episodes already analysed with Shazam (their audio is in
+  `pipeline/data/audio/`) and compare what each finds, especially ex-Yugoslav music.
