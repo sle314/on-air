@@ -1,0 +1,89 @@
+import { createTranslator, NextIntlClientProvider } from "next-intl";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+import type { ShowArtist } from "@/db/queries/stats";
+import { artistRow } from "@/lib/rows";
+import { ARTIST_TABLE } from "@/lib/table";
+import messages from "../messages/en.json";
+
+vi.mock("next-intl/server", () => ({
+  getTranslations: async (namespace: "table") =>
+    createTranslator({ locale: "en", messages, namespace }),
+}));
+
+const { ShowTable } = await import("@/components/show-table");
+const t = createTranslator({ locale: "en", messages });
+
+const artists: ShowArtist[] = Array.from({ length: 120 }, (_, index) => ({
+  id: index + 1,
+  name: `Artist ${index + 1}`,
+  nameKey: `artist ${index + 1}`,
+  plays: 200 - index,
+  songs: 1,
+  lastAired: "2026-01-01",
+}));
+
+const render = async (query: Record<string, string>) =>
+  renderToStaticMarkup(
+    <NextIntlClientProvider locale="en" messages={messages}>
+      {
+        await ShowTable({
+          searchParams: Promise.resolve(query),
+          rows: Promise.resolve(artists),
+          spec: ARTIST_TABLE,
+          sortLabels: { plays: "Most played", recent: "Most recent", name: "Name" },
+          letterLabel: "Name starts with",
+          base: "/shows/x/artists",
+          toRow: (artist) => artistRow(artist, t),
+          emptyText: "Nothing yet",
+        })
+      }
+    </NextIntlClientProvider>,
+  );
+
+describe("ShowTable", () => {
+  it("shows a page of 20 ranked from where the page starts, with page links above and below", async () => {
+    const html = await render({ page: "2" });
+    expect(html).toContain('<ol start="21"');
+    expect(html.match(/href="\/artists\//g)).toHaveLength(20);
+    expect(html).toContain("Artist 21");
+    expect(html).not.toContain(">Artist 20<");
+    expect(html.match(/<a rel="prev"[^>]*href="\/shows\/x\/artists"/g)).toHaveLength(2);
+    expect(html.match(/<a rel="next"[^>]*href="\/shows\/x\/artists\?page=3"/g)).toHaveLength(2);
+    expect(html).toMatch(/aria-current="page" aria-label="Page 2"/);
+    expect(html).toContain('aria-label="Pages"');
+    expect(html).toContain('aria-label="Pages, after the list"');
+  });
+
+  it("offers page sizes, keeping the choice in the page links", async () => {
+    const html = await render({ size: "50", page: "2" });
+    expect(html).toContain('<ol start="51"');
+    expect(html).toMatch(/aria-current="page"[^>]*href="\/shows\/x\/artists\?size=50"[^>]*>50</);
+    expect(html).toContain('href="/shows/x/artists?size=100"');
+    expect(html).toContain('href="/shows/x/artists">20<');
+    expect(html).toMatch(/<a rel="next"[^>]*href="\/shows\/x\/artists\?page=3&amp;size=50"/);
+  });
+
+  it("numbers nothing once a letter is chosen", async () => {
+    const html = await render({ letter: "a", page: "2" });
+    expect(html).toContain("<ul");
+    expect(html).not.toContain("<ol");
+  });
+
+  it("says when the table has nothing at all", async () => {
+    const html = renderToStaticMarkup(
+      await ShowTable({
+        searchParams: Promise.resolve({}),
+        rows: Promise.resolve([] as ShowArtist[]),
+        spec: ARTIST_TABLE,
+        sortLabels: { plays: "", recent: "", name: "" },
+        letterLabel: "",
+        base: "/x",
+        toRow: (artist) => artistRow(artist, t),
+        emptyText: "Nothing yet",
+      }),
+    );
+    expect(html).toContain("Nothing yet");
+    expect(html).not.toContain("<nav");
+  });
+});

@@ -2,15 +2,15 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { Artwork } from "@/components/artwork";
 import { EpisodeGrid } from "@/components/episode-grid";
 import { RowList } from "@/components/row-view";
 import { SectionHeading } from "@/components/section-heading";
 import { latestEpisodes } from "@/db/queries/episodes";
 import { getShow, showParams } from "@/db/queries/shows";
-import { topArtists, topRecordings } from "@/db/queries/stats";
+import { showArtistStats, showSongStats } from "@/db/queries/stats";
 import { artistRow, songRow } from "@/lib/rows";
-import { decoded, showEpisodesPath } from "@/lib/urls";
+import { ARTIST_TABLE, firstRows, SONG_TABLE } from "@/lib/table";
+import { decoded, type ShowSection, showSectionPath } from "@/lib/urls";
 
 interface Props {
   params: Promise<{ slug: string }>;
@@ -29,26 +29,19 @@ export default async function ShowPage({ params }: Props) {
   if (!show) notFound();
   const t = await getTranslations();
   const [songs, artists, episodes] = await Promise.all([
-    topRecordings(show.id),
-    topArtists(show.id),
+    showSongStats(show.id),
+    showArtistStats(show.id),
     latestEpisodes(show.id),
   ]);
+  const topSongs = firstRows(songs, SONG_TABLE, TOP);
+  const topArtists = firstRows(artists, ARTIST_TABLE, TOP);
+  const allLink = (section: ShowSection, text: string) => (
+    <Link href={showSectionPath(show.slug, section)} className="text-sm hover:underline">
+      {text}
+    </Link>
+  );
   return (
     <div className="space-y-10">
-      <header className="flex flex-col gap-6 sm:flex-row sm:items-end">
-        <Artwork src={show.imageUrl} alt="" sizes="160px" className="w-40 shrink-0" />
-        <div className="space-y-2">
-          <h1 className="font-heading text-3xl font-semibold tracking-tight">{show.name}</h1>
-          {show.description && (
-            <p className="max-w-prose text-muted-foreground">{show.description}</p>
-          )}
-          <p className="text-sm text-muted-foreground">
-            {t("show.progress", { analysed: show.analysed, listed: show.listed })}
-            {show.incomplete > 0 && ` · ${t("show.incomplete", { count: show.incomplete })}`}
-          </p>
-        </div>
-      </header>
-
       {songs.length === 0 ? (
         <p className="text-muted-foreground">
           {show.analysed === 0 ? t("show.notAnalysed") : t("show.noSongs")}
@@ -56,24 +49,22 @@ export default async function ShowPage({ params }: Props) {
       ) : (
         <div className="grid grid-cols-1 gap-10 md:grid-cols-2">
           <section>
-            <SectionHeading>{t("show.topSongs")}</SectionHeading>
-            <RowList rows={songs.map((song) => songRow(song, t, { show: show.id }))} />
+            <SectionHeading action={allLink("songs", t("show.allSongs"))}>
+              {t("show.topSongs")}
+            </SectionHeading>
+            <RowList rows={topSongs.map((song) => songRow(song, t, { show: show.id }))} />
           </section>
           <section>
-            <SectionHeading>{t("show.topArtists")}</SectionHeading>
-            <RowList rows={artists.map((artist) => artistRow(artist, t, { show: show.id }))} />
+            <SectionHeading action={allLink("artists", t("show.allArtists"))}>
+              {t("show.topArtists")}
+            </SectionHeading>
+            <RowList rows={topArtists.map((artist) => artistRow(artist, t, { show: show.id }))} />
           </section>
         </div>
       )}
 
       <section>
-        <SectionHeading
-          action={
-            <Link href={showEpisodesPath(show.slug)} className="text-sm hover:underline">
-              {t("show.allEpisodes")}
-            </Link>
-          }
-        >
+        <SectionHeading action={allLink("episodes", t("show.allEpisodes"))}>
           {t("show.latestEpisodes")}
         </SectionHeading>
         <EpisodeGrid episodes={episodes} />
@@ -81,3 +72,5 @@ export default async function ShowPage({ params }: Props) {
     </div>
   );
 }
+
+const TOP = 10;

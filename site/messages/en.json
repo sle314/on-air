@@ -35,7 +35,12 @@
     "allEpisodes": "All episodes",
     "notAnalysed": "No episode of this show has been analysed yet.",
     "noSongs": "No songs have been recognised in this show’s episodes yet.",
-    "lastAired": "last {date}"
+    "lastAired": "last {date}",
+    "allSongs": "All songs",
+    "allArtists": "All artists",
+    "songsTitle": "Songs on {show}",
+    "artistsTitle": "Artists on {show}",
+    "noArtists": "No artists have been credited in this show’s episodes yet."
   },
   "episode": {
     "incomplete": "Incomplete",
@@ -80,5 +85,33 @@
     "episodes": "{count, plural, one {# episode} other {# episodes}}",
     "plays": "{count, plural, one {# play} other {# plays}}",
     "songs": "{count, plural, one {# song} other {# songs}}"
+  },
+  "tabs": {
+    "label": "Show sections",
+    "overview": "Overview",
+    "songs": "Songs",
+    "artists": "Artists",
+    "episodes": "Episodes"
+  },
+  "table": {
+    "sortBy": "Sort by",
+    "sorts": {
+      "plays": "Most played",
+      "recent": "Most recent",
+      "title": "Title",
+      "artist": "Artist",
+      "name": "Name"
+    },
+    "all": "All",
+    "other": "Other",
+    "emptyLetter": "Nothing under this letter.",
+    "pages": "Pages",
+    "pagesAfter": "Pages, after the list",
+    "perPage": "Per page",
+    "previous": "Previous",
+    "next": "Next",
+    "page": "Page {page}",
+    "byArtist": "Artist starts with",
+    "byName": "Name starts with"
   }
 }

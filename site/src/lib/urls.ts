@@ -17,7 +17,9 @@ function ref(id: number, slug: string): string {
 }
 
 export const showPath = (slug: string) => `/shows/${encodeURIComponent(slug)}`;
-export const showEpisodesPath = (slug: string) => `${showPath(slug)}/episodes`;
+export type ShowSection = "songs" | "artists" | "episodes";
+export const showSectionPath = (slug: string, section: ShowSection) =>
+  `${showPath(slug)}/${section}`;
 export const episodePath = (id: number, airDate: string) =>
   `/episodes/${encodeURIComponent(episodeRef(id, airDate))}`;
 export const songPath = (trackId: number, songKey: string) =>

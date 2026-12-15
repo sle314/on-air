@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { artistSongs, getArtist } from "@/db/queries/artists";
 import { getShow } from "@/db/queries/shows";
 import { getSong, songArtists, songEpisodes, songVersions } from "@/db/queries/songs";
-import { topArtists, topRecordings } from "@/db/queries/stats";
+import { showArtistStats, showSongStats } from "@/db/queries/stats";
 import { query, skipWithoutDatabase, testAdminUrl } from "./helpers";
 
 describe.skipIf(skipWithoutDatabase)("songs and artists", () => {
@@ -80,7 +80,7 @@ describe.skipIf(skipWithoutDatabase)("songs and artists", () => {
 
   it("gives song rows their cover and credited artists, linking both artists of a duet once", async () => {
     const show = await getShow("sample-show");
-    const texasSun = (await topRecordings(show?.id ?? 0)).find((s) => s.title === "Texas Sun");
+    const texasSun = (await showSongStats(show?.id ?? 0)).find((s) => s.title === "Texas Sun");
     expect(texasSun?.artists.map((a) => a.name)).toEqual(["Khruangbin", "Leon Bridges"]);
     expect(texasSun).toMatchObject({ plays: 2, coverUrl: expect.stringMatching(/^https:/) });
   });
@@ -89,7 +89,9 @@ describe.skipIf(skipWithoutDatabase)("songs and artists", () => {
     const leon = await getArtist(artistId("Leon Bridges"));
     expect(leon).toMatchObject({ plays: 2, songs: 1, episodes: 1, firstAired: "2025-12-05" });
     const show = await getShow("sample-show");
-    const onShowPage = (await topArtists(show?.id ?? 0)).find((a) => a.name === "Leon Bridges");
+    const onShowPage = (await showArtistStats(show?.id ?? 0)).find(
+      (a) => a.name === "Leon Bridges",
+    );
     expect(onShowPage?.plays).toBe(leon?.plays);
   });
 

@@ -3,25 +3,29 @@ import { cacheLoadedData } from "@/db/cache";
 import { rows } from "@/db/client";
 import { airDate, creditedArtists, SONG_COLUMNS, type SongSummary } from "./sql";
 
-export interface TopRecording extends SongSummary {
+export interface ShowSong extends SongSummary {
   plays: number;
   episodes: number;
   lastAired: string;
 }
 
-export interface TopArtist {
+export interface ShowArtist {
   id: number;
   name: string;
   nameKey: string;
   plays: number;
   songs: number;
+  lastAired: string;
 }
 
-/** A show's most aired recordings, counting incomplete episodes too. */
-export async function topRecordings(showId: number, limit = 10): Promise<TopRecording[]> {
+// Every row of a show at once, cached per show, so sorting, filtering and paging never
+// query again.
+
+/** Every song aired on a show, with its plays, episodes and last airing there. */
+export async function showSongStats(showId: number): Promise<ShowSong[]> {
   "use cache";
   cacheLoadedData();
-  return rows<TopRecording>(sql`
+  return rows<ShowSong>(sql`
     select
         ${SONG_COLUMNS},
         count(*)::int as plays,
@@ -32,27 +36,24 @@ export async function topRecordings(showId: number, limit = 10): Promise<TopReco
     join recordings r on r.recording = a.recording
     join tracks display on display.id = r.track_id
     where e.show_id = ${showId}
-    group by r.recording, r.track_id, r.title, r.artist, display.song_key, r.cover_url
-    order by plays desc, "lastAired" desc, r.title, r.track_id
-    limit ${limit}`);
+    group by r.recording, r.track_id, r.title, r.artist, display.song_key, r.cover_url`);
 }
 
-/** A show's most aired artists: each airing counts once for every artist it credits. */
-export async function topArtists(showId: number, limit = 10): Promise<TopArtist[]> {
+/** Every artist credited on a show, with their plays, songs and last airing there. */
+export async function showArtistStats(showId: number): Promise<ShowArtist[]> {
   "use cache";
   cacheLoadedData();
-  return rows<TopArtist>(sql`
+  return rows<ShowArtist>(sql`
     with ${creditedArtists}
     select
         ar.id::int, ar.name, ar.name_key as "nameKey",
         count(*)::int as plays,
-        count(distinct a.recording)::int as songs
+        count(distinct a.recording)::int as songs,
+        max(${airDate("e")})::text as "lastAired"
     from airings a
     join episodes e on e.id = a.episode_id
     join credited c on c.recording = a.recording
     join artists ar on ar.id = c.artist_id
     where e.show_id = ${showId}
-    group by ar.id, ar.name, ar.name_key
-    order by plays desc, ar.name, ar.id
-    limit ${limit}`);
+    group by ar.id, ar.name, ar.name_key`);
 }
