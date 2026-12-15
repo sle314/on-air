@@ -14,7 +14,7 @@ export async function ShowHeader({ params }: { params: Promise<{ slug: string }>
   return (
     <>
       <header className="flex flex-col gap-6 sm:flex-row sm:items-end">
-        <Artwork src={show.imageUrl} alt="" sizes="160px" className="w-40 shrink-0" />
+        <Artwork src={show.imageUrl} alt="" sizes="160px" className="w-40 shrink-0" header />
         <div className="space-y-2">
           <h1 className="font-heading text-3xl font-semibold tracking-tight">{show.name}</h1>
           {show.description && (

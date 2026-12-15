@@ -9,11 +9,14 @@ export function Artwork({
   alt,
   sizes,
   className,
+  header = false,
 }: {
   src: string | null;
   alt: string;
   sizes: string;
   className?: string;
+  /** At the top of its page, where it is the first thing seen, so it loads right away. */
+  header?: boolean;
 }) {
   const safe = imageUrl(src);
   return (
@@ -29,6 +32,8 @@ export function Artwork({
           alt={alt}
           fill
           sizes={sizes}
+          loading={header ? "eager" : "lazy"}
+          fetchPriority={header ? "high" : "auto"}
           referrerPolicy="no-referrer"
           className="object-cover"
         />
