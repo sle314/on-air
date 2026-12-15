@@ -30,7 +30,17 @@ pnpm db:fixtures && pnpm build && pnpm e2e   # Playwright, against a production 
 
 Commit hooks (prek: ruff, ty, Biome, tsc) and CI run the same checks. Never skip a hook.
 `.claude/settings.json` blocks reading real `.env` files, `git push`, and destructive SQL
-against the dev database (`.claude/hooks/guard-sql.py`); don't work around them, ask.
+against the dev database (`.claude/hooks/guard-sql.py`); don't work around them, ask. After
+each edit, `.claude/hooks/lint-edited-file.py` formats and lints that file and hands back
+what it can't fix: fix it before moving on.
+
+## Skills
+
+Project skills in `.claude/skills/`. Load the matching one before starting that work:
+
+- **`add-migration`**: before any change to the database schema (tables, columns, views,
+  grants) or `pipeline/src/audio_scraper/db/migrations/`.
+- **`add-site-query`**: before adding or changing a query in `site/src/db/queries/`.
 `site/AGENTS.md` is written by `next dev`; leave it as it is. This Next.js is newer than
 most training data: read `site/node_modules/next/dist/docs/` before using a Next API.
 
@@ -66,11 +76,10 @@ most training data: read `site/node_modules/next/dist/docs/` before using a Next
 - Modern, modular, DRY; small files with one job each. New sources plug in as a `Source`,
   new recognizers as a `Recognizer`.
 - Types all the way: no `Any`, `any`, `# type: ignore` or `@ts-ignore` to silence a checker.
-- Comments only when the code can't say it: the why, one line, for a newcomer. No comments
-  that restate the code, and no ticket or task references.
-- Logging: a short underscored event name, data in `extra={...}`, never f-strings or
-  `%`-args in the message. Keep the severity and add `exc_info=True` for exceptions.
-- Site: every interface text in `site/messages/en.json` (ICU, next-intl); light and dark
+- Comments and logging: read `docs/comment-style.md` before writing or editing code, every
+  time. It is short, and it is the only place those rules are written down.
+- Site: every interface text in `site/messages/en.json` (ICU, next-intl; the Biome rule in
+  `site/lint/interface-text.grit` rejects literal words in JSX); light and dark
   themes; pages work on phones; loading states for anything fetched.
 - Ask before adding a dependency.
 

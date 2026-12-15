@@ -45,5 +45,6 @@
         "organizeImports": "on"
       }
     }
-  }
+  },
+  "plugins": ["./lint/interface-text.grit"]
 }
