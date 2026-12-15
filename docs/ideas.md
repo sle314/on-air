@@ -20,13 +20,14 @@ moves to a plan in `docs/tasks/` and is crossed off here.
   release Shazam matched, often a later compilation or reissue (an EKV song shows 2006).
   Store each song's original (first) release date as well, e.g. MusicBrainz's
   "first-release-date" for a recording, found through its ISRC.
-- Decided (2026-12-15): keep a local copy of MusicBrainz rather than asking its API song by
-  song, so any of its data can be used on the fly. MusicBrainz publishes full database
-  dumps (twice weekly) that load into Postgres, e.g. with its `musicbrainz-docker` setup,
-  which can also stay in sync with replication updates. Check before starting: disk space
-  for the full database (tens of GB), and the licence (core data is CC0; some extras like
-  tags and ratings are non-commercial). The API alone is limited to about one request a
-  second, too slow for doing whatever we want on the fly.
+- Decided (2026-12-15): store MusicBrainz data only for our own artists and songs, not a
+  copy of all of MusicBrainz. Fetch it from the MusicBrainz API (about one request a
+  second: roughly 15 minutes for today's ~370 artists and ~460 songs, then seconds per new
+  episode), and keep the full records it returns (artist area and life span, recording
+  first-release-date, ISRCs) so new uses can be worked out later without asking again.
+  Our database is 11 MB today, so this adds little. Core MusicBrainz data is CC0; some
+  extras like tags and ratings are non-commercial. A full local copy (their Postgres dumps,
+  tens of GB) only if we ever need data beyond our own songs.
 - To settle: country of the artist vs. where the recording was released; artists with no
   match.
 
