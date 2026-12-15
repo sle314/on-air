@@ -3,6 +3,19 @@
 Work I'd like to do some day, not yet planned. Newest at the top. When one is picked up, it
 moves to a plan in `docs/tasks/` and is crossed off here.
 
+## Simpler "incomplete" note, and a page of unchecked audio — 2026-12-15
+
+- On episode pages and opened rows, drop "3 clips of 120 could not be checked": just say
+  the episode is possibly incomplete and some songs may be missing (a clip that couldn't
+  be checked may have had no song in it at all).
+- Store which clips couldn't be checked, not only how many: the database keeps just the
+  counts today (`analysis_runs.clips` and `failed`). Keep each failed clip's position in
+  the audio (and why it failed, if known).
+- A page listing incomplete episodes, each with the timestamps that couldn't be analysed,
+  e.g. to re-run just those clips later or listen to them by hand.
+- To settle: whether that page is public or only for running the archive; linking each
+  timestamp to the episode on Mixcloud at that point, if Mixcloud allows it.
+
 ## Indent opened rows more — 2026-12-15
 
 - Rows opened under a row still sit too close to their parent, so scrolling an opened list
