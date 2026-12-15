@@ -11,9 +11,15 @@ moves to a plan in `docs/tasks/` and is crossed off here.
   source, e.g. MusicBrainz (free; an artist's "area" and "country"), matched by name or
   through the song's ISRC.
 - Decided (2026-12-15): a song can have several countries, e.g. one per credited artist from
-  different countries. Artists get today's states (e.g. Croatia, Serbia), and also a former
-  country like Yugoslavia or Czechoslovakia when it's known they were part of it, so
-  filtering by either one finds them.
+  different countries. Artists get today's state (e.g. Croatia, Serbia). A song also gets
+  the former country (Yugoslavia, Czechoslovakia) only if it was first released while that
+  country existed: an EKV song from 1986 is Serbia and Yugoslavia, a Serbian song from 2010
+  is only Serbia. So the former country belongs to the song, worked out from its artists'
+  states and its release date.
+- Release dates: 442 of 458 stored songs have one (2026-12-15), but it's the date of the
+  release Shazam matched, often a later compilation or reissue (an EKV song shows 2006).
+  The first release date is needed instead, e.g. MusicBrainz's "first-release-date" for a
+  recording, found through its ISRC.
 - To settle: country of the artist vs. where the recording was released; artists with no
   match.
 
