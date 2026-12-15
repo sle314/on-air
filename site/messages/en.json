@@ -45,7 +45,8 @@
     "notAnalysedBody": "This episode has not been analysed yet, so its songs are not known.",
     "incompleteBody": "{failed, plural, one {# clip} other {# clips}} of {clips, number} could not be checked, so some songs may be missing.",
     "approximate": "Times are approximate: songs are recognised from short clips.",
-    "listen": "Listen to the episode"
+    "listen": "Listen",
+    "listenTo": "Listen to {date} on {host}"
   },
   "episodes": {
     "title": "{show}: all episodes",
@@ -67,7 +68,8 @@
     "songs": "Songs",
     "artists": "Artists",
     "none": "Nothing played matches that.",
-    "tooShort": "Type at least two letters or digits."
+    "tooShort": "Type at least two letters or digits.",
+    "shown": "Showing the top {count, number} of {total, number}"
   },
   "artist": {
     "songs": "Songs played",

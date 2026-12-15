@@ -1,8 +1,8 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { artistSongs, getArtist } from "@/db/queries/artists";
 import { getShow } from "@/db/queries/shows";
-import { getSong, songAirings, songArtists, songVersions } from "@/db/queries/songs";
-import { topArtists } from "@/db/queries/stats";
+import { getSong, songArtists, songEpisodes, songVersions } from "@/db/queries/songs";
+import { topArtists, topRecordings } from "@/db/queries/stats";
 import { query, skipWithoutDatabase, testAdminUrl } from "./helpers";
 
 describe.skipIf(skipWithoutDatabase)("songs and artists", () => {
@@ -50,7 +50,7 @@ describe.skipIf(skipWithoutDatabase)("songs and artists", () => {
     const queen = songs.find((song) => song?.artist === "Queen");
     const aretha = songs.find((song) => song?.artist === "Aretha Franklin");
     const versions = await songVersions(queen?.recording ?? "");
-    expect(versions.map((v) => [v.title, v.airings])).toEqual([["Somebody To Love (Live)", 1]]);
+    expect(versions.map((v) => [v.title, v.plays])).toEqual([["Somebody To Love (Live)", 1]]);
     expect(await songVersions(aretha?.recording ?? "")).toEqual([]);
     const live = await getSong(versions[0]?.trackId ?? 0);
     expect((await songVersions(live?.recording ?? "")).map((v) => v.title)).toEqual([
@@ -58,31 +58,39 @@ describe.skipIf(skipWithoutDatabase)("songs and artists", () => {
     ]);
   });
 
-  it("lists every airing, dating an undated episode by when it was published", async () => {
+  it("lists each episode a song aired in once, counting its plays there", async () => {
     const texasSun = await getSong(tracks("Texas Sun")[0] ?? 0);
-    expect(
-      (await songAirings(texasSun?.recording ?? "")).map((a) => [a.airDate, a.startS]),
-    ).toEqual([
-      ["2025-12-05", 0],
-      ["2025-12-05", 1800],
-    ]);
+    const episodes = await songEpisodes(texasSun?.recording ?? "");
+    expect(episodes.map((e) => [e.airDate, e.plays, e.firstS])).toEqual([["2025-12-05", 2, 0]]);
+    expect(episodes[0]).toMatchObject({ showSlug: "sample-show", analysed: true });
+    expect(episodes[0]?.url).toMatch(/^https:/);
     const undated = await getSong(tracks("Ne lomite mi bagrenje")[0] ?? 0);
-    expect((await songAirings(undated?.recording ?? ""))[0]?.airDate).toBe("2026-02-06");
+    expect((await songEpisodes(undated?.recording ?? ""))[0]?.airDate).toBe("2026-02-06");
   });
 
-  it("marks an airing outside any show", async () => {
+  it("marks an episode outside any show, and keeps to one show when asked", async () => {
     const aretha = await getSong(tracks("Somebody To Love")[0] ?? 0);
-    const airings = await songAirings(aretha?.recording ?? "");
     expect(aretha?.artist).toBe("Aretha Franklin");
-    expect(airings.map((a) => a.showSlug)).toEqual([null, "sample-show"]);
+    const everywhere = await songEpisodes(aretha?.recording ?? "");
+    expect(everywhere.map((e) => e.showSlug)).toEqual([null, "sample-show"]);
+    const show = await getShow("sample-show");
+    const onShow = await songEpisodes(aretha?.recording ?? "", show?.id ?? 0);
+    expect(onShow.map((e) => e.showSlug)).toEqual(["sample-show"]);
+  });
+
+  it("gives song rows their cover and credited artists, linking both artists of a duet once", async () => {
+    const show = await getShow("sample-show");
+    const texasSun = (await topRecordings(show?.id ?? 0)).find((s) => s.title === "Texas Sun");
+    expect(texasSun?.artists.map((a) => a.name)).toEqual(["Khruangbin", "Leon Bridges"]);
+    expect(texasSun).toMatchObject({ plays: 2, coverUrl: expect.stringMatching(/^https:/) });
   });
 
   it("gives an artist credited only on a recording's other copy its plays, as the show page does", async () => {
     const leon = await getArtist(artistId("Leon Bridges"));
-    expect(leon).toMatchObject({ airings: 2, songs: 1, episodes: 1, firstAired: "2025-12-05" });
+    expect(leon).toMatchObject({ plays: 2, songs: 1, episodes: 1, firstAired: "2025-12-05" });
     const show = await getShow("sample-show");
     const onShowPage = (await topArtists(show?.id ?? 0)).find((a) => a.name === "Leon Bridges");
-    expect(onShowPage?.airings).toBe(leon?.airings);
+    expect(onShowPage?.plays).toBe(leon?.plays);
   });
 
   it("has no page for an artist the site never credits", async () => {
@@ -90,13 +98,13 @@ describe.skipIf(skipWithoutDatabase)("songs and artists", () => {
   });
 
   it("opens artists with non-Latin names or names that fold to nothing", async () => {
-    expect(await getArtist(artistId("Цеца"))).toMatchObject({ nameKey: "цеца", airings: 2 });
-    expect(await getArtist(artistId("!!!"))).toMatchObject({ nameKey: "", airings: 1 });
+    expect(await getArtist(artistId("Цеца"))).toMatchObject({ nameKey: "цеца", plays: 2 });
+    expect(await getArtist(artistId("!!!"))).toMatchObject({ nameKey: "", plays: 1 });
   });
 
   it("ranks an artist's songs, keeping a live take apart", async () => {
     const songs = await artistSongs(artistId("Queen"));
-    expect(songs.map((s) => [s.title, s.airings])).toEqual([
+    expect(songs.map((s) => [s.title, s.plays])).toEqual([
       ["Somebody To Love", 2],
       ["Somebody To Love (Live)", 1],
     ]);

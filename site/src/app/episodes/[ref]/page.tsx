@@ -4,12 +4,14 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { Artwork } from "@/components/artwork";
 import { EpisodeStatus } from "@/components/episode-status";
+import { RowList } from "@/components/row-view";
 import { SectionHeading } from "@/components/section-heading";
 import { getEpisode, tracklist } from "@/db/queries/episodes";
 import { episodeParams } from "@/db/queries/routes";
 import { airDate, approximateTime, duration } from "@/i18n/format";
 import { fromRef } from "@/lib/ref";
-import { showPath, songPath, webUrl } from "@/lib/urls";
+import { songRow } from "@/lib/rows";
+import { hostName, showPath, webUrl } from "@/lib/urls";
 
 interface Props {
   params: Promise<{ ref: string }>;
@@ -53,6 +55,10 @@ export default async function EpisodePage({ params }: Props) {
                 className="hover:underline"
                 rel="noopener noreferrer"
                 target="_blank"
+                aria-label={t("episode.listenTo", {
+                  date: airDate(episode.airDate),
+                  host: hostName(source),
+                })}
               >
                 {t("episode.listen")}
               </a>
@@ -75,33 +81,15 @@ export default async function EpisodePage({ params }: Props) {
             {songs.length === 0 ? (
               <p className="text-muted-foreground">{t("episode.noSongs")}</p>
             ) : (
-              <ol className="divide-y">
-                {songs.map((song) => (
-                  <li
-                    key={`${song.startS}-${song.trackId}`}
-                    className="flex items-center gap-3 py-2"
-                  >
-                    <span className="w-16 shrink-0 text-sm tabular-nums text-muted-foreground">
-                      {approximateTime(song.startS)}
-                    </span>
-                    <Artwork
-                      src={song.coverUrl}
-                      alt=""
-                      sizes="40px"
-                      className="w-10 shrink-0 rounded-md"
-                    />
-                    <div className="min-w-0">
-                      <Link
-                        href={songPath(song.trackId, song.songKey)}
-                        className="font-medium hover:underline"
-                      >
-                        {song.title}
-                      </Link>
-                      <div className="truncate text-sm text-muted-foreground">{song.artist}</div>
-                    </div>
-                  </li>
-                ))}
-              </ol>
+              <RowList
+                numbered={false}
+                rows={songs.map((song) =>
+                  songRow(song, t, {
+                    lead: approximateTime(song.startS),
+                    key: `${song.startS}-${song.trackId}`,
+                  }),
+                )}
+              />
             )}
             <p className="mt-3 text-xs text-muted-foreground">{t("episode.approximate")}</p>
           </>

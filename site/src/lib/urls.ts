@@ -57,3 +57,19 @@ export function webUrl(url: string): string | undefined {
     return undefined;
   }
 }
+
+/** An image address to load, only over https, so a page never mixes in insecure content. */
+export function imageUrl(url: string | null): string | null {
+  try {
+    return url && new URL(url).protocol === "https:" ? url : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The host to name in a link's label: the service's name only for its own domain, so a
+ * look-alike address is never announced as that service. */
+export function hostName(href: string): string {
+  const host = new URL(href).hostname.replace(/^www\./, "");
+  return host === "mixcloud.com" || host.endsWith(".mixcloud.com") ? "Mixcloud" : host;
+}

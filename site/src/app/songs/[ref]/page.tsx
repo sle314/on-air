@@ -4,14 +4,15 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { Fragment } from "react";
 import { Artwork } from "@/components/artwork";
-import { RankedList } from "@/components/ranked-list";
+import { RowList } from "@/components/row-view";
 import { SectionHeading } from "@/components/section-heading";
 import { songParams } from "@/db/queries/routes";
-import { getSong, songAirings, songArtists, songVersions } from "@/db/queries/songs";
-import { airDate, approximateTime } from "@/i18n/format";
+import { getSong, songArtists, songEpisodes, songVersions } from "@/db/queries/songs";
+import { approximateTime } from "@/i18n/format";
 import { canonical } from "@/lib/canonical";
 import { fromRef } from "@/lib/ref";
-import { artistPath, episodePath, showPath, songPath } from "@/lib/urls";
+import { artistLinks, episodeRow, songRow } from "@/lib/rows";
+import { songPath } from "@/lib/urls";
 
 interface Props {
   params: Promise<{ ref: string }>;
@@ -33,13 +34,13 @@ export default async function SongPage({ params }: Props) {
   const song = await fromRef(params, getSong);
   if (!song) notFound();
   const t = await getTranslations();
-  const [artists, airings, versions] = await Promise.all([
+  const [artists, episodes, versions] = await Promise.all([
     songArtists(song.recording),
-    songAirings(song.recording),
+    songEpisodes(song.recording),
     songVersions(song.recording),
   ]);
-  const allVersions = versions.reduce((sum, version) => sum + version.airings, airings.length);
-  const episodes = new Set(airings.map((airing) => airing.episodeId)).size;
+  const plays = episodes.reduce((sum, episode) => sum + episode.plays, 0);
+  const allVersions = versions.reduce((sum, version) => sum + version.plays, plays);
   return (
     <div className="space-y-10">
       <header className="flex flex-col gap-6 sm:flex-row sm:items-end">
@@ -49,10 +50,10 @@ export default async function SongPage({ params }: Props) {
           <p className="text-lg">
             {artists.length === 0
               ? song.artist
-              : artists.map((artist, index) => (
-                  <Fragment key={artist.id}>
+              : artistLinks(artists).map((artist, index) => (
+                  <Fragment key={artist.href}>
                     {index > 0 && ", "}
-                    <Link href={artistPath(artist.id, artist.nameKey)} className="hover:underline">
+                    <Link href={artist.href} className="hover:underline">
                       {artist.name}
                     </Link>
                   </Fragment>
@@ -60,8 +61,7 @@ export default async function SongPage({ params }: Props) {
           </p>
           <p className="text-sm text-muted-foreground">
             {song.album && `${t("song.album", { album: song.album })} · `}
-            {t("units.plays", { count: airings.length })} ·{" "}
-            {t("units.episodes", { count: episodes })}
+            {t("units.plays", { count: plays })} · {t("units.episodes", { count: episodes.length })}
             {versions.length > 0 && ` · ${t("song.allVersions", { count: allVersions })}`}
           </p>
         </div>
@@ -69,46 +69,20 @@ export default async function SongPage({ params }: Props) {
 
       <section>
         <SectionHeading>{t("song.airings")}</SectionHeading>
-        <ol className="divide-y">
-          {airings.map((airing) => (
-            <li
-              key={`${airing.episodeId}-${airing.startS}`}
-              className="flex flex-wrap items-baseline gap-x-3 py-2"
-            >
-              <Link
-                href={episodePath(airing.episodeId, airing.airDate)}
-                className="font-medium hover:underline"
-              >
-                {airDate(airing.airDate)}
-              </Link>
-              <span className="text-sm text-muted-foreground">
-                {airing.showSlug && airing.showName ? (
-                  <Link href={showPath(airing.showSlug)} className="hover:underline">
-                    {airing.showName}
-                  </Link>
-                ) : (
-                  t("song.guestMix")
-                )}
-                {" · "}
-                {t("song.at", { time: approximateTime(airing.startS) })}
-              </span>
-            </li>
-          ))}
-        </ol>
+        <RowList
+          numbered={false}
+          rows={episodes.map((episode) =>
+            episodeRow(episode, t, {
+              detail: t("song.at", { time: approximateTime(episode.firstS) }),
+            }),
+          )}
+        />
       </section>
 
       {versions.length > 0 && (
         <section>
           <SectionHeading>{t("song.otherVersions")}</SectionHeading>
-          <RankedList
-            items={versions.map((version) => ({
-              key: String(version.trackId),
-              href: songPath(version.trackId, version.songKey),
-              title: version.title,
-              detail: version.artist,
-              count: t("units.plays", { count: version.airings }),
-            }))}
-          />
+          <RowList rows={versions.map((version) => songRow(version, t))} />
         </section>
       )}
     </div>

@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { RankedList } from "@/components/ranked-list";
+import { RowList } from "@/components/row-view";
 import { SectionHeading } from "@/components/section-heading";
 import { artistSongs, getArtist } from "@/db/queries/artists";
 import { artistParams } from "@/db/queries/routes";
 import { airDate } from "@/i18n/format";
 import { canonical } from "@/lib/canonical";
 import { fromRef } from "@/lib/ref";
-import { artistPath, songPath } from "@/lib/urls";
+import { songRow } from "@/lib/rows";
+import { artistPath } from "@/lib/urls";
 
 interface Props {
   params: Promise<{ ref: string }>;
@@ -33,9 +34,8 @@ export default async function ArtistPage({ params }: Props) {
       <header className="space-y-2">
         <h1 className="font-heading text-3xl font-semibold tracking-tight">{artist.name}</h1>
         <p className="text-sm text-muted-foreground">
-          {t("units.plays", { count: artist.airings })} ·{" "}
-          {t("units.songs", { count: artist.songs })} ·{" "}
-          {t("units.episodes", { count: artist.episodes })} ·{" "}
+          {t("units.plays", { count: artist.plays })} · {t("units.songs", { count: artist.songs })}{" "}
+          · {t("units.episodes", { count: artist.episodes })} ·{" "}
           {artist.firstAired === artist.lastAired
             ? t("artist.playedOn", { date: airDate(artist.firstAired) })
             : t("artist.playedFrom", {
@@ -46,15 +46,7 @@ export default async function ArtistPage({ params }: Props) {
       </header>
       <section>
         <SectionHeading>{t("artist.songs")}</SectionHeading>
-        <RankedList
-          items={songs.map((song) => ({
-            key: song.trackId,
-            href: songPath(song.trackId, song.songKey),
-            title: song.title,
-            detail: `${song.artist} · ${t("show.lastAired", { date: airDate(song.lastAired) })}`,
-            count: t("units.plays", { count: song.airings }),
-          }))}
-        />
+        <RowList rows={songs.map((song) => songRow(song, t))} />
       </section>
     </div>
   );

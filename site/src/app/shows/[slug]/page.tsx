@@ -4,13 +4,13 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { Artwork } from "@/components/artwork";
 import { EpisodeGrid } from "@/components/episode-grid";
-import { RankedList } from "@/components/ranked-list";
+import { RowList } from "@/components/row-view";
 import { SectionHeading } from "@/components/section-heading";
 import { latestEpisodes } from "@/db/queries/episodes";
 import { getShow, showParams } from "@/db/queries/shows";
 import { topArtists, topRecordings } from "@/db/queries/stats";
-import { airDate } from "@/i18n/format";
-import { artistPath, decoded, showEpisodesPath, songPath } from "@/lib/urls";
+import { artistRow, songRow } from "@/lib/rows";
+import { decoded, showEpisodesPath } from "@/lib/urls";
 
 interface Props {
   params: Promise<{ slug: string }>;
@@ -57,27 +57,11 @@ export default async function ShowPage({ params }: Props) {
         <div className="grid grid-cols-1 gap-10 md:grid-cols-2">
           <section>
             <SectionHeading>{t("show.topSongs")}</SectionHeading>
-            <RankedList
-              items={songs.map((song) => ({
-                key: song.trackId,
-                href: songPath(song.trackId, song.songKey),
-                title: song.title,
-                detail: `${song.artist} · ${t("show.lastAired", { date: airDate(song.lastAired) })}`,
-                count: t("units.plays", { count: song.airings }),
-              }))}
-            />
+            <RowList rows={songs.map((song) => songRow(song, t, { show: show.id }))} />
           </section>
           <section>
             <SectionHeading>{t("show.topArtists")}</SectionHeading>
-            <RankedList
-              items={artists.map((artist) => ({
-                key: artist.id,
-                href: artistPath(artist.id, artist.nameKey),
-                title: artist.name,
-                detail: t("units.songs", { count: artist.songs }),
-                count: t("units.plays", { count: artist.airings }),
-              }))}
-            />
+            <RowList rows={artists.map((artist) => artistRow(artist, t, { show: show.id }))} />
           </section>
         </div>
       )}

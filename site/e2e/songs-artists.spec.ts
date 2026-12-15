@@ -1,10 +1,15 @@
 import { expect, test } from "@playwright/test";
+import { section } from "./sections";
 
 test("a song links to its artists and the episodes that played it", async ({ page }) => {
   await page.goto("/shows/sample-show");
   await page.getByRole("link", { name: "Texas Sun" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Texas Sun" })).toBeVisible();
   await expect(page.getByText("2 plays · 1 episode")).toBeVisible();
+  const played = section(page, "Where it was played");
+  await expect(
+    played.getByRole("link", { name: "Listen to Dec 5, 2025 on Mixcloud" }),
+  ).toHaveAttribute("target", "_blank");
   await page.getByRole("link", { name: "Leon Bridges" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Leon Bridges" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Texas Sun" })).toBeVisible();
@@ -12,7 +17,7 @@ test("a song links to its artists and the episodes that played it", async ({ pag
 
 test("a non-Latin artist URL opens as linked", async ({ page }) => {
   await page.goto("/shows/sample-show");
-  await page.getByRole("link", { name: "Цеца" }).click();
+  await section(page, "Most played artists").getByRole("link", { name: "Цеца" }).click();
   await expect(page).toHaveURL(/\/artists\/\d+-%D1%86%D0%B5%D1%86%D0%B0$/);
   await expect(page.getByRole("heading", { level: 1, name: "Цеца" })).toBeVisible();
 });

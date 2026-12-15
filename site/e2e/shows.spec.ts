@@ -1,4 +1,8 @@
 import { expect, test } from "@playwright/test";
+import { section } from "./sections";
+
+const PIXEL =
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
 
 test("the home page lists shows and opens one", async ({ page }) => {
   await page.goto("/");
@@ -6,7 +10,21 @@ test("the home page lists shows and opens one", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1, name: "Sample Show" })).toBeVisible();
   await expect(page.getByText("5 of 6 episodes analysed · 1 incomplete")).toBeVisible();
   await expect(page.getByRole("link", { name: "Red Right Hand" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Leon Bridges" })).toBeVisible();
+  const artists = section(page, "Most played artists");
+  await expect(artists.getByRole("link", { name: "Leon Bridges" })).toBeVisible();
+});
+
+test("song rows show their artwork and link each credited artist", async ({ page }) => {
+  // The fixtures' cover addresses are made up; serve one so the image stays on the page.
+  await page.route("https://is1-ssl.mzstatic.com/**", (route) =>
+    route.fulfill({ contentType: "image/png", body: Buffer.from(PIXEL, "base64") }),
+  );
+  await page.goto("/shows/sample-show");
+  const songs = section(page, "Most played songs");
+  const texasSun = songs.getByRole("listitem").filter({ hasText: "Texas Sun" });
+  await expect(texasSun.locator("img")).toHaveAttribute("src", /sample\/kb\/400x400cc\.jpg$/);
+  await texasSun.getByRole("link", { name: "Khruangbin" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Khruangbin" })).toBeVisible();
 });
 
 test("an unknown show is not found", async ({ page }) => {

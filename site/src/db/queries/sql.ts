@@ -1,19 +1,15 @@
-import { sql } from "drizzle-orm";
+import { type SQL, sql } from "drizzle-orm";
 
 /** An episode's air date: the one its listing gave, else the day it was published (UTC).
  * Text, so it stays a calendar day instead of becoming a time-zone-shifted Date. */
 export const airDate = (episode: string) =>
   sql.raw(`coalesce(${episode}.aired_on, (${episode}.published_at at time zone 'UTC')::date)`);
 
-/** Which artists an airing of a recording credits: those of its copies identified by a music
- * service (by their first credit), else those of its display copy. A copy known only by its
- * unsplit credit ("A & B") would otherwise add a third artist beside A and B. */
-export const creditedArtists = sql`
-credited as (
-    select distinct t.recording, credit.artist_id
-    from tracks t
-    join track_artists credit on credit.track_id = t.id
-    where exists (
+/** Which of a track's credits count for its recording: those of copies identified by a music
+ * service (by their first credit), else those of the recording's display copy. A copy known
+ * only by its unsplit credit ("A & B") would otherwise add a third artist beside A and B. */
+const COUNTED_CREDIT = sql`
+    exists (
         select from track_artists lead join artist_external_ids x on x.artist_id = lead.artist_id
         where lead.track_id = t.id and lead.position = 0
     ) or (
@@ -24,5 +20,56 @@ credited as (
             where other.recording = t.recording
         )
         and t.id = (select r.track_id from recordings r where r.recording = t.recording)
-    )
+    )`;
+
+/** The artists each recording credits, with their first credit position. */
+export const creditedArtists = sql`
+credited as (
+    select t.recording, credit.artist_id, min(credit.position) as position
+    from tracks t
+    join track_artists credit on credit.track_id = t.id
+    where ${COUNTED_CREDIT}
+    group by t.recording, credit.artist_id
 )`;
+
+export interface CreditedArtist {
+  id: number;
+  name: string;
+  nameKey: string;
+}
+
+/** One recording's credited artists as a JSON array in credit order. A scalar subquery, so it
+ * never joins into (and multiplies) the rows a query counts. */
+export const artistsOf = (recording: SQL) => sql`(
+    select coalesce(
+        json_agg(
+            json_build_object('id', ar.id::int, 'name', ar.name, 'nameKey', ar.name_key)
+            order by c.position, ar.name
+        ),
+        '[]'::json
+    )
+    from (
+        select credit.artist_id, min(credit.position) as position
+        from tracks t
+        join track_artists credit on credit.track_id = t.id
+        where t.recording = ${recording} and (${COUNTED_CREDIT})
+        group by credit.artist_id
+    ) c
+    join artists ar on ar.id = c.artist_id
+)`;
+
+/** What every song row shows: its display copy's title, credit, slug key and cover, and its
+ * credited artists. `r` is a `recordings` row and `display` its display copy in `tracks`; a
+ * grouped query must group by `r.recording` too. */
+export const SONG_COLUMNS = sql`
+    r.track_id::int as "trackId", r.title, r.artist, display.song_key as "songKey",
+    r.cover_url as "coverUrl", ${artistsOf(sql`r.recording`)} as artists`;
+
+export interface SongSummary {
+  trackId: number;
+  title: string;
+  artist: string;
+  songKey: string;
+  coverUrl: string | null;
+  artists: CreditedArtist[];
+}

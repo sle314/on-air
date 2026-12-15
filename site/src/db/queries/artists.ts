@@ -1,13 +1,13 @@
 import { sql } from "drizzle-orm";
 import { cacheLoadedData } from "@/db/cache";
 import { rows } from "@/db/client";
-import { airDate, creditedArtists } from "./sql";
+import { airDate, creditedArtists, SONG_COLUMNS, type SongSummary } from "./sql";
 
 export interface Artist {
   id: number;
   name: string;
   nameKey: string;
-  airings: number;
+  plays: number;
   songs: number;
   episodes: number;
   firstAired: string;
@@ -22,7 +22,7 @@ export async function getArtist(id: number): Promise<Artist | undefined> {
     with ${creditedArtists}
     select
         ar.id::int, ar.name, ar.name_key as "nameKey",
-        count(*)::int as airings,
+        count(*)::int as plays,
         count(distinct a.recording)::int as songs,
         count(distinct a.episode_id)::int as episodes,
         min(${airDate("e")})::text as "firstAired",
@@ -36,12 +36,8 @@ export async function getArtist(id: number): Promise<Artist | undefined> {
   return artist;
 }
 
-export interface ArtistSong {
-  trackId: number;
-  title: string;
-  artist: string;
-  songKey: string;
-  airings: number;
+export interface ArtistSong extends SongSummary {
+  plays: number;
   lastAired: string;
 }
 
@@ -51,8 +47,8 @@ export async function artistSongs(artistId: number): Promise<ArtistSong[]> {
   return rows<ArtistSong>(sql`
     with ${creditedArtists}
     select
-        r.track_id::int as "trackId", r.title, r.artist, display.song_key as "songKey",
-        count(*)::int as airings,
+        ${SONG_COLUMNS},
+        count(*)::int as plays,
         max(${airDate("e")})::text as "lastAired"
     from credited c
     join recordings r on r.recording = c.recording
@@ -60,6 +56,6 @@ export async function artistSongs(artistId: number): Promise<ArtistSong[]> {
     join airings a on a.recording = c.recording
     join episodes e on e.id = a.episode_id
     where c.artist_id = ${artistId}
-    group by r.track_id, r.title, r.artist, display.song_key
-    order by airings desc, "lastAired" desc, r.title`);
+    group by r.recording, r.track_id, r.title, r.artist, display.song_key, r.cover_url
+    order by plays desc, "lastAired" desc, r.title, r.track_id`);
 }

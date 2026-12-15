@@ -1,7 +1,8 @@
 import { sql } from "drizzle-orm";
 import { cacheLoadedData } from "@/db/cache";
 import { rows } from "@/db/client";
-import { airDate, creditedArtists } from "./sql";
+import { type EpisodeSummary, SUMMARY_COLUMNS, WITH_RUN } from "./episodes";
+import { artistsOf, type CreditedArtist, SONG_COLUMNS, type SongSummary } from "./sql";
 
 export interface Song {
   recording: string;
@@ -30,58 +31,45 @@ export async function getSong(trackId: number): Promise<Song | undefined> {
   return song;
 }
 
-export interface CreditedArtist {
-  id: number;
-  name: string;
-  nameKey: string;
-}
-
 export async function songArtists(recording: string): Promise<CreditedArtist[]> {
   "use cache";
   cacheLoadedData();
-  return rows<CreditedArtist>(sql`
-    with ${creditedArtists}
-    select ar.id::int, ar.name, ar.name_key as "nameKey"
-    from credited c
-    join artists ar on ar.id = c.artist_id
-    where c.recording = ${recording}
-    order by (
-        select min(credit.position) from track_artists credit
-        join tracks t on t.id = credit.track_id
-        where t.recording = c.recording and credit.artist_id = c.artist_id
-    ), ar.name`);
+  const [found] = await rows<{ artists: CreditedArtist[] }>(
+    sql`select ${artistsOf(sql`${recording}`)} as artists`,
+  );
+  return found?.artists ?? [];
 }
 
-export interface SongAiring {
-  startS: number;
-  episodeId: number;
-  episodeTitle: string;
-  airDate: string;
+export interface SongEpisode extends EpisodeSummary {
+  plays: number;
+  firstS: number;
   showSlug: string | null;
   showName: string | null;
 }
 
-/** Every airing of a recording, newest first. */
-export async function songAirings(recording: string): Promise<SongAiring[]> {
+/** The episodes a recording aired in, newest first, with how often it aired in each; only
+ * one show's when `showId` is given. */
+export async function songEpisodes(
+  recording: string,
+  showId: number | null = null,
+): Promise<SongEpisode[]> {
   "use cache";
   cacheLoadedData();
-  return rows<SongAiring>(sql`
+  return rows<SongEpisode>(sql`
     select
-        a.start_s as "startS", e.id::int as "episodeId", e.title as "episodeTitle",
-        ${airDate("e")}::text as "airDate", s.slug as "showSlug", s.name as "showName"
-    from airings a
-    join episodes e on e.id = a.episode_id
+        ${SUMMARY_COLUMNS}, count(*)::int as plays, min(a.start_s) as "firstS",
+        s.slug as "showSlug", s.name as "showName"
+    ${WITH_RUN}
+    join airings a on a.episode_id = e.id
     left join shows s on s.id = e.show_id
     where a.recording = ${recording}
-    order by "airDate" desc, e.id desc, a.start_s`);
+      and (${showId}::bigint is null or e.show_id = ${showId})
+    group by e.id, r.episode_id, r.failed, s.slug, s.name
+    order by "airDate" desc, e.id desc`);
 }
 
-export interface SongVersion {
-  trackId: number;
-  title: string;
-  artist: string;
-  songKey: string;
-  airings: number;
+export interface SongVersion extends SongSummary {
+  plays: number;
 }
 
 /** Other aired recordings with this one's version key: the same lead artist and title once
@@ -105,17 +93,16 @@ export async function songVersions(recording: string): Promise<SongVersion[]> {
         group by copy.recording
         having min(copy.version_key) = min(mine.version_key)
     )
-    select
-        r.track_id::int as "trackId", r.title, r.artist, display.song_key as "songKey",
-        heard.airings
+    select ${SONG_COLUMNS}, heard.plays
     from others o
     cross join lateral (
-        select track_id, title, artist from recordings where recording = o.recording
+        select recording, track_id, title, artist, cover_url
+        from recordings where recording = o.recording
     ) r
     join tracks display on display.id = r.track_id
     cross join lateral (
-        select count(*)::int as airings from airings where recording = o.recording
+        select count(*)::int as plays from airings where recording = o.recording
     ) heard
-    where heard.airings > 0
-    order by heard.airings desc, r.title`);
+    where heard.plays > 0
+    order by heard.plays desc, r.title, r.track_id`);
 }

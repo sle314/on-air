@@ -22,10 +22,10 @@ describe.skipIf(skipWithoutDatabase)("shows and their statistics", () => {
     expect(show?.imageUrl).toContain("13022026");
   });
 
-  it("counts airings per recording, merging copies and keeping versions apart", async () => {
+  it("counts plays per recording, merging copies and keeping versions apart", async () => {
     const songs = await topRecordings(showId);
-    const airings = Object.fromEntries(songs.map((s) => [`${s.artist} / ${s.title}`, s.airings]));
-    expect(songs[0]).toMatchObject({ title: "Red Right Hand", airings: 3, episodes: 3 });
+    const airings = Object.fromEntries(songs.map((s) => [`${s.artist} / ${s.title}`, s.plays]));
+    expect(songs[0]).toMatchObject({ title: "Red Right Hand", plays: 3, episodes: 3 });
     expect(airings).toMatchObject({
       // Two copies heard back to back in one episode are one airing; another episode adds one.
       "Queen / Somebody To Love": 2,
@@ -45,7 +45,7 @@ describe.skipIf(skipWithoutDatabase)("shows and their statistics", () => {
   });
 
   it("credits every artist of an airing, without inventing combined ones", async () => {
-    const artists = Object.fromEntries((await topArtists(showId)).map((a) => [a.name, a.airings]));
+    const artists = Object.fromEntries((await topArtists(showId)).map((a) => [a.name, a.plays]));
     expect(artists).toMatchObject({
       Queen: 3,
       Khruangbin: 2,

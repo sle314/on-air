@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { RankedList } from "@/components/ranked-list";
+import { RowList } from "@/components/row-view";
 import { SectionHeading } from "@/components/section-heading";
-import { searchArtists, searchSongs } from "@/db/queries/search";
+import { type Matches, searchArtists, searchSongs } from "@/db/queries/search";
 import { nameKey } from "@/lib/fold";
+import { artistRow, songRow } from "@/lib/rows";
 import { MAX_QUERY } from "@/lib/search";
-import { artistPath, songPath } from "@/lib/urls";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations();
@@ -24,7 +24,7 @@ export default async function SearchPage({ searchParams }: Props) {
   const searchable = [...key].length >= 2;
   const [songs, artists] = searchable
     ? await Promise.all([searchSongs(key), searchArtists(key)])
-    : [[], []];
+    : [NO_MATCHES, NO_MATCHES];
   return (
     <div className="space-y-8">
       <h1 className="font-heading text-2xl font-semibold tracking-tight">
@@ -32,39 +32,35 @@ export default async function SearchPage({ searchParams }: Props) {
       </h1>
       {!searchable ? (
         <p className="text-muted-foreground">{t("search.tooShort")}</p>
-      ) : songs.length === 0 && artists.length === 0 ? (
+      ) : songs.total === 0 && artists.total === 0 ? (
         <p className="text-muted-foreground">{t("search.none")}</p>
       ) : (
         <div className="grid grid-cols-1 gap-10 md:grid-cols-2">
-          {songs.length > 0 && (
+          {songs.total > 0 && (
             <section>
               <SectionHeading>{t("search.songs")}</SectionHeading>
-              <RankedList
-                items={songs.map((song) => ({
-                  key: song.trackId,
-                  href: songPath(song.trackId, song.songKey),
-                  title: song.title,
-                  detail: song.artist,
-                  count: t("units.plays", { count: song.airings }),
-                }))}
-              />
+              <Shown count={songs.rows.length} total={songs.total} />
+              <RowList rows={songs.rows.map((song) => songRow(song, t))} />
             </section>
           )}
-          {artists.length > 0 && (
+          {artists.total > 0 && (
             <section>
               <SectionHeading>{t("search.artists")}</SectionHeading>
-              <RankedList
-                items={artists.map((artist) => ({
-                  key: artist.id,
-                  href: artistPath(artist.id, artist.nameKey),
-                  title: artist.name,
-                  count: t("units.plays", { count: artist.airings }),
-                }))}
-              />
+              <Shown count={artists.rows.length} total={artists.total} />
+              <RowList rows={artists.rows.map((artist) => artistRow(artist, t))} />
             </section>
           )}
         </div>
       )}
     </div>
   );
+}
+
+const NO_MATCHES: Matches<never> = { rows: [], total: 0 };
+
+/** Says when a list shows only the first of its matches. */
+async function Shown({ count, total }: { count: number; total: number }) {
+  if (count === total) return null;
+  const t = await getTranslations("search");
+  return <p className="mb-2 text-sm text-muted-foreground">{t("shown", { count, total })}</p>;
 }

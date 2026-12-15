@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import { cacheLoadedData } from "@/db/cache";
 import { rows } from "@/db/client";
-import { airDate } from "./sql";
+import { airDate, SONG_COLUMNS, type SongSummary } from "./sql";
 
 export interface EpisodeSummary {
   id: number;
@@ -11,15 +11,16 @@ export interface EpisodeSummary {
   durationS: number;
   analysed: boolean;
   incomplete: boolean;
+  url: string;
 }
 
-const SUMMARY_COLUMNS = sql`
+export const SUMMARY_COLUMNS = sql`
     e.id::int, e.title, ${airDate("e")}::text as "airDate", e.image_url as "imageUrl",
-    e.duration_s as "durationS",
+    e.duration_s as "durationS", e.url,
     r.episode_id is not null as analysed,
     coalesce(r.failed > 0, false) as incomplete`;
 
-const WITH_RUN = sql`from episodes e left join analysis_runs r on r.episode_id = e.id`;
+export const WITH_RUN = sql`from episodes e left join analysis_runs r on r.episode_id = e.id`;
 
 const EPISODE_SUMMARY = sql`select ${SUMMARY_COLUMNS} ${WITH_RUN}`;
 
@@ -38,7 +39,6 @@ export async function latestEpisodes(
 }
 
 export interface Episode extends EpisodeSummary {
-  url: string;
   clips: number | null;
   failed: number | null;
   showSlug: string | null;
@@ -49,20 +49,15 @@ export async function getEpisode(id: number): Promise<Episode | undefined> {
   "use cache";
   cacheLoadedData();
   const [episode] = await rows<Episode>(sql`
-    select ${SUMMARY_COLUMNS}, e.url, r.clips, r.failed, s.slug as "showSlug", s.name as "showName"
+    select ${SUMMARY_COLUMNS}, r.clips, r.failed, s.slug as "showSlug", s.name as "showName"
     ${WITH_RUN}
     left join shows s on s.id = e.show_id
     where e.id = ${id}`);
   return episode;
 }
 
-export interface TracklistEntry {
+export interface TracklistEntry extends SongSummary {
   startS: number;
-  trackId: number;
-  title: string;
-  artist: string;
-  songKey: string;
-  coverUrl: string | null;
 }
 
 /** An episode's songs in the order they aired, each airing once. */
@@ -70,12 +65,10 @@ export async function tracklist(episodeId: number): Promise<TracklistEntry[]> {
   "use cache";
   cacheLoadedData();
   return rows<TracklistEntry>(sql`
-    select
-        a.start_s as "startS", r.track_id::int as "trackId", r.title, r.artist,
-        t.song_key as "songKey", r.cover_url as "coverUrl"
+    select a.start_s as "startS", ${SONG_COLUMNS}
     from airings a
     join recordings r on r.recording = a.recording
-    join tracks t on t.id = r.track_id
+    join tracks display on display.id = r.track_id
     where a.episode_id = ${episodeId}
     order by a.start_s, r.track_id`);
 }

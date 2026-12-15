@@ -1,21 +1,24 @@
 import { sql } from "drizzle-orm";
 import { cacheLoadedData } from "@/db/cache";
 import { rows } from "@/db/client";
-import { creditedArtists } from "./sql";
+import { creditedArtists, SONG_COLUMNS, type SongSummary } from "./sql";
 
-export interface SongMatch {
-  trackId: number;
-  title: string;
-  artist: string;
-  songKey: string;
-  airings: number;
+export interface SongMatch extends SongSummary {
+  plays: number;
 }
 
 export interface ArtistMatch {
   id: number;
   name: string;
   nameKey: string;
-  airings: number;
+  plays: number;
+  songs: number;
+}
+
+/** The first matches, most played first, and how many there are in all. */
+export interface Matches<T> {
+  rows: T[];
+  total: number;
 }
 
 const LIMIT = 20;
@@ -24,38 +27,57 @@ const LIMIT = 20;
 
 /** Songs whose folded "artist title" contains the folded query, most played first; any copy's
  * spelling counts, so a song is found under every name it was recognised as. */
-export async function searchSongs(key: string): Promise<SongMatch[]> {
+export async function searchSongs(key: string): Promise<Matches<SongMatch>> {
   "use cache";
   cacheLoadedData("minutes");
-  return rows<SongMatch>(sql`
-    select
-        r.track_id::int as "trackId", r.title, r.artist, display.song_key as "songKey",
-        count(*)::int as airings
-    from recordings r
-    join tracks display on display.id = r.track_id
-    join airings a on a.recording = r.recording
-    where exists (
-        select from tracks copy
-        where copy.recording = r.recording
-          and strpos(replace(copy.song_key, '|', ' '), ${key}) > 0
+  const found = await rows<SongMatch & { total: number }>(sql`
+    with matched as (
+        select r.recording, count(*)::int as plays, count(*) over ()::int as total
+        from recordings r
+        join airings a on a.recording = r.recording
+        where exists (
+            select from tracks copy
+            where copy.recording = r.recording
+              and strpos(replace(copy.song_key, '|', ' '), ${key}) > 0
+        )
+        group by r.recording
+    ),
+    shown as (
+        select m.*, r.track_id, r.title, r.artist
+        from matched m join recordings r on r.recording = m.recording
+        order by m.plays desc, r.title, r.artist, r.track_id
+        limit ${LIMIT}
     )
-    group by r.track_id, r.title, r.artist, display.song_key
-    order by airings desc, r.title, r.artist
-    limit ${LIMIT}`);
+    select ${SONG_COLUMNS}, shown.plays, shown.total
+    from shown
+    join recordings r on r.recording = shown.recording
+    join tracks display on display.id = r.track_id
+    order by shown.plays desc, r.title, r.artist, r.track_id`);
+  return matches(found);
 }
 
 /** Credited artists whose folded name contains the folded query, most played first. */
-export async function searchArtists(key: string): Promise<ArtistMatch[]> {
+export async function searchArtists(key: string): Promise<Matches<ArtistMatch>> {
   "use cache";
   cacheLoadedData("minutes");
-  return rows<ArtistMatch>(sql`
+  const found = await rows<ArtistMatch & { total: number }>(sql`
     with ${creditedArtists}
-    select ar.id::int, ar.name, ar.name_key as "nameKey", count(*)::int as airings
+    select
+        ar.id::int, ar.name, ar.name_key as "nameKey", count(*)::int as plays,
+        count(distinct a.recording)::int as songs, count(*) over ()::int as total
     from artists ar
     join credited c on c.artist_id = ar.id
     join airings a on a.recording = c.recording
     where strpos(ar.name_key, ${key}) > 0
     group by ar.id, ar.name, ar.name_key
-    order by airings desc, ar.name
+    order by plays desc, ar.name, ar.id
     limit ${LIMIT}`);
+  return matches(found);
+}
+
+function matches<T>(found: (T & { total: number })[]): Matches<T> {
+  return {
+    rows: found.map(({ total: _, ...row }) => row as T),
+    total: found[0]?.total ?? 0,
+  };
 }
