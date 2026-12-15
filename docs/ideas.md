@@ -103,8 +103,8 @@ moves to a plan in `docs/tasks/` and is crossed off here.
 
 - A proper starting point for coding agents: one `AGENTS.md` at the repo root (with a
   `CLAUDE.md` that imports it) covering what the project is, how the pipeline and the site
-  fit together, the commands to run, and the rules to follow. Today only `site/AGENTS.md`
-  exists, written by Next.js, plus the root `README.md`.
+  fit together, the commands to run, and the rules to follow. Done 2026-12-15: root
+  `AGENTS.md` and `CLAUDE.md`.
 - Guardrails: hooks and checks that keep agents inside the rules, e.g. no evading Shazam's
   limits, no pushing without approval, read-only database login for the site, checks before
   a commit.
