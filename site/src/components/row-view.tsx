@@ -6,11 +6,23 @@ import { Badge } from "@/components/ui/badge";
 import type { ListRow } from "@/lib/rows";
 
 /** One row's content. Plain markup with no messages, so server pages and client lists share it. */
-export function RowView({ row, rank }: { row: ListRow; rank?: number }) {
+/** `rankDigits`: the longest rank in the list, so every row's number takes the same width. */
+export function RowView({
+  row,
+  rank,
+  rankDigits = 1,
+}: {
+  row: ListRow;
+  rank?: number;
+  rankDigits?: number;
+}) {
   return (
     <div className="flex items-center gap-3 py-2">
       {rank !== undefined && (
-        <span className="w-10 shrink-0 text-right text-sm tabular-nums text-muted-foreground">
+        <span
+          style={{ width: `${rankDigits}ch` }}
+          className="shrink-0 text-right text-sm tabular-nums text-muted-foreground"
+        >
           {rank}
         </span>
       )}

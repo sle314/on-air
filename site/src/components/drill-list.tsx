@@ -41,6 +41,7 @@ export function DrillList({
   const t = useTranslations("drill");
   const shown = all || limit === undefined ? rows : rows.slice(0, limit);
   const List = numbered ? "ol" : "ul";
+  const rankDigits = String(start + shown.length - 1).length;
   // A row keeps a chevron's width free only to line up with a row beside it that has one.
   const gutter = rows.some((row) => row.node && opensUnder(row.node.kind, above));
 
@@ -61,6 +62,7 @@ export function DrillList({
             key={row.key}
             row={row}
             rank={numbered ? start + index : undefined}
+            rankDigits={rankDigits}
             above={above}
             nested={nested}
             gutter={gutter}
@@ -91,12 +93,14 @@ type Load =
 function DrillRow({
   row,
   rank,
+  rankDigits,
   above,
   nested,
   gutter,
 }: {
   row: ListRow;
   rank?: number;
+  rankDigits: number;
   above: readonly NodeKind[];
   nested: boolean;
   gutter: boolean;
@@ -156,7 +160,7 @@ function DrillRow({
           gutter && <span className="size-8 shrink-0" />
         )}
         <div className="min-w-0 flex-1">
-          <RowView row={row} rank={rank} />
+          <RowView row={row} rank={rank} rankDigits={rankDigits} />
         </div>
         {/* Mounted before loading starts: screen readers announce a status that changes. */}
         {node && <Spinner active={load.state === "loading"} className="mr-1" />}
