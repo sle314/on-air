@@ -43,5 +43,15 @@ Findings (2026-12-15):
   against its terms. Good for testing quality, probably not for the whole backlog.
 - Shazam has no server API (ShazamKit runs only inside apps); Gracenote, Audible Magic and
   Pex are enterprise sales only.
+- ACRCloud console prices (read 2026-12-15), clip-by-clip "Audio & Video Recognition", per
+  1,000 *valid* (matched) requests a month: $3 for the first 20k, $2.50 next 25k, $2.20
+  next 55k, $1.70 above; +80% for matching against ACRCloud's music catalogue (needed), +20%
+  for Spotify/Deezer IDs (not needed); up to 20% off for showing their brand. File Scanning
+  costs the same per request but +100% for the catalogue.
+- Our clips match 87% of the time, so the backlog is about 38,900 valid requests: about $190
+  in one month at today's density, about $105 at one clip per 2 minutes. Spreading over
+  months costs more, since every month starts at the dearest tier.
+- Trial: 1,000 recognition requests (about 10 episodes at today's density), 2 per second;
+  File Scanning only 1 hour of audio in total.
 - Next: test ACRCloud's trial on 2–3 episodes already analysed with Shazam (their audio is in
   `pipeline/data/audio/`) and compare what each finds, especially ex-Yugoslav music.
