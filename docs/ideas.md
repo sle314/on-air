@@ -13,13 +13,20 @@ moves to a plan in `docs/tasks/` and is crossed off here.
 - Decided (2026-12-15): a song can have several countries, e.g. one per credited artist from
   different countries. Artists get today's state (e.g. Croatia, Serbia). A song also gets
   the former country (Yugoslavia, Czechoslovakia) only if it was first released while that
-  country existed: an EKV song from 1986 is Serbia and Yugoslavia, a song by a modern Croatian band like IDEM
-  is only Croatia. So the former country belongs to the song, worked out from its artists'
-  states and its release date.
+  country existed: an EKV song from 1986 is Serbia and Yugoslavia, a song by a modern
+  Croatian band like IDEM is only Croatia. So the former country belongs to the song,
+  worked out from its artists' states and its release date.
 - Release dates: 442 of 458 stored songs have one (2026-12-15), but it's the date of the
   release Shazam matched, often a later compilation or reissue (an EKV song shows 2006).
-  The first release date is needed instead, e.g. MusicBrainz's "first-release-date" for a
-  recording, found through its ISRC.
+  Store each song's original (first) release date as well, e.g. MusicBrainz's
+  "first-release-date" for a recording, found through its ISRC.
+- Decided (2026-12-15): keep a local copy of MusicBrainz rather than asking its API song by
+  song, so any of its data can be used on the fly. MusicBrainz publishes full database
+  dumps (twice weekly) that load into Postgres, e.g. with its `musicbrainz-docker` setup,
+  which can also stay in sync with replication updates. Check before starting: disk space
+  for the full database (tens of GB), and the licence (core data is CC0; some extras like
+  tags and ratings are non-commercial). The API alone is limited to about one request a
+  second, too slow for doing whatever we want on the fly.
 - To settle: country of the artist vs. where the recording was released; artists with no
   match.
 
