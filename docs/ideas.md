@@ -11,8 +11,9 @@ moves to a plan in `docs/tasks/` and is crossed off here.
   source, e.g. MusicBrainz (free; an artist's "area" and "country"), matched by name or
   through the song's ISRC.
 - Decided (2026-12-15): a song can have several countries, e.g. one per credited artist from
-  different countries. Countries that no longer exist, like Yugoslavia or Czechoslovakia,
-  are countries in their own right, not mapped to today's states.
+  different countries. Artists get today's states (e.g. Croatia, Serbia), and also a former
+  country like Yugoslavia or Czechoslovakia when it's known they were part of it, so
+  filtering by either one finds them.
 - To settle: country of the artist vs. where the recording was released; artists with no
   match.
 
