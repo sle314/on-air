@@ -19,12 +19,9 @@ moves to a plan in `docs/tasks/` and is crossed off here.
 - Decided (2026-12-15): the page is public. Each episode links to the episode itself (its
   page and its Mixcloud listen link), not to the exact point in the audio.
 
-## Indent opened rows more — 2026-12-15
+## ~~Indent opened rows more~~ — done 2026-12-16
 
-- Rows opened under a row still sit too close to their parent, so scrolling an opened list
-  looks like one flat list. Indent them further, and move the guide line on their left
-  further right too (today the panel is `ml-4 border-l pl-6` in
-  `site/src/components/drill-list.tsx`).
+- The guide line moved from 16px to 24px in, and opened rows start 32px after it.
 
 ## Say what `load` added — 2026-12-15
 
