@@ -5,6 +5,7 @@ import { getTranslations } from "next-intl/server";
 import { Artwork } from "@/artwork/artwork";
 import { episodeParams } from "@/db/routes";
 import { DrillList } from "@/drill/drill-list";
+import { episodeMetadata } from "@/episode/episode-seo";
 import { EpisodeStatus } from "@/episode/episode-status";
 import { getEpisode, tracklist } from "@/episode/queries";
 import { airDate, approximateTime, duration } from "@/i18n/format";
@@ -22,7 +23,8 @@ export const generateStaticParams = episodeParams;
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const t = await getTranslations();
   const episode = await fromRef(params, getEpisode);
-  return { title: episode?.title ?? t("notFound.title") };
+  if (!episode) return { title: t("notFound.title") };
+  return episodeMetadata(episode, episode.analysed ? await tracklist(episode.id) : []);
 }
 
 export default async function EpisodePage({ params }: Props) {

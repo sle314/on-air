@@ -190,7 +190,11 @@ finds "Đorđe Balašević". JavaScript has no `casefold` and other word charact
 `uv run --project ../pipeline python scripts/unicode-tables.py`. Both sides test the same cases
 in `pipeline/tests/fixtures/fold_cases.json`.
 
-Canonical links need the site's public address in `SITE_URL`; without it they are left out.
+Pages describe themselves for search engines and for links shared in chat and social apps:
+a title, a description built from their stats, the cover or photo as the image, and on artist
+and song pages schema.org structured data. `robots.txt` keeps crawlers out of search results
+and the API. Canonical links, full addresses in the cards and `sitemap.xml` need the site's
+public address in `SITE_URL`; without it they are left out and the sitemap is empty.
 
 All interface text lives in `messages/en.json` as ICU messages read through next-intl; adding a
 language means adding a file with the same keys and choosing the locale in `src/i18n/request.ts`. The theme follows the system, with a toggle in the header.

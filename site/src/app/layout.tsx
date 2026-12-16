@@ -18,6 +18,7 @@ export async function generateMetadata(): Promise<Metadata> {
     metadataBase,
     title: { default: t("name"), template: `%s · ${t("name")}` },
     description: t("description"),
+    openGraph: { siteName: t("name"), type: "website", description: t("description") },
   };
 }
 

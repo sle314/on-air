@@ -2,16 +2,17 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { ArtistPhoto, OutLink } from "@/artist/artist-photo";
+import { artistJsonLd, artistMetadata } from "@/artist/artist-seo";
 import { artistBySlug, artistSongs, getArtist } from "@/artist/queries";
 import { Artwork } from "@/artwork/artwork";
 import { artistParams } from "@/db/routes";
 import { DrillList } from "@/drill/drill-list";
 import { airDate, countryName } from "@/i18n/format";
 import { songRow } from "@/list/rows";
-import { canonical } from "@/shared/canonical";
+import { JsonLd } from "@/seo/json-ld";
 import { fromSlug } from "@/shared/ref";
 import { SectionHeading } from "@/shared/section-heading";
-import { artistPath, hostName } from "@/shared/urls";
+import { hostName } from "@/shared/urls";
 
 interface Props {
   params: Promise<{ ref: string }>;
@@ -23,7 +24,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const t = await getTranslations();
   const artist = await fromSlug(params, artistBySlug, getArtist);
   if (!artist) return { title: t("notFound.title") };
-  return { title: artist.name, alternates: canonical(artistPath(artist.slug)) };
+  return artistMetadata(artist, await artistSongs(artist.id));
 }
 
 export default async function ArtistPage({ params }: Props) {
@@ -34,6 +35,7 @@ export default async function ArtistPage({ params }: Props) {
   const photo = artist.photo;
   return (
     <div className="space-y-10">
+      <JsonLd data={artistJsonLd(artist, songs)} />
       <header className="flex flex-col gap-6 sm:flex-row sm:items-end">
         {!photo && artist.songCover && (
           <Artwork

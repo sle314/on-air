@@ -13,6 +13,7 @@ import {
   type SearchParams,
   SONG_TABLE,
 } from "@/list/table";
+import { pageMetadata } from "@/seo/metadata";
 import { SectionHeading } from "@/shared/section-heading";
 import { decoded, type ShowSection, showPath, showSectionPath } from "@/shared/urls";
 import { getShow, showParams } from "@/show/queries";
@@ -28,7 +29,13 @@ export const generateStaticParams = showParams;
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const t = await getTranslations();
   const show = await getShow(decoded((await params).slug));
-  return { title: show?.name ?? t("notFound.title") };
+  if (!show) return { title: t("notFound.title") };
+  return pageMetadata({
+    title: show.name,
+    description: show.description ?? t("seo.show", { name: show.name, count: show.analysed }),
+    path: showPath(show.slug),
+    image: show.imageUrl,
+  });
 }
 
 export default async function ShowPage({ params, searchParams }: Props) {

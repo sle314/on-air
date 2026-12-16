@@ -203,5 +203,15 @@
     "inEpisodes": "in {count, plural, one {# episode} other {# episodes}}",
     "decadeColumn": "Decade",
     "airingsColumn": "Airings"
+  },
+  "seo": {
+    "artist": "{name} on the radio: {plays, plural, one {# play} other {# plays}} of {songs, plural, one {# song} other {# songs}} in {episodes, plural, one {# episode} other {# episodes}}, last on {last}.",
+    "artistTop": "Most played: {songs}.",
+    "song": "{title} by {artist}: {plays, plural, one {played once} other {played # times}} in {episodes, plural, one {# episode} other {# episodes}}, last on {last}.",
+    "songReleased": "First released in {year}.",
+    "episode": "The {count, plural, one {song} other {# songs}} played in {title}, aired {date}.",
+    "episodeTop": "With {songs} and more.",
+    "episodeWaiting": "{title}, aired {date}.",
+    "show": "Every song played on {name}: tracklists of {count, plural, one {# episode} other {# episodes}}, with the most played songs and artists."
   }
 }

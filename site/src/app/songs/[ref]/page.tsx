@@ -8,11 +8,11 @@ import { songParams } from "@/db/routes";
 import { DrillList } from "@/drill/drill-list";
 import { countryName } from "@/i18n/format";
 import { airingRow, artistLinks, songRow } from "@/list/rows";
-import { canonical } from "@/shared/canonical";
+import { JsonLd } from "@/seo/json-ld";
 import { fromSlug } from "@/shared/ref";
 import { SectionHeading } from "@/shared/section-heading";
-import { songPath } from "@/shared/urls";
 import { getSong, songArtists, songBySlug, songEpisodes, songVersions } from "@/song/queries";
+import { songJsonLd, songMetadata } from "@/song/song-seo";
 
 interface Props {
   params: Promise<{ ref: string }>;
@@ -24,10 +24,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const t = await getTranslations();
   const song = await fromSlug(params, songBySlug, getSong);
   if (!song) return { title: t("notFound.title") };
-  return {
-    title: `${song.title} – ${song.artist}`,
-    alternates: canonical(songPath(song.slug)),
-  };
+  return songMetadata(song, await songEpisodes(song.recording));
 }
 
 export default async function SongPage({ params }: Props) {
@@ -49,6 +46,7 @@ export default async function SongPage({ params }: Props) {
   ];
   return (
     <div className="space-y-10">
+      <JsonLd data={songJsonLd(song, artists)} />
       <header className="flex flex-col gap-6 sm:flex-row sm:items-end">
         <Artwork src={song.coverUrl} alt="" sizes="160px" className="w-40 shrink-0" header />
         <div className="space-y-2">

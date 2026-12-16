@@ -12,7 +12,7 @@ moves to a plan in `docs/tasks/` and is crossed off here.
   genre and label. Later, with more episodes: openers and closers, newcomers per month,
   streaks across consecutive episodes, and how the music's age changes over the years.
 
-## Site folders by feature, not by kind (2026-12-16)
+## ~~Site folders by feature, not by kind~~ — done 2026-12-16
 
 - Arrange `site/src` by what it is about (artist, song, episode, show, stats, search, and
   later auth) instead of by kind of file (`components/`, `db/queries/`, `lib/`). Each
