@@ -4,6 +4,7 @@ from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from audio_scraper.params import AnalysisParams
+from audio_scraper.recognition.acrcloud import Credentials
 
 # Matches compose.yaml; set AUDIO_SCRAPER_DATABASE_URL for any other database.
 LOCAL_DATABASE_URL = "postgresql://audio_scraper:audio_scraper@localhost:5440/audio_scraper"
@@ -26,6 +27,11 @@ class Settings(BaseSettings):
     # Where the site runs and the REFRESH_TOKEN it was given; with both, load refreshes it.
     site_url: str | None = None
     site_refresh_token: SecretStr | None = None
+    # A paid recognizer to compare with Shazam (AUDIO_SCRAPER_ACRCLOUD__HOST, __ACCESS_KEY and
+    # __SECRET), and how many requests it may be sent in all, kept under the trial's 1,000.
+    acrcloud: Credentials | None = None
+    acrcloud_budget: int = 900
+    acrcloud_interval_s: float = 0.6
 
     @property
     def audio_dir(self) -> Path:
@@ -42,6 +48,10 @@ class Settings(BaseSettings):
     @property
     def catalog_dir(self) -> Path:
         return self.data_dir / "catalog"
+
+    @property
+    def compare_dir(self) -> Path:
+        return self.data_dir / "compare"
 
     @property
     def listings_dir(self) -> Path:

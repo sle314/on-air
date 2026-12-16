@@ -23,7 +23,15 @@ uv run audio-scraper index                          # fingerprint songs of analy
 uv run audio-scraper load                           # results into Postgres; safe to repeat
                                                     # says what's new (--all lists every change)
 uv run audio-scraper load --offline                 # the same, without fetching song details
+uv run audio-scraper compare <link>... [--gaps]     # ask ACRCloud too, and show what each found
 ```
+
+`compare` tries ACRCloud (paid; 14-day trial) on episodes Shazam has already analysed: every clip
+the way the analysis asked Shazam, or with `--gaps` only the clips no song Shazam found covers.
+It needs an ACRCloud project in `pipeline/.env` (see `.env.example`), keeps every answer under
+`pipeline/data/compare/acrcloud/` so no clip is asked about twice, and stops after
+`AUDIO_SCRAPER_ACRCLOUD_BUDGET` requests in all (900, under the trial's 1,000). Nothing it finds
+goes into the database.
 
 `analyze` takes a link or a file. Links go to the first source that knows them:
 

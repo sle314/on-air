@@ -1,0 +1,103 @@
+import base64
+import hashlib
+import hmac
+from pathlib import Path
+
+import httpx
+import pytest
+import respx
+from pydantic import SecretStr
+
+from audio_scraper.recognition.acrcloud import (
+    ACRCloudRecognizer,
+    BudgetSpentError,
+    Credentials,
+    RequestBudget,
+)
+from audio_scraper.recognition.base import RecognitionError, RecognizerUnavailableError
+from audio_scraper.throttle import Throttle
+
+HOST = "identify-eu-west-1.acrcloud.com"
+URL = f"https://{HOST}/v1/identify"
+CREDENTIALS = Credentials(host=HOST, access_key=SecretStr("key"), secret=SecretStr("secret"))
+MATCHED = {
+    "status": {"code": 0, "msg": "Success"},
+    "metadata": {
+        "music": [
+            {
+                "acrid": "abc",
+                "title": "Ne lomite mi bagrenje",
+                "artists": [{"name": "Đorđe Balašević"}],
+                "album": {"name": "003"},
+                "label": "PGP RTB",
+                "release_date": "1985-01-01",
+                "genres": [{"name": "Pop"}],
+                "external_ids": {"isrc": ["YUA018500001"]},
+                "play_offset_ms": 61500,
+            }
+        ]
+    },
+}
+
+
+def recognizer(tmp_path: Path, limit: int = 10) -> ACRCloudRecognizer:
+    budget = RequestBudget(tmp_path / "spent.json", limit)
+    return ACRCloudRecognizer(httpx.AsyncClient(), CREDENTIALS, Throttle(0), budget)
+
+
+@respx.mock
+async def test_a_match_becomes_a_track_and_the_request_is_signed(tmp_path: Path) -> None:
+    route = respx.post(URL).respond(json=MATCHED)
+    match = await recognizer(tmp_path).recognize(b"fLaC clip")
+    assert match is not None
+    assert match.track.model_dump(exclude_none=True) == {
+        "key": "acrcloud:abc",
+        "title": "Ne lomite mi bagrenje",
+        "artist": "Đorđe Balašević",
+        "album": "003",
+        "label": "PGP RTB",
+        "released": "1985-01-01",
+        "genre": "Pop",
+        "isrc": "YUA018500001",
+    }
+    assert (match.song_offset_s, match.recognized_by) == (61.5, "acrcloud")
+    body = route.calls.last.request.content
+    assert b'name="sample"' in body
+    timestamp = body.split(b'name="timestamp"\r\n\r\n')[1].split(b"\r\n")[0].decode()
+    signed = f"POST\n/v1/identify\nkey\naudio\n1\n{timestamp}".encode()
+    expected = base64.b64encode(hmac.new(b"secret", signed, hashlib.sha1).digest())
+    assert b'name="signature"\r\n\r\n' + expected in body
+
+
+@respx.mock
+async def test_no_result_is_no_match(tmp_path: Path) -> None:
+    respx.post(URL).respond(json={"status": {"code": 1001, "msg": "No result"}})
+    assert await recognizer(tmp_path).recognize(b"clip") is None
+
+
+@respx.mock
+async def test_a_spent_account_stops_the_scan_and_errors_fail_the_clip(tmp_path: Path) -> None:
+    respx.post(URL).mock(
+        side_effect=[
+            httpx.Response(200, json={"status": {"code": 3003, "msg": "Limit exceeded"}}),
+            httpx.Response(200, json={"status": {"code": 3015, "msg": "QPS limit"}}),
+            httpx.Response(500),
+        ]
+    )
+    acrcloud = recognizer(tmp_path)
+    with pytest.raises(RecognizerUnavailableError):
+        await acrcloud.recognize(b"clip")
+    with pytest.raises(RecognitionError):
+        await acrcloud.recognize(b"clip")
+    with pytest.raises(RecognitionError):
+        await acrcloud.recognize(b"clip")
+
+
+@respx.mock
+async def test_never_sends_more_than_the_budget_across_runs(tmp_path: Path) -> None:
+    route = respx.post(URL).respond(json={"status": {"code": 1001, "msg": "No result"}})
+    await recognizer(tmp_path, limit=2).recognize(b"clip")
+    await recognizer(tmp_path, limit=2).recognize(b"clip")
+    with pytest.raises(BudgetSpentError):
+        await recognizer(tmp_path, limit=2).recognize(b"clip")
+    assert route.call_count == 2

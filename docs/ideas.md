@@ -162,5 +162,8 @@ Findings (2026-12-15):
   ACRCloud recognizer to the pipeline (recognition services are swappable), capped at about
   900 requests, run it on 3 episodes already analysed with Shazam (e.g. 11 Dec, 4 Dec and
   13 Nov 2026), plus the clips Shazam missed, and compare what each finds.
-- Next: test ACRCloud's trial on 2–3 episodes already analysed with Shazam (their audio is in
-  `pipeline/data/audio/`) and compare what each finds, especially ex-Yugoslav music.
+- Built (2026-12-16): `audio-scraper compare <links> [--gaps]` asks ACRCloud about episodes
+  Shazam has analysed (every clip, or only Shazam's gaps) and prints what each found; capped
+  at 900 requests in all, counted on disk. Next: put the trial project's keys in
+  `pipeline/.env`, run it with `--gaps` on 2–3 episodes, then on every clip of one, and
+  compare, especially ex-Yugoslav music.
