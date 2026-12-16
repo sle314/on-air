@@ -28,8 +28,8 @@ export function Card({
   );
 }
 
-export const Ranked = ({ children, more }: { children: ReactNode[]; more: string }) => (
-  <MoreList items={children} more={more} />
+export const Ranked = ({ children, t }: { children: ReactNode[]; t: HighlightText }) => (
+  <MoreList items={children} more={t("showMore")} less={t("showLess")} />
 );
 
 export function Entry({ name, value }: { name: ReactNode; value: string }) {
@@ -55,7 +55,7 @@ export function SongName({ song }: { song: ShowSong }) {
 
 export function Shares({ shares: listed, t }: { shares: Share[]; t: HighlightText }) {
   return (
-    <Ranked more={t("showMore")}>
+    <Ranked t={t}>
       {listed.map((entry) => (
         <Entry key={entry.name} name={entry.name} value={t("share", { share: entry.share })} />
       ))}

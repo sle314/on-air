@@ -212,8 +212,7 @@
     "label": "Highlights",
     "focus": {
       "label": "Highlights for",
-      "placeholder": "All artists and songs, or type one",
-      "apply": "Show",
+      "placeholder": "Type an artist or song",
       "clear": "All artists and songs",
       "notFound": "No artist or song called “{name}” aired in these episodes.",
       "artistGlance": "{plays, plural, one {# play} other {# plays}}, number {rank, number} of {of, plural, one {# artist} other {# artists}}, {share, number, percent} of airings",
@@ -230,7 +229,8 @@
       "before": "Aired right before",
       "after": "Aired right after",
       "times": "{count, plural, one {once} other {# times}}"
-    }
+    },
+    "showLess": "Show less"
   },
   "seo": {
     "artist": "{name} on the radio: {plays, plural, one {# play} other {# plays}} of {songs, plural, one {# song} other {# songs}} in {episodes, plural, one {# episode} other {# episodes}}, last on {last}.",

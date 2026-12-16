@@ -1,11 +1,9 @@
-import Form from "next/form";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { airDate } from "@/i18n/format";
-import { Button } from "@/shared/ui/button";
-import { Input } from "@/shared/ui/input";
 import { artistPath } from "@/shared/urls";
 import { type Focus, songLabel } from "@/stats/focus";
+import { FocusPicker } from "@/stats/focus-picker";
 import { type Bar, Bars, Card, decadeBars, Entry, Ranked, SongName } from "@/stats/highlight-parts";
 import { decades, evergreens, LISTED, releaseYear } from "@/stats/highlights";
 import {
@@ -20,8 +18,8 @@ import {
 } from "@/stats/queries";
 import { type StatsQuery, statsHref } from "@/stats/stats-query";
 
-/** Picks the artist or song whose highlights to show, keeping the page's filters. */
-export async function FocusPicker({
+/** The field picking an artist or song, and a word when the picked one didn't air. */
+export async function FocusField({
   query,
   songs,
   artists,
@@ -33,51 +31,15 @@ export async function FocusPicker({
   notFound: boolean;
 }) {
   const t = await getTranslations("highlights.focus");
-  const kept = { ...query, focus: null };
+  const options = [...new Set([...artists.map((artist) => artist.name), ...songs.map(songLabel)])];
   return (
     <div className="space-y-2">
-      <Form action="/stats/highlights" className="flex flex-wrap items-end gap-2">
-        {query.show && <input type="hidden" name="show" value={query.show} />}
-        {query.from && <input type="hidden" name="from" value={query.from} />}
-        {query.to && <input type="hidden" name="to" value={query.to} />}
-        {query.episodes?.map((id) => (
-          <input key={id} type="hidden" name="e" value={id} />
-        ))}
-        {query.countries.map((code) => (
-          <input key={code} type="hidden" name="country" value={code} />
-        ))}
-        {query.except && <input type="hidden" name="except" value="1" />}
-        <div className="flex flex-col gap-1 text-sm">
-          <label htmlFor="stats-focus" className="text-muted-foreground">
-            {t("label")}
-          </label>
-          <Input
-            id="stats-focus"
-            name="focus"
-            list="stats-focus-options"
-            defaultValue={query.focus ?? ""}
-            placeholder={t("placeholder")}
-            className="w-80 max-w-full"
-          />
-          <datalist id="stats-focus-options">
-            {artists.map((artist) => (
-              <option key={`artist-${artist.id}`} value={artist.name} />
-            ))}
-            {songs.map((song) => (
-              <option key={song.recording} value={songLabel(song)} />
-            ))}
-          </datalist>
-        </div>
-        <Button type="submit">{t("apply")}</Button>
-        {query.focus && (
-          <Link
-            href={statsHref(kept, "highlights")}
-            className="pb-1.5 text-sm text-muted-foreground underline hover:text-foreground"
-          >
-            {t("clear")}
-          </Link>
-        )}
-      </Form>
+      <FocusPicker
+        focus={query.focus}
+        options={options}
+        href={statsHref({ ...query, focus: null }, "highlights")}
+        text={{ label: t("label"), placeholder: t("placeholder"), clear: t("clear") }}
+      />
       {notFound && query.focus && (
         <p className="text-sm text-muted-foreground">{t("notFound", { name: query.focus })}</p>
       )}
@@ -127,7 +89,7 @@ export async function FocusHighlights({
     found: { song: ShowSong; count: number }[],
     value: (count: number) => string,
   ) => (
-    <Ranked more={t("showMore")}>
+    <Ranked t={t}>
       {found.map(({ song, count }) => (
         <Entry key={song.recording} name={<SongName song={song} />} value={value(count)} />
       ))}

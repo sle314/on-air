@@ -66,7 +66,7 @@ export async function Highlights({
         </Card>
         {loved.length > 0 && (
           <Card title={t("favourites")} note={t("favouritesNote")}>
-            <Ranked more={t("showMore")}>
+            <Ranked t={t}>
               {loved.map((artist) => (
                 <Entry
                   key={artist.id}
@@ -79,7 +79,7 @@ export async function Highlights({
         )}
         {deep.length > 0 && (
           <Card title={t("catalogues")} note={t("cataloguesNote")}>
-            <Ranked more={t("showMore")}>
+            <Ranked t={t}>
               {deep.map((artist) => (
                 <Entry
                   key={artist.id}
@@ -97,7 +97,7 @@ export async function Highlights({
               <p className="text-muted-foreground">{t("typicalYear", { year: String(year) })}</p>
             )}
             <p className="pt-1 font-medium">{t("oldest")}</p>
-            <Ranked more={t("showMore")}>
+            <Ranked t={t}>
               {oldest(songs).map((song) => (
                 <Entry
                   key={song.recording}
@@ -110,7 +110,7 @@ export async function Highlights({
         )}
         {lasting.length > 0 && (
           <Card title={t("evergreens")} note={t("evergreensNote")}>
-            <Ranked more={t("showMore")}>
+            <Ranked t={t}>
               {lasting.map((song) => (
                 <Entry
                   key={song.recording}
@@ -133,7 +133,7 @@ export async function Highlights({
         )}
         {paired.length > 0 && (
           <Card title={t("together")} note={t("togetherNote")}>
-            <Ranked more={t("showMore")}>
+            <Ranked t={t}>
               {paired.map(([first, second, count]) => (
                 <Entry
                   key={`${first.recording} ${second.recording}`}

@@ -26,7 +26,7 @@ import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { listShows } from "@/show/queries";
 import { findFocus } from "@/stats/focus";
-import { FocusHighlights, FocusPicker } from "@/stats/focus-section";
+import { FocusField, FocusHighlights } from "@/stats/focus-section";
 import { Highlights } from "@/stats/highlights-section";
 import {
   artistStats,
@@ -253,7 +253,7 @@ function HighlightsTab({
   const focus = findFocus(query.focus, songs, artists);
   return (
     <div className="space-y-6">
-      <FocusPicker
+      <FocusField
         query={query}
         songs={songs}
         artists={artists}
