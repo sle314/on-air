@@ -38,14 +38,14 @@ export function Ranked({ children, t }: { children: ReactNode[]; t: HighlightTex
     <div className="space-y-1">
       {children.length > IN_VIEW ? (
         <div className="relative">
-          <ol className="scroll-shown max-h-64 space-y-1.5 pr-2 pb-6">{children}</ol>
+          <ol className="scroll-shown max-h-64 divide-y divide-border/60 pr-2 pb-6">{children}</ol>
           <div
             aria-hidden
             className="pointer-events-none absolute inset-x-0 bottom-0 h-8 bg-linear-to-t from-background to-transparent"
           />
         </div>
       ) : (
-        <ol className="space-y-1.5">{children}</ol>
+        <ol className="divide-y divide-border/60">{children}</ol>
       )}
       {children.length > IN_VIEW && (
         <p className="text-xs text-muted-foreground">{t("scrollFor")}</p>
@@ -56,7 +56,7 @@ export function Ranked({ children, t }: { children: ReactNode[]; t: HighlightTex
 
 export function Entry({ name, value }: { name: ReactNode; value: string }) {
   return (
-    <li className="flex items-baseline justify-between gap-3">
+    <li className="flex items-center justify-between gap-3 py-1">
       <span className="min-w-0 [&_a]:hover:underline">{name}</span>
       <span className="shrink-0 text-right text-muted-foreground tabular-nums">{value}</span>
     </li>
