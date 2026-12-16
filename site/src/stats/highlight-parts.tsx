@@ -75,48 +75,66 @@ export function SongName({ song }: { song: ShowSong }) {
   );
 }
 
-/** How many of the largest shares get a bar; the rest are listed under them. */
-const CHARTED = 5;
+/** The largest shares get a colour of their own; the rest are counted together as others. */
+const SERIES = ["bg-series-1", "bg-series-2", "bg-series-3", "bg-series-4", "bg-series-5"];
+const OTHERS = "bg-muted-foreground/40";
 
-/** The largest shares as bars, scaled to the largest, with the rest listed below. */
+/** One bar split by share, the largest few in colour and the rest together, above the list
+ * that names them. Its widths are of the shares' sum when they add up past the whole, as
+ * countries do, since a song can count for more than one. */
 export function Shares({ shares: listed, t }: { shares: Share[]; t: HighlightText }) {
-  const charted = listed.slice(0, CHARTED);
-  const others = listed.slice(CHARTED);
-  const largest = Math.max(...charted.map((entry) => entry.share));
+  const total = Math.max(
+    1,
+    listed.reduce((sum, entry) => sum + entry.share, 0),
+  );
+  const others = listed.slice(SERIES.length).reduce((sum, entry) => sum + entry.share, 0);
+  const segments = [
+    ...listed.slice(0, SERIES.length).map((entry, index) => ({
+      key: entry.name,
+      share: entry.share,
+      colour: SERIES[index],
+      title: t("namedShare", { name: entry.name, share: entry.share }),
+    })),
+    ...(others > 0
+      ? [
+          {
+            key: "others",
+            share: others,
+            colour: OTHERS,
+            title: t("otherShare", { share: others }),
+          },
+        ]
+      : []),
+  ];
   return (
     <div className="space-y-3">
-      <ol className="space-y-2">
-        {charted.map((entry) => (
-          <li key={entry.name} className="space-y-1">
-            <div className="flex items-baseline justify-between gap-3">
-              <span className="min-w-0 truncate">{entry.name}</span>
-              <span className="shrink-0 font-medium tabular-nums">
-                {t("share", { share: entry.share })}
-              </span>
-            </div>
-            <div className="h-2 rounded-full bg-muted" aria-hidden>
-              <div
-                className="h-full rounded-full bg-primary/70"
-                style={{ width: `${(entry.share / largest) * 100}%` }}
-              />
-            </div>
-          </li>
+      <div className="flex h-3 gap-0.5 overflow-hidden rounded bg-muted" aria-hidden>
+        {segments.map((segment) => (
+          <div
+            key={segment.key}
+            title={segment.title}
+            className={cn("h-full first:rounded-l last:rounded-r", segment.colour)}
+            style={{ width: `${(segment.share / total) * 100}%` }}
+          />
         ))}
-      </ol>
-      {others.length > 0 && (
-        <div className="space-y-1.5 border-t pt-3">
-          <p className="text-xs text-muted-foreground">{t("otherShares")}</p>
-          <Ranked t={t}>
-            {others.map((entry) => (
-              <Entry
-                key={entry.name}
-                name={entry.name}
-                value={t("share", { share: entry.share })}
-              />
-            ))}
-          </Ranked>
-        </div>
-      )}
+      </div>
+      <Ranked t={t}>
+        {listed.map((entry, index) => (
+          <Entry
+            key={entry.name}
+            name={
+              <span className="flex min-w-0 items-center gap-2">
+                <span
+                  aria-hidden
+                  className={cn("size-2.5 shrink-0 rounded-sm", SERIES[index] ?? OTHERS)}
+                />
+                <span className="truncate">{entry.name}</span>
+              </span>
+            }
+            value={t("share", { share: entry.share })}
+          />
+        ))}
+      </Ranked>
     </div>
   );
 }

@@ -147,7 +147,6 @@
     "picked": "Counted from {count, plural, one {# picked episode} other {# picked episodes}}",
     "clearPicks": "Count every episode in the range",
     "pick": "Pick episodes ({count, number} in this range)",
-    "pickApply": "Stats for the picked episodes",
     "noSongs": "No songs found in these episodes.",
     "tabs": "Stats views",
     "tab": {
@@ -254,7 +253,8 @@
     "artistCount": "{count, plural, one {# artist} other {# artists}}",
     "oldestNote": "By when the song first came out",
     "scrollFor": "Scroll for more",
-    "otherShares": "Others"
+    "namedShare": "{name}: {share, number, percent}",
+    "otherShare": "Others: {share, number, percent}"
   },
   "seo": {
     "artist": "{name} on the radio: {plays, plural, one {# play} other {# plays}} of {songs, plural, one {# song} other {# songs}} in {episodes, plural, one {# episode} other {# episodes}}, last on {last}.",

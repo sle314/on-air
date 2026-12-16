@@ -15,7 +15,7 @@ test("stats count a show's episodes in a date range, then picked ones", async ({
 
   await page.getByText("Pick episodes (3 in this range)").click();
   await page.getByRole("checkbox", { name: /Jan 9, 2026/ }).check();
-  await page.getByRole("button", { name: "Stats for the picked episodes" }).click();
+  await page.getByRole("button", { name: "Show stats" }).click();
   await expect(page.getByText("Counted from 1 picked episode")).toBeVisible();
   await expect(songs.getByRole("link", { name: "Red Right Hand" })).toHaveCount(0);
   await expect(songs.getByRole("link", { name: "Кукавица" })).toBeVisible();

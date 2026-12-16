@@ -144,6 +144,14 @@ export async function StatsView({ searchParams, tab }: Props) {
         {(countries.length > 0 || query.countries.length > 0) && (
           <CountryPicker query={query} offered={countries} t={tc} />
         )}
+        {inRange.length > 0 && (
+          <EpisodePicker
+            query={query}
+            episodes={inRange}
+            summary={t("stats.pick", { count: inRange.length })}
+            showName={show?.name}
+          />
+        )}
         <div className="flex gap-2">
           <Button type="submit">{t("stats.apply")}</Button>
           <ClearCountries
@@ -219,17 +227,6 @@ export async function StatsView({ searchParams, tab }: Props) {
           </section>
         </div>
       )}
-
-      {inRange.length > 0 && (
-        <EpisodePicker
-          action={STATS_PATHS[tab]}
-          query={query}
-          episodes={inRange}
-          summary={t("stats.pick", { count: inRange.length })}
-          apply={t("stats.pickApply")}
-          showName={show?.name}
-        />
-      )}
     </div>
   );
 }
@@ -294,54 +291,43 @@ function CountryPicker({
   );
 }
 
+/** Checkboxes for picking episodes in the range, inside the filters' form. */
 function EpisodePicker({
-  action,
   query,
   episodes,
   summary,
-  apply,
   showName,
 }: {
-  action: string;
   query: StatsQuery;
   episodes: ScopeEpisode[];
   summary: string;
-  apply: string;
   /** The show the range is kept to, whose name the episodes needn't repeat. */
   showName?: string;
 }) {
   const picked = new Set(query.episodes);
   return (
-    <details open={query.episodes !== null} className="rounded-lg border p-4">
-      <summary className="cursor-pointer font-medium">{summary}</summary>
-      <Form action={action} className="mt-4 space-y-4">
-        {query.show && <input type="hidden" name="show" value={query.show} />}
-        {query.from && <input type="hidden" name="from" value={query.from} />}
-        {query.to && <input type="hidden" name="to" value={query.to} />}
-        {query.countries.map((code) => (
-          <input key={code} type="hidden" name="country" value={code} />
+    <details open={query.episodes !== null} className="rounded-lg border px-3 py-2">
+      <summary className="cursor-pointer text-sm font-medium">{summary}</summary>
+      <ul className="mt-3 max-h-80 space-y-1 overflow-y-auto pb-1">
+        {episodes.map((episode) => (
+          <li key={episode.id}>
+            <label className="flex items-baseline gap-2 text-sm">
+              <input
+                key={String(picked.has(episode.id))}
+                type="checkbox"
+                name="e"
+                value={episode.id}
+                defaultChecked={picked.has(episode.id)}
+                className="accent-primary"
+              />
+              <span className="tabular-nums">{airDate(episode.airDate)}</span>
+              <span className="text-muted-foreground">
+                {showName ? episode.title : `${episode.showName ?? ""} · ${episode.title}`}
+              </span>
+            </label>
+          </li>
         ))}
-        {query.except && <input type="hidden" name="except" value="1" />}
-        <ul className="max-h-96 space-y-1 overflow-y-auto">
-          {episodes.map((episode) => (
-            <li key={episode.id}>
-              <label className="flex items-baseline gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  name="e"
-                  value={episode.id}
-                  defaultChecked={picked.has(episode.id)}
-                />
-                <span className="tabular-nums">{airDate(episode.airDate)}</span>
-                <span className="text-muted-foreground">
-                  {showName ? episode.title : `${episode.showName ?? ""} · ${episode.title}`}
-                </span>
-              </label>
-            </li>
-          ))}
-        </ul>
-        <Button type="submit">{apply}</Button>
-      </Form>
+      </ul>
     </details>
   );
 }
