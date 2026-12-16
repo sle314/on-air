@@ -48,7 +48,7 @@
     "tracklist": "Songs played",
     "noSongs": "No songs were recognised in this episode.",
     "notAnalysedBody": "This episode has not been analysed yet, so its songs are not known.",
-    "incompleteBody": "{failed, plural, one {# clip} other {# clips}} of {clips, number} could not be checked, so some songs may be missing.",
+    "incompleteBody": "Possibly incomplete: some songs may be missing.",
     "approximate": "Times are approximate: songs are recognised from short clips.",
     "listen": "Listen",
     "listenTo": "Listen to {date} on {host}"

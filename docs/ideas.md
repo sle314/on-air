@@ -9,9 +9,8 @@ moves to a plan in `docs/tasks/` and is crossed off here.
 
 ## Simpler "incomplete" note, and a page of unchecked audio — 2026-12-15
 
-- On episode pages and opened rows, drop "3 clips of 120 could not be checked": just say
-  the episode is possibly incomplete and some songs may be missing (a clip that couldn't
-  be checked may have had no song in it at all).
+- ~~On episode pages and opened rows, drop "3 clips of 120 could not be checked": just say
+  the episode is possibly incomplete and some songs may be missing.~~ Done 2026-12-16.
 - Store which clips couldn't be checked, not only how many: the database keeps just the
   counts today (`analysis_runs.clips` and `failed`). Keep each failed clip's position in
   the audio (and why it failed, if known).

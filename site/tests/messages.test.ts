@@ -13,8 +13,5 @@ describe("messages", () => {
 
   it("fills in values", () => {
     expect(t("show.progress", { analysed: 5, listed: 6 })).toBe("5 of 6 episodes analysed");
-    expect(t("episode.incompleteBody", { failed: 1, clips: 120 })).toBe(
-      "1 clip of 120 could not be checked, so some songs may be missing.",
-    );
   });
 });

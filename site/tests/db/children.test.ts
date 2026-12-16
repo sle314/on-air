@@ -85,9 +85,7 @@ describe.skipIf(skipWithoutDatabase)("children of a row", () => {
       ["appears at ≈\u00a05:00", "Somebody To Love (Live)"],
       ["appears at ≈\u00a020:00", "Кукавица"],
     ]);
-    expect(incomplete?.note).toBe(
-      "3 clips of 120 could not be checked, so some songs may be missing.",
-    );
+    expect(incomplete?.note).toBe("Possibly incomplete: some songs may be missing.");
     expect(incomplete?.rows[1]?.node).toEqual({
       kind: "song",
       id: expect.any(Number),

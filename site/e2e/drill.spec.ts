@@ -50,7 +50,7 @@ test("an episode not analysed has nothing to open, and an incomplete one says so
   const rows = page.getByRole("main").getByRole("listitem");
   await expect(rows.filter({ hasText: "Jan 16, 2026" }).getByRole("button")).toHaveCount(0);
   await page.getByRole("button", { name: "What’s under Jan 9, 2026" }).click();
-  await expect(page.getByText("3 clips of 120 could not be checked")).toBeVisible();
+  await expect(page.getByText("Possibly incomplete: some songs may be missing.")).toBeVisible();
   await expect(page.getByRole("link", { name: "Кукавица" })).toBeVisible();
   await expect(page.getByRole("button", { name: "What’s under Кукавица" })).toHaveCount(0);
 });

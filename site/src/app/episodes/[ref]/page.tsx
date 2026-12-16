@@ -73,10 +73,8 @@ export default async function EpisodePage({ params }: Props) {
           <p className="text-muted-foreground">{t("episode.notAnalysedBody")}</p>
         ) : (
           <>
-            {episode.incomplete && episode.failed !== null && episode.clips !== null && (
-              <p className="mb-3 text-sm text-muted-foreground">
-                {t("episode.incompleteBody", { failed: episode.failed, clips: episode.clips })}
-              </p>
+            {episode.incomplete && (
+              <p className="mb-3 text-sm text-muted-foreground">{t("episode.incompleteBody")}</p>
             )}
             {songs.length === 0 ? (
               <p className="text-muted-foreground">{t("episode.noSongs")}</p>

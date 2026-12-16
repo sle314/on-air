@@ -45,7 +45,6 @@ export async function childrenOf(
       const episode = await getEpisode(id);
       if (!episode?.analysed) return null;
       const songs = await tracklist(id);
-      const { failed, clips } = episode;
       return {
         rows: songs.map((song) =>
           songRow(song, t, {
@@ -54,10 +53,7 @@ export async function childrenOf(
             key: `${song.startS}-${song.trackId}`,
           }),
         ),
-        note:
-          episode.incomplete && failed !== null && clips !== null
-            ? t("episode.incompleteBody", { failed, clips })
-            : undefined,
+        note: episode.incomplete ? t("episode.incompleteBody") : undefined,
         empty: songs.length === 0 ? t("episode.noSongs") : undefined,
       };
     }
