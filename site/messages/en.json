@@ -148,7 +148,13 @@
     "clearPicks": "Count every episode in the range",
     "pick": "Pick episodes ({count, number} in this range)",
     "pickApply": "Stats for the picked episodes",
-    "noSongs": "No songs found in these episodes."
+    "noSongs": "No songs found in these episodes.",
+    "tabs": "Stats views",
+    "tab": {
+      "played": "Most played",
+      "highlights": "Highlights"
+    },
+    "highlightsTitle": "Stats highlights"
   },
   "countries": {
     "former": {
@@ -173,8 +179,6 @@
     "incomplete": "Incomplete"
   },
   "highlights": {
-    "title": "Highlights",
-    "intro": "What stands out in the episodes counted below.",
     "glance": "At a glance",
     "airings": "{count, plural, one {# airing} other {# airings}}",
     "artists": "{count, plural, one {# artist} other {# artists}}",
@@ -202,7 +206,9 @@
     "togetherNote": "Songs aired in the same episodes",
     "inEpisodes": "in {count, plural, one {# episode} other {# episodes}}",
     "decadeColumn": "Decade",
-    "airingsColumn": "Airings"
+    "airingsColumn": "Airings",
+    "showMore": "Show more",
+    "label": "Highlights"
   },
   "seo": {
     "artist": "{name} on the radio: {plays, plural, one {# play} other {# plays}} of {songs, plural, one {# song} other {# songs}} in {episodes, plural, one {# episode} other {# episodes}}, last on {last}.",

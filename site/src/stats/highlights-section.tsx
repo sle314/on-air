@@ -2,7 +2,7 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 import { airDate, countryName } from "@/i18n/format";
-import { SectionHeading } from "@/shared/section-heading";
+import { MoreList } from "@/shared/more-list";
 import { artistPath, songPath } from "@/shared/urls";
 import {
   catalogues,
@@ -51,10 +51,8 @@ export async function Highlights({
   const genres = shares(songs, (song) => [song.genre]);
   const labels = shares(songs, (song) => [song.label]);
   return (
-    <section className="space-y-3">
-      <SectionHeading>{t("title")}</SectionHeading>
-      <p className="text-sm text-muted-foreground">{t("intro")}</p>
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+    <section aria-label={t("label")} className="space-y-3">
+      <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
         <Card title={t("glance")}>
           <p>
             {[
@@ -73,7 +71,7 @@ export async function Highlights({
         </Card>
         {loved.length > 0 && (
           <Card title={t("favourites")} note={t("favouritesNote")}>
-            <Ranked>
+            <Ranked more={t("showMore")}>
               {loved.map((artist) => (
                 <Entry
                   key={artist.id}
@@ -86,7 +84,7 @@ export async function Highlights({
         )}
         {deep.length > 0 && (
           <Card title={t("catalogues")} note={t("cataloguesNote")}>
-            <Ranked>
+            <Ranked more={t("showMore")}>
               {deep.map((artist) => (
                 <Entry
                   key={artist.id}
@@ -104,7 +102,7 @@ export async function Highlights({
               <p className="text-muted-foreground">{t("typicalYear", { year: String(year) })}</p>
             )}
             <p className="pt-1 font-medium">{t("oldest")}</p>
-            <Ranked>
+            <Ranked more={t("showMore")}>
               {oldest(songs).map((song) => (
                 <Entry
                   key={song.recording}
@@ -117,7 +115,7 @@ export async function Highlights({
         )}
         {lasting.length > 0 && (
           <Card title={t("evergreens")} note={t("evergreensNote")}>
-            <Ranked>
+            <Ranked more={t("showMore")}>
               {lasting.map((song) => (
                 <Entry
                   key={song.recording}
@@ -140,7 +138,7 @@ export async function Highlights({
         )}
         {paired.length > 0 && (
           <Card title={t("together")} note={t("togetherNote")}>
-            <Ranked>
+            <Ranked more={t("showMore")}>
               {paired.map(([first, second, count]) => (
                 <Entry
                   key={`${first.recording} ${second.recording}`}
@@ -188,8 +186,8 @@ function Card({ title, note, children }: { title: string; note?: string; childre
   );
 }
 
-const Ranked = ({ children }: { children: ReactNode }) => (
-  <ol className="space-y-1.5">{children}</ol>
+const Ranked = ({ children, more }: { children: ReactNode[]; more: string }) => (
+  <MoreList items={children} more={more} />
 );
 
 function Entry({ name, value }: { name: ReactNode; value: string }) {
@@ -215,7 +213,7 @@ function SongName({ song }: { song: ShowSong }) {
 
 function Shares({ shares: listed, t }: { shares: Share[]; t: Text }) {
   return (
-    <Ranked>
+    <Ranked more={t("showMore")}>
       {listed.map((entry) => (
         <Entry key={entry.name} name={entry.name} value={t("share", { share: entry.share })} />
       ))}

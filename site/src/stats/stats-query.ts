@@ -38,8 +38,16 @@ export function parseStatsQuery(raw: SearchParams): StatsQuery {
   };
 }
 
-/** The stats page's address for a query, leaving out what isn't set. */
-export function statsHref(query: Partial<StatsQuery>): string {
+export const STATS_TABS = ["played", "highlights"] as const;
+export type StatsTab = (typeof STATS_TABS)[number];
+
+export const STATS_PATHS: Record<StatsTab, string> = {
+  played: "/stats",
+  highlights: "/stats/highlights",
+};
+
+/** A stats tab's address for a query, leaving out what isn't set. */
+export function statsHref(query: Partial<StatsQuery>, tab: StatsTab = "played"): string {
   const search = new URLSearchParams();
   if (query.show) search.set("show", query.show);
   if (query.from) search.set("from", query.from);
@@ -48,5 +56,5 @@ export function statsHref(query: Partial<StatsQuery>): string {
   for (const code of query.countries ?? []) search.append("country", code);
   if (query.except && query.countries?.length) search.set("except", "1");
   const text = search.toString();
-  return text ? `/stats?${text}` : "/stats";
+  return text ? `${STATS_PATHS[tab]}?${text}` : STATS_PATHS[tab];
 }

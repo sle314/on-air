@@ -1,7 +1,7 @@
 import type { ShowArtist, ShowSong, SongPair } from "@/stats/queries";
 
-/** How many entries each highlight lists. */
-export const LISTED = 5;
+/** The most entries a highlight lists; the page shows the first few and more on request. */
+export const LISTED = 100;
 
 /** An artist needs this many plays before plays per song says anything about them. */
 const FAVOURITE_PLAYS = 3;
@@ -104,7 +104,7 @@ export function oldest(songs: ShowSong[]): ShowSong[] {
   return songs
     .filter((song) => song.firstReleased)
     .toSorted((a, b) => (a.firstReleased ?? "").localeCompare(b.firstReleased ?? ""))
-    .slice(0, 3);
+    .slice(0, LISTED);
 }
 
 /** The most aired values of a field, with their share of all airings. */
