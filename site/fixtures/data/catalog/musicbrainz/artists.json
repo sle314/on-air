@@ -1,0 +1,25 @@
+{
+  "mb-queen": {
+    "id": "mb-queen",
+    "country": "GB"
+  },
+  "mb-kb": {
+    "id": "mb-kb",
+    "country": "US"
+  },
+  "mb-lb": {
+    "id": "mb-lb",
+    "country": "US"
+  },
+  "mb-ceca": {
+    "id": "mb-ceca",
+    "country": "RS"
+  },
+  "mb-db": {
+    "id": "mb-db",
+    "country": "YU",
+    "begin-area": {
+      "id": "novi-sad"
+    }
+  }
+}

@@ -5,6 +5,7 @@ import psycopg
 import typer
 from rich.table import Table
 
+from audio_scraper.catalog.musicbrainz import MusicBrainzData
 from audio_scraper.catalog.store import Catalog, read_catalog
 from audio_scraper.cli.runtime import configure_logging, console
 from audio_scraper.config import Settings
@@ -14,6 +15,7 @@ from audio_scraper.db.load import load_all
 from audio_scraper.db.lock import exclusive_load
 from audio_scraper.db.migrate import migrate
 from audio_scraper.services.catalog import played_tracks, refresh_catalog
+from audio_scraper.services.musicbrainz import read_musicbrainz, refresh_musicbrainz
 from audio_scraper.services.site import refresh_site
 from audio_scraper.storage import JsonStore
 
@@ -23,7 +25,8 @@ SHOWN = 10
 def load(
     *,
     offline: Annotated[
-        bool, typer.Option(help="Use only song and artist details fetched before.")
+        bool,
+        typer.Option(help="Use only song, artist and MusicBrainz details fetched before."),
     ] = False,
     every: Annotated[
         bool, typer.Option("--all", help=f"List every change, not only the first {SHOWN}.")
@@ -34,10 +37,13 @@ def load(
     configure_logging()
     settings = Settings()
     store = JsonStore(settings.catalog_dir)
-    catalog = read_catalog(store) if offline else _refreshed(settings, store)
+    if offline:
+        catalog, musicbrainz = read_catalog(store), read_musicbrainz(store)
+    else:
+        catalog, musicbrainz = _refreshed(settings, store)
     with psycopg.connect(settings.database_url, autocommit=True) as conn, exclusive_load(conn):
         applied = migrate(conn)
-        summary = load_all(conn, settings, catalog)
+        summary = load_all(conn, settings, catalog, musicbrainz)
     if applied:
         console.print(f"Applied migrations: {', '.join(applied)}")
     console.print(
@@ -88,9 +94,12 @@ def _episode_table(title: str, episodes: tuple[EpisodeChange, ...], *, every: bo
     return table
 
 
-def _refreshed(settings: Settings, store: JsonStore) -> Catalog:
-    async def main() -> Catalog:
-        async with open_catalog(settings) as (details, artists):
-            return await refresh_catalog(store, played_tracks(settings), details, artists)
+def _refreshed(settings: Settings, store: JsonStore) -> tuple[Catalog, MusicBrainzData]:
+    async def main() -> tuple[Catalog, MusicBrainzData]:
+        async with open_catalog(settings) as (details, artists, musicbrainz):
+            tracks = played_tracks(settings)
+            catalog = await refresh_catalog(store, tracks, details, artists)
+            found = await refresh_musicbrainz(store, map(catalog.track, tracks), musicbrainz)
+            return catalog, found
 
     return asyncio.run(main())

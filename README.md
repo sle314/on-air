@@ -61,7 +61,15 @@ it had loaded before; the rest still lands, and the command then exits with an e
 listing is skipped the same way: its episodes keep their show, and new ones join it on the next
 load with a good listing. Before loading it
 fetches, once each, the details Shazam left out of a scan and the names of credited artists (from
-Apple's free lookup); both are cached in `pipeline/data/catalog/`.
+Apple's free lookup); both are cached in `pipeline/data/catalog/`. It also asks MusicBrainz (free,
+one request a second) about each song's ISRC, the artists credited on it and, for artists filed
+under a state that no longer exists, the places they started in; the answers are kept whole in
+`pipeline/data/catalog/musicbrainz/`. The first such load takes about 15 minutes; later ones ask
+only about new songs. From them `load` sets each artist's state today (`artists.country`), each
+track's first release date (`tracks.first_released`), and each recording's countries
+(`recording_countries`): its artists' states, plus Yugoslavia or Czechoslovakia when the song
+first came out while its artists' state was part of it (an EKV song from 1986 is Serbia and
+Yugoslavia; a song from 2015 by a Croatian band is only Croatia).
 
 In the database a song is a `track`: one Shazam entry. Copies of one recording found under
 different entries share its `recording` (the `recordings` view has one row each): the same ISRC

@@ -3,7 +3,7 @@ from pathlib import Path
 from urllib.parse import unquote
 from uuid import uuid4
 
-from pydantic import TypeAdapter, ValidationError
+from pydantic import JsonValue, TypeAdapter, ValidationError
 
 from audio_scraper.domain.models import ClipResult, Episode, Track, TrackPlay
 from audio_scraper.evaluation.compare import Evaluation
@@ -24,6 +24,13 @@ EVALUATION = Artifact("evaluation.json", TypeAdapter(Evaluation))
 RUN = Artifact("run.json", TypeAdapter(RunRecord))
 TRACK_DETAILS = Artifact("tracks.json", TypeAdapter(dict[str, Track]))
 ARTIST_NAMES = Artifact("artists.json", TypeAdapter(dict[str, str | None]))
+MB_RECORDINGS = Artifact(
+    "musicbrainz/recordings.json", TypeAdapter(dict[str, list[dict[str, JsonValue]]])
+)
+MB_ARTISTS = Artifact(
+    "musicbrainz/artists.json", TypeAdapter(dict[str, dict[str, JsonValue] | None])
+)
+MB_AREAS = Artifact("musicbrainz/areas.json", TypeAdapter(dict[str, dict[str, JsonValue] | None]))
 
 
 class UnreadableArtifactError(ValueError):

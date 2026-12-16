@@ -1,0 +1,70 @@
+{
+  "GBUM71405411": [
+    {
+      "id": "mb-q1",
+      "first-release-date": "1976-11-12",
+      "artist-credit": [
+        {
+          "name": "Queen",
+          "artist": {
+            "id": "mb-queen",
+            "name": "Queen"
+          }
+        }
+      ]
+    }
+  ],
+  "US38W1945606": [
+    {
+      "id": "mb-kb",
+      "first-release-date": "2019-02-12",
+      "artist-credit": [
+        {
+          "name": "Khruangbin",
+          "artist": {
+            "id": "mb-kb",
+            "name": "Khruangbin"
+          }
+        },
+        {
+          "name": "Leon Bridges",
+          "artist": {
+            "id": "mb-lb",
+            "name": "Leon Bridges"
+          }
+        }
+      ]
+    }
+  ],
+  "RSA010600001": [
+    {
+      "id": "mb-cc",
+      "first-release-date": "2006",
+      "artist-credit": [
+        {
+          "name": "Ceca",
+          "artist": {
+            "id": "mb-ceca",
+            "name": "Ceca"
+          }
+        }
+      ]
+    }
+  ],
+  "YUA018500001": [
+    {
+      "id": "mb-db",
+      "first-release-date": "1985",
+      "artist-credit": [
+        {
+          "name": "Đorđe Balašević",
+          "artist": {
+            "id": "mb-db",
+            "name": "Đorđe Balašević"
+          }
+        }
+      ]
+    }
+  ],
+  "GBUM70000001": []
+}

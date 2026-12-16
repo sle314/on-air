@@ -4,6 +4,7 @@ import psycopg
 from psycopg import Connection
 
 from audio_scraper import storage
+from audio_scraper.catalog.musicbrainz import MusicBrainzData
 from audio_scraper.catalog.store import Catalog
 from audio_scraper.config import Settings
 from audio_scraper.db.catalog import (
@@ -13,6 +14,7 @@ from audio_scraper.db.catalog import (
     rekey_versions,
 )
 from audio_scraper.db.changes import LoadChanges, changes, snapshot
+from audio_scraper.db.musicbrainz import apply_musicbrainz
 from audio_scraper.db.rows import episode_row, run_row, show_row
 from audio_scraper.db.upsert import ANALYSIS_RUNS, EPISODES, SHOWS, upsert
 from audio_scraper.domain.models import Episode, Model
@@ -44,7 +46,12 @@ class LoadSummary(Model):
     changes: LoadChanges
 
 
-def load_all(conn: Connection, settings: Settings, catalog: Catalog | None = None) -> LoadSummary:
+def load_all(
+    conn: Connection,
+    settings: Settings,
+    catalog: Catalog | None = None,
+    musicbrainz: MusicBrainzData | None = None,
+) -> LoadSummary:
     """Load every show, its listed episodes and every finished run in one transaction, so
     readers never see a load half done; safe to repeat."""
     tracks = TrackWriter(conn, catalog or Catalog())
@@ -65,6 +72,7 @@ def load_all(conn: Connection, settings: Settings, catalog: Catalog | None = Non
         fill_missing_keys(conn)
         merge_duplicates(conn)
         rekey_versions(conn)
+        apply_musicbrainz(conn, musicbrainz or MusicBrainzData())
         after = snapshot(conn)
     return LoadSummary(
         shows=len(shows),

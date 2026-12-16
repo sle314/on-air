@@ -7,6 +7,7 @@ from aiohttp_retry import ExponentialRetry
 from shazamio import HTTPClient, Shazam
 
 from audio_scraper.catalog.apple import AppleArtists
+from audio_scraper.catalog.musicbrainz import MusicBrainz
 from audio_scraper.config import Settings
 from audio_scraper.fingerprint.index import FingerprintIndex
 from audio_scraper.http import create_client
@@ -42,9 +43,19 @@ async def _clients() -> AsyncGenerator[tuple[httpx.AsyncClient, Shazam]]:
 
 
 @asynccontextmanager
-async def open_catalog(settings: Settings) -> AsyncGenerator[tuple[ShazamDetails, AppleArtists]]:
+async def open_catalog(
+    settings: Settings,
+) -> AsyncGenerator[tuple[ShazamDetails, AppleArtists, MusicBrainz]]:
     async with _clients() as (http, shazam):
-        yield ShazamDetails(shazam, Throttle(settings.recognizer_interval_s)), AppleArtists(http)
+        yield (
+            ShazamDetails(shazam, Throttle(settings.recognizer_interval_s)),
+            AppleArtists(http),
+            MusicBrainz(http, Throttle(MUSICBRAINZ_INTERVAL_S)),
+        )
+
+
+# MusicBrainz allows one request a second from each client.
+MUSICBRAINZ_INTERVAL_S = 1.1
 
 
 @asynccontextmanager

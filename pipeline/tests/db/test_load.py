@@ -10,8 +10,10 @@ import pytest
 import respx
 from tests.factories import episode, play, reference
 from tests.services.test_catalog import FakeArtists, FakeDetails
+from tests.services.test_musicbrainz import EKV, ISRC, FakeMusicBrainz, recording
 from typer.testing import CliRunner
 
+from audio_scraper.catalog.musicbrainz import MusicBrainzData
 from audio_scraper.catalog.store import Catalog
 from audio_scraper.cli import app
 from audio_scraper.config import Settings
@@ -61,6 +63,7 @@ def test_migrations_apply_once(conn: psycopg.Connection) -> None:
         "0006_airings.sql",
         "0007_version_key.sql",
         "0008_unchecked_clips.sql",
+        "0009_countries.sql",
     ]
 
 
@@ -356,8 +359,10 @@ def test_load_command_fetches_missing_details_first(
     found = released("shazam:1", "Artist", "Song", genre="Jazz").track
 
     @asynccontextmanager
-    async def fake_catalog(_: Settings) -> AsyncGenerator[tuple[FakeDetails, FakeArtists]]:
-        yield FakeDetails({"shazam:1": found}), FakeArtists({"9": "Named"})
+    async def fake_catalog(
+        _: Settings,
+    ) -> AsyncGenerator[tuple[FakeDetails, FakeArtists, FakeMusicBrainz]]:
+        yield FakeDetails({"shazam:1": found}), FakeArtists({"9": "Named"}), FakeMusicBrainz()
 
     load_module = importlib.import_module("audio_scraper.cli.load")
     monkeypatch.setattr(load_module, "open_catalog", fake_catalog)
@@ -366,6 +371,58 @@ def test_load_command_fetches_missing_details_first(
     with psycopg.connect(database_url) as conn:
         assert rows(conn, "select genre from tracks") == [("Jazz",)]
         assert rows(conn, "select name from artists") == [("Named",)]
+
+
+def test_musicbrainz_gives_artists_their_state_and_songs_their_countries(
+    conn: psycopg.Connection, settings: Settings
+) -> None:
+    found = listed(11)
+    JsonStore(settings.listings_dir / SLUG).write(EPISODES, [found])
+    duet = "YUA018600002"
+    write_run(
+        settings,
+        found,
+        [
+            released("a", "Екатарина Велика", "Song", isrc=ISRC),
+            released("b", "Idem", "Duet", isrc=duet),
+            released("c", "Nobody", "Unknown"),
+        ],
+    )
+    data = MusicBrainzData(
+        recordings={
+            ISRC: [recording("rec-a", (EKV, "Ekatarina Velika"), released="1986-05")],
+            duet: [recording("rec-b", ("idem", "IDEM"), ("guest", "Guest"), released="2015")],
+        },
+        artists={
+            EKV: {"id": EKV, "country": "RS"},
+            "idem": {"id": "idem", "country": "HR"},
+            "guest": {"id": "guest", "country": "GB"},
+        },
+    )
+    load_all(conn, settings, musicbrainz=data)
+    again = load_all(conn, settings, musicbrainz=data)
+    assert again.changes.nothing
+    # Idem's guest on the record isn't credited here, so only Idem counts.
+    assert rows(conn, "select name, country from artists order by name") == [
+        ("Idem", "HR"),
+        ("Nobody", None),
+        ("Екатарина Велика", "RS"),
+    ]
+    assert rows(conn, "select key, first_released from tracks order by key") == [
+        ("a", "1986-05"),
+        ("b", "2015"),
+        ("c", None),
+    ]
+    countries = """
+        select t.key, rc.country, rc.former from recording_countries rc
+        join tracks t on t.recording = rc.recording order by t.key, rc.country"""
+    assert rows(conn, countries) == [
+        ("a", "RS", False),
+        ("a", "YU", True),
+        ("b", "HR", False),
+    ]
+    external = "select count(*) from artist_external_ids where provider = 'musicbrainz'"
+    assert rows(conn, external) == [(2,)]
 
 
 def test_a_run_the_database_rejects_is_skipped_and_the_rest_lands(
@@ -507,6 +564,7 @@ def test_tracks_saved_without_keys_get_them_played_or_not(
             "0006_airings.sql",
             "0007_version_key.sql",
             "0008_unchecked_clips.sql",
+            "0009_countries.sql",
         ]
         with pytest.raises(psycopg.errors.CheckViolation):
             conn.execute("insert into tracks (key, title, artist) values ('new', 'T', 'A')")

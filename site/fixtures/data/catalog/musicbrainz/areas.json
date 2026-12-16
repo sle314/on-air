@@ -1,0 +1,20 @@
+{
+  "novi-sad": {
+    "id": "novi-sad",
+    "type": "City",
+    "relations": [
+      {
+        "type": "part of",
+        "direction": "backward",
+        "area": {
+          "id": "serbia"
+        }
+      }
+    ]
+  },
+  "serbia": {
+    "id": "serbia",
+    "type": "Country",
+    "iso-3166-1-codes": ["RS"]
+  }
+}

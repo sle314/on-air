@@ -1,0 +1,188 @@
+from dataclasses import dataclass, field
+from typing import Protocol
+
+import httpx
+from pydantic import BaseModel, ConfigDict, Field, JsonValue
+
+from audio_scraper.catalog.countries import GONE_STATES
+from audio_scraper.http import request_json
+from audio_scraper.throttle import Throttle
+
+API = "https://musicbrainz.org/ws/2"
+# MusicBrainz asks every client to name itself, and throttles anonymous ones harder.
+USER_AGENT = "audio-scraper/0.1 (personal radio tracklist project)"
+MAX_AREA_DEPTH = 6
+
+type Record = dict[str, JsonValue]
+
+
+class _Parsed(BaseModel):
+    model_config = ConfigDict(extra="ignore", populate_by_name=True)
+
+
+class CreditedArtist(_Parsed):
+    id: str
+    name: str
+
+
+class Credit(_Parsed):
+    artist: CreditedArtist
+    name: str
+
+
+class Recording(_Parsed):
+    id: str
+    first_release_date: str | None = Field(None, alias="first-release-date")
+    credits: list[Credit] = Field(default_factory=list, alias="artist-credit")
+
+
+class AreaRef(_Parsed):
+    id: str
+
+
+class Artist(_Parsed):
+    id: str
+    country: str | None = None
+    area: AreaRef | None = None
+    begin_area: AreaRef | None = Field(None, alias="begin-area")
+
+
+class AreaLink(_Parsed):
+    type: str
+    direction: str
+    area: AreaRef | None = None
+
+
+class Area(_Parsed):
+    id: str
+    type: str | None = None
+    codes: list[str] = Field(default_factory=list, alias="iso-3166-1-codes")
+    relations: list[AreaLink] = Field(default_factory=list)
+
+    @property
+    def parent(self) -> str | None:
+        # "part of", read backwards, points from this area to the one containing it.
+        return next(
+            (
+                link.area.id
+                for link in self.relations
+                if link.type == "part of" and link.direction == "backward" and link.area
+            ),
+            None,
+        )
+
+
+@dataclass(frozen=True)
+class MusicBrainzData:
+    """What MusicBrainz said about our songs, artists and their areas, kept as it came, so
+    new uses can be worked out later without asking again. A missing answer is None, or an
+    empty list for an ISRC, so it is asked about once."""
+
+    recordings: dict[str, list[Record]] = field(default_factory=dict)
+    artists: dict[str, Record | None] = field(default_factory=dict)
+    areas: dict[str, Record | None] = field(default_factory=dict)
+
+    def recording(self, isrc: str) -> Recording | None:
+        """The earliest released of the recordings an ISRC was given to."""
+        found = [Recording.model_validate(raw) for raw in self.recordings.get(isrc) or []]
+        return min(found, key=lambda one: one.first_release_date or "9999", default=None)
+
+    def artist(self, mbid: str) -> Artist | None:
+        raw = self.artists.get(mbid)
+        return Artist.model_validate(raw) if raw else None
+
+    def area(self, area_id: str) -> Area | None:
+        raw = self.areas.get(area_id)
+        return Area.model_validate(raw) if raw else None
+
+    def state(self, mbid: str) -> str | None:
+        """The artist's state today, e.g. "RS" for a band MusicBrainz files under Yugoslavia
+        but which started in Belgrade."""
+        artist = self.artist(mbid)
+        if artist is None:
+            return None
+        if artist.country and artist.country not in GONE_STATES:
+            return artist.country
+        for start in (artist.begin_area, artist.area):
+            if start and (state := self._country_of(start.id)):
+                return state
+        return None
+
+    def areas_to_ask(self, mbid: str) -> list[str]:
+        """The next area to look up on the way to the artist's state today, if any."""
+        artist = self.artist(mbid)
+        if artist is None or (artist.country and artist.country not in GONE_STATES):
+            return []
+        missing: list[str] = []
+        for start in (artist.begin_area, artist.area):
+            area_id = start.id if start else None
+            for _ in range(MAX_AREA_DEPTH):
+                if area_id is None:
+                    break
+                if area_id not in self.areas:
+                    missing.append(area_id)
+                    break
+                area = self.area(area_id)
+                area_id = area.parent if area and not _is_state(area) else None
+        return missing
+
+    def _country_of(self, area_id: str) -> str | None:
+        current: str | None = area_id
+        for _ in range(MAX_AREA_DEPTH):
+            area = self.area(current) if current else None
+            if area is None:
+                return None
+            if _is_state(area):
+                return area.codes[0]
+            current = area.parent
+        return None
+
+
+def _is_state(area: Area) -> bool:
+    return area.type == "Country" and bool(area.codes) and area.codes[0] not in GONE_STATES
+
+
+class MusicBrainzLookups(Protocol):
+    async def recordings(self, isrc: str) -> list[Record]: ...
+    async def artist(self, mbid: str) -> Record | None: ...
+    async def area(self, area_id: str) -> Record | None: ...
+
+
+class MusicBrainz:
+    """MusicBrainz's free web service, at the one request a second it allows."""
+
+    def __init__(self, http: httpx.AsyncClient, throttle: Throttle) -> None:
+        self._http = http
+        self._throttle = throttle
+
+    async def recordings(self, isrc: str) -> list[Record]:
+        answer = await self._get(f"isrc/{isrc}", inc="artist-credits")
+        found = answer.get("recordings") if answer else None
+        return [raw for raw in found if isinstance(raw, dict)] if isinstance(found, list) else []
+
+    async def artist(self, mbid: str) -> Record | None:
+        return await self._get(f"artist/{mbid}")
+
+    async def area(self, area_id: str) -> Record | None:
+        return await self._get(f"area/{area_id}", inc="area-rels")
+
+    async def _get(self, path: str, inc: str | None = None) -> Record | None:
+        """None when MusicBrainz doesn't know it."""
+        await self._throttle.wait()
+        params = {"fmt": "json", **({"inc": inc} if inc else {})}
+        try:
+            answer = await request_json(
+                self._http,
+                "GET",
+                f"{API}/{path}",
+                params=params,
+                headers={"User-Agent": USER_AGENT},
+            )
+        except httpx.HTTPStatusError as error:
+            if error.response.status_code == httpx.codes.NOT_FOUND:
+                return None
+            if error.response.status_code == httpx.codes.SERVICE_UNAVAILABLE:
+                self._throttle.slow_down()
+            raise
+        self._throttle.recover()
+        return answer if isinstance(answer, dict) else None

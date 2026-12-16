@@ -1,4 +1,4 @@
-import { pgTable, index, unique, check, bigint, text, smallint, foreignKey, timestamp, date, doublePrecision, integer, jsonb, primaryKey, pgView } from "drizzle-orm/pg-core"
+import { pgTable, index, unique, check, bigint, text, smallint, foreignKey, timestamp, date, doublePrecision, integer, jsonb, primaryKey, boolean, pgView } from "drizzle-orm/pg-core"
 import { sql } from "drizzle-orm"
 
 
@@ -20,6 +20,7 @@ export const tracks = pgTable("tracks", {
 	recording: text(),
 	songKey: text("song_key"),
 	versionKey: text("version_key"),
+	firstReleased: text("first_released"),
 }, (table) => [
 	index("tracks_recording").using("btree", table.recording.asc().nullsLast().op("text_ops")),
 	index("tracks_version_key").using("btree", table.versionKey.asc().nullsLast().op("text_ops")),
@@ -93,17 +94,6 @@ export const plays = pgTable("plays", {
 	check("plays_hits_check", sql`hits > 0`),
 ]);
 
-export const artists = pgTable("artists", {
-	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
-	id: bigint({ mode: "number" }).primaryKey().generatedAlwaysAsIdentity({ name: "artists_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 9223372036854775807, cache: 1 }),
-	key: text().notNull(),
-	name: text().notNull(),
-	nameKey: text("name_key").notNull(),
-}, (table) => [
-	index("artists_name_key").using("btree", table.nameKey.asc().nullsLast().op("text_ops")),
-	unique("artists_key_key").on(table.key),
-]);
-
 export const analysisRuns = pgTable("analysis_runs", {
 	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
 	episodeId: bigint("episode_id", { mode: "number" }).primaryKey().notNull(),
@@ -121,6 +111,18 @@ export const analysisRuns = pgTable("analysis_runs", {
 			foreignColumns: [episodes.id],
 			name: "analysis_runs_episode_id_fkey"
 		}).onDelete("cascade"),
+]);
+
+export const artists = pgTable("artists", {
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	id: bigint({ mode: "number" }).primaryKey().generatedAlwaysAsIdentity({ name: "artists_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 9223372036854775807, cache: 1 }),
+	key: text().notNull(),
+	name: text().notNull(),
+	nameKey: text("name_key").notNull(),
+	country: text(),
+}, (table) => [
+	index("artists_name_key").using("btree", table.nameKey.asc().nullsLast().op("text_ops")),
+	unique("artists_key_key").on(table.key),
 ]);
 
 export const trackArtists = pgTable("track_artists", {
@@ -157,6 +159,15 @@ export const artistExternalIds = pgTable("artist_external_ids", {
 		}).onDelete("cascade"),
 	primaryKey({ columns: [table.provider, table.artistId], name: "artist_external_ids_pkey"}),
 	unique("artist_external_ids_provider_external_id_key").on(table.provider, table.externalId),
+]);
+
+export const recordingCountries = pgTable("recording_countries", {
+	recording: text().notNull(),
+	country: text().notNull(),
+	former: boolean().notNull(),
+}, (table) => [
+	index("recording_countries_country").using("btree", table.country.asc().nullsLast().op("text_ops")),
+	primaryKey({ columns: [table.recording, table.country], name: "recording_countries_pkey"}),
 ]);
 
 export const trackExternalIds = pgTable("track_external_ids", {

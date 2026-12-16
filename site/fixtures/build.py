@@ -11,6 +11,9 @@ from audio_scraper.runs import RunRecord
 from audio_scraper.storage import (
     ARTIST_NAMES,
     EPISODE,
+    MB_AREAS,
+    MB_ARTISTS,
+    MB_RECORDINGS,
     EPISODES,
     PLAYS,
     RUN,
@@ -68,12 +71,16 @@ TEXAS_SUN_NAMED = track(
 RED_RIGHT_HAND = track(
     "nc", "Nick Cave & The Bad Seeds", "Red Right Hand", apple_artist_id="1225433"
 )
-CECA = track("cc", "Цеца", "Кукавица", apple_artist_id="40981218")
+CECA = track("cc", "Цеца", "Кукавица", isrc="RSA010600001", apple_artist_id="40981218")
 BANGS = track(
     "bg", "!!!", "Me and Giuliani Down by the School Yard", apple_artist_id="1112"
 )
 BALASEVIC = track(
-    "db", "Đorđe Balašević", "Ne lomite mi bagrenje", apple_artist_id="2104"
+    "db",
+    "Đorđe Balašević",
+    "Ne lomite mi bagrenje",
+    isrc="YUA018500001",
+    apple_artist_id="2104",
 )
 
 ARTISTS = {
@@ -128,11 +135,55 @@ RUNS: dict[Episode, tuple[list[TrackPlay], tuple[float, ...]]] = {
 }
 
 
+def mb_recording(mbid: str, released: str, *artists: tuple[str, str]) -> dict:
+    credits = [
+        {"name": name, "artist": {"id": artist, "name": name}}
+        for artist, name in artists
+    ]
+    return {"id": mbid, "first-release-date": released, "artist-credit": credits}
+
+
+# What MusicBrainz would say: Balašević is filed under Yugoslavia and started in Novi Sad,
+# which lies in Serbia, so his 1985 song is Serbia and Yugoslavia.
+MB_RECORDINGS_BY_ISRC = {
+    "GBUM71405411": [mb_recording("mb-q1", "1976-11-12", ("mb-queen", "Queen"))],
+    "US38W1945606": [
+        mb_recording(
+            "mb-kb", "2019-02-12", ("mb-kb", "Khruangbin"), ("mb-lb", "Leon Bridges")
+        )
+    ],
+    "RSA010600001": [mb_recording("mb-cc", "2006", ("mb-ceca", "Ceca"))],
+    "YUA018500001": [mb_recording("mb-db", "1985", ("mb-db", "Đorđe Balašević"))],
+    "GBUM70000001": [],
+}
+MB_ARTISTS_BY_ID = {
+    "mb-queen": {"id": "mb-queen", "country": "GB"},
+    "mb-kb": {"id": "mb-kb", "country": "US"},
+    "mb-lb": {"id": "mb-lb", "country": "US"},
+    "mb-ceca": {"id": "mb-ceca", "country": "RS"},
+    "mb-db": {"id": "mb-db", "country": "YU", "begin-area": {"id": "novi-sad"}},
+}
+MB_AREAS_BY_ID = {
+    "novi-sad": {
+        "id": "novi-sad",
+        "type": "City",
+        "relations": [
+            {"type": "part of", "direction": "backward", "area": {"id": "serbia"}}
+        ],
+    },
+    "serbia": {"id": "serbia", "type": "Country", "iso-3166-1-codes": ["RS"]},
+}
+
+
 def main() -> None:
     shutil.rmtree(DATA, ignore_errors=True)
     listed = [COMPLETE_2025, SECOND_2025, INCOMPLETE, LISTED_ONLY, UNDATED, LATEST]
     JsonStore(DATA / "shows" / SHOW).write(EPISODES, listed)
-    JsonStore(DATA / "catalog").write(ARTIST_NAMES, ARTISTS)
+    catalog = JsonStore(DATA / "catalog")
+    catalog.write(ARTIST_NAMES, ARTISTS)
+    catalog.write(MB_RECORDINGS, MB_RECORDINGS_BY_ISRC)
+    catalog.write(MB_ARTISTS, MB_ARTISTS_BY_ID)
+    catalog.write(MB_AREAS, MB_AREAS_BY_ID)
     for found, (plays, failed_at) in RUNS.items():
         store = JsonStore(episode_dir(DATA / "runs", found))
         store.write(EPISODE, found)
