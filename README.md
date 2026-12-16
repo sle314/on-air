@@ -21,6 +21,7 @@ uv run audio-scraper analyze <link-or-file>         # tracklist, compared with t
 uv run audio-scraper backfill glazbeni-kurikulum   # every episode, newest first; resumable
 uv run audio-scraper index                          # fingerprint songs of analysed episodes
 uv run audio-scraper load                           # results into Postgres; safe to repeat
+                                                    # says what's new (--all lists every change)
 uv run audio-scraper load --offline                 # the same, without fetching song details
 ```
 
@@ -50,7 +51,9 @@ Shazam as well, which wins and is logged if they disagree (`AUDIO_SCRAPER_INDEX_
 it off). `index` catches up on episodes analysed before a song was indexed.
 
 `load` applies the SQL migrations in `src/audio_scraper/db/migrations/` and upserts every show,
-listed episode and finished run. The JSON files stay the source of truth, so loading into another
+listed episode and finished run, then says what changed since the last load: new shows, newly
+listed and newly analysed episodes, and episodes analysed again whose songs changed (the first
+10 of each; `--all` lists them all). The JSON files stay the source of truth, so loading into another
 database is the same command with `AUDIO_SCRAPER_DATABASE_URL` pointing at it. A load commits
 all at once, so readers never see it half done, and two loads run one after the other. A run whose
 files are damaged, or whose data the database rejects, is skipped with a warning and keeps what

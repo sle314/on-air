@@ -66,13 +66,64 @@ def test_load_is_idempotent_and_keeps_listed_air_dates(
     write_run(settings, episodes[1], [play("a", 0), play("b", 150)])
     first = load_all(conn, settings)
     again = load_all(conn, settings)
-    assert first == again
+    assert first.model_copy(update={"changes": again.changes}) == again
+    assert again.changes.nothing
     assert (first.shows, first.episodes, first.analysed, first.plays) == (1, 2, 1, 2)
     assert rows(conn, "select count(*) from plays") == [(2,)]
     played = "select e.aired_on, s.slug from plays p join episodes e on e.id = p.episode_id"
     assert set(rows(conn, played + " join shows s on s.id = e.show_id")) == {
         (date(2026, 12, 11), SLUG)
     }
+
+
+def test_a_load_reports_what_it_added_or_changed(
+    conn: psycopg.Connection, settings: Settings
+) -> None:
+    listing = JsonStore(settings.listings_dir / SLUG)
+    listing.write(EPISODES, [listed(4)])
+    first = load_all(conn, settings).changes
+    assert first.shows == ("Glazbeni kurikulum Borisa Jokića",)
+    assert [(e.aired, e.songs) for e in first.listed] == [(date(2026, 12, 4), 0)]
+    assert first.analysed == ()
+
+    listing.write(EPISODES, [listed(4), listed(11)])
+    write_run(settings, listed(4), [play("a", 0), play("b", 150)])
+    write_run(settings, listed(11), [play("a", 0)])
+    second = load_all(conn, settings).changes
+    assert second.shows == ()
+    assert [e.aired for e in second.listed] == [date(2026, 12, 11)]
+    assert [(e.aired, e.songs) for e in second.analysed] == [
+        (date(2026, 12, 11), 1),
+        (date(2026, 12, 4), 2),
+    ]
+
+    write_run(settings, listed(4), [play("a", 0), play("c", 150)])
+    third = load_all(conn, settings).changes
+    assert [(e.aired, e.songs) for e in third.reanalysed] == [(date(2026, 12, 4), 2)]
+    assert (third.listed, third.analysed) == ((), ())
+
+
+def test_the_load_command_lists_changes_and_says_when_nothing_is_new(
+    database_url: str, settings: Settings, monkeypatch
+) -> None:
+    monkeypatch.setenv("AUDIO_SCRAPER_DATABASE_URL", database_url)
+    monkeypatch.setenv("AUDIO_SCRAPER_DATA_DIR", str(settings.data_dir))
+    monkeypatch.setenv("AUDIO_SCRAPER_SHOWS_DIR", str(settings.shows_dir))
+    episodes = [listed(day) for day in range(1, 13)]
+    JsonStore(settings.listings_dir / SLUG).write(EPISODES, episodes)
+    first = CliRunner().invoke(app, ["load", "--offline"], terminal_width=200)
+    assert "Newly listed: 12" in first.output
+    assert "and 2 more; --all lists them" in first.output
+    assert "2026-12-12" in first.output
+    assert "2026-12-01" not in first.output
+
+    write_run(settings, episodes[0], [play("a", 0)])
+    second = CliRunner().invoke(app, ["load", "--offline", "--all"], terminal_width=200)
+    assert "Newly analysed: 1" in second.output
+    assert "2026-12-01" in second.output
+
+    third = CliRunner().invoke(app, ["load", "--offline"])
+    assert "Nothing new since the last load." in third.output
 
 
 def test_reloading_replaces_plays_and_keeps_track_metadata(

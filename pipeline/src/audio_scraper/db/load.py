@@ -12,6 +12,7 @@ from audio_scraper.db.catalog import (
     merge_duplicates,
     rekey_versions,
 )
+from audio_scraper.db.changes import LoadChanges, changes, snapshot
 from audio_scraper.db.rows import episode_row, run_row, show_row
 from audio_scraper.db.upsert import ANALYSIS_RUNS, EPISODES, SHOWS, upsert
 from audio_scraper.domain.models import Episode, Model
@@ -40,6 +41,7 @@ class LoadSummary(Model):
     analysed: int
     plays: int
     skipped: int
+    changes: LoadChanges
 
 
 def load_all(conn: Connection, settings: Settings, catalog: Catalog | None = None) -> LoadSummary:
@@ -51,6 +53,7 @@ def load_all(conn: Connection, settings: Settings, catalog: Catalog | None = Non
     damaged_listings = 0
     run_dirs = sorted(path.parent for path in settings.runs_dir.glob("*/*/run.json"))
     with conn.transaction():
+        before = snapshot(conn)
         for show in shows:
             show_id = upsert(conn, SHOWS, show_row(show))
             listing = _listing(JsonStore(settings.listings_dir / show.slug))
@@ -62,12 +65,14 @@ def load_all(conn: Connection, settings: Settings, catalog: Catalog | None = Non
         fill_missing_keys(conn)
         merge_duplicates(conn)
         rekey_versions(conn)
+        after = snapshot(conn)
     return LoadSummary(
         shows=len(shows),
         episodes=len(listed),
         analysed=len(run_dirs) - loaded.count(None),
         plays=sum(plays for plays in loaded if plays is not None),
         skipped=damaged_listings + loaded.count(None),
+        changes=changes(before, after),
     )
 
 
