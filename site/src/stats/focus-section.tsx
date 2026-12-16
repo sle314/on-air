@@ -141,13 +141,22 @@ export async function FocusHighlights({
       </h2>
       <Glance
         title={t("glance")}
-        beside={
-          byDecade.length > 0 ? (
-            <Card title={t("decades")} note={t("decadesNote")}>
-              <Bars bars={decadeBars(byDecade, t)} column={t("decadeColumn")} t={t} />
-            </Card>
-          ) : null
-        }
+        beside={[
+          ...(years.length > 0
+            ? [
+                <Card key="years" title={tf("byYear")} note={tf("byYearNote")}>
+                  <Bars bars={yearBars(years, tf)} column={tf("year")} t={t} />
+                </Card>,
+              ]
+            : []),
+          ...(byDecade.length > 0
+            ? [
+                <Card key="decades" title={t("decades")} note={t("decadesNote")}>
+                  <Bars bars={decadeBars(byDecade, t)} column={t("decadeColumn")} t={t} />
+                </Card>,
+              ]
+            : []),
+        ]}
         figures={[
           { label: tg("plays"), value: tg("number", { value: plays }) },
           {
@@ -158,7 +167,7 @@ export async function FocusHighlights({
                 ? tg("ofArtists", { count: focus.standing.of })
                 : tg("ofSongs", { count: focus.standing.of }),
           },
-          { label: tg("share"), value: tg("percent", { share: focus.standing.share }) },
+          { label: tg("share"), value: tg("sharePercent", { share: focus.standing.share }) },
           focus.kind === "artist"
             ? { label: tg("songs"), value: tg("number", { value: focus.artist.songs }) }
             : { label: tg("episodes"), value: tg("number", { value: focus.song.episodes }) },
@@ -187,11 +196,6 @@ export async function FocusHighlights({
               focus.songs.map((song) => ({ song, count: song.plays })),
               (count) => tu("plays", { count }),
             )}
-          </Card>
-        )}
-        {years.length > 0 && (
-          <Card title={tf("byYear")} note={tf("byYearNote")}>
-            <Bars bars={yearBars(years, tf)} column={tf("year")} t={t} />
           </Card>
         )}
         {lasting.length > 0 && (

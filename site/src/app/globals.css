@@ -176,3 +176,22 @@
     background-position: -50% 0;
   }
 }
+
+/* macOS hides scrollbars until one scrolls; a styled bar stays visible, showing the list goes on. */
+@utility scroll-shown {
+  overflow-y: auto;
+  &::-webkit-scrollbar {
+    width: 6px;
+  }
+  &::-webkit-scrollbar-track {
+    border-radius: 9999px;
+    background: var(--color-muted);
+  }
+  &::-webkit-scrollbar-thumb {
+    border-radius: 9999px;
+    background: color-mix(in oklab, var(--color-muted-foreground) 55%, transparent);
+  }
+  &::-webkit-scrollbar-thumb:hover {
+    background: var(--color-muted-foreground);
+  }
+}

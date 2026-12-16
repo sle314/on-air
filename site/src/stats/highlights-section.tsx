@@ -61,14 +61,14 @@ export async function Highlights({
       <Glance
         title={t("glance")}
         beside={
-          byDecade.length > 0 ? (
+          byDecade.length > 0 && (
             <Card title={t("decades")} note={t("decadesNote")}>
               <Bars bars={decadeBars(byDecade, t)} column={t("decadeColumn")} t={t} />
               {year !== null && (
                 <p className="text-muted-foreground">{t("typicalYear", { year: String(year) })}</p>
               )}
             </Card>
-          ) : null
+          )
         }
         figures={[
           { label: tf("episodes"), value: tf("number", { value: episodes }) },

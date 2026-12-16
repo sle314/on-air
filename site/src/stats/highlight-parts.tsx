@@ -1,7 +1,6 @@
 import Link from "next/link";
 import type { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
-import { MoreList } from "@/shared/more-list";
 import { songPath } from "@/shared/urls";
 import { cn } from "@/shared/utils";
 import type { Decade, Share } from "@/stats/highlights";
@@ -29,9 +28,33 @@ export function Card({
   );
 }
 
-export const Ranked = ({ children, t }: { children: ReactNode[]; t: HighlightText }) => (
-  <MoreList items={children} more={t("showMore")} />
-);
+/** About how many entries the list box shows before it scrolls. */
+const IN_VIEW = 10;
+
+/** A ranked list sized for about ten entries, scrolling through the rest; a line under it says
+ * so, and its foot fades, since some systems hide scrollbars until one scrolls. */
+export function Ranked({ children, t }: { children: ReactNode[]; t: HighlightText }) {
+  return (
+    <div className="space-y-1">
+      {children.length > IN_VIEW ? (
+        <div className="relative">
+          <ol className="scroll-shown max-h-64 space-y-1.5 pr-2 pb-6">{children}</ol>
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-8 bg-linear-to-t from-background to-transparent"
+          />
+        </div>
+      ) : (
+        <ol className="space-y-1.5">{children}</ol>
+      )}
+      {children.length > IN_VIEW && (
+        <p className="text-xs text-muted-foreground">
+          {t("scrollFor", { count: children.length - IN_VIEW })}
+        </p>
+      )}
+    </div>
+  );
+}
 
 export function Entry({ name, value }: { name: ReactNode; value: string }) {
   return (
@@ -132,42 +155,47 @@ export interface Figure {
   note?: string;
 }
 
-/** A row of headline figures across the page, above the taller boxes; a box `beside` it
- * shares the row on wide screens. */
+/** A row of headline figures across the page, above the taller boxes. One chart `beside` it
+ * shares the row on wide screens; two get a row of their own under it. */
 export function Glance({
   title,
   figures,
-  beside,
+  beside = [],
 }: {
   title: string;
   figures: Figure[];
-  beside?: ReactNode;
+  beside?: ReactNode[] | ReactNode;
 }) {
+  const charts = (Array.isArray(beside) ? beside : [beside]).filter(Boolean);
+  const alongside = charts.length === 1;
   return (
-    <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-      <div
-        className={cn(
-          "space-y-3 rounded-lg border p-4 text-sm md:col-span-2",
-          !beside && "xl:col-span-3",
-        )}
-      >
-        <h3 className="font-heading font-semibold">{title}</h3>
-        <dl
+    <div className="space-y-4">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div
           className={cn(
-            "grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3",
-            !beside && "lg:grid-cols-5",
+            "space-y-3 rounded-lg border p-4 text-sm md:col-span-2",
+            !alongside && "xl:col-span-3",
           )}
         >
-          {figures.map((figure) => (
-            <div key={figure.label} className="min-w-0">
-              <dt className="text-xs text-muted-foreground">{figure.label}</dt>
-              <dd className="font-heading text-xl font-semibold tabular-nums">{figure.value}</dd>
-              {figure.note && <dd className="text-xs text-muted-foreground">{figure.note}</dd>}
-            </div>
-          ))}
-        </dl>
+          <h3 className="font-heading font-semibold">{title}</h3>
+          <dl
+            className={cn(
+              "grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3",
+              !alongside && "lg:grid-cols-5",
+            )}
+          >
+            {figures.map((figure) => (
+              <div key={figure.label} className="min-w-0">
+                <dt className="text-xs text-muted-foreground">{figure.label}</dt>
+                <dd className="font-heading text-xl font-semibold tabular-nums">{figure.value}</dd>
+                {figure.note && <dd className="text-xs text-muted-foreground">{figure.note}</dd>}
+              </div>
+            ))}
+          </dl>
+        </div>
+        {alongside && <div className="md:col-span-2 xl:col-span-1 [&>*]:h-full">{charts}</div>}
       </div>
-      {beside && <div className="md:col-span-2 xl:col-span-1 [&>*]:h-full">{beside}</div>}
+      {charts.length > 1 && <div className="grid grid-cols-1 gap-4 md:grid-cols-2">{charts}</div>}
     </div>
   );
 }

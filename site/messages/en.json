@@ -205,7 +205,6 @@
     "inEpisodes": "in {count, plural, one {# episode} other {# episodes}}",
     "decadeColumn": "Decade",
     "airingsColumn": "Airings",
-    "showMore": "Show more",
     "label": "Highlights",
     "focus": {
       "artist": "Artist",
@@ -249,10 +248,12 @@
       "number": "{value, number}",
       "decimal": "{value, number, ::.0}",
       "percent": "{share, number, percent}",
-      "ofTotal": "of {count, number}"
+      "ofTotal": "of {count, number}",
+      "sharePercent": "{share, number, ::percent .#}"
     },
     "artistCount": "{count, plural, one {# artist} other {# artists}}",
-    "oldestNote": "By when the song first came out"
+    "oldestNote": "By when the song first came out",
+    "scrollFor": "Scroll for {count, number} more"
   },
   "seo": {
     "artist": "{name} on the radio: {plays, plural, one {# play} other {# plays}} of {songs, plural, one {# song} other {# songs}} in {episodes, plural, one {# episode} other {# episodes}}, last on {last}.",
