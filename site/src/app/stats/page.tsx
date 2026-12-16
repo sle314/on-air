@@ -4,6 +4,7 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { type ReactNode, Suspense } from "react";
 import {
+  ClearCountries,
   type Country,
   CountryFields,
   type CountryText,
@@ -110,7 +111,14 @@ async function StatsView({ searchParams }: Props) {
         {(countries.length > 0 || query.countries.length > 0) && (
           <CountryPicker query={query} offered={countries} t={tc} />
         )}
-        <Button type="submit">{t("stats.apply")}</Button>
+        <div className="flex gap-2">
+          <Button type="submit">{t("stats.apply")}</Button>
+          <ClearCountries
+            href={statsHref({ ...query, countries: [], except: false })}
+            filter={query}
+            t={tc}
+          />
+        </div>
       </Form>
 
       <p className="text-sm text-muted-foreground">

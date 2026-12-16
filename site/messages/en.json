@@ -163,7 +163,8 @@
     "onlyChoice": "Only these countries",
     "exceptChoice": "All but these countries",
     "apply": "Filter",
-    "nothing": "Nothing from these countries."
+    "nothing": "Nothing from these countries.",
+    "clear": "Clear countries"
   },
   "nav": {
     "label": "Main",

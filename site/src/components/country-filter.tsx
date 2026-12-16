@@ -1,5 +1,6 @@
 import Form from "next/form";
-import { Button } from "@/components/ui/button";
+import Link from "next/link";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { locale } from "@/i18n";
 import { allOfList, anyOfList, countryName } from "@/i18n/format";
 import type { Translate } from "@/lib/rows";
@@ -17,6 +18,7 @@ export type CountryText = Translate<
   | "onlyChoice"
   | "exceptChoice"
   | "apply"
+  | "clear"
 >;
 
 export interface Country {
@@ -102,6 +104,27 @@ export function CountryFields({
   );
 }
 
+/** A link that drops the country filter, shown only while one is set. */
+export function ClearCountries({
+  href,
+  filter,
+  t,
+}: {
+  href: string;
+  filter: CountryFilter;
+  t: CountryText;
+}) {
+  if (filter.countries.length === 0) return null;
+  return (
+    <Link
+      href={href}
+      className={buttonVariants({ variant: "ghost", size: "sm", className: "mt-1 shrink-0" })}
+    >
+      {t("clear")}
+    </Link>
+  );
+}
+
 /** A collapsible form that filters a table by country, keeping the given fields. */
 export function CountryFilterForm({
   action,
@@ -118,17 +141,27 @@ export function CountryFilterForm({
   t: CountryText;
 }) {
   return (
-    <details className="rounded-lg border px-3 py-2">
-      <summary className="cursor-pointer text-sm font-medium">{countrySummary(filter, t)}</summary>
-      <Form action={action} className="mt-3 space-y-3 pb-1">
-        {Object.entries(keep).map(([name, value]) => (
-          <input key={name} type="hidden" name={name} value={value} />
-        ))}
-        <CountryFields offered={offered} filter={filter} t={t} />
-        <Button type="submit" size="sm">
-          {t("apply")}
-        </Button>
-      </Form>
-    </details>
+    <div className="flex items-start gap-2">
+      <details className="min-w-0 flex-1 rounded-lg border px-3 py-2">
+        <summary className="cursor-pointer text-sm font-medium">
+          {countrySummary(filter, t)}
+        </summary>
+        <Form action={action} className="mt-3 space-y-3 pb-1">
+          {Object.entries(keep).map(([name, value]) => (
+            <input key={name} type="hidden" name={name} value={value} />
+          ))}
+          <CountryFields offered={offered} filter={filter} t={t} />
+          <Button type="submit" size="sm">
+            {t("apply")}
+          </Button>
+        </Form>
+      </details>
+      <ClearCountries href={withQuery(action, keep)} filter={filter} t={t} />
+    </div>
   );
+}
+
+function withQuery(action: string, keep: Record<string, string>): string {
+  const query = new URLSearchParams(keep).toString();
+  return query ? `${action}?${query}` : action;
 }

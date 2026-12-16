@@ -11,6 +11,10 @@ test("the songs tab keeps the songs from a former state", async ({ page }) => {
   await expect(page.getByText("Only from Yugoslavia")).toBeVisible();
   await expect(rows).toHaveCount(1);
   await expect(rows.first()).toHaveAccessibleName("What’s under Ne lomite mi bagrenje");
+  await page.getByRole("link", { name: "Clear countries" }).click();
+  await expect(page).toHaveURL(/\/songs\?sort=title$/);
+  await expect(page.getByText("From any country")).toBeVisible();
+  await expect(rows).not.toHaveCount(1);
 });
 
 test("the artists tab leaves out the chosen countries", async ({ page }) => {
@@ -60,6 +64,9 @@ test("stats keep both lists to the chosen countries", async ({ page }) => {
   await expect(main.getByRole("link", { name: "Ne lomite mi bagrenje" })).toBeVisible();
   await expect(main.getByRole("link", { name: "Texas Sun" })).toHaveCount(0);
   await expect(main.getByRole("link", { name: "Queen" })).toHaveCount(0);
+  await page.getByRole("link", { name: "Clear countries" }).click();
+  await expect(page).toHaveURL(/\/stats\?show=sample-show$/);
+  await expect(main.getByRole("link", { name: "Queen" }).first()).toBeVisible();
 });
 
 test("a show's overview keeps its top lists to the chosen countries", async ({ page }) => {
