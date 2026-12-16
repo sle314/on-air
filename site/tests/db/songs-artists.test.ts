@@ -128,6 +128,12 @@ describe.skipIf(skipWithoutDatabase)("songs and artists", () => {
     expect((await getArtist(artistId("Цеца")))?.photo).toBeNull();
   });
 
+  it("gives an artist the cover of its first song with one, for when it has no photo", async () => {
+    expect((await getArtist(artistId("Цеца")))?.songCover).toBe(
+      "https://is1-ssl.mzstatic.com/image/thumb/sample/cc/400x400cc.jpg",
+    );
+  });
+
   it("has no page for an artist the site never credits", async () => {
     expect(await getArtist(artistId("Khruangbin & Leon Bridges"))).toBeUndefined();
   });

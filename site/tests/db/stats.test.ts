@@ -44,7 +44,8 @@ describe.skipIf(skipWithoutDatabase)("stats for a scope", () => {
     expect(photo("Đorđe Balašević")).toBe(
       "https://upload.wikimedia.org/sample/400px-balasevic.jpg",
     );
-    expect(photo("Queen")).toBeNull();
+    // Without a photo, the cover of the first of its songs that has one.
+    expect(photo("Queen")).toBe("https://is1-ssl.mzstatic.com/image/thumb/sample/q1/400x400cc.jpg");
   });
 
   it("counts only picked episodes, and nothing when none is picked", async () => {

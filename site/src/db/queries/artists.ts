@@ -3,6 +3,7 @@ import { cacheLoadedData } from "@/db/cache";
 import { rows } from "@/db/client";
 import {
   ARTIST_COUNTRIES,
+  ARTIST_SONG_COVER,
   airDate,
   creditsOf,
   ONLY_CREDITED_AIRINGS,
@@ -23,6 +24,8 @@ export interface Artist {
   firstAired: string;
   lastAired: string;
   photo: ArtistPhoto | null;
+  /** A cover of one of its songs, shown when there is no photo. */
+  songCover: string | null;
 }
 
 /** A photo of the artist from an outside service, with what crediting it takes. */
@@ -61,7 +64,8 @@ export async function getArtist(id: number): Promise<Artist | undefined> {
                 'licence', i.licence, 'licenceUrl', i.licence_url
             )
             from artist_images i where i.artist_id = ar.id
-        ) as photo
+        ) as photo,
+        ${ARTIST_SONG_COVER}
     from artists ar
     join credited c on c.artist_id = ar.id
     join airings a on a.recording = c.recording

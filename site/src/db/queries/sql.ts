@@ -101,9 +101,20 @@ export interface SongSummary {
   artists: CreditedArtist[];
 }
 
-/** The address of the photo of the artist `ar`, or null. */
-export const ARTIST_IMAGE = sql`(
-    select i.url from artist_images i where i.artist_id = ar.id
+/** The cover of the first song of the artist `ar` that has one, standing in for a photo. */
+const songCover = sql`(
+    select t.cover_url from track_artists credit
+    join tracks t on t.id = credit.track_id
+    where credit.artist_id = ar.id and t.cover_url is not null
+    order by t.id
+    limit 1
+)`;
+
+export const ARTIST_SONG_COVER = sql`${songCover} as "songCover"`;
+
+/** The address of the photo of the artist `ar`, or else of a cover of its songs, or null. */
+export const ARTIST_IMAGE = sql`coalesce(
+    (select i.url from artist_images i where i.artist_id = ar.id), ${songCover}
 ) as "imageUrl"`;
 
 /** The countries of the artist `ar`, its state today first, as an array column. */

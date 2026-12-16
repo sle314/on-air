@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { ArtistPhoto, OutLink } from "@/components/artist-photo";
+import { Artwork } from "@/components/artwork";
 import { DrillList } from "@/components/drill-list";
 import { SectionHeading } from "@/components/section-heading";
 import { artistBySlug, artistSongs, getArtist } from "@/db/queries/artists";
@@ -34,6 +35,15 @@ export default async function ArtistPage({ params }: Props) {
   return (
     <div className="space-y-10">
       <header className="flex flex-col gap-6 sm:flex-row sm:items-end">
+        {!photo && artist.songCover && (
+          <Artwork
+            src={artist.songCover}
+            alt={artist.name}
+            sizes="160px"
+            className="w-40 shrink-0"
+            header
+          />
+        )}
         {photo && (
           <ArtistPhoto
             photo={photo}
