@@ -151,18 +151,20 @@ def test_an_isrc_given_to_several_recordings_takes_the_earliest() -> None:
 
 
 @respx.mock
-async def test_slows_down_and_asks_again_when_musicbrainz_says_too_fast() -> None:
+async def test_a_busy_answer_is_asked_again_without_slowing_the_pace() -> None:
     route = respx.get(f"{API}/isrc/{ISRC}").mock(
         side_effect=[
             httpx.Response(503),
+            httpx.Response(503, headers={"Retry-After": "0"}),
             httpx.Response(200, json={"recordings": [recording("rec-1")]}),
         ]
     )
-    throttle = Throttle(0, max_interval_s=0)
+    throttle = Throttle(0.01)
     async with httpx.AsyncClient() as http:
-        found = await MusicBrainz(http, throttle).recordings(ISRC)
+        found = await MusicBrainz(http, throttle, first_pause_s=0).recordings(ISRC)
     assert [raw["id"] for raw in found] == ["rec-1"]
-    assert route.call_count == 2
+    assert route.call_count == 3
+    assert throttle.interval_s == 0.01
     assert route.calls.last.request.headers["User-Agent"].startswith("audio-scraper/")
 
 
@@ -171,7 +173,7 @@ async def test_an_unknown_artist_is_none_and_lasting_refusals_raise() -> None:
     respx.get(f"{API}/artist/gone").respond(404)
     respx.get(f"{API}/area/busy").respond(503)
     async with httpx.AsyncClient() as http:
-        musicbrainz = MusicBrainz(http, Throttle(0, max_interval_s=0))
+        musicbrainz = MusicBrainz(http, Throttle(0), first_pause_s=0)
         assert await musicbrainz.artist("gone") is None
         with pytest.raises(httpx.HTTPStatusError):
             await musicbrainz.area("busy")

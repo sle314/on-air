@@ -1,3 +1,4 @@
+import asyncio
 import logging
 from dataclasses import dataclass, field
 from typing import Protocol
@@ -16,6 +17,7 @@ SERVICE = "musicbrainz"
 API = "https://musicbrainz.org/ws/2"
 MAX_AREA_DEPTH = 6
 MAX_ATTEMPTS = 6
+MAX_PAUSE_S = 60.0
 
 type Record = dict[str, JsonValue]
 
@@ -194,9 +196,12 @@ class MusicBrainzLookups(Protocol):
 class MusicBrainz:
     """MusicBrainz's free web service, at the one request a second it allows."""
 
-    def __init__(self, http: httpx.AsyncClient, throttle: Throttle) -> None:
+    def __init__(
+        self, http: httpx.AsyncClient, throttle: Throttle, first_pause_s: float = 1.0
+    ) -> None:
         self._http = http
         self._throttle = throttle
+        self._first_pause_s = first_pause_s
 
     async def recordings(self, isrc: str) -> list[Record]:
         answer = await self._get(f"isrc/{isrc}", inc="artist-credits")
@@ -210,22 +215,31 @@ class MusicBrainz:
         return await self._get(f"area/{area_id}", inc="area-rels")
 
     async def _get(self, path: str, inc: str | None = None) -> Record | None:
-        """None when MusicBrainz doesn't know it. MusicBrainz answers 503 when asked too fast:
-        then the pace slows and the request waits its turn again, instead of the shared
-        client's quick retries, which would only be refused again."""
+        """None when MusicBrainz doesn't know it. MusicBrainz also answers 503 when the whole
+        service is busy, whatever our pace, so a refused request waits longer each time and
+        is asked again, while the pace stays the same."""
         params = {"fmt": "json", **({"inc": inc} if inc else {})}
-        for _ in range(MAX_ATTEMPTS):
+        for attempt in range(MAX_ATTEMPTS):
             await self._throttle.wait()
             response = await self._http.get(
                 f"{API}/{path}", params=params, headers={"User-Agent": NAMED_USER_AGENT}
             )
             if response.status_code != httpx.codes.SERVICE_UNAVAILABLE:
                 break
-            self._throttle.slow_down()
-            LOG.info("musicbrainz_slowed_down", extra={"interval_s": self._throttle.interval_s})
+            if attempt < MAX_ATTEMPTS - 1:
+                pause = _retry_after(response) or self._first_pause_s * 2**attempt
+                LOG.info("musicbrainz_busy", extra={"path": path, "pause_s": pause})
+                await asyncio.sleep(pause)
         if response.status_code == httpx.codes.NOT_FOUND:
             return None
         response.raise_for_status()
-        self._throttle.recover()
         answer = response.json()
         return answer if isinstance(answer, dict) else None
+
+
+def _retry_after(response: httpx.Response) -> float | None:
+    """The wait MusicBrainz asks for, in seconds, when it says."""
+    try:
+        return min(float(response.headers.get("Retry-After", "")), MAX_PAUSE_S)
+    except ValueError:
+        return None
