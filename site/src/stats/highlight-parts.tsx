@@ -48,9 +48,7 @@ export function Ranked({ children, t }: { children: ReactNode[]; t: HighlightTex
         <ol className="space-y-1.5">{children}</ol>
       )}
       {children.length > IN_VIEW && (
-        <p className="text-xs text-muted-foreground">
-          {t("scrollFor", { count: children.length - IN_VIEW })}
-        </p>
+        <p className="text-xs text-muted-foreground">{t("scrollFor")}</p>
       )}
     </div>
   );

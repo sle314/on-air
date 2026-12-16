@@ -253,7 +253,7 @@
     },
     "artistCount": "{count, plural, one {# artist} other {# artists}}",
     "oldestNote": "By when the song first came out",
-    "scrollFor": "Scroll for {count, number} more"
+    "scrollFor": "Scroll for more"
   },
   "seo": {
     "artist": "{name} on the radio: {plays, plural, one {# play} other {# plays}} of {songs, plural, one {# song} other {# songs}} in {episodes, plural, one {# episode} other {# episodes}}, last on {last}.",
