@@ -8,13 +8,14 @@ const t = createTranslator({ locale: "en", messages });
 
 const song = {
   trackId: 7,
+  slug: "khruangbin-leon-bridges-texas-sun",
   title: "Texas Sun",
   artist: "Khruangbin & Leon Bridges",
   songKey: "khruangbin leon bridges|texas sun",
   coverUrl: "https://is1-ssl.mzstatic.com/kb.jpg",
   artists: [
-    { id: 1, name: "Khruangbin", nameKey: "khruangbin" },
-    { id: 2, name: "Leon Bridges", nameKey: "leon bridges" },
+    { id: 1, name: "Khruangbin", nameKey: "khruangbin", slug: "khruangbin" },
+    { id: 2, name: "Leon Bridges", nameKey: "leon bridges", slug: "leon-bridges-2" },
   ],
 };
 
@@ -33,10 +34,10 @@ describe("songRow", () => {
   it("links each credited artist and counts plays", () => {
     const row = songRow({ ...song, plays: 2, lastAired: "2026-01-09" }, t, { show: 3 });
     expect(row).toMatchObject({
-      href: "/songs/7-khruangbin-leon-bridges-texas-sun",
+      href: "/songs/khruangbin-leon-bridges-texas-sun",
       artists: [
-        { href: "/artists/1-khruangbin", name: "Khruangbin" },
-        { href: "/artists/2-leon-bridges", name: "Leon Bridges" },
+        { href: "/artists/khruangbin", name: "Khruangbin" },
+        { href: "/artists/leon-bridges-2", name: "Leon Bridges" },
       ],
       detail: "last Jan 9, 2026",
       count: "2 plays",
@@ -64,6 +65,7 @@ describe("artistRow", () => {
         id: 2,
         name: "Leon Bridges",
         nameKey: "leon bridges",
+        slug: "leon-bridges",
         plays: 4,
         songs: 2,
         lastAired: "2026-01-09",
@@ -72,7 +74,7 @@ describe("artistRow", () => {
       t,
     );
     expect(row).toMatchObject({
-      href: "/artists/2-leon-bridges",
+      href: "/artists/leon-bridges",
       detail: "2 songs · last Jan 9, 2026",
       count: "4 plays",
       node: { kind: "artist", id: 2 },

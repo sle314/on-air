@@ -1,16 +1,5 @@
-/** A readable slug from a stored folded key ("nick cave the bad seeds", "artist|title"): the
- * site never folds names itself, so a slug always maps back to its key. */
-export function slugFromKey(key: string): string {
-  return key
-    .split(/[\s|]+/)
-    .filter(Boolean)
-    .join("-");
-}
-
 /** The "<id>-<slug>" route segment naming a record, before percent-encoding. */
 export const episodeRef = (id: number, airDate: string) => ref(id, airDate);
-export const songRef = (trackId: number, songKey: string) => ref(trackId, slugFromKey(songKey));
-export const artistRef = (id: number, nameKey: string) => ref(id, slugFromKey(nameKey));
 
 function ref(id: number, slug: string): string {
   return slug ? `${id}-${slug}` : String(id);
@@ -22,10 +11,8 @@ export const showSectionPath = (slug: string, section: ShowSection) =>
   `${showPath(slug)}/${section}`;
 export const episodePath = (id: number, airDate: string) =>
   `/episodes/${encodeURIComponent(episodeRef(id, airDate))}`;
-export const songPath = (trackId: number, songKey: string) =>
-  `/songs/${encodeURIComponent(songRef(trackId, songKey))}`;
-export const artistPath = (id: number, nameKey: string) =>
-  `/artists/${encodeURIComponent(artistRef(id, nameKey))}`;
+export const songPath = (slug: string) => `/songs/${encodeURIComponent(slug)}`;
+export const artistPath = (slug: string) => `/artists/${encodeURIComponent(slug)}`;
 
 export interface Ref {
   id: number;

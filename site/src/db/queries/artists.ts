@@ -14,6 +14,7 @@ export interface Artist {
   id: number;
   name: string;
   nameKey: string;
+  slug: string;
   /** ISO codes of the countries it belongs to, former states such as "YU" last. */
   countries: string[];
   plays: number;
@@ -33,6 +34,14 @@ export interface ArtistPhoto {
   licenceUrl: string | null;
 }
 
+/** The artist with this address, as `getArtist` takes it. */
+export async function artistBySlug(slug: string): Promise<number | undefined> {
+  "use cache";
+  cacheLoadedData();
+  const [found] = await rows<{ id: number }>(sql`select id::int from artists where slug = ${slug}`);
+  return found?.id;
+}
+
 /** An artist the site credits with at least one airing; others have no page. */
 export async function getArtist(id: number): Promise<Artist | undefined> {
   "use cache";
@@ -40,7 +49,7 @@ export async function getArtist(id: number): Promise<Artist | undefined> {
   const [artist] = await rows<Artist>(sql`
     with ${creditsOf(id)}
     select
-        ar.id::int, ar.name, ar.name_key as "nameKey", ${ARTIST_COUNTRIES},
+        ar.id::int, ar.name, ar.name_key as "nameKey", ar.slug, ${ARTIST_COUNTRIES},
         count(*)::int as plays,
         count(distinct a.recording)::int as songs,
         count(distinct a.episode_id)::int as episodes,
@@ -58,7 +67,7 @@ export async function getArtist(id: number): Promise<Artist | undefined> {
     join airings a on a.recording = c.recording
     join episodes e on e.id = a.episode_id
     where ar.id = ${id} and ${ONLY_CREDITED_AIRINGS}
-    group by ar.id, ar.name, ar.name_key`);
+    group by ar.id`);
   return artist;
 }
 

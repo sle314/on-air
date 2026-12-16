@@ -16,6 +16,7 @@ from audio_scraper.db.catalog import (
 from audio_scraper.db.changes import LoadChanges, changes, snapshot
 from audio_scraper.db.facts import apply_facts
 from audio_scraper.db.rows import episode_row, run_row, show_row
+from audio_scraper.db.slugs import set_slugs
 from audio_scraper.db.upsert import ANALYSIS_RUNS, EPISODES, SHOWS, upsert
 from audio_scraper.domain.models import Episode, Model
 from audio_scraper.domain.shows import Show
@@ -73,6 +74,7 @@ def load_all(
         merge_duplicates(conn)
         rekey_versions(conn)
         apply_facts(conn, facts or KnownFacts())
+        set_slugs(conn)
         after = snapshot(conn)
     return LoadSummary(
         shows=len(shows),

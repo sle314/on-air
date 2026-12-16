@@ -1,28 +1,11 @@
 import { describe, expect, it } from "vitest";
-import {
-  artistPath,
-  hostName,
-  imageUrl,
-  parseRef,
-  slugFromKey,
-  songPath,
-  webUrl,
-} from "@/lib/urls";
+import { artistPath, hostName, imageUrl, parseRef, songPath, webUrl } from "@/lib/urls";
 
-describe("slugs", () => {
-  it("come from stored keys, in any script", () => {
-    expect(slugFromKey("nick cave the bad seeds")).toBe("nick-cave-the-bad-seeds");
-    expect(slugFromKey("queen|somebody to love")).toBe("queen-somebody-to-love");
-    expect(slugFromKey("цеца")).toBe("цеца");
-  });
-
-  it("are left out when a name folds to nothing", () => {
-    expect(artistPath(42, "")).toBe("/artists/42");
-    expect(songPath(7, "|me and giuliani")).toBe("/songs/7-me-and-giuliani");
-  });
-
-  it("are percent-encoded in paths", () => {
-    expect(artistPath(3, "цеца")).toBe(`/artists/3-${encodeURIComponent("цеца")}`);
+describe("artist and song paths", () => {
+  it("are their slugs, percent-encoded", () => {
+    expect(artistPath("nick-cave-the-bad-seeds")).toBe("/artists/nick-cave-the-bad-seeds");
+    expect(songPath("queen-somebody-to-love-2")).toBe("/songs/queen-somebody-to-love-2");
+    expect(artistPath("цеца")).toBe(`/artists/${encodeURIComponent("цеца")}`);
   });
 });
 

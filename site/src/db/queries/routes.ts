@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import { cacheLoadedData } from "@/db/cache";
 import { rows } from "@/db/client";
-import { artistRef, episodeRef, songRef } from "@/lib/urls";
+import { episodeRef } from "@/lib/urls";
 import { airDate, creditedArtists } from "./sql";
 
 interface RefParams {
@@ -20,27 +20,25 @@ export async function episodeParams(): Promise<RefParams[]> {
   return orNothing(episodes.map((e) => ({ ref: episodeRef(e.id, e.airDate) })));
 }
 
-/** Songs that have aired, by their display copy, as the site links to them. */
+/** Songs that have aired. */
 export async function songParams(): Promise<RefParams[]> {
   "use cache";
   cacheLoadedData();
-  const songs = await rows<{ trackId: number; songKey: string }>(sql`
-    select r.track_id::int as "trackId", display.song_key as "songKey"
-    from recordings r
-    join tracks display on display.id = r.track_id
-    where exists (select from airings a where a.recording = r.recording)`);
-  return orNothing(songs.map((song) => ({ ref: songRef(song.trackId, song.songKey) })));
+  const songs = await rows<{ slug: string }>(sql`
+    select s.slug from recording_slugs s
+    where exists (select from airings a where a.recording = s.recording)`);
+  return orNothing(songs.map((song) => ({ ref: song.slug })));
 }
 
 /** Artists credited on an aired song: the ones with a page. */
 export async function artistParams(): Promise<RefParams[]> {
   "use cache";
   cacheLoadedData();
-  const artists = await rows<{ id: number; nameKey: string }>(sql`
+  const artists = await rows<{ slug: string }>(sql`
     with ${creditedArtists}
-    select distinct ar.id::int, ar.name_key as "nameKey"
+    select distinct ar.slug
     from artists ar
     join credited c on c.artist_id = ar.id
     where exists (select from airings a where a.recording = c.recording)`);
-  return orNothing(artists.map((artist) => ({ ref: artistRef(artist.id, artist.nameKey) })));
+  return orNothing(artists.map((artist) => ({ ref: artist.slug })));
 }

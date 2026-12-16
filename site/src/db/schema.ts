@@ -120,9 +120,11 @@ export const artists = pgTable("artists", {
 	name: text().notNull(),
 	nameKey: text("name_key").notNull(),
 	country: text(),
+	slug: text(),
 }, (table) => [
 	index("artists_name_key").using("btree", table.nameKey.asc().nullsLast().op("text_ops")),
 	unique("artists_key_key").on(table.key),
+	unique("artists_slug_key").on(table.slug),
 ]);
 
 export const artistImages = pgTable("artist_images", {
@@ -140,6 +142,13 @@ export const artistImages = pgTable("artist_images", {
 			foreignColumns: [artists.id],
 			name: "artist_images_artist_id_fkey"
 		}).onDelete("cascade"),
+]);
+
+export const recordingSlugs = pgTable("recording_slugs", {
+	recording: text().primaryKey().notNull(),
+	slug: text().notNull(),
+}, (table) => [
+	unique("recording_slugs_slug_key").on(table.slug),
 ]);
 
 export const trackArtists = pgTable("track_artists", {

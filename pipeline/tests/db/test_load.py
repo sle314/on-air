@@ -73,6 +73,7 @@ def test_migrations_apply_once(conn: psycopg.Connection) -> None:
         "0009_countries.sql",
         "0010_artist_images.sql",
         "0011_artist_countries.sql",
+        "0012_slugs.sql",
     ]
 
 
@@ -466,6 +467,30 @@ def test_facts_give_artists_their_state_and_photo_and_songs_their_countries(
     assert rows(conn, photos) == []
 
 
+def test_artists_and_songs_get_addresses_from_their_names_numbered_when_shared(
+    conn: psycopg.Connection, settings: Settings
+) -> None:
+    found = listed(11)
+    JsonStore(settings.listings_dir / SLUG).write(EPISODES, [found])
+    write_run(
+        settings,
+        found,
+        [
+            released("a", "Otis Redding", "Respect", isrc="USAT21200001"),
+            released("b", "Otis Redding", "Respect", isrc="USAT21200002"),
+            released("c", "Цеца", "Кукавица"),
+        ],
+    )
+    load_all(conn, settings)
+    load_all(conn, settings)
+    assert rows(conn, "select slug from artists order by slug") == [("otis-redding",), ("цеца",)]
+    assert rows(conn, "select slug from recording_slugs order by slug") == [
+        ("otis-redding-respect",),
+        ("otis-redding-respect-2",),
+        ("цеца-кукавица",),
+    ]
+
+
 def test_artists_get_former_states_they_began_or_released_songs_in(
     conn: psycopg.Connection, settings: Settings
 ) -> None:
@@ -650,6 +675,7 @@ def test_tracks_saved_without_keys_get_them_played_or_not(
             "0009_countries.sql",
             "0010_artist_images.sql",
             "0011_artist_countries.sql",
+            "0012_slugs.sql",
         ]
         with pytest.raises(psycopg.errors.CheckViolation):
             conn.execute("insert into tracks (key, title, artist) values ('new', 'T', 'A')")

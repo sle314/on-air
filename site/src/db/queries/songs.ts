@@ -2,11 +2,19 @@ import { sql } from "drizzle-orm";
 import { cacheLoadedData } from "@/db/cache";
 import { rows } from "@/db/client";
 import { type EpisodeSummary, SUMMARY_COLUMNS, WITH_RUN } from "./episodes";
-import { artistsOf, COUNTRIES, type CreditedArtist, SONG_COLUMNS, type SongSummary } from "./sql";
+import {
+  artistsOf,
+  COUNTRIES,
+  type CreditedArtist,
+  SONG_COLUMNS,
+  SONG_SLUG,
+  type SongSummary,
+} from "./sql";
 
 export interface Song {
   recording: string;
   trackId: number;
+  slug: string;
   title: string;
   artist: string;
   album: string | null;
@@ -24,7 +32,7 @@ export async function getSong(trackId: number): Promise<Song | undefined> {
   cacheLoadedData();
   const [song] = await rows<Song>(sql`
     select
-        r.recording, r.track_id::int as "trackId", r.title, r.artist, r.album,
+        r.recording, r.track_id::int as "trackId", ${SONG_SLUG}, r.title, r.artist, r.album,
         r.cover_url as "coverUrl", display.song_key as "songKey", ${COUNTRIES},
         (
             select min(released.first_released) from tracks released
@@ -36,6 +44,17 @@ export async function getSong(trackId: number): Promise<Song | undefined> {
     where copy.id = ${trackId}
       and exists (select from airings a where a.recording = r.recording)`);
   return song;
+}
+
+/** The display copy of the song with this address, as `getSong` takes it. */
+export async function songBySlug(slug: string): Promise<number | undefined> {
+  "use cache";
+  cacheLoadedData();
+  const [found] = await rows<{ trackId: number }>(sql`
+    select r.track_id::int as "trackId" from recording_slugs s
+    join recordings r on r.recording = s.recording
+    where s.slug = ${slug}`);
+  return found?.trackId;
 }
 
 export async function songArtists(recording: string): Promise<CreditedArtist[]> {

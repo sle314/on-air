@@ -56,7 +56,7 @@ describe.skipIf(skipWithoutDatabase)("children of a row", () => {
     expect(onShow?.rows[0]?.node).toEqual({ kind: "song", id: expect.any(Number), show: showId });
     expect(onShow?.rows[0]?.image).toMatch(/^https:/);
     expect(onShow?.rows[0]?.artists).toEqual([
-      { href: expect.stringMatching(/^\/artists\/\d+-aretha-franklin$/), name: "Aretha Franklin" },
+      { href: "/artists/aretha-franklin", name: "Aretha Franklin" },
     ]);
   });
 

@@ -71,7 +71,7 @@ export function songRow(
   const linked = artistLinks(song.artists);
   return {
     key: options.key ?? `song-${song.trackId}`,
-    href: songPath(song.trackId, song.songKey),
+    href: songPath(song.slug),
     title: song.title,
     at: options.at,
     artists: linked.length > 0 ? linked : undefined,
@@ -86,12 +86,13 @@ export function songRow(
 }
 
 export const artistLinks = (artists: CreditedArtist[]) =>
-  artists.map((artist) => ({ href: artistPath(artist.id, artist.nameKey), name: artist.name }));
+  artists.map((artist) => ({ href: artistPath(artist.slug), name: artist.name }));
 
 export interface ArtistSummary {
   id: number;
   name: string;
   nameKey: string;
+  slug: string;
   plays: number;
   songs: number;
   lastAired?: string;
@@ -105,7 +106,7 @@ export function artistRow(
 ): ListRow {
   return {
     key: `artist-${artist.id}`,
-    href: artistPath(artist.id, artist.nameKey),
+    href: artistPath(artist.slug),
     title: artist.name,
     image: artist.imageUrl,
     portrait: true,

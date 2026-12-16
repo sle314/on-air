@@ -20,12 +20,12 @@ test("a song links to its artists and the episodes that played it", async ({ pag
 test("a non-Latin artist URL opens as linked", async ({ page }) => {
   await page.goto("/shows/sample-show");
   await section(page, "Most played artists").getByRole("link", { name: "Цеца" }).click();
-  await expect(page).toHaveURL(/\/artists\/\d+-%D1%86%D0%B5%D1%86%D0%B0$/);
+  await expect(page).toHaveURL(/\/artists\/%D1%86%D0%B5%D1%86%D0%B0$/);
   await expect(page.getByRole("heading", { level: 1, name: "Цеца" })).toBeVisible();
 });
 
-test("oversized or malformed ids are not found", async ({ page }) => {
-  for (const path of ["/songs/99999999999999999999", "/artists/abc", "/episodes/0-x"]) {
+test("addresses that name nothing are not found", async ({ page }) => {
+  for (const path of ["/songs/no-such-song", "/artists/no-such-artist", "/episodes/0-x"]) {
     await page.goto(path);
     await expect(page.getByRole("heading", { name: "Not found" })).toBeVisible();
   }

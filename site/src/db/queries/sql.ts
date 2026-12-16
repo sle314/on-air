@@ -45,6 +45,7 @@ export interface CreditedArtist {
   id: number;
   name: string;
   nameKey: string;
+  slug: string;
 }
 
 /** One recording's credited artists as a JSON array in credit order. A scalar subquery, so it
@@ -52,7 +53,9 @@ export interface CreditedArtist {
 export const artistsOf = (recording: SQL) => sql`(
     select coalesce(
         json_agg(
-            json_build_object('id', ar.id::int, 'name', ar.name, 'nameKey', ar.name_key)
+            json_build_object(
+                'id', ar.id::int, 'name', ar.name, 'nameKey', ar.name_key, 'slug', ar.slug
+            )
             order by c.position, ar.name
         ),
         '[]'::json
@@ -67,12 +70,18 @@ export const artistsOf = (recording: SQL) => sql`(
     join artists ar on ar.id = c.artist_id
 )`;
 
+/** The page address part of the recording `r`. */
+export const SONG_SLUG = sql`(
+    select s.slug from recording_slugs s where s.recording = r.recording
+) as slug`;
+
 /** What every song row shows: its display copy's title, credit, slug key and cover, and its
  * credited artists. `r` is a `recordings` row and `display` its display copy in `tracks`; a
  * grouped query must group by `r.recording` too. */
 export const SONG_COLUMNS = sql`
-    r.track_id::int as "trackId", r.title, r.artist, display.song_key as "songKey",
-    r.cover_url as "coverUrl", ${artistsOf(sql`r.recording`)} as artists`;
+    r.track_id::int as "trackId", ${SONG_SLUG}, r.title, r.artist,
+    display.song_key as "songKey", r.cover_url as "coverUrl",
+    ${artistsOf(sql`r.recording`)} as artists`;
 
 /** The countries of the recording `r`, today's states first, as an array column. */
 export const COUNTRIES = sql`
@@ -84,6 +93,7 @@ export const COUNTRIES = sql`
 
 export interface SongSummary {
   trackId: number;
+  slug: string;
   title: string;
   artist: string;
   songKey: string;

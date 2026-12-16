@@ -1,0 +1,30 @@
+import pytest
+
+from audio_scraper.db.slugs import slug_of, unique_slugs
+
+
+@pytest.mark.parametrize(
+    ("folded", "slug"),
+    [
+        ("nick cave the bad seeds", "nick-cave-the-bad-seeds"),
+        ("khruangbin|texas sun", "khruangbin-texas-sun"),
+        ("|me and giuliani", "me-and-giuliani"),
+        ("цеца", "цеца"),
+        ("", "artist"),
+    ],
+)
+def test_a_folded_name_becomes_an_address_part(folded: str, slug: str) -> None:
+    assert slug_of(folded, "artist") == slug
+
+
+def test_names_taken_get_the_next_free_number() -> None:
+    names = ["azra", "foo", "foo", "foo 2", "", "", "foo"]
+    assert unique_slugs(names, "artist") == [
+        "azra",
+        "foo",
+        "foo-3",
+        "foo-2",
+        "artist",
+        "artist-2",
+        "foo-4",
+    ]

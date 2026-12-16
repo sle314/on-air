@@ -24,6 +24,7 @@ export interface ShowArtist {
   id: number;
   name: string;
   nameKey: string;
+  slug: string;
   /** ISO codes of the countries it belongs to, former states such as "YU" last. */
   countries: string[];
   plays: number;
@@ -86,7 +87,7 @@ export async function artistStats(scope: StatsScope): Promise<ShowArtist[]> {
   return rows<ShowArtist>(sql`
     with ${creditedArtists}
     select
-        ar.id::int, ar.name, ar.name_key as "nameKey", ${ARTIST_COUNTRIES}, ${ARTIST_IMAGE},
+        ar.id::int, ar.name, ar.name_key as "nameKey", ar.slug, ${ARTIST_COUNTRIES}, ${ARTIST_IMAGE},
         count(*)::int as plays,
         count(distinct a.recording)::int as songs,
         max(${airDate("e")})::text as "lastAired"
@@ -95,7 +96,7 @@ export async function artistStats(scope: StatsScope): Promise<ShowArtist[]> {
     join credited c on c.recording = a.recording
     join artists ar on ar.id = c.artist_id
     where ${inScope(scope)}
-    group by ar.id, ar.name, ar.name_key`);
+    group by ar.id`);
 }
 
 export interface ScopeEpisode extends EpisodeSummary {

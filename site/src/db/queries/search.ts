@@ -12,6 +12,7 @@ export interface ArtistMatch {
   id: number;
   name: string;
   nameKey: string;
+  slug: string;
   plays: number;
   songs: number;
   imageUrl: string | null;
@@ -93,7 +94,7 @@ export async function searchArtists(
   const found = await rows<ArtistMatch & { total: number }>(sql`
     with ${creditedArtists}
     select
-        ar.id::int, ar.name, ar.name_key as "nameKey", ${ARTIST_IMAGE}, count(*)::int as plays,
+        ar.id::int, ar.name, ar.name_key as "nameKey", ar.slug, ${ARTIST_IMAGE}, count(*)::int as plays,
         count(distinct a.recording)::int as songs, count(*) over ()::int as total
     from artists ar
     join credited c on c.artist_id = ar.id
@@ -106,7 +107,7 @@ export async function searchArtists(
             where ac.artist_id = ar.id and ac.country in (${codes})
         )`,
       )}
-    group by ar.id, ar.name, ar.name_key
+    group by ar.id
     order by plays desc, ar.name, ar.id
     limit ${LIMIT}`);
   return matches(found);

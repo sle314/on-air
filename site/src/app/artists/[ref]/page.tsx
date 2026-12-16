@@ -4,11 +4,11 @@ import { getTranslations } from "next-intl/server";
 import { ArtistPhoto, OutLink } from "@/components/artist-photo";
 import { DrillList } from "@/components/drill-list";
 import { SectionHeading } from "@/components/section-heading";
-import { artistSongs, getArtist } from "@/db/queries/artists";
+import { artistBySlug, artistSongs, getArtist } from "@/db/queries/artists";
 import { artistParams } from "@/db/queries/routes";
 import { airDate, countryName } from "@/i18n/format";
 import { canonical } from "@/lib/canonical";
-import { fromRef } from "@/lib/ref";
+import { fromSlug } from "@/lib/ref";
 import { songRow } from "@/lib/rows";
 import { artistPath, hostName } from "@/lib/urls";
 
@@ -20,13 +20,13 @@ export const generateStaticParams = artistParams;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const t = await getTranslations();
-  const artist = await fromRef(params, getArtist);
+  const artist = await fromSlug(params, artistBySlug, getArtist);
   if (!artist) return { title: t("notFound.title") };
-  return { title: artist.name, alternates: canonical(artistPath(artist.id, artist.nameKey)) };
+  return { title: artist.name, alternates: canonical(artistPath(artist.slug)) };
 }
 
 export default async function ArtistPage({ params }: Props) {
-  const artist = await fromRef(params, getArtist);
+  const artist = await fromSlug(params, artistBySlug, getArtist);
   if (!artist) notFound();
   const t = await getTranslations();
   const songs = await artistSongs(artist.id);
