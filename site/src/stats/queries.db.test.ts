@@ -116,11 +116,9 @@ describe.skipIf(skipWithoutDatabase)("stats for a scope", () => {
       ["Texas Sun – Khruangbin & Leon Bridges", 1],
       ["Кукавица – Цеца", 1],
     ]);
-    const alongside = name(await airedAlongside({ show }, [hand], 10));
-    expect(alongside[0]).toEqual(["Somebody To Love – Queen", 2]);
-    expect(alongside.map(([title]) => title)).not.toContain(
-      "Red Right Hand – Nick Cave & The Bad Seeds",
-    );
+    expect(name(await airedAlongside({ show }, [hand], 10))).toEqual([
+      ["Somebody To Love – Queen", 2],
+    ]);
     expect(await airedAlongside({ show }, [], 10)).toEqual([]);
     expect(await airingsByYear({ show }, [])).toEqual([]);
   });

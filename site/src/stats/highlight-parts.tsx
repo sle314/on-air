@@ -8,6 +8,12 @@ import type { ShowSong } from "@/stats/queries";
 
 export type HighlightText = Awaited<ReturnType<typeof getTranslations<"highlights">>>;
 
+/** A share for a percent message, which says "<1%" for a share that would round to 0%;
+ * `smallest` is what the message rounds to. */
+export function percentOf(share: number, smallest = 0.01) {
+  return { share, under: share > 0 && share < smallest / 2 ? "yes" : "no" };
+}
+
 export function Card({
   title,
   note,
@@ -93,7 +99,7 @@ export function Shares({ shares: listed, t }: { shares: Share[]; t: HighlightTex
       key: entry.name,
       share: entry.share,
       colour: SERIES[index],
-      title: t("namedShare", { name: entry.name, share: entry.share }),
+      title: t("namedShare", { name: entry.name, ...percentOf(entry.share) }),
     })),
     ...(others > 0
       ? [
@@ -101,7 +107,7 @@ export function Shares({ shares: listed, t }: { shares: Share[]; t: HighlightTex
             key: "others",
             share: others,
             colour: OTHERS,
-            title: t("otherShare", { share: others }),
+            title: t("otherShare", percentOf(others)),
           },
         ]
       : []),
@@ -131,7 +137,7 @@ export function Shares({ shares: listed, t }: { shares: Share[]; t: HighlightTex
                 <span>{entry.name}</span>
               </span>
             }
-            value={t("share", { share: entry.share })}
+            value={t("share", percentOf(entry.share))}
           />
         ))}
       </Ranked>

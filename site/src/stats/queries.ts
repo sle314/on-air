@@ -169,7 +169,8 @@ export interface SongCount {
   count: number;
 }
 
-/** Other songs aired in the same episodes as any of `recordings`, by how many episodes. */
+/** Other songs aired in at least two of the episodes `recordings` aired in, by how many;
+ * one shared episode says nothing, as every song of a long episode would share it. */
 export async function airedAlongside(
   scope: StatsScope,
   recordings: string[],
@@ -191,6 +192,7 @@ export async function airedAlongside(
     )
       and not ${inList(sql`recording`, recordings)}
     group by recording
+    having count(*) >= 2
     order by count desc, recording
     limit ${limit}`);
 }

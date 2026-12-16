@@ -8,6 +8,7 @@ import {
   decadeBars,
   Entry,
   Glance,
+  percentOf,
   Ranked,
   Shares,
   SongName,
@@ -87,7 +88,7 @@ export async function Highlights({
             ? [
                 {
                   label: tf("songsOnce"),
-                  value: tf("percent", { share: counted.airedOnce / counted.songs }),
+                  value: tf("percent", percentOf(counted.airedOnce / counted.songs)),
                   note: tu("songs", { count: counted.airedOnce }),
                 },
               ]
@@ -96,7 +97,7 @@ export async function Highlights({
             ? [
                 {
                   label: tf("artistsOnce"),
-                  value: tf("percent", { share: counted.artistsOnce / counted.artists }),
+                  value: tf("percent", percentOf(counted.artistsOnce / counted.artists)),
                   note: t("artistCount", { count: counted.artistsOnce }),
                 },
               ]

@@ -201,7 +201,7 @@
     "countriesNote": "Share of airings; a song can count for more than one country",
     "genres": "Genres",
     "labels": "Labels",
-    "share": "{share, number, percent}",
+    "share": "{under, select, yes {<1%} other {{share, number, percent}}}",
     "together": "Played together",
     "togetherNote": "Songs aired in the same episodes",
     "inEpisodes": "in {count, plural, one {# episode} other {# episodes}}",
@@ -223,7 +223,7 @@
       "year": "Year",
       "yearPlays": "{year}: {count, plural, one {# airing} other {# airings}}",
       "alongside": "Aired alongside",
-      "alongsideNote": "Other songs in the same episodes",
+      "alongsideNote": "Other songs in at least two of the same episodes",
       "before": "Aired right before",
       "after": "Aired right after",
       "times": "{count, plural, one {once} other {# times}}"
@@ -249,15 +249,15 @@
       "lastAired": "Last aired",
       "number": "{value, number}",
       "decimal": "{value, number, ::.0}",
-      "percent": "{share, number, percent}",
+      "percent": "{under, select, yes {<1%} other {{share, number, percent}}}",
       "ofTotal": "of {count, number}",
-      "sharePercent": "{share, number, ::percent .#}"
+      "sharePercent": "{under, select, yes {<0.1%} other {{share, number, ::percent .#}}}"
     },
     "artistCount": "{count, plural, one {# artist} other {# artists}}",
     "oldestNote": "By when the song first came out",
     "scrollFor": "Scroll for more",
-    "namedShare": "{name}: {share, number, percent}",
-    "otherShare": "Others: {share, number, percent}"
+    "namedShare": "{name}: {under, select, yes {<1%} other {{share, number, percent}}}",
+    "otherShare": "Others: {under, select, yes {<1%} other {{share, number, percent}}}"
   },
   "seo": {
     "artist": "{name} on the radio: {plays, plural, one {# play} other {# plays}} of {songs, plural, one {# song} other {# songs}} in {episodes, plural, one {# episode} other {# episodes}}, last on {last}.",

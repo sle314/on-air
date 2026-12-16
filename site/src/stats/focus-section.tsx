@@ -11,6 +11,7 @@ import {
   decadeBars,
   Entry,
   Glance,
+  percentOf,
   Ranked,
   SongName,
 } from "@/stats/highlight-parts";
@@ -167,7 +168,7 @@ export async function FocusHighlights({
                 ? tg("ofArtists", { count: focus.standing.of })
                 : tg("ofSongs", { count: focus.standing.of }),
           },
-          { label: tg("share"), value: tg("sharePercent", { share: focus.standing.share }) },
+          { label: tg("share"), value: tg("sharePercent", percentOf(focus.standing.share, 0.001)) },
           focus.kind === "artist"
             ? { label: tg("songs"), value: tg("number", { value: focus.artist.songs }) }
             : { label: tg("episodes"), value: tg("number", { value: focus.song.episodes }) },
