@@ -24,6 +24,10 @@ export interface Totals {
   songs: number;
   artists: number;
   airedOnce: number;
+  artistsOnce: number;
+  countries: number;
+  /** The oldest and newest release years, when any song has one. */
+  released: { first: number; last: number } | null;
 }
 
 export function totals(songs: ShowSong[], artists: ShowArtist[]): Totals {
@@ -32,6 +36,9 @@ export function totals(songs: ShowSong[], artists: ShowArtist[]): Totals {
     songs: songs.length,
     artists: artists.length,
     airedOnce: songs.filter((song) => song.plays === 1).length,
+    artistsOnce: artists.filter((artist) => artist.plays === 1).length,
+    countries: new Set(songs.flatMap((song) => song.countries)).size,
+    released: yearSpan(songs),
   };
 }
 
@@ -140,6 +147,12 @@ export function pairs(found: SongPair[], songs: ShowSong[]): [ShowSong, ShowSong
 export function releaseYear(song: ShowSong): number | null {
   const year = Number.parseInt(song.firstReleased?.slice(0, 4) ?? "", 10);
   return Number.isNaN(year) ? null : year;
+}
+
+/** The oldest and newest release years among `songs`, when any has one. */
+export function yearSpan(songs: ShowSong[]): { first: number; last: number } | null {
+  const years = songs.flatMap((song) => releaseYear(song) ?? []);
+  return years.length > 0 ? { first: Math.min(...years), last: Math.max(...years) } : null;
 }
 
 const airingsOf = (songs: ShowSong[]) => songs.reduce((sum, song) => sum + song.plays, 0);

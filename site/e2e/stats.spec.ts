@@ -40,7 +40,7 @@ test("highlights have their own tab, which keeps the filters", async ({ page }) 
 
   await page.getByRole("link", { name: "Clear countries" }).click();
   await expect(page).toHaveURL(/\/stats\/highlights\?show=sample-show$/);
-  await expect(highlights.getByText(/aired only once/)).toBeVisible();
+  await expect(highlights.getByText("Songs aired once")).toBeVisible();
   await expect(highlights.getByText("Played together")).toBeVisible();
 
   await page
@@ -61,7 +61,11 @@ test("an artist's or song's page opens its own highlights", async ({ page }) => 
   await expect(artist).toHaveValue("Nick Cave & The Bad Seeds");
   await expect(song).toHaveValue("Red Right Hand – Nick Cave & The Bad Seeds");
   const highlights = page.getByRole("region", { name: "Highlights" });
-  await expect(highlights.getByText(/^3 plays, number 1 of/)).toBeVisible();
+  const glance = highlights.locator("div.rounded-lg", { hasText: "At a glance" });
+  await expect(glance.getByText("Rank")).toBeVisible();
+  await expect(glance.getByText("#1", { exact: true })).toBeVisible();
+  const plays = glance.locator("dl > div", { has: page.getByText("Plays", { exact: true }) });
+  await expect(plays.getByText("3", { exact: true })).toBeVisible();
   const before = highlights.locator("div.rounded-lg", { hasText: "Aired right before" });
   await expect(before.getByRole("link", { name: "Somebody To Love" })).toBeVisible();
   await expect(before.getByText("2 times")).toBeVisible();

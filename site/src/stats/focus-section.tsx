@@ -4,8 +4,17 @@ import { airDate } from "@/i18n/format";
 import { artistPath } from "@/shared/urls";
 import { type Focus, type Picked, songLabel } from "@/stats/focus";
 import { FocusPicker } from "@/stats/focus-picker";
-import { type Bar, Bars, Card, decadeBars, Entry, Ranked, SongName } from "@/stats/highlight-parts";
-import { decades, evergreens, LISTED, releaseYear } from "@/stats/highlights";
+import {
+  type Bar,
+  Bars,
+  Card,
+  decadeBars,
+  Entry,
+  Glance,
+  Ranked,
+  SongName,
+} from "@/stats/highlight-parts";
+import { decades, evergreens, LISTED, yearSpan } from "@/stats/highlights";
 import {
   airedAlongside,
   airingsByYear,
@@ -79,9 +88,10 @@ export async function FocusHighlights({
   scope: StatsScope;
   songs: ShowSong[];
 }) {
-  const [t, tf, tu] = await Promise.all([
+  const [t, tf, tg, tu] = await Promise.all([
     getTranslations("highlights"),
     getTranslations("highlights.focus"),
+    getTranslations("highlights.figure"),
     getTranslations("units"),
   ]);
   const recordings =
@@ -106,7 +116,8 @@ export async function FocusHighlights({
       .at(-1) ?? "";
   const byDecade = focus.kind === "artist" ? decades(focus.songs) : [];
   const lasting = focus.kind === "artist" ? evergreens(focus.songs) : [];
-  const year = focus.kind === "song" ? releaseYear(focus.song) : null;
+  const released = yearSpan(own);
+  const plays = own.reduce((sum, song) => sum + song.plays, 0);
   const songList = (
     found: { song: ShowSong; count: number }[],
     value: (count: number) => string,
@@ -118,7 +129,7 @@ export async function FocusHighlights({
     </Ranked>
   );
   return (
-    <section aria-label={t("label")} className="space-y-3">
+    <section aria-label={t("label")} className="space-y-4">
       <h2 className="font-heading text-lg font-semibold tracking-tight">
         {focus.kind === "artist" ? (
           <Link href={artistPath(focus.artist.slug)} className="hover:underline">
@@ -128,33 +139,41 @@ export async function FocusHighlights({
           <SongName song={focus.song} />
         )}
       </h2>
+      <Glance
+        title={t("glance")}
+        figures={[
+          { label: tg("plays"), value: tg("number", { value: plays }) },
+          {
+            label: tg("rank"),
+            value: tg("rankValue", { rank: focus.standing.rank }),
+            note:
+              focus.kind === "artist"
+                ? tg("ofArtists", { count: focus.standing.of })
+                : tg("ofSongs", { count: focus.standing.of }),
+          },
+          { label: tg("share"), value: tg("percent", { share: focus.standing.share }) },
+          focus.kind === "artist"
+            ? { label: tg("songs"), value: tg("number", { value: focus.artist.songs }) }
+            : { label: tg("episodes"), value: tg("number", { value: focus.song.episodes }) },
+          ...(released
+            ? [
+                {
+                  label: tg("released"),
+                  value:
+                    released.first === released.last
+                      ? String(released.first)
+                      : tg("yearSpan", {
+                          first: String(released.first),
+                          last: String(released.last),
+                        }),
+                },
+              ]
+            : []),
+          { label: tg("firstAired"), value: airDate(first) },
+          { label: tg("lastAired"), value: airDate(last) },
+        ]}
+      />
       <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
-        <Card title={t("glance")}>
-          <p>
-            {focus.kind === "artist"
-              ? tf("artistGlance", {
-                  plays: focus.artist.plays,
-                  rank: focus.standing.rank,
-                  of: focus.standing.of,
-                  share: focus.standing.share,
-                })
-              : tf("songGlance", {
-                  plays: focus.song.plays,
-                  rank: focus.standing.rank,
-                  of: focus.standing.of,
-                  share: focus.standing.share,
-                })}
-          </p>
-          <p className="text-muted-foreground">
-            {[
-              ...(focus.kind === "artist"
-                ? [tu("songs", { count: focus.artist.songs })]
-                : [tu("episodes", { count: focus.song.episodes })]),
-              tf("aired", { first: airDate(first), last: airDate(last) }),
-              ...(year ? [tf("released", { year: String(year) })] : []),
-            ].join(" · ")}
-          </p>
-        </Card>
         {focus.kind === "artist" && (
           <Card title={tf("songs")}>
             {songList(

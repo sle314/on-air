@@ -48,14 +48,22 @@ const names = (found: { name: string }[]) => found.map((entry) => entry.name);
 const titles = (found: ShowSong[]) => found.map((entry) => entry.title);
 
 describe("highlights", () => {
-  it("count airings, songs, artists and songs aired once", () => {
-    const songs = [song("a", { plays: 3 }), song("b"), song("c")];
-    expect(totals(songs, [artist("x", 5, 3)])).toEqual({
+  it("count airings, songs, artists, those aired once, countries and release years", () => {
+    const songs = [
+      song("a", { plays: 3, countries: ["HR", "YU"], firstReleased: "1984-05-01" }),
+      song("b", { countries: ["HR"], firstReleased: "2001" }),
+      song("c"),
+    ];
+    expect(totals(songs, [artist("x", 4, 2), artist("y", 1, 1)])).toEqual({
       airings: 5,
       songs: 3,
-      artists: 1,
+      artists: 2,
       airedOnce: 2,
+      artistsOnce: 1,
+      countries: 2,
+      released: { first: 1984, last: 2001 },
     });
+    expect(totals([song("d")], []).released).toBeNull();
   });
 
   it("find favourites by plays per song, only once they have a few plays", () => {

@@ -2,7 +2,16 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { airDate, countryName } from "@/i18n/format";
 import { artistPath } from "@/shared/urls";
-import { Bars, Card, decadeBars, Entry, Ranked, Shares, SongName } from "@/stats/highlight-parts";
+import {
+  Bars,
+  Card,
+  decadeBars,
+  Entry,
+  Glance,
+  Ranked,
+  Shares,
+  SongName,
+} from "@/stats/highlight-parts";
 import {
   catalogues,
   decades,
@@ -28,8 +37,9 @@ export async function Highlights({
   together: SongPair[];
   episodes: number;
 }) {
-  const [t, tu, tc] = await Promise.all([
+  const [t, tf, tu, tc] = await Promise.all([
     getTranslations("highlights"),
+    getTranslations("highlights.figure"),
     getTranslations("units"),
     getTranslations("countries"),
   ]);
@@ -46,24 +56,57 @@ export async function Highlights({
   const genres = shares(songs, (song) => [song.genre]);
   const labels = shares(songs, (song) => [song.label]);
   return (
-    <section aria-label={t("label")} className="space-y-3">
+    <section aria-label={t("label")} className="space-y-4">
+      <Glance
+        title={t("glance")}
+        figures={[
+          { label: tf("episodes"), value: tf("number", { value: episodes }) },
+          { label: tf("airings"), value: tf("number", { value: counted.airings }) },
+          { label: tf("songs"), value: tf("number", { value: counted.songs }) },
+          { label: tf("artists"), value: tf("number", { value: counted.artists }) },
+          ...(episodes > 0
+            ? [
+                {
+                  label: tf("perEpisode"),
+                  value: tf("decimal", { value: counted.airings / episodes }),
+                },
+              ]
+            : []),
+          ...(counted.songs > 0
+            ? [
+                {
+                  label: tf("songsOnce"),
+                  value: tf("percent", { share: counted.airedOnce / counted.songs }),
+                  note: tu("songs", { count: counted.airedOnce }),
+                },
+              ]
+            : []),
+          ...(counted.artists > 0
+            ? [
+                {
+                  label: tf("artistsOnce"),
+                  value: tf("percent", { share: counted.artistsOnce / counted.artists }),
+                  note: t("artistCount", { count: counted.artistsOnce }),
+                },
+              ]
+            : []),
+          ...(counted.countries > 0
+            ? [{ label: tf("countries"), value: tf("number", { value: counted.countries }) }]
+            : []),
+          ...(counted.released
+            ? [
+                {
+                  label: tf("released"),
+                  value: tf("yearSpan", {
+                    first: String(counted.released.first),
+                    last: String(counted.released.last),
+                  }),
+                },
+              ]
+            : []),
+        ]}
+      />
       <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
-        <Card title={t("glance")}>
-          <p>
-            {[
-              tu("episodes", { count: episodes }),
-              t("airings", { count: counted.airings }),
-              tu("songs", { count: counted.songs }),
-              t("artists", { count: counted.artists }),
-            ].join(" · ")}
-          </p>
-          <p className="text-muted-foreground">
-            {t("airedOnce", {
-              count: counted.airedOnce,
-              share: counted.airedOnce / counted.songs,
-            })}
-          </p>
-        </Card>
         {loved.length > 0 && (
           <Card title={t("favourites")} note={t("favouritesNote")}>
             <Ranked t={t}>

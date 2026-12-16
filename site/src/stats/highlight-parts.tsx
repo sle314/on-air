@@ -124,3 +124,27 @@ export const decadeBars = (found: Decade[], t: HighlightText): Bar[] =>
     title: t("decadePlays", { start: String(decade.start), count: decade.plays }),
     value: decade.plays,
   }));
+
+export interface Figure {
+  label: string;
+  value: string;
+  note?: string;
+}
+
+/** A row of headline figures across the page, above the taller boxes. */
+export function Glance({ title, figures }: { title: string; figures: Figure[] }) {
+  return (
+    <div className="space-y-3 rounded-lg border p-4 text-sm">
+      <h3 className="font-heading font-semibold">{title}</h3>
+      <dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3 lg:grid-cols-5">
+        {figures.map((figure) => (
+          <div key={figure.label} className="min-w-0">
+            <dt className="text-xs text-muted-foreground">{figure.label}</dt>
+            <dd className="font-heading text-xl font-semibold tabular-nums">{figure.value}</dd>
+            {figure.note && <dd className="text-xs text-muted-foreground">{figure.note}</dd>}
+          </div>
+        ))}
+      </dl>
+    </div>
+  );
+}
