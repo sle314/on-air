@@ -23,3 +23,16 @@ test("stats count a show's episodes in a date range, then picked ones", async ({
   await page.getByRole("link", { name: "Count every episode in the range" }).click();
   await expect(page.getByText("Counted from 3 analysed episodes")).toBeVisible();
 });
+
+test("highlights sum up the counted episodes and follow the country filter", async ({ page }) => {
+  await page.goto("/stats?show=sample-show");
+  const highlights = section(page, "Highlights");
+  await expect(highlights.getByText(/aired only once/)).toBeVisible();
+  await expect(highlights.getByText("Played together")).toBeVisible();
+  await expect(highlights.getByRole("link", { name: "Red Right Hand" }).first()).toBeVisible();
+  await expect(highlights.getByText("Oldest songs aired")).toBeVisible();
+
+  await page.goto("/stats?show=sample-show&country=RS");
+  await expect(highlights.getByText("Played together")).toHaveCount(0);
+  await expect(highlights.getByRole("link", { name: "Ne lomite mi bagrenje" })).toBeVisible();
+});

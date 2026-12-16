@@ -40,6 +40,7 @@ const song = (
   countries: string[] = [],
 ): ShowSong => ({
   trackId,
+  recording: songKey,
   slug: songKey,
   countries,
   title: songKey,
@@ -54,7 +55,11 @@ const song = (
   })),
   plays,
   episodes: 1,
+  firstAired: lastAired,
   lastAired,
+  firstReleased: null,
+  genre: null,
+  label: null,
 });
 
 const state = <Sort extends string>(

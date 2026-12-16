@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { getShow } from "@/db/queries/shows";
-import { artistStats, scopeEpisodes, songStats } from "@/db/queries/stats";
+import { artistStats, playedTogether, scopeEpisodes, songStats } from "@/db/queries/stats";
 import { skipWithoutDatabase } from "./helpers";
 
 describe.skipIf(skipWithoutDatabase)("stats for a scope", () => {
@@ -56,5 +56,35 @@ describe.skipIf(skipWithoutDatabase)("stats for a scope", () => {
       "Кукавица",
     ]);
     expect(await artistStats({ episodes: [] })).toEqual([]);
+  });
+
+  it("dates each song's first and last airing and first release", async () => {
+    const songs = await songStats({ show });
+    expect(songs.find((song) => song.title === "Red Right Hand")).toMatchObject({
+      firstAired: "2025-11-07",
+      lastAired: "2026-02-13",
+      firstReleased: null,
+    });
+    expect(songs.find((song) => song.title === "Ne lomite mi bagrenje")?.firstReleased).toBe(
+      "1985",
+    );
+  });
+
+  it("pairs songs aired together in more than one episode, most often first", async () => {
+    const songs = await songStats({ show });
+    const titles = new Map(songs.map((song) => [song.recording, song.title]));
+    const pairs = await playedTogether({ show }, 10);
+    expect(pairs.length).toBeGreaterThan(0);
+    for (const pair of pairs) {
+      expect(pair.episodes).toBeGreaterThan(1);
+      expect(pair.first < pair.second).toBe(true);
+    }
+    expect(pairs.map((pair) => pair.episodes)).toEqual(
+      pairs.map((pair) => pair.episodes).toSorted((a, b) => b - a),
+    );
+    expect(pairs.flatMap((pair) => [titles.get(pair.first), titles.get(pair.second)])).toContain(
+      "Red Right Hand",
+    );
+    expect(await playedTogether({ show, episodes: [] }, 10)).toEqual([]);
   });
 });

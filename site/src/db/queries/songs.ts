@@ -6,6 +6,7 @@ import {
   artistsOf,
   COUNTRIES,
   type CreditedArtist,
+  FIRST_RELEASED,
   SONG_COLUMNS,
   SONG_SLUG,
   type SongSummary,
@@ -34,10 +35,7 @@ export async function getSong(trackId: number): Promise<Song | undefined> {
     select
         r.recording, r.track_id::int as "trackId", ${SONG_SLUG}, r.title, r.artist, r.album,
         r.cover_url as "coverUrl", display.song_key as "songKey", ${COUNTRIES},
-        (
-            select min(released.first_released) from tracks released
-            where released.recording = r.recording
-        ) as "firstReleased"
+        ${FIRST_RELEASED}
     from tracks copy
     join recordings r on r.recording = copy.recording
     join tracks display on display.id = r.track_id

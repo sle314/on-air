@@ -11,20 +11,36 @@ import {
   countrySummary,
   namedCountries,
 } from "@/components/country-filter";
+import { Highlights } from "@/components/highlights";
 import { OverviewList, OverviewListLoading } from "@/components/overview-list";
 import { SectionHeading } from "@/components/section-heading";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { listShows } from "@/db/queries/shows";
-import { artistStats, type ScopeEpisode, scopeEpisodes, songStats } from "@/db/queries/stats";
+import {
+  artistStats,
+  playedTogether,
+  type ScopeEpisode,
+  scopeEpisodes,
+  songStats,
+} from "@/db/queries/stats";
 import { airDate } from "@/i18n/format";
 import { artistRow, songRow } from "@/lib/rows";
 import { parseStatsQuery, type StatsQuery, statsHref } from "@/lib/stats-query";
-import { ARTIST_TABLE, countriesIn, type SearchParams, SONG_TABLE } from "@/lib/table";
+import {
+  ARTIST_TABLE,
+  countriesIn,
+  keptByCountry,
+  type SearchParams,
+  SONG_TABLE,
+} from "@/lib/table";
 
 interface Props {
   searchParams: Promise<SearchParams>;
 }
+
+/** Pairs asked for, more than shown, as the country filter may drop some. */
+const PAIRS_ASKED = 50;
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("stats");
@@ -34,7 +50,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function StatsPage({ searchParams }: Props) {
   const t = await getTranslations("stats");
   return (
-    <section className="space-y-8">
+    <div className="space-y-8">
       <div className="space-y-2">
         <h1 className="font-heading text-2xl font-semibold tracking-tight">{t("title")}</h1>
         <p className="max-w-prose text-muted-foreground">{t("intro")}</p>
@@ -42,7 +58,7 @@ export default async function StatsPage({ searchParams }: Props) {
       <Suspense fallback={<OverviewListLoading />}>
         <StatsView searchParams={searchParams} />
       </Suspense>
-    </section>
+    </div>
   );
 }
 
@@ -57,10 +73,11 @@ async function StatsView({ searchParams }: Props) {
   const show = shows.find((known) => known.slug === query.show);
   const range = { show: show?.id, from: query.from ?? undefined, to: query.to ?? undefined };
   const counted = query.episodes ? { ...range, episodes: query.episodes } : range;
-  const [inRange, songs, artists] = await Promise.all([
+  const [inRange, songs, artists, together] = await Promise.all([
     scopeEpisodes(range),
     songStats(counted),
     artistStats(counted),
+    playedTogether(counted, PAIRS_ASKED),
   ]);
   const countedEpisodes = query.episodes
     ? inRange.filter((episode) => query.episodes?.includes(episode.id)).length
@@ -137,6 +154,15 @@ async function StatsView({ searchParams }: Props) {
           </>
         )}
       </p>
+
+      {songs.length > 0 && (
+        <Highlights
+          songs={keptByCountry(songs, query, SONG_TABLE)}
+          artists={keptByCountry(artists, query, ARTIST_TABLE)}
+          together={together}
+          episodes={countedEpisodes}
+        />
+      )}
 
       {songs.length === 0 ? (
         <p className="text-muted-foreground">{t("stats.noSongs")}</p>

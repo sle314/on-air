@@ -1,0 +1,127 @@
+import { describe, expect, it } from "vitest";
+import type { ShowArtist, ShowSong } from "@/db/queries/stats";
+import {
+  catalogues,
+  decades,
+  evergreens,
+  favourites,
+  oldest,
+  pairs,
+  shares,
+  totals,
+  typicalYear,
+} from "@/lib/highlights";
+
+const song = (title: string, fields: Partial<ShowSong> = {}): ShowSong => ({
+  recording: title,
+  trackId: 1,
+  slug: title,
+  title,
+  artist: "Artist",
+  songKey: title,
+  coverUrl: null,
+  artists: [],
+  countries: [],
+  plays: 1,
+  episodes: 1,
+  firstAired: "2026-01-01",
+  lastAired: "2026-01-01",
+  firstReleased: null,
+  genre: null,
+  label: null,
+  ...fields,
+});
+
+const artist = (name: string, plays: number, songs: number): ShowArtist => ({
+  id: plays * 100 + songs,
+  name,
+  nameKey: name,
+  slug: name,
+  countries: [],
+  plays,
+  songs,
+  lastAired: "2026-01-01",
+  imageUrl: null,
+});
+
+const names = (found: { name: string }[]) => found.map((entry) => entry.name);
+const titles = (found: ShowSong[]) => found.map((entry) => entry.title);
+
+describe("highlights", () => {
+  it("count airings, songs, artists and songs aired once", () => {
+    const songs = [song("a", { plays: 3 }), song("b"), song("c")];
+    expect(totals(songs, [artist("x", 5, 3)])).toEqual({
+      airings: 5,
+      songs: 3,
+      artists: 1,
+      airedOnce: 2,
+    });
+  });
+
+  it("find favourites by plays per song, only once they have a few plays", () => {
+    const artists = [
+      artist("Many songs", 8, 8),
+      artist("Ekatarina Velika", 11, 5),
+      artist("Suede", 6, 3),
+      artist("Two plays", 2, 1),
+      artist("Strokes", 4, 2),
+    ];
+    expect(names(favourites(artists))).toEqual(["Ekatarina Velika", "Suede", "Strokes"]);
+  });
+
+  it("find the deepest catalogues, leaving out one-song artists", () => {
+    const artists = [artist("Clash", 9, 8), artist("Azra", 7, 7), artist("One", 9, 1)];
+    expect(names(catalogues(artists))).toEqual(["Clash", "Azra"]);
+  });
+
+  it("find songs back after the longest stretch, never ones aired on one day", () => {
+    const songs = [
+      song("Short", { firstAired: "2026-05-01", lastAired: "2026-06-01" }),
+      song("Long", { firstAired: "2026-01-01", lastAired: "2026-12-01" }),
+      song("Once", { plays: 2 }),
+    ];
+    expect(titles(evergreens(songs))).toEqual(["Long", "Short"]);
+  });
+
+  it("count airings by decade with empty decades between, and the typical year", () => {
+    const songs = [
+      song("a", { firstReleased: "1965-03", plays: 2 }),
+      song("b", { firstReleased: "1987" }),
+      song("c", { firstReleased: "1989-01-01" }),
+      song("d"),
+    ];
+    expect(decades(songs)).toEqual([
+      { start: 1960, plays: 2 },
+      { start: 1970, plays: 0 },
+      { start: 1980, plays: 2 },
+    ]);
+    expect(typicalYear(songs)).toBe(1965);
+    expect(titles(oldest(songs))).toEqual(["a", "b", "c"]);
+    expect(decades([song("e")])).toEqual([]);
+    expect(typicalYear([])).toBeNull();
+  });
+
+  it("give shares of all airings, a song counting once for each of its values", () => {
+    const songs = [
+      song("a", { plays: 3, countries: ["RS", "YU"] }),
+      song("b", { countries: ["GB"] }),
+    ];
+    expect(shares(songs, (found) => found.countries)).toEqual([
+      { name: "RS", plays: 3, share: 0.75 },
+      { name: "YU", plays: 3, share: 0.75 },
+      { name: "GB", plays: 1, share: 0.25 },
+    ]);
+    expect(shares(songs, (found) => [found.genre])).toEqual([]);
+  });
+
+  it("keep pairs only when both songs are counted", () => {
+    const songs = [song("a"), song("b")];
+    const found = [
+      { first: "a", second: "gone", episodes: 3 },
+      { first: "a", second: "b", episodes: 2 },
+    ];
+    expect(pairs(found, songs).map(([a, b, count]) => [a.title, b.title, count])).toEqual([
+      ["a", "b", 2],
+    ]);
+  });
+});

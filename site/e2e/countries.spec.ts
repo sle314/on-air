@@ -62,8 +62,9 @@ test("stats keep both lists to the chosen countries", async ({ page }) => {
   await page.getByRole("button", { name: "Show stats" }).click();
   await expect(page).toHaveURL(/country=RS/);
   const main = page.getByRole("main");
-  await expect(main.getByRole("link", { name: "Кукавица" })).toBeVisible();
-  await expect(main.getByRole("link", { name: "Ne lomite mi bagrenje" })).toBeVisible();
+  const songs = section(page, "Most played songs");
+  await expect(songs.getByRole("link", { name: "Кукавица" })).toBeVisible();
+  await expect(songs.getByRole("link", { name: "Ne lomite mi bagrenje" })).toBeVisible();
   await expect(main.getByRole("link", { name: "Texas Sun" })).toHaveCount(0);
   await expect(main.getByRole("link", { name: "Queen" })).toHaveCount(0);
   await page.getByRole("link", { name: "Clear countries" }).click();

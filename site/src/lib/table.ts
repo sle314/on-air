@@ -96,13 +96,8 @@ export function tablePage<Row, Sort extends string>(
   spec: TableSpec<Row, Sort>,
   size: number = state.size,
 ): TablePage<Row> {
-  const { letterKey, countriesOf } = spec;
-  const matching =
-    countriesOf && state.countries.length > 0
-      ? rows.filter(
-          (row) => countriesOf(row).some((code) => state.countries.includes(code)) !== state.except,
-        )
-      : rows;
+  const { letterKey } = spec;
+  const matching = keptByCountry(rows, state, spec);
   const filed = new Set(letterKey ? matching.map((row) => letterOf(letterKey(row))) : []);
   const kept =
     letterKey && state.letter
@@ -122,6 +117,18 @@ export function tablePage<Row, Sort extends string>(
     start: first + 1,
     empty: rows.length === 0,
   };
+}
+
+/** The rows a country filter keeps: all of them when it names no country. */
+export function keptByCountry<Row, Sort extends string>(
+  rows: Row[],
+  filter: CountryFilter,
+  { countriesOf }: TableSpec<Row, Sort>,
+): Row[] {
+  if (!countriesOf || filter.countries.length === 0) return rows;
+  return rows.filter(
+    (row) => countriesOf(row).some((code) => filter.countries.includes(code)) !== filter.except,
+  );
 }
 
 /** Codes of the countries any of the rows comes from, in no particular order. */

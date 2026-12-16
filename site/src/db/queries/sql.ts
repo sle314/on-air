@@ -83,6 +83,13 @@ export const SONG_COLUMNS = sql`
     display.song_key as "songKey", r.cover_url as "coverUrl",
     ${artistsOf(sql`r.recording`)} as artists`;
 
+/** The earliest known release of any copy of the recording `r`: "1985", "1985-05" or
+ * "1985-05-12". */
+export const FIRST_RELEASED = sql`(
+    select min(released.first_released) from tracks released
+    where released.recording = r.recording
+) as "firstReleased"`;
+
 /** The countries of the recording `r`, today's states first, as an array column. */
 export const COUNTRIES = sql`
     array(
