@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { findFocus } from "@/stats/focus";
+import { findPicked } from "@/stats/focus";
 import type { ShowArtist, ShowSong } from "@/stats/queries";
 
 const artist = (id: number, name: string, nameKey: string, plays: number): ShowArtist => ({
@@ -38,31 +38,39 @@ const azra = artist(2, "Azra", "azra", 5);
 const songs = [song("Zemlja", ekv, 1), song("Krug", ekv, 2), song("Balkan", azra, 5)];
 const artists = [ekv, azra];
 
-describe("findFocus", () => {
+describe("findPicked", () => {
   it("finds an artist however its name is typed, with its songs, rank and share", () => {
-    const focus = findFocus("ekatarina  VELIKA", songs, artists);
-    expect(focus).toMatchObject({
+    const picked = findPicked("ekatarina  VELIKA", null, songs, artists);
+    expect(picked.song).toBeNull();
+    expect(picked.focus).toMatchObject({
       kind: "artist",
       artist: { name: "Ekatarina Velika" },
       standing: { rank: 2, of: 2, share: 3 / 8 },
     });
-    expect(focus?.kind === "artist" && focus.songs.map((found) => found.title)).toEqual([
-      "Krug",
-      "Zemlja",
-    ]);
+    expect(
+      picked.focus?.kind === "artist" && picked.focus.songs.map((found) => found.title),
+    ).toEqual(["Krug", "Zemlja"]);
   });
 
-  it("finds a song by its title and credit", () => {
-    expect(findFocus("Krug – Ekatarina Velika", songs, artists)).toMatchObject({
+  it("shows a picked song over its artist", () => {
+    const picked = findPicked("Ekatarina Velika", "Krug – Ekatarina Velika", songs, artists);
+    expect(picked.artist?.name).toBe("Ekatarina Velika");
+    expect(picked.focus).toMatchObject({
       kind: "song",
       song: { title: "Krug" },
       standing: { rank: 2, of: 3, share: 2 / 8 },
     });
   });
 
-  it("finds nothing for an empty field or a name that didn't air", () => {
-    expect(findFocus(null, songs, artists)).toBeNull();
-    expect(findFocus(" - ", songs, artists)).toBeNull();
-    expect(findFocus("Haustor", songs, artists)).toBeNull();
+  it("finds nothing for empty fields, and says which name didn't air", () => {
+    expect(findPicked(null, null, songs, artists)).toMatchObject({
+      focus: null,
+      unknown: { artist: false, song: false },
+    });
+    expect(findPicked(" - ", null, songs, artists).focus).toBeNull();
+    expect(findPicked("Haustor", "Nothing – Nobody", songs, artists)).toMatchObject({
+      focus: null,
+      unknown: { artist: true, song: true },
+    });
   });
 });

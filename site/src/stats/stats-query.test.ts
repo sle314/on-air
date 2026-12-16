@@ -17,7 +17,8 @@ describe("parseStatsQuery", () => {
       episodes: [3, 9, 10],
       countries: [],
       except: false,
-      focus: null,
+      artist: null,
+      song: null,
     });
   });
 
@@ -31,7 +32,8 @@ describe("parseStatsQuery", () => {
       episodes: null,
       countries: [],
       except: false,
-      focus: null,
+      artist: null,
+      song: null,
     });
   });
 
@@ -65,11 +67,15 @@ describe("statsHref", () => {
     expect(statsHref({ countries: [], except: true })).toBe("/stats");
   });
 
-  it("keeps the picked artist or song only on the highlights tab", () => {
-    const query = { show: "x", focus: "Azra" };
-    expect(statsHref(query, "highlights")).toBe("/stats/highlights?show=x&focus=Azra");
+  it("keeps the picked artist and song only on the highlights tab", () => {
+    const query = { show: "x", artist: "Azra", song: "Balkan – Azra" };
+    expect(statsHref(query, "highlights")).toBe(
+      "/stats/highlights?show=x&artist=Azra&song=Balkan+%E2%80%93+Azra",
+    );
     expect(statsHref(query)).toBe("/stats?show=x");
-    expect(parseStatsQuery({ focus: "  Azra " }).focus).toBe("Azra");
-    expect(parseStatsQuery({ focus: "  " }).focus).toBeNull();
+    expect(parseStatsQuery({ artist: "  Azra ", song: "  " })).toMatchObject({
+      artist: "Azra",
+      song: null,
+    });
   });
 });

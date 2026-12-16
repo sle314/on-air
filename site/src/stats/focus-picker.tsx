@@ -7,78 +7,187 @@ import { nameKey } from "@/search/fold";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 
-/** A field naming the artist or song whose highlights to show: picking one of the offered
- * names opens it straight away, and clearing goes back to every artist and song. */
+export interface SongOption {
+  /** "Title – Artist", as the song field shows it. */
+  label: string;
+  /** The names of its credited artists, the first one put in the artist field. */
+  artists: string[];
+}
+
+interface Text {
+  artist: string;
+  song: string;
+  artistPlaceholder: string;
+  songPlaceholder: string;
+  clearArtist: string;
+  clearSong: string;
+  clearBoth: string;
+}
+
+/** An artist field and a song field: picking an artist offers only its songs, picking a song
+ * fills in its artist, and each clears on its own or both together. */
 export function FocusPicker({
-  focus,
-  options,
+  artist,
+  song,
+  artists,
+  songs,
   href,
   text,
 }: {
-  focus: string | null;
-  options: string[];
-  /** The page's address with its filters, without a focus. */
+  artist: string | null;
+  song: string | null;
+  artists: string[];
+  songs: SongOption[];
+  /** The page's address with its filters, without an artist or song. */
   href: string;
-  text: { label: string; placeholder: string; clear: string };
+  text: Text;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
-  const [value, setValue] = useState(focus ?? "");
-  const [shown, setShown] = useState(focus);
-  if (focus !== shown) {
-    setShown(focus);
-    setValue(focus ?? "");
+  const [typed, setTyped] = useState({ artist: artist ?? "", song: song ?? "" });
+  const [shown, setShown] = useState({ artist, song });
+  if (shown.artist !== artist || shown.song !== song) {
+    setShown({ artist, song });
+    setTyped({ artist: artist ?? "", song: song ?? "" });
   }
-  const offered = new Map(options.map((option) => [nameKey(option), option]));
-  const open = (name: string | null) =>
+  const artistKey = artist ? nameKey(artist) : "";
+  const offeredSongs = artistKey
+    ? songs.filter((option) => option.artists.some((name) => nameKey(name) === artistKey))
+    : songs;
+
+  const open = (picked: { artist?: string | null; song?: string | null }) =>
     startTransition(() => {
-      const query = name
-        ? `${href.includes("?") ? "&" : "?"}focus=${encodeURIComponent(name)}`
-        : "";
-      router.push(`${href}${query}`, { scroll: false });
+      const search = new URLSearchParams();
+      if (picked.artist) search.set("artist", picked.artist);
+      if (picked.song) search.set("song", picked.song);
+      const query = search.toString();
+      router.push(query ? `${href}${href.includes("?") ? "&" : "?"}${query}` : href, {
+        scroll: false,
+      });
     });
-  const choose = (typed: string) => {
-    setValue(typed);
-    const option = offered.get(nameKey(typed));
-    if (option && option !== focus) open(option);
+  const songCredits = (label: string | null) =>
+    songs.find((option) => option.label === label)?.artists ?? [];
+
+  const chooseArtist = (value: string) => {
+    setTyped((now) => ({ ...now, artist: value }));
+    const found = artists.find((name) => nameKey(name) === nameKey(value));
+    if (!found || found === artist) return;
+    const keepSong = songCredits(song).some((name) => nameKey(name) === nameKey(found));
+    open({ artist: found, song: keepSong ? song : null });
   };
+  const chooseSong = (value: string) => {
+    setTyped((now) => ({ ...now, song: value }));
+    const found = offeredSongs.find((option) => nameKey(option.label) === nameKey(value));
+    if (!found || found.label === song) return;
+    open({ artist: found.artists[0] ?? artist, song: found.label });
+  };
+
   return (
-    <div className="flex flex-col gap-1 text-sm" aria-busy={pending}>
-      <label htmlFor="stats-focus" className="text-muted-foreground">
-        {text.label}
-      </label>
-      <div className="flex flex-wrap items-center gap-2">
-        <Input
-          id="stats-focus"
-          list="stats-focus-options"
-          value={value}
-          onChange={(event) => choose(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === "Enter" && value.trim()) open(value.trim());
+    <div className="flex flex-wrap items-end gap-x-4 gap-y-2 text-sm" aria-busy={pending}>
+      <Field
+        id="stats-artist"
+        label={text.artist}
+        placeholder={text.artistPlaceholder}
+        value={typed.artist}
+        options={artists}
+        onChange={chooseArtist}
+        onEnter={() => typed.artist.trim() && open({ artist: typed.artist.trim() })}
+        clear={text.clearArtist}
+        onClear={() => {
+          setTyped((now) => ({ ...now, artist: "" }));
+          if (artist) open({ song });
+        }}
+      />
+      <Field
+        id="stats-song"
+        label={text.song}
+        placeholder={text.songPlaceholder}
+        value={typed.song}
+        options={offeredSongs.map((option) => option.label)}
+        onChange={chooseSong}
+        onEnter={() => typed.song.trim() && open({ artist, song: typed.song.trim() })}
+        clear={text.clearSong}
+        onClear={() => {
+          setTyped((now) => ({ ...now, song: "" }));
+          if (song) open({ artist });
+        }}
+        wide
+      />
+      {(artist || song) && (
+        <Button
+          variant="ghost"
+          size="sm"
+          className="text-muted-foreground"
+          onClick={() => {
+            setTyped({ artist: "", song: "" });
+            open({});
           }}
-          placeholder={text.placeholder}
+        >
+          <X aria-hidden />
+          {text.clearBoth}
+        </Button>
+      )}
+    </div>
+  );
+}
+
+function Field({
+  id,
+  label,
+  placeholder,
+  value,
+  options,
+  onChange,
+  onEnter,
+  clear,
+  onClear,
+  wide = false,
+}: {
+  id: string;
+  label: string;
+  placeholder: string;
+  value: string;
+  options: string[];
+  onChange: (value: string) => void;
+  onEnter: () => void;
+  clear: string;
+  onClear: () => void;
+  wide?: boolean;
+}) {
+  return (
+    <div className="flex flex-col gap-1">
+      <label htmlFor={id} className="text-muted-foreground">
+        {label}
+      </label>
+      <div className="relative">
+        <Input
+          id={id}
+          list={`${id}-options`}
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") onEnter();
+          }}
+          placeholder={placeholder}
           autoComplete="off"
-          className="w-80 max-w-full"
+          className={wide ? "w-96 max-w-full pr-8" : "w-64 max-w-full pr-8"}
         />
-        <datalist id="stats-focus-options">
+        {value && (
+          <button
+            type="button"
+            aria-label={clear}
+            title={clear}
+            onClick={onClear}
+            className="absolute inset-y-0 right-0 flex w-8 items-center justify-center text-muted-foreground hover:text-foreground"
+          >
+            <X aria-hidden className="size-4" />
+          </button>
+        )}
+        <datalist id={`${id}-options`}>
           {options.map((option) => (
             <option key={option} value={option} />
           ))}
         </datalist>
-        {(focus || value) && (
-          <Button
-            variant="ghost"
-            size="sm"
-            className="text-muted-foreground"
-            onClick={() => {
-              setValue("");
-              if (focus) open(null);
-            }}
-          >
-            <X aria-hidden />
-            {text.clear}
-          </Button>
-        )}
       </div>
     </div>
   );

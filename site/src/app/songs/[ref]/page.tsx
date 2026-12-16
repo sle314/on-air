@@ -74,7 +74,10 @@ export default async function SongPage({ params }: Props) {
             <p className="text-sm text-muted-foreground">{origin.join(" · ")}</p>
           )}
           <Link
-            href={statsHref({ focus: songLabel(song) }, "highlights")}
+            href={statsHref(
+              { artist: artists[0]?.name ?? null, song: songLabel(song) },
+              "highlights",
+            )}
             className="inline-block text-sm text-muted-foreground underline hover:text-foreground"
           >
             {t("stats.seeHighlights")}

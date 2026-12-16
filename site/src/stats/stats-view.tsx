@@ -25,7 +25,7 @@ import { TabLinks } from "@/shared/tab-links";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { listShows } from "@/show/queries";
-import { findFocus } from "@/stats/focus";
+import { findPicked } from "@/stats/focus";
 import { FocusField, FocusHighlights } from "@/stats/focus-section";
 import { Highlights } from "@/stats/highlights-section";
 import {
@@ -250,15 +250,11 @@ function HighlightsTab({
   together: SongPair[];
   episodes: number;
 }) {
-  const focus = findFocus(query.focus, songs, artists);
+  const picked = findPicked(query.artist, query.song, songs, artists);
+  const { focus } = picked;
   return (
     <div className="space-y-6">
-      <FocusField
-        query={query}
-        songs={songs}
-        artists={artists}
-        notFound={focus === null && query.focus !== null}
-      />
+      <FocusField query={query} songs={songs} artists={artists} picked={picked} />
       {focus ? (
         <FocusHighlights focus={focus} scope={scope} songs={songs} />
       ) : (

@@ -13,34 +13,59 @@ export type Focus =
   | { kind: "artist"; artist: ShowArtist; songs: ShowSong[]; standing: Standing }
   | { kind: "song"; song: ShowSong; standing: Standing };
 
-/** How a song is named in the focus field: its title and its credit. */
+/** How a song is named in the song field: its title, then its credit. */
 export const songLabel = (song: Pick<ShowSong, "title" | "artist">) =>
   `${song.title} – ${song.artist}`;
 
-/** The artist or song the focus field names, matched as search matches names, or null. */
-export function findFocus(
-  text: string | null,
+/** What the artist and song fields name, matched as search matches names. */
+export interface Picked {
+  artist: ShowArtist | null;
+  song: ShowSong | null;
+  /** The highlights to show: the song's when one is picked, else the artist's. */
+  focus: Focus | null;
+  /** A field named something that didn't air. */
+  unknown: { artist: boolean; song: boolean };
+}
+
+export function findPicked(
+  artistText: string | null,
+  songText: string | null,
   songs: ShowSong[],
   artists: ShowArtist[],
-): Focus | null {
-  if (!text) return null;
-  const key = nameKey(text);
-  if (!key) return null;
+): Picked {
   const airings = songs.reduce((sum, song) => sum + song.plays, 0);
-  const artist = artists.find((found) => found.nameKey === key);
-  if (artist) {
-    return {
-      kind: "artist",
-      artist,
-      songs: songs
-        .filter((song) => song.artists.some((credited) => credited.id === artist.id))
-        .toSorted((a, b) => b.plays - a.plays || a.title.localeCompare(b.title)),
-      standing: standing(artist.plays, artists, airings),
-    };
-  }
-  const song = songs.find((found) => nameKey(songLabel(found)) === key);
-  return song ? { kind: "song", song, standing: standing(song.plays, songs, airings) } : null;
+  const songKey = songText ? nameKey(songText) : "";
+  const song = songKey
+    ? (songs.find((found) => nameKey(songLabel(found)) === songKey) ?? null)
+    : null;
+  const artistKey = artistText ? nameKey(artistText) : "";
+  const artist = artistKey ? (artists.find((found) => found.nameKey === artistKey) ?? null) : null;
+  const focus: Focus | null = song
+    ? { kind: "song", song, standing: standing(song.plays, songs, airings) }
+    : artist
+      ? {
+          kind: "artist",
+          artist,
+          songs: songsBy(artist, songs).toSorted(
+            (a, b) => b.plays - a.plays || a.title.localeCompare(b.title),
+          ),
+          standing: standing(artist.plays, artists, airings),
+        }
+      : null;
+  return {
+    artist,
+    song,
+    focus,
+    unknown: {
+      artist: Boolean(artistKey) && artist === null,
+      song: Boolean(songKey) && song === null,
+    },
+  };
 }
+
+/** The songs crediting `artist`. */
+export const songsBy = (artist: ShowArtist, songs: ShowSong[]) =>
+  songs.filter((song) => song.artists.some((credited) => credited.id === artist.id));
 
 function standing(plays: number, all: { plays: number }[], airings: number): Standing {
   return {

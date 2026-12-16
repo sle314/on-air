@@ -2,7 +2,7 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { airDate } from "@/i18n/format";
 import { artistPath } from "@/shared/urls";
-import { type Focus, songLabel } from "@/stats/focus";
+import { type Focus, type Picked, songLabel } from "@/stats/focus";
 import { FocusPicker } from "@/stats/focus-picker";
 import { type Bar, Bars, Card, decadeBars, Entry, Ranked, SongName } from "@/stats/highlight-parts";
 import { decades, evergreens, LISTED, releaseYear } from "@/stats/highlights";
@@ -18,31 +18,53 @@ import {
 } from "@/stats/queries";
 import { type StatsQuery, statsHref } from "@/stats/stats-query";
 
-/** The field picking an artist or song, and a word when the picked one didn't air. */
+/** The artist and song fields, and a word when a picked one didn't air. */
 export async function FocusField({
   query,
+  picked,
   songs,
   artists,
-  notFound,
 }: {
   query: StatsQuery;
+  picked: Picked;
   songs: ShowSong[];
   artists: ShowArtist[];
-  notFound: boolean;
 }) {
   const t = await getTranslations("highlights.focus");
-  const options = [...new Set([...artists.map((artist) => artist.name), ...songs.map(songLabel)])];
+  const byName = (a: string, b: string) => a.localeCompare(b);
+  const songOptions = [...new Map(songs.map((song) => [songLabel(song), song])).values()]
+    .map((song) => ({
+      label: songLabel(song),
+      artists: song.artists.map((credited) => credited.name),
+    }))
+    .toSorted((a, b) => byName(a.label, b.label));
+  const missing = [
+    ...(picked.unknown.artist && query.artist ? [query.artist] : []),
+    ...(picked.unknown.song && query.song ? [query.song] : []),
+  ];
   return (
     <div className="space-y-2">
       <FocusPicker
-        focus={query.focus}
-        options={options}
-        href={statsHref({ ...query, focus: null }, "highlights")}
-        text={{ label: t("label"), placeholder: t("placeholder"), clear: t("clear") }}
+        artist={picked.artist?.name ?? query.artist}
+        song={picked.song ? songLabel(picked.song) : query.song}
+        artists={[...new Set(artists.map((artist) => artist.name))].toSorted(byName)}
+        songs={songOptions}
+        href={statsHref({ ...query, artist: null, song: null }, "highlights")}
+        text={{
+          artist: t("artist"),
+          song: t("song"),
+          artistPlaceholder: t("artistPlaceholder"),
+          songPlaceholder: t("songPlaceholder"),
+          clearArtist: t("clearArtist"),
+          clearSong: t("clearSong"),
+          clearBoth: t("clear"),
+        }}
       />
-      {notFound && query.focus && (
-        <p className="text-sm text-muted-foreground">{t("notFound", { name: query.focus })}</p>
-      )}
+      {missing.map((name) => (
+        <p key={name} className="text-sm text-muted-foreground">
+          {t("notFound", { name })}
+        </p>
+      ))}
     </div>
   );
 }

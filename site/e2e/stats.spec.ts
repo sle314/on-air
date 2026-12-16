@@ -55,27 +55,44 @@ test("an artist's or song's page opens its own highlights", async ({ page }) => 
   await page.goto("/shows/sample-show/songs");
   await page.getByRole("main").getByRole("link", { name: "Red Right Hand" }).click();
   await page.getByRole("link", { name: "See its highlights" }).click();
-  await expect(page).toHaveURL(/\/stats\/highlights\?focus=/);
+  await expect(page).toHaveURL(/\/stats\/highlights\?artist=.*&song=/);
+  const artist = page.getByLabel("Artist", { exact: true });
+  const song = page.getByLabel("Song", { exact: true });
+  await expect(artist).toHaveValue("Nick Cave & The Bad Seeds");
+  await expect(song).toHaveValue("Red Right Hand – Nick Cave & The Bad Seeds");
   const highlights = page.getByRole("region", { name: "Highlights" });
   await expect(highlights.getByText(/^3 plays, number 1 of/)).toBeVisible();
   const before = highlights.locator("div.rounded-lg", { hasText: "Aired right before" });
   await expect(before.getByRole("link", { name: "Somebody To Love" })).toBeVisible();
   await expect(before.getByText("2 times")).toBeVisible();
 
-  const field = page.getByLabel("Highlights for");
-  await field.fill("Queen");
-  await expect(page).toHaveURL(/focus=Queen$/);
+  await page.getByRole("button", { name: "Clear song" }).click();
+  await expect(page).not.toHaveURL(/song=/);
+  await expect(song).toHaveValue("");
+  await expect(
+    highlights.getByRole("heading", { name: "Nick Cave & The Bad Seeds" }),
+  ).toBeVisible();
+
+  await artist.fill("Queen");
+  await expect(page).toHaveURL(/artist=Queen$/);
   await expect(highlights.getByRole("heading", { name: "Queen" })).toBeVisible();
   const songs = highlights.locator("div.rounded-lg", { hasText: "Most played songs" });
   await expect(songs.getByRole("listitem")).toHaveCount(2);
+  await expect(page.locator("#stats-song-options option")).toHaveCount(2);
 
-  await field.fill("Nobody");
-  await field.press("Enter");
-  await expect(
-    page.getByText("No artist or song called “Nobody” aired in these episodes."),
-  ).toBeVisible();
-  await page.getByRole("button", { name: "All artists and songs" }).click();
-  await expect(page).not.toHaveURL(/focus=/);
-  await expect(field).toHaveValue("");
+  await song.fill("Somebody To Love (Live) – Queen");
+  await expect(page).toHaveURL(/song=Somebody/);
+  await expect(artist).toHaveValue("Queen");
+  await page.getByRole("button", { name: "Clear artist" }).click();
+  await expect(page).not.toHaveURL(/artist=/);
+  await expect(song).toHaveValue("Somebody To Love (Live) – Queen");
+
+  await artist.fill("Nobody");
+  await artist.press("Enter");
+  await expect(page.getByText("Nothing called “Nobody” aired in these episodes.")).toBeVisible();
+  await page.getByRole("button", { name: "Clear both" }).click();
+  await expect(page).not.toHaveURL(/artist=|song=/);
+  await expect(artist).toHaveValue("");
+  await expect(song).toHaveValue("");
   await expect(highlights.getByText("Played together")).toBeVisible();
 });

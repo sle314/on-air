@@ -7,8 +7,10 @@ export interface StatsQuery extends CountryFilter {
   to: string | null;
   /** Picked episode ids, or null when the whole range counts. */
   episodes: number[] | null;
-  /** The artist's name or the song's "Title – Artist" whose highlights to show, if any. */
-  focus: string | null;
+  /** The artist whose highlights to show, by name; with a song, the song's artist. */
+  artist: string | null;
+  /** The song whose highlights to show, as "Title – Artist". */
+  song: string | null;
 }
 
 /** Longer than any name; anything longer is cut, never an error. */
@@ -39,7 +41,8 @@ export function parseStatsQuery(raw: SearchParams): StatsQuery {
     to,
     episodes:
       picked.length > 0 ? [...new Set(picked)].slice(0, MAX_PICKED).sort((a, b) => a - b) : null,
-    focus: values(raw, "focus")[0]?.trim().slice(0, MAX_FOCUS) || null,
+    artist: focusOf(raw, "artist"),
+    song: focusOf(raw, "song"),
     ...parseCountries(raw),
   };
 }
@@ -61,7 +64,13 @@ export function statsHref(query: Partial<StatsQuery>, tab: StatsTab = "played"):
   for (const id of query.episodes ?? []) search.append("e", String(id));
   for (const code of query.countries ?? []) search.append("country", code);
   if (query.except && query.countries?.length) search.set("except", "1");
-  if (query.focus && tab === "highlights") search.set("focus", query.focus);
+  if (tab === "highlights") {
+    if (query.artist) search.set("artist", query.artist);
+    if (query.song) search.set("song", query.song);
+  }
   const text = search.toString();
   return text ? `${STATS_PATHS[tab]}?${text}` : STATS_PATHS[tab];
 }
+
+const focusOf = (raw: SearchParams, name: string) =>
+  values(raw, name)[0]?.trim().slice(0, MAX_FOCUS) || null;
