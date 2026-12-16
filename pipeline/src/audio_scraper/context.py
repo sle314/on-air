@@ -64,8 +64,9 @@ async def open_catalog(
         )
 
 
-# MusicBrainz allows one request a second from each client.
-MUSICBRAINZ_INTERVAL_S = 1.0
+# MusicBrainz allows one request a second from each client, and refuses ones that arrive
+# even slightly sooner; the margin keeps network delays from bunching requests up.
+MUSICBRAINZ_INTERVAL_S = 1.2
 WIKIMEDIA_INTERVAL_S = 0.5
 
 
