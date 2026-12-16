@@ -13,10 +13,17 @@ import {
   tablePage,
 } from "@/lib/table";
 
-const artist = (id: number, nameKey: string, plays = 1, lastAired = "2026-01-01"): ShowArtist => ({
+const artist = (
+  id: number,
+  nameKey: string,
+  plays = 1,
+  lastAired = "2026-01-01",
+  country: string | null = null,
+): ShowArtist => ({
   id,
   name: nameKey,
   nameKey,
+  country,
   plays,
   songs: 1,
   lastAired,
@@ -28,8 +35,10 @@ const song = (
   credited: string[] = [],
   plays = 1,
   lastAired = "2026-01-01",
+  countries: string[] = [],
 ): ShowSong => ({
   trackId,
+  countries,
   title: songKey,
   artist: songKey,
   songKey,
@@ -40,11 +49,16 @@ const song = (
   lastAired,
 });
 
-const state = <Sort extends string>(sort: Sort, change: Partial<TableState<Sort>> = {}) => ({
+const state = <Sort extends string>(
+  sort: Sort,
+  change: Partial<TableState<Sort>> = {},
+): TableState<Sort> => ({
   sort,
   letter: null,
   page: 1,
-  size: 20 as const,
+  size: 20,
+  countries: [],
+  except: false,
   ...change,
 });
 
@@ -66,6 +80,8 @@ describe("parseTable", () => {
       letter: "#",
       page: 3,
       size: 20,
+      countries: [],
+      except: false,
     });
   });
 
@@ -83,12 +99,33 @@ describe("parseTable", () => {
         letter: null,
         page: 1,
         size: 20,
+        countries: [],
+        except: false,
       });
     }
   });
 
   it("takes the first of repeated values", () => {
     expect(parseTable({ sort: ["name", "recent"] }, ARTIST_TABLE).sort).toBe("name");
+  });
+
+  it("reads every valid country once, sorted, and except only with countries", () => {
+    expect(
+      parseTable({ country: ["YU", "RS", "rs", "SRB", "", "YU"], except: "1" }, SONG_TABLE),
+    ).toMatchObject({ countries: ["RS", "YU"], except: true });
+    expect(parseTable({ country: "GB" }, SONG_TABLE)).toMatchObject({
+      countries: ["GB"],
+      except: false,
+    });
+    expect(parseTable({ except: "1" }, SONG_TABLE)).toMatchObject({ countries: [], except: false });
+    expect(parseTable({ country: "GB", except: "yes" }, SONG_TABLE).except).toBe(false);
+  });
+
+  it("ignores countries for a table without them", () => {
+    expect(parseTable({ country: "GB", except: "1" }, EPISODE_TABLE)).toMatchObject({
+      countries: [],
+      except: false,
+    });
   });
 });
 
@@ -142,6 +179,39 @@ describe("tablePage", () => {
     expect(none).toMatchObject({ empty: false, total: 0, pages: 1, rows: [] });
   });
 
+  it("keeps songs from any picked country, former states included, or from none of them", () => {
+    const songs = [
+      song(1, "balasevic|bagrenje", [], 1, "2026-01-01", ["RS", "YU"]),
+      song(2, "ceca|kukavica", [], 1, "2026-01-01", ["RS"]),
+      song(3, "queen|somebody", [], 1, "2026-01-01", ["GB"]),
+      song(4, "unknown|song"),
+    ];
+    const kept = (change: Partial<TableState<"plays">>) =>
+      tablePage(songs, state("plays", change), SONG_TABLE).rows.map((row) => row.trackId);
+    expect(kept({ countries: ["YU"] })).toEqual([1]);
+    expect(kept({ countries: ["GB", "YU"] })).toEqual([1, 3]);
+    expect(kept({ countries: ["RS"], except: true })).toEqual([3, 4]);
+    expect(kept({ except: true })).toEqual([1, 2, 3, 4]);
+  });
+
+  it("offers the countries of every row, and counts what the countries keep", () => {
+    const artists = [
+      artist(1, "queen", 1, "2026-01-01", "GB"),
+      artist(2, "ceca", 1, "2026-01-01", "RS"),
+      artist(3, "nobody"),
+    ];
+    const view = tablePage(artists, state("plays", { countries: ["US"] }), ARTIST_TABLE);
+    expect(view.countries.toSorted()).toEqual(["GB", "RS"]);
+    expect(view).toMatchObject({ matched: 0, total: 0, empty: false, letters: [] });
+    const others = tablePage(
+      artists,
+      state("plays", { countries: ["GB"], except: true, letter: "c" }),
+      ARTIST_TABLE,
+    );
+    expect(ids(others.rows)).toEqual([2]);
+    expect(others).toMatchObject({ matched: 2, letters: ["c", "n"] });
+  });
+
   it("files a song under the first artist its row links, else its credit text", () => {
     const songs = [
       song(1, "ceca|kukavica", ["svetlana raznatovic"]),
@@ -182,6 +252,24 @@ describe("tableHref", () => {
     expect(tableHref("/x", { ...current, size: 100 }, { page: 2 }, ARTIST_TABLE)).toBe(
       "/x?sort=recent&letter=a&page=2&size=100",
     );
+  });
+
+  it("puts countries in the address, starting at page 1", () => {
+    expect(tableHref("/x", current, { countries: ["RS", "YU"] }, SONG_TABLE)).toBe(
+      "/x?sort=recent&letter=a&country=RS&country=YU",
+    );
+    const except = state("plays", { countries: ["GB", "US"], except: true, page: 2 });
+    expect(tableHref("/x", except, { page: 3 }, ARTIST_TABLE)).toBe(
+      "/x?country=GB&country=US&except=1&page=3",
+    );
+    expect(tableHref("/x", except, { countries: [] }, ARTIST_TABLE)).toBe("/x");
+    const query = new URLSearchParams(tableHref("/x", except, {}, ARTIST_TABLE).split("?")[1]);
+    expect(
+      parseTable(
+        { country: query.getAll("country"), except: query.get("except") ?? undefined },
+        ARTIST_TABLE,
+      ),
+    ).toMatchObject({ countries: ["GB", "US"], except: true });
   });
 
   it("encodes # so it isn't read as a fragment", () => {

@@ -1,7 +1,7 @@
-import type { SearchParams } from "@/lib/table";
+import { type CountryFilter, parseCountries, type SearchParams } from "@/lib/table";
 
-/** What the stats page counts, as its address gives it. */
-export interface StatsQuery {
+/** What the stats page counts, and the countries its lists keep, as its address gives them. */
+export interface StatsQuery extends CountryFilter {
   show: string | null;
   from: string | null;
   to: string | null;
@@ -34,6 +34,7 @@ export function parseStatsQuery(raw: SearchParams): StatsQuery {
     to,
     episodes:
       picked.length > 0 ? [...new Set(picked)].slice(0, MAX_PICKED).sort((a, b) => a - b) : null,
+    ...parseCountries(raw),
   };
 }
 
@@ -44,6 +45,8 @@ export function statsHref(query: Partial<StatsQuery>): string {
   if (query.from) search.set("from", query.from);
   if (query.to) search.set("to", query.to);
   for (const id of query.episodes ?? []) search.append("e", String(id));
+  for (const code of query.countries ?? []) search.append("country", code);
+  if (query.except && query.countries?.length) search.set("except", "1");
   const text = search.toString();
   return text ? `/stats?${text}` : "/stats";
 }

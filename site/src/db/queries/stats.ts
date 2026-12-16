@@ -2,9 +2,11 @@ import { type SQL, sql } from "drizzle-orm";
 import { cacheLoadedData } from "@/db/cache";
 import { rows } from "@/db/client";
 import { type EpisodeSummary, SUMMARY_COLUMNS, WITH_RUN } from "./episodes";
-import { airDate, creditedArtists, SONG_COLUMNS, type SongSummary } from "./sql";
+import { airDate, COUNTRIES, creditedArtists, SONG_COLUMNS, type SongSummary } from "./sql";
 
 export interface ShowSong extends SongSummary {
+  /** ISO codes of the countries it comes from, former states such as "YU" last. */
+  countries: string[];
   plays: number;
   episodes: number;
   lastAired: string;
@@ -14,6 +16,7 @@ export interface ShowArtist {
   id: number;
   name: string;
   nameKey: string;
+  country: string | null;
   plays: number;
   songs: number;
   lastAired: string;
@@ -54,6 +57,7 @@ export async function songStats(scope: StatsScope): Promise<ShowSong[]> {
   return rows<ShowSong>(sql`
     select
         ${SONG_COLUMNS},
+        ${COUNTRIES},
         count(*)::int as plays,
         count(distinct a.episode_id)::int as episodes,
         max(${airDate("e")})::text as "lastAired"
@@ -72,7 +76,7 @@ export async function artistStats(scope: StatsScope): Promise<ShowArtist[]> {
   return rows<ShowArtist>(sql`
     with ${creditedArtists}
     select
-        ar.id::int, ar.name, ar.name_key as "nameKey",
+        ar.id::int, ar.name, ar.name_key as "nameKey", ar.country,
         count(*)::int as plays,
         count(distinct a.recording)::int as songs,
         max(${airDate("e")})::text as "lastAired"
@@ -81,7 +85,7 @@ export async function artistStats(scope: StatsScope): Promise<ShowArtist[]> {
     join credited c on c.recording = a.recording
     join artists ar on ar.id = c.artist_id
     where ${inScope(scope)}
-    group by ar.id, ar.name, ar.name_key`);
+    group by ar.id, ar.name, ar.name_key, ar.country`);
 }
 
 export interface ScopeEpisode extends EpisodeSummary {

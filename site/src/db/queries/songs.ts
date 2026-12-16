@@ -2,7 +2,7 @@ import { sql } from "drizzle-orm";
 import { cacheLoadedData } from "@/db/cache";
 import { rows } from "@/db/client";
 import { type EpisodeSummary, SUMMARY_COLUMNS, WITH_RUN } from "./episodes";
-import { artistsOf, type CreditedArtist, SONG_COLUMNS, type SongSummary } from "./sql";
+import { artistsOf, COUNTRIES, type CreditedArtist, SONG_COLUMNS, type SongSummary } from "./sql";
 
 export interface Song {
   recording: string;
@@ -12,6 +12,9 @@ export interface Song {
   album: string | null;
   coverUrl: string | null;
   songKey: string;
+  countries: string[];
+  /** The earliest known release of any copy: "1985", "1985-05" or "1985-05-12". */
+  firstReleased: string | null;
 }
 
 /** The song a track belongs to, shown as its recording's display copy: any copy's id finds it.
@@ -22,7 +25,11 @@ export async function getSong(trackId: number): Promise<Song | undefined> {
   const [song] = await rows<Song>(sql`
     select
         r.recording, r.track_id::int as "trackId", r.title, r.artist, r.album,
-        r.cover_url as "coverUrl", display.song_key as "songKey"
+        r.cover_url as "coverUrl", display.song_key as "songKey", ${COUNTRIES},
+        (
+            select min(released.first_released) from tracks released
+            where released.recording = r.recording
+        ) as "firstReleased"
     from tracks copy
     join recordings r on r.recording = copy.recording
     join tracks display on display.id = r.track_id

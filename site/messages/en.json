@@ -63,7 +63,8 @@
     "appearsAt": "appears at {time}",
     "guestMix": "Not part of a show",
     "otherVersions": "Other versions",
-    "allVersions": "{count, plural, one {# play} other {# plays}} of all versions"
+    "allVersions": "{count, plural, one {# play} other {# plays}} of all versions",
+    "firstReleased": "First released {year}"
   },
   "search": {
     "label": "Search songs and artists",
@@ -147,5 +148,20 @@
     "pickApply": "Stats for the picked episodes",
     "noSongs": "No songs found in these episodes.",
     "open": "Stats for a date range or picked episodes"
+  },
+  "countries": {
+    "former": {
+      "YU": "Yugoslavia",
+      "XC": "Czechoslovakia"
+    },
+    "any": "From any country",
+    "only": "Only from {countries}",
+    "except": "From anywhere but {countries}",
+    "pick": "Countries",
+    "mode": "Keep",
+    "onlyChoice": "Only these countries",
+    "exceptChoice": "All but these countries",
+    "apply": "Filter",
+    "nothing": "Nothing from these countries."
   }
 }

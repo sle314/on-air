@@ -1,4 +1,5 @@
 import { getTranslations } from "next-intl/server";
+import { CountryFilterForm, namedCountries } from "@/components/country-filter";
 import { DrillList } from "@/components/drill-list";
 import { LoadingPage } from "@/components/loading-page";
 import { SkeletonGrid } from "@/components/skeleton-grid";
@@ -39,7 +40,12 @@ export async function ShowTable<Row, Sort extends string>({
   toRow,
   emptyText,
 }: Props<Row, Sort>) {
-  const [raw, all, t] = await Promise.all([searchParams, rows, getTranslations("table")]);
+  const [raw, all, t, tc] = await Promise.all([
+    searchParams,
+    rows,
+    getTranslations("table"),
+    getTranslations("countries"),
+  ]);
   const state = parseTable(raw, spec);
   const view = tablePage(all, state, spec);
   if (view.empty) return <p className="text-muted-foreground">{emptyText}</p>;
@@ -78,6 +84,18 @@ export async function ShowTable<Row, Sort extends string>({
           />
         )}
       </div>
+      {(view.countries.length > 0 || state.countries.length > 0) && (
+        <CountryFilterForm
+          action={base}
+          keep={{
+            ...(state.sort === spec.sorts[0] ? {} : { sort: state.sort }),
+            ...(state.size === PAGE_SIZES[0] ? {} : { size: String(state.size) }),
+          }}
+          offered={namedCountries(view.countries, tc)}
+          filter={state}
+          t={tc}
+        />
+      )}
       {letterLabel && (
         <LetterBar
           t={t}
@@ -89,7 +107,9 @@ export async function ShowTable<Row, Sort extends string>({
       )}
       {pagination(t("pages"))}
       {view.total === 0 ? (
-        <p className="text-muted-foreground">{t("emptyLetter")}</p>
+        <p className="text-muted-foreground">
+          {view.matched === 0 ? tc("nothing") : t("emptyLetter")}
+        </p>
       ) : (
         <DrillList
           rows={view.rows.map(toRow)}

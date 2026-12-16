@@ -47,3 +47,30 @@ const numbers = new Intl.NumberFormat(locale);
 export function number(n: number): string {
   return numbers.format(n);
 }
+
+/** States that no longer exist, named by the messages: Intl calls "YU" Serbia and has no "XC". */
+export const FORMER_STATES = ["YU", "XC"] as const;
+export type FormerState = (typeof FORMER_STATES)[number];
+
+const isFormerState = (code: string): code is FormerState =>
+  FORMER_STATES.some((former) => former === code);
+
+const regions = new Intl.DisplayNames(locale, { type: "region", fallback: "code" });
+
+/** A country's name from its ISO code, e.g. "RS" → "Serbia". */
+export function countryName(code: string, formerName: (code: FormerState) => string): string {
+  if (isFormerState(code)) return formerName(code);
+  try {
+    return regions.of(code) ?? code;
+  } catch {
+    return code;
+  }
+}
+
+const eitherOf = new Intl.ListFormat(locale, { type: "disjunction" });
+const allOf = new Intl.ListFormat(locale, { type: "conjunction" });
+
+/** "Serbia or Yugoslavia". */
+export const anyOfList = (items: string[]) => eitherOf.format(items);
+/** "United Kingdom and United States". */
+export const allOfList = (items: string[]) => allOf.format(items);

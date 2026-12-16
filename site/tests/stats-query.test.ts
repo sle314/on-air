@@ -10,13 +10,27 @@ describe("parseStatsQuery", () => {
         to: "2026-06-30",
         e: ["9", "10", "3", "9"],
       }),
-    ).toEqual({ show: "sample-show", from: "2026-01-01", to: "2026-06-30", episodes: [3, 9, 10] });
+    ).toEqual({
+      show: "sample-show",
+      from: "2026-01-01",
+      to: "2026-06-30",
+      episodes: [3, 9, 10],
+      countries: [],
+      except: false,
+    });
   });
 
   it("drops what isn't a real day or id, and treats empty fields as unset", () => {
     expect(
       parseStatsQuery({ show: "", from: "2026-02-30", to: "soon", e: ["0", "x", "-1"] }),
-    ).toEqual({ show: null, from: null, to: null, episodes: null });
+    ).toEqual({ show: null, from: null, to: null, episodes: null, countries: [], except: false });
+  });
+
+  it("reads the countries the lists keep", () => {
+    expect(parseStatsQuery({ country: ["US", "GB", "x"], except: "1" })).toMatchObject({
+      countries: ["GB", "US"],
+      except: true,
+    });
   });
 
   it("swaps a range given backwards", () => {
@@ -33,5 +47,12 @@ describe("statsHref", () => {
       "/stats?show=sample-show&e=3&e=9",
     );
     expect(statsHref({})).toBe("/stats");
+  });
+
+  it("keeps the countries, and except only with countries", () => {
+    expect(statsHref({ show: "x", countries: ["GB", "US"], except: true })).toBe(
+      "/stats?show=x&country=GB&country=US&except=1",
+    );
+    expect(statsHref({ countries: [], except: true })).toBe("/stats");
   });
 });

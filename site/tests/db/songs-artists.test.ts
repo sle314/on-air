@@ -97,6 +97,25 @@ describe.skipIf(skipWithoutDatabase)("songs and artists", () => {
     expect(onShowPage?.plays).toBe(leon?.plays);
   });
 
+  it("gives a song its countries, former states last, and its earliest release", async () => {
+    const song = async (title: string) => getSong(tracks(title)[0] ?? 0);
+    expect(await song("Ne lomite mi bagrenje")).toMatchObject({
+      countries: ["RS", "YU"],
+      firstReleased: "1985",
+    });
+    expect(await song("Кукавица")).toMatchObject({ countries: ["RS"], firstReleased: "2006" });
+    const queen = (await Promise.all(tracks("Somebody To Love").map((id) => getSong(id)))).find(
+      (found) => found?.artist === "Queen",
+    );
+    expect(queen).toMatchObject({ countries: ["GB"], firstReleased: "1976-11-12" });
+  });
+
+  it("gives artists their country, and null when it isn't known", async () => {
+    expect((await getArtist(artistId("Цеца")))?.country).toBe("RS");
+    expect((await getArtist(artistId("Leon Bridges")))?.country).toBe("US");
+    expect((await getArtist(artistId("!!!")))?.country).toBeNull();
+  });
+
   it("has no page for an artist the site never credits", async () => {
     expect(await getArtist(artistId("Khruangbin & Leon Bridges"))).toBeUndefined();
   });

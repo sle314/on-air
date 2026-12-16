@@ -18,6 +18,7 @@ const artists: ShowArtist[] = Array.from({ length: 120 }, (_, index) => ({
   id: index + 1,
   name: `Artist ${index + 1}`,
   nameKey: `artist ${index + 1}`,
+  country: index % 2 === 0 ? "GB" : "YU",
   plays: 200 - index,
   songs: 1,
   lastAired: "2026-01-01",
@@ -68,6 +69,23 @@ describe("ShowTable", () => {
     const html = await render({ letter: "a", page: "2" });
     expect(html).toContain("<ul");
     expect(html).not.toContain("<ol");
+  });
+
+  it("offers the rows' countries by name, keeping the sort and size", async () => {
+    const html = await render({ sort: "name", size: "50", country: "YU", page: "3" });
+    expect(html).toContain("Only from Yugoslavia");
+    expect(html).toContain('<input type="hidden" name="sort" value="name"/>');
+    expect(html).toContain('<input type="hidden" name="size" value="50"/>');
+    expect(html).not.toContain('name="page"');
+    expect(html.indexOf("United Kingdom")).toBeLessThan(html.indexOf(">Yugoslavia<"));
+    expect(html).toContain('checked="" value="YU"');
+    expect(html.match(/href="\/artists\//g)).toHaveLength(10);
+    expect(html).toContain('href="/shows/x/artists?sort=name&amp;country=YU&amp;size=50"');
+  });
+
+  it("says when no row comes from the chosen countries", async () => {
+    const html = await render({ country: "RS" });
+    expect(html).toContain("Nothing from these countries.");
   });
 
   it("says when the table has nothing at all", async () => {

@@ -7,6 +7,7 @@ export interface Artist {
   id: number;
   name: string;
   nameKey: string;
+  country: string | null;
   plays: number;
   songs: number;
   episodes: number;
@@ -21,7 +22,7 @@ export async function getArtist(id: number): Promise<Artist | undefined> {
   const [artist] = await rows<Artist>(sql`
     with ${creditsOf(id)}
     select
-        ar.id::int, ar.name, ar.name_key as "nameKey",
+        ar.id::int, ar.name, ar.name_key as "nameKey", ar.country,
         count(*)::int as plays,
         count(distinct a.recording)::int as songs,
         count(distinct a.episode_id)::int as episodes,
@@ -32,7 +33,7 @@ export async function getArtist(id: number): Promise<Artist | undefined> {
     join airings a on a.recording = c.recording
     join episodes e on e.id = a.episode_id
     where ar.id = ${id} and ${ONLY_CREDITED_AIRINGS}
-    group by ar.id, ar.name, ar.name_key`);
+    group by ar.id, ar.name, ar.name_key, ar.country`);
   return artist;
 }
 

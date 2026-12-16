@@ -8,6 +8,7 @@ import { DrillList } from "@/components/drill-list";
 import { SectionHeading } from "@/components/section-heading";
 import { songParams } from "@/db/queries/routes";
 import { getSong, songArtists, songEpisodes, songVersions } from "@/db/queries/songs";
+import { countryName } from "@/i18n/format";
 import { canonical } from "@/lib/canonical";
 import { fromRef } from "@/lib/ref";
 import { airingRow, artistLinks, songRow } from "@/lib/rows";
@@ -40,6 +41,12 @@ export default async function SongPage({ params }: Props) {
   ]);
   const plays = episodes.reduce((sum, episode) => sum + episode.plays, 0);
   const allVersions = versions.reduce((sum, version) => sum + version.plays, plays);
+  const origin = [
+    ...song.countries.map((code) => countryName(code, (former) => t(`countries.former.${former}`))),
+    ...(song.firstReleased
+      ? [t("song.firstReleased", { year: song.firstReleased.slice(0, 4) })]
+      : []),
+  ];
   return (
     <div className="space-y-10">
       <header className="flex flex-col gap-6 sm:flex-row sm:items-end">
@@ -63,6 +70,9 @@ export default async function SongPage({ params }: Props) {
             {t("units.plays", { count: plays })} · {t("units.episodes", { count: episodes.length })}
             {versions.length > 0 && ` · ${t("song.allVersions", { count: allVersions })}`}
           </p>
+          {origin.length > 0 && (
+            <p className="text-sm text-muted-foreground">{origin.join(" · ")}</p>
+          )}
         </div>
       </header>
 

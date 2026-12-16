@@ -21,7 +21,8 @@ interface Props<Row, Sort extends string> {
   label: string;
 }
 
-/** One of an overview's lists, in its default order and paged in place. */
+/** One of an overview's lists, in its default order, kept to the address's countries and paged
+ * in place. */
 export async function OverviewList<Row, Sort extends string>({
   searchParams,
   param,
@@ -32,12 +33,20 @@ export async function OverviewList<Row, Sort extends string>({
   numbered = true,
   label,
 }: Props<Row, Sort>) {
-  const [raw, t] = await Promise.all([searchParams, getTranslations("table")]);
-  const state = parseTable({ page: raw[param] }, spec);
+  const [raw, t, tc] = await Promise.all([
+    searchParams,
+    getTranslations("table"),
+    getTranslations("countries"),
+  ]);
+  const state = parseTable({ page: raw[param], country: raw.country, except: raw.except }, spec);
   const view = tablePage(rows, state, spec, OVERVIEW_SIZE);
   return (
     <div className="space-y-3">
-      <DrillList rows={view.rows.map(toRow)} start={view.start} numbered={numbered} />
+      {view.total === 0 && state.countries.length > 0 ? (
+        <p className="text-muted-foreground">{tc("nothing")}</p>
+      ) : (
+        <DrillList rows={view.rows.map(toRow)} start={view.start} numbered={numbered} />
+      )}
       <Pagination
         label={label}
         page={view.page}

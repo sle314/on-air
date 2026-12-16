@@ -31,8 +31,13 @@ moves to a plan in `docs/tasks/` and is crossed off here.
   page, each list's page in the address (`songs=2&artists=3&episodes=2`); paging doesn't
   scroll the page, and the links to the full tabs stay.
 
-## Filter songs and artists by country of origin — 2026-12-15
+## ~~Filter songs and artists by country of origin~~ — done 2026-12-16
 
+- Song pages show the song's countries and first release year, artist pages the artist's
+  country. A show's full song and artist tables and `/stats` filter by country: tick
+  several, then keep only those or all but those (`country` repeated, `except=1` in the
+  address). Songs match on their countries, former states included; artists on their own. Rows
+  with no known country are left out by "only" and kept by "all but".
 - Filter the song and artist lists (and stats) by the artist's country, e.g. only
   ex-Yugoslav music, or everything but the UK and US.
 - Nothing stored has a country yet (2026-12-15): artists would need one from an outside
@@ -56,7 +61,7 @@ moves to a plan in `docs/tasks/` and is crossed off here.
   Our database is 11 MB today, so this adds little. Core MusicBrainz data is CC0; some
   extras like tags and ratings are non-commercial. A full local copy (their Postgres dumps,
   tens of GB) only if we ever need data beyond our own songs.
-- To settle: country of the artist vs. where the recording was released; artists with no
+- Not done: country of the artist vs. where the recording was released; artists with no
   match.
 
 ## ~~Stats for a date range, or for picked episodes~~ — done 2026-12-16

@@ -3,6 +3,13 @@ import Form from "next/form";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { type ReactNode, Suspense } from "react";
+import {
+  type Country,
+  CountryFields,
+  type CountryText,
+  countrySummary,
+  namedCountries,
+} from "@/components/country-filter";
 import { OverviewList, OverviewListLoading } from "@/components/overview-list";
 import { SectionHeading } from "@/components/section-heading";
 import { Button } from "@/components/ui/button";
@@ -12,7 +19,7 @@ import { artistStats, type ScopeEpisode, scopeEpisodes, songStats } from "@/db/q
 import { airDate } from "@/i18n/format";
 import { artistRow, songRow } from "@/lib/rows";
 import { parseStatsQuery, type StatsQuery, statsHref } from "@/lib/stats-query";
-import { ARTIST_TABLE, type SearchParams, SONG_TABLE } from "@/lib/table";
+import { ARTIST_TABLE, countriesIn, type SearchParams, SONG_TABLE } from "@/lib/table";
 
 interface Props {
   searchParams: Promise<SearchParams>;
@@ -39,8 +46,12 @@ export default async function StatsPage({ searchParams }: Props) {
 }
 
 async function StatsView({ searchParams }: Props) {
-  const t = await getTranslations();
-  const [raw, shows] = await Promise.all([searchParams, listShows()]);
+  const [t, tc, raw, shows] = await Promise.all([
+    getTranslations(),
+    getTranslations("countries"),
+    searchParams,
+    listShows(),
+  ]);
   const query = parseStatsQuery(raw);
   const show = shows.find((known) => known.slug === query.show);
   const range = { show: show?.id, from: query.from ?? undefined, to: query.to ?? undefined };
@@ -54,42 +65,51 @@ async function StatsView({ searchParams }: Props) {
     ? inRange.filter((episode) => query.episodes?.includes(episode.id)).length
     : inRange.length;
   const rowOptions = { show: show?.id };
+  const countries = namedCountries(
+    [...countriesIn(songs, SONG_TABLE), ...countriesIn(artists, ARTIST_TABLE)],
+    tc,
+  );
   return (
     <div className="space-y-8">
-      <Form action="/stats" className="flex flex-wrap items-end gap-3">
-        <Field id="stats-show" label={t("stats.show")}>
-          <select
-            id="stats-show"
-            name="show"
-            defaultValue={show?.slug ?? ""}
-            className="h-8 rounded-lg border border-input bg-transparent px-2 text-sm"
-          >
-            <option value="">{t("stats.allShows")}</option>
-            {shows.map((known) => (
-              <option key={known.id} value={known.slug}>
-                {known.name}
-              </option>
-            ))}
-          </select>
-        </Field>
-        <Field id="stats-from" label={t("stats.from")}>
-          <Input
-            id="stats-from"
-            type="date"
-            name="from"
-            defaultValue={query.from ?? ""}
-            className="w-40"
-          />
-        </Field>
-        <Field id="stats-to" label={t("stats.to")}>
-          <Input
-            id="stats-to"
-            type="date"
-            name="to"
-            defaultValue={query.to ?? ""}
-            className="w-40"
-          />
-        </Field>
+      <Form action="/stats" className="space-y-3">
+        <div className="flex flex-wrap items-end gap-3">
+          <Field id="stats-show" label={t("stats.show")}>
+            <select
+              id="stats-show"
+              name="show"
+              defaultValue={show?.slug ?? ""}
+              className="h-8 rounded-lg border border-input bg-transparent px-2 text-sm"
+            >
+              <option value="">{t("stats.allShows")}</option>
+              {shows.map((known) => (
+                <option key={known.id} value={known.slug}>
+                  {known.name}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field id="stats-from" label={t("stats.from")}>
+            <Input
+              id="stats-from"
+              type="date"
+              name="from"
+              defaultValue={query.from ?? ""}
+              className="w-40"
+            />
+          </Field>
+          <Field id="stats-to" label={t("stats.to")}>
+            <Input
+              id="stats-to"
+              type="date"
+              name="to"
+              defaultValue={query.to ?? ""}
+              className="w-40"
+            />
+          </Field>
+        </div>
+        {(countries.length > 0 || query.countries.length > 0) && (
+          <CountryPicker query={query} offered={countries} t={tc} />
+        )}
         <Button type="submit">{t("stats.apply")}</Button>
       </Form>
 
@@ -165,6 +185,25 @@ function Field({ id, label, children }: { id: string; label: string; children: R
   );
 }
 
+function CountryPicker({
+  query,
+  offered,
+  t,
+}: {
+  query: StatsQuery;
+  offered: Country[];
+  t: CountryText;
+}) {
+  return (
+    <details className="rounded-lg border px-3 py-2">
+      <summary className="cursor-pointer text-sm font-medium">{countrySummary(query, t)}</summary>
+      <div className="mt-3 pb-1">
+        <CountryFields offered={offered} filter={query} t={t} />
+      </div>
+    </details>
+  );
+}
+
 function EpisodePicker({
   query,
   episodes,
@@ -187,6 +226,10 @@ function EpisodePicker({
         {query.show && <input type="hidden" name="show" value={query.show} />}
         {query.from && <input type="hidden" name="from" value={query.from} />}
         {query.to && <input type="hidden" name="to" value={query.to} />}
+        {query.countries.map((code) => (
+          <input key={code} type="hidden" name="country" value={code} />
+        ))}
+        {query.except && <input type="hidden" name="except" value="1" />}
         <ul className="max-h-96 space-y-1 overflow-y-auto">
           {episodes.map((episode) => (
             <li key={episode.id}>

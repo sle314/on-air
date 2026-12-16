@@ -29,6 +29,19 @@ describe.skipIf(skipWithoutDatabase)("stats for a scope", () => {
     expect(await aretha({})).toBe(2);
   });
 
+  it("gives song and artist rows their countries", async () => {
+    const songs = await songStats({ show });
+    const countries = (title: string) => songs.find((song) => song.title === title)?.countries;
+    expect(countries("Ne lomite mi bagrenje")).toEqual(["RS", "YU"]);
+    expect(countries("Texas Sun")).toEqual(["US"]);
+    expect(countries("Red Right Hand")).toEqual([]);
+    const artists = await artistStats({ show });
+    const country = (name: string) => artists.find((artist) => artist.name === name)?.country;
+    expect(country("Đorđe Balašević")).toBe("RS");
+    expect(country("Queen")).toBe("GB");
+    expect(country("Aretha Franklin")).toBeNull();
+  });
+
   it("counts only picked episodes, and nothing when none is picked", async () => {
     const [january] = await scopeEpisodes({ show, from: "2026-01-09", to: "2026-01-09" });
     const picked = { show, episodes: [january?.id ?? 0] };

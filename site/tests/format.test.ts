@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { airDate, approximateTime, clock, duration, number } from "@/i18n/format";
+import {
+  airDate,
+  allOfList,
+  anyOfList,
+  approximateTime,
+  clock,
+  countryName,
+  duration,
+  number,
+} from "@/i18n/format";
 
 describe("clock", () => {
   it("gives an exact position", () => {
@@ -46,5 +55,30 @@ describe("airDate", () => {
 describe("number", () => {
   it("groups thousands", () => {
     expect(number(12345)).toBe("12,345");
+  });
+});
+
+describe("countryName", () => {
+  const former = (code: string) => `former ${code}`;
+
+  it("names today's countries from their code", () => {
+    expect(countryName("RS", former)).toBe("Serbia");
+    expect(countryName("GB", former)).toBe("United Kingdom");
+  });
+
+  it("leaves former states to the caller, since Intl calls YU Serbia", () => {
+    expect(countryName("YU", former)).toBe("former YU");
+    expect(countryName("XC", former)).toBe("former XC");
+  });
+
+  it("falls back to the code for anything it doesn't know", () => {
+    expect(countryName("1x", former)).toBe("1x");
+  });
+});
+
+describe("lists", () => {
+  it("joins names with or and and", () => {
+    expect(anyOfList(["Serbia", "Yugoslavia"])).toBe("Serbia or Yugoslavia");
+    expect(allOfList(["United Kingdom", "United States"])).toBe("United Kingdom and United States");
   });
 });

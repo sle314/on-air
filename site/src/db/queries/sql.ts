@@ -74,6 +74,14 @@ export const SONG_COLUMNS = sql`
     r.track_id::int as "trackId", r.title, r.artist, display.song_key as "songKey",
     r.cover_url as "coverUrl", ${artistsOf(sql`r.recording`)} as artists`;
 
+/** The countries of the recording `r`, today's states first, as an array column. */
+export const COUNTRIES = sql`
+    array(
+        select rc.country from recording_countries rc
+        where rc.recording = r.recording
+        order by rc.former, rc.country
+    ) as countries`;
+
 export interface SongSummary {
   trackId: number;
   title: string;

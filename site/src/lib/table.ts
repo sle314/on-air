@@ -19,9 +19,17 @@ export interface TableSpec<Row, Sort extends string> {
   letterKey?: (row: Row) => string;
   /** Whether the default order is a ranking worth numbering. */
   ranks: boolean;
+  /** The country codes a row comes from; none for no country filter. */
+  countriesOf?: (row: Row) => readonly string[];
 }
 
-export interface TableState<Sort extends string> {
+/** Rows kept by country: those from any of `countries`, or with `except` those from none. */
+export interface CountryFilter {
+  countries: string[];
+  except: boolean;
+}
+
+export interface TableState<Sort extends string> extends CountryFilter {
   sort: Sort;
   letter: Letter | null;
   page: number;
@@ -33,8 +41,12 @@ export interface TablePage<Row> {
   total: number;
   page: number;
   pages: number;
-  /** Letters that have rows, before filtering, so every one stays reachable. */
+  /** Letters that have rows, before filtering by letter, so every one stays reachable. */
   letters: Letter[];
+  /** Codes of the countries any row comes from, before filtering, in no particular order. */
+  countries: string[];
+  /** Rows the country filter keeps, whatever the letter. */
+  matched: number;
   /** The rank of the first row shown. */
   start: number;
   /** The table has no rows at all, whatever the letter. */
@@ -46,6 +58,18 @@ export type SearchParams = Record<string, string | string[] | undefined>;
 export function letterOf(key: string): Letter {
   const first = key.charAt(0);
   return first >= "a" && first <= "z" ? (first as Letter) : "#";
+}
+
+/** Two capital letters: an ISO 3166-1 code, or a former state's such as "YU". */
+const COUNTRY_CODE = /^[A-Z]{2}$/;
+
+/** The country filter an address asks for: `country` repeated, and `except=1` to invert it. */
+export function parseCountries(raw: SearchParams): CountryFilter {
+  const picked = [raw.country]
+    .flat()
+    .filter((code): code is string => code !== undefined && COUNTRY_CODE.test(code));
+  const countries = [...new Set(picked)].sort();
+  return { countries, except: countries.length > 0 && [raw.except].flat()[0] === "1" };
 }
 
 export function parseTable<Row, Sort extends string>(
@@ -62,6 +86,7 @@ export function parseTable<Row, Sort extends string>(
     letter: letter ?? null,
     page: page && /^[1-9]\d{0,5}$/.test(page) ? Number(page) : 1,
     size: size ?? PAGE_SIZES[0],
+    ...(spec.countriesOf ? parseCountries(raw) : { countries: [], except: false }),
   };
 }
 
@@ -71,12 +96,18 @@ export function tablePage<Row, Sort extends string>(
   spec: TableSpec<Row, Sort>,
   size: number = state.size,
 ): TablePage<Row> {
-  const { letterKey } = spec;
-  const filed = new Set(letterKey ? rows.map((row) => letterOf(letterKey(row))) : []);
+  const { letterKey, countriesOf } = spec;
+  const matching =
+    countriesOf && state.countries.length > 0
+      ? rows.filter(
+          (row) => countriesOf(row).some((code) => state.countries.includes(code)) !== state.except,
+        )
+      : rows;
+  const filed = new Set(letterKey ? matching.map((row) => letterOf(letterKey(row))) : []);
   const kept =
     letterKey && state.letter
-      ? rows.filter((row) => letterOf(letterKey(row)) === state.letter)
-      : rows;
+      ? matching.filter((row) => letterOf(letterKey(row)) === state.letter)
+      : matching;
   const pages = Math.max(1, Math.ceil(kept.length / size));
   const page = Math.min(state.page, pages);
   const first = (page - 1) * size;
@@ -86,10 +117,16 @@ export function tablePage<Row, Sort extends string>(
     page,
     pages,
     letters: LETTERS.filter((letter) => filed.has(letter)),
+    countries: countriesIn(rows, spec),
+    matched: matching.length,
     start: first + 1,
     empty: rows.length === 0,
   };
 }
+
+/** Codes of the countries any of the rows comes from, in no particular order. */
+export const countriesIn = <Row, Sort extends string>(rows: Row[], spec: TableSpec<Row, Sort>) =>
+  spec.countriesOf ? [...new Set(rows.flatMap(spec.countriesOf))] : [];
 
 /** Whether a row's place is a rank worth numbering: a ranking's default order, every letter. */
 export const isRanking = <Row, Sort extends string>(
@@ -104,8 +141,8 @@ export const firstRows = <Row, Sort extends string>(
   count: number,
 ) => tablePage(rows, parseTable({}, spec), spec, count).rows;
 
-/** A link to the table with some of its state changed; a new sort, letter or size starts at page 1,
- * and defaults are left out so each view has one address. */
+/** A link to the table with some of its state changed; a new sort, letter, size or country filter
+ * starts at page 1, and defaults are left out so each view has one address. */
 export function tableHref<Row, Sort extends string>(
   base: string,
   state: TableState<Sort>,
@@ -116,6 +153,8 @@ export function tableHref<Row, Sort extends string>(
   const query = new URLSearchParams();
   if (next.sort !== defaultSort(spec)) query.set("sort", next.sort);
   if (next.letter) query.set("letter", next.letter);
+  for (const code of next.countries) query.append("country", code);
+  if (next.except && next.countries.length > 0) query.set("except", "1");
   if (next.page > 1) query.set("page", String(next.page));
   if (next.size !== PAGE_SIZES[0]) query.set("size", String(next.size));
   const search = query.toString();
@@ -208,6 +247,7 @@ export const SONG_TABLE: TableSpec<ShowSong, "plays" | "recent" | "title" | "art
   },
   letterKey: songArtistKey,
   ranks: true,
+  countriesOf: (song) => song.countries,
 };
 
 export const ARTIST_TABLE: TableSpec<ShowArtist, "plays" | "recent" | "name"> = {
@@ -233,6 +273,7 @@ export const ARTIST_TABLE: TableSpec<ShowArtist, "plays" | "recent" | "name"> = 
   },
   letterKey: (artist) => artist.nameKey,
   ranks: true,
+  countriesOf: (artist) => (artist.country ? [artist.country] : []),
 };
 
 export const EPISODE_TABLE: TableSpec<EpisodeSummary, "newest" | "oldest"> = {

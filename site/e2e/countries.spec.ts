@@ -1,0 +1,52 @@
+import { expect, test } from "@playwright/test";
+
+test("the songs tab keeps the songs from a former state", async ({ page }) => {
+  await page.goto("/shows/sample-show/songs?sort=title");
+  const rows = page.getByRole("main").getByRole("button", { name: /^What’s under/ });
+  await page.getByText("From any country").click();
+  await page.getByRole("checkbox", { name: "Yugoslavia" }).check();
+  await page.getByRole("button", { name: "Filter" }).click();
+  await expect(page).toHaveURL(/\?sort=title&country=YU&except=$/);
+  await expect(page.getByText("Only from Yugoslavia")).toBeVisible();
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toHaveAccessibleName("What’s under Ne lomite mi bagrenje");
+});
+
+test("the artists tab leaves out the chosen countries", async ({ page }) => {
+  await page.goto("/shows/sample-show/artists");
+  const main = page.getByRole("main");
+  await expect(main.getByRole("link", { name: "Queen" })).toBeVisible();
+  await page.getByText("From any country").click();
+  await page.getByRole("checkbox", { name: "United Kingdom" }).check();
+  await page.getByRole("checkbox", { name: "United States" }).check();
+  await page.getByRole("radio", { name: "All but these countries" }).check();
+  await page.getByRole("button", { name: "Filter" }).click();
+  await expect(page.getByText("From anywhere but United Kingdom and United States")).toBeVisible();
+  for (const name of ["Queen", "Khruangbin", "Leon Bridges"]) {
+    await expect(main.getByRole("link", { name, exact: true })).toHaveCount(0);
+  }
+  await expect(main.getByRole("link", { name: "Цеца" })).toBeVisible();
+  await expect(main.getByRole("link", { name: "Đorđe Balašević" })).toBeVisible();
+});
+
+test("a song and an artist show where they come from", async ({ page }) => {
+  await page.goto("/shows/sample-show/songs?country=YU");
+  await page.getByRole("link", { name: "Ne lomite mi bagrenje" }).click();
+  await expect(page.getByText("Serbia · Yugoslavia · First released 1985")).toBeVisible();
+  await page.getByRole("link", { name: "Đorđe Balašević" }).first().click();
+  await expect(page.getByRole("heading", { level: 1, name: "Đorđe Balašević" })).toBeVisible();
+  await expect(page.getByRole("paragraph").filter({ hasText: /^Serbia$/ })).toBeVisible();
+});
+
+test("stats keep both lists to the chosen countries", async ({ page }) => {
+  await page.goto("/stats?show=sample-show");
+  await page.getByText("From any country").click();
+  await page.getByRole("checkbox", { name: "Serbia" }).check();
+  await page.getByRole("button", { name: "Show stats" }).click();
+  await expect(page).toHaveURL(/country=RS/);
+  const main = page.getByRole("main");
+  await expect(main.getByRole("link", { name: "Кукавица" })).toBeVisible();
+  await expect(main.getByRole("link", { name: "Ne lomite mi bagrenje" })).toBeVisible();
+  await expect(main.getByRole("link", { name: "Texas Sun" })).toHaveCount(0);
+  await expect(main.getByRole("link", { name: "Queen" })).toHaveCount(0);
+});
