@@ -127,6 +127,25 @@ export async function scopeEpisodes(scope: StatsScope): Promise<ScopeEpisode[]> 
     order by "airDate" desc, e.id desc`);
 }
 
+/** One song in one episode of a scope, and how often it aired there. */
+export interface EpisodeLink {
+  recording: string;
+  episode: number;
+  plays: number;
+}
+
+/** Which episodes of a scope every song aired in, to list behind a count of plays. */
+export async function episodeLinks(scope: StatsScope): Promise<EpisodeLink[]> {
+  "use cache";
+  cacheLoadedData();
+  return rows<EpisodeLink>(sql`
+    select a.recording, a.episode_id::int as episode, count(*)::int as plays
+    from airings a
+    join episodes e on e.id = a.episode_id
+    where ${inScope(scope)}
+    group by a.recording, a.episode_id`);
+}
+
 /** Two songs aired in the same episodes, and in how many. */
 export interface SongPair {
   first: string;

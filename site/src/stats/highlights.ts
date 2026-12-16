@@ -91,6 +91,17 @@ export function decades(songs: ShowSong[]): Decade[] {
   return found;
 }
 
+/** The most played songs that first came out in the decade starting `start`. */
+export function decadeSongs(songs: ShowSong[], start: number, limit: number): ShowSong[] {
+  return songs
+    .filter((song) => {
+      const year = releaseYear(song);
+      return year !== null && year >= start && year < start + 10;
+    })
+    .toSorted((a, b) => b.plays - a.plays || a.title.localeCompare(b.title))
+    .slice(0, limit);
+}
+
 /** The release year half the airings are older than, of the songs whose year is known. */
 export function typicalYear(songs: ShowSong[]): number | null {
   const dated = songs

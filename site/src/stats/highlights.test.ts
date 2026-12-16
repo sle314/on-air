@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   catalogues,
+  decadeSongs,
   decades,
   evergreens,
   favourites,
@@ -105,6 +106,9 @@ describe("highlights", () => {
     ]);
     expect(typicalYear(songs)).toBe(1965);
     expect(titles(oldest(songs))).toEqual(["a", "b", "c"]);
+    expect(titles(decadeSongs(songs, 1980, 10))).toEqual(["b", "c"]);
+    expect(titles(decadeSongs(songs, 1980, 1))).toEqual(["b"]);
+    expect(decadeSongs(songs, 1970, 10)).toEqual([]);
     expect(decades([song("e")])).toEqual([]);
     expect(typicalYear([])).toBeNull();
   });

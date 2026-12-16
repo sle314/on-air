@@ -26,11 +26,13 @@ import { SectionHeading } from "@/shared/section-heading";
 import { TabLinks } from "@/shared/tab-links";
 import { Input } from "@/shared/ui/input";
 import { listShows } from "@/show/queries";
+import { type AiredIn, airedIn } from "@/stats/aired-in";
 import { findPicked } from "@/stats/focus";
 import { FocusField, FocusHighlights } from "@/stats/focus-section";
 import { Highlights } from "@/stats/highlights-section";
 import {
   artistStats,
+  episodeLinks,
   playedTogether,
   type ScopeEpisode,
   type ShowArtist,
@@ -105,11 +107,12 @@ export async function StatsView({ searchParams, tab }: Props) {
   }
   const range = { show: show.id, from: query.from ?? undefined, to: query.to ?? undefined };
   const counted = query.episodes ? { ...range, episodes: query.episodes } : range;
-  const [inRange, songs, artists, together] = await Promise.all([
+  const [inRange, songs, artists, together, links] = await Promise.all([
     scopeEpisodes(range),
     songStats(counted),
     artistStats(counted),
     tab === "highlights" ? playedTogether(counted, PAIRS_ASKED) : [],
+    tab === "highlights" ? episodeLinks(counted) : [],
   ]);
   const countedEpisodes = query.episodes
     ? inRange.filter((episode) => query.episodes?.includes(episode.id)).length
@@ -209,6 +212,7 @@ export async function StatsView({ searchParams, tab }: Props) {
               artists={keptByCountry(artists, query, ARTIST_TABLE)}
               together={together}
               episodes={countedEpisodes}
+              aired={airedIn(links, inRange)}
             />
           ) : (
             <div className="grid grid-cols-1 gap-10 md:grid-cols-2">
@@ -252,6 +256,7 @@ function HighlightsTab({
   artists,
   together,
   episodes,
+  aired,
 }: {
   query: StatsQuery;
   scope: StatsScope;
@@ -259,6 +264,7 @@ function HighlightsTab({
   artists: ShowArtist[];
   together: SongPair[];
   episodes: number;
+  aired: AiredIn;
 }) {
   const picked = findPicked(query.artist, query.song, songs, artists);
   const { focus } = picked;
@@ -266,9 +272,15 @@ function HighlightsTab({
     <div className="space-y-6">
       <FocusField query={query} songs={songs} artists={artists} picked={picked} />
       {focus ? (
-        <FocusHighlights focus={focus} scope={scope} songs={songs} />
+        <FocusHighlights focus={focus} scope={scope} songs={songs} aired={aired} />
       ) : (
-        <Highlights songs={songs} artists={artists} together={together} episodes={episodes} />
+        <Highlights
+          songs={songs}
+          artists={artists}
+          together={together}
+          episodes={episodes}
+          aired={aired}
+        />
       )}
     </div>
   );

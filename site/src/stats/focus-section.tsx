@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { airDate } from "@/i18n/format";
 import { artistPath } from "@/shared/urls";
+import { type AiredIn, sharedEpisodes } from "@/stats/aired-in";
 import { type Focus, type Picked, songLabel } from "@/stats/focus";
 import { FocusPicker } from "@/stats/focus-picker";
 import {
@@ -10,12 +11,15 @@ import {
   Card,
   decadeBars,
   Entry,
+  EpisodeDates,
   Glance,
+  type Opened,
   percentOf,
   Ranked,
   SongName,
+  SongPlays,
 } from "@/stats/highlight-parts";
-import { decades, evergreens, LISTED, yearSpan } from "@/stats/highlights";
+import { decadeSongs, decades, evergreens, LISTED, yearSpan } from "@/stats/highlights";
 import {
   airedAlongside,
   airingsByYear,
@@ -84,10 +88,12 @@ export async function FocusHighlights({
   focus,
   scope,
   songs,
+  aired,
 }: {
   focus: Focus;
   scope: StatsScope;
   songs: ShowSong[];
+  aired: AiredIn;
 }) {
   const [t, tf, tg, tu] = await Promise.all([
     getTranslations("highlights"),
@@ -119,13 +125,24 @@ export async function FocusHighlights({
   const lasting = focus.kind === "artist" ? evergreens(focus.songs) : [];
   const released = yearSpan(own);
   const plays = own.reduce((sum, song) => sum + song.plays, 0);
+  const episodesOf = (song: ShowSong): Opened => ({
+    title: t("panel.episodesWith", { name: song.title }),
+    content: <EpisodeDates episodes={aired.get(song.recording) ?? []} t={t} />,
+  });
+  const focusName = focus.kind === "artist" ? focus.artist.name : focus.song.title;
   const songList = (
     found: { song: ShowSong; count: number }[],
     value: (count: number) => string,
+    opens?: (song: ShowSong) => Opened,
   ) => (
     <Ranked>
       {found.map(({ song, count }) => (
-        <Entry key={song.recording} name={<SongName song={song} />} value={value(count)} />
+        <Entry
+          key={song.recording}
+          name={<SongName song={song} />}
+          value={value(count)}
+          opens={opens?.(song)}
+        />
       ))}
     </Ranked>
   );
@@ -153,7 +170,19 @@ export async function FocusHighlights({
           ...(byDecade.length > 0
             ? [
                 <Card key="decades" title={t("decades")} note={t("decadesNote")}>
-                  <Bars bars={decadeBars(byDecade, t)} column={t("decadeColumn")} t={t} />
+                  <Bars
+                    bars={decadeBars(byDecade, t, (decade) => ({
+                      title: t("panel.decadeSongs", { start: String(decade.start) }),
+                      content: (
+                        <SongPlays
+                          songs={decadeSongs(own, decade.start, own.length)}
+                          plays={(count) => tu("plays", { count })}
+                        />
+                      ),
+                    }))}
+                    column={t("decadeColumn")}
+                    t={t}
+                  />
                 </Card>,
               ]
             : []),
@@ -196,6 +225,7 @@ export async function FocusHighlights({
             {songList(
               focus.songs.map((song) => ({ song, count: song.plays })),
               (count) => tu("plays", { count }),
+              episodesOf,
             )}
           </Card>
         )}
@@ -204,6 +234,7 @@ export async function FocusHighlights({
             {songList(
               lasting.map((song) => ({ song, count: song.plays })),
               (count) => tu("plays", { count }),
+              episodesOf,
             )}
           </Card>
         )}
@@ -219,7 +250,22 @@ export async function FocusHighlights({
         )}
         {alongside.length > 0 && (
           <Card title={tf("alongside")} note={tf("alongsideNote")}>
-            {songList(counted(alongside), (count) => t("inEpisodes", { count }))}
+            {songList(
+              counted(alongside),
+              (count) => t("inEpisodes", { count }),
+              (song) => ({
+                title: t("panel.episodesAlongside", { name: focusName }),
+                content: (
+                  <EpisodeDates
+                    episodes={sharedEpisodes(aired, song.recording, recordings).map((episode) => ({
+                      ...episode,
+                      plays: 1,
+                    }))}
+                    t={t}
+                  />
+                ),
+              }),
+            )}
           </Card>
         )}
       </div>

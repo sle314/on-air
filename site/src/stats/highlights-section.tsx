@@ -2,19 +2,23 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { airDate, countryName } from "@/i18n/format";
 import { artistPath } from "@/shared/urls";
+import { type AiredIn, sharedEpisodes, songsByArtist } from "@/stats/aired-in";
 import {
   Bars,
   Card,
   decadeBars,
   Entry,
+  EpisodeDates,
   Glance,
   percentOf,
   Ranked,
   Shares,
   SongName,
+  SongPlays,
 } from "@/stats/highlight-parts";
 import {
   catalogues,
+  decadeSongs,
   decades,
   evergreens,
   favourites,
@@ -27,16 +31,21 @@ import {
 } from "@/stats/highlights";
 import type { ShowArtist, ShowSong, SongPair } from "@/stats/queries";
 
+/** How many songs a decade's bar lists. */
+const DECADE_SONGS = 10;
+
 export async function Highlights({
   songs,
   artists,
   together,
   episodes,
+  aired,
 }: {
   songs: ShowSong[];
   artists: ShowArtist[];
   together: SongPair[];
   episodes: number;
+  aired: AiredIn;
 }) {
   const [t, tf, tu, tc] = await Promise.all([
     getTranslations("highlights"),
@@ -57,6 +66,12 @@ export async function Highlights({
   );
   const genres = shares(songs, (song) => [song.genre]);
   const labels = shares(songs, (song) => [song.label]);
+  const byArtist = songsByArtist(songs);
+  const plays = (count: number) => tu("plays", { count });
+  const songsOf = (artist: ShowArtist) => ({
+    title: t("panel.songsBy", { name: artist.name }),
+    content: <SongPlays songs={byArtist.get(artist.id) ?? []} plays={plays} />,
+  });
   return (
     <section aria-label={t("label")} className="space-y-4">
       <Glance
@@ -64,7 +79,20 @@ export async function Highlights({
         beside={
           byDecade.length > 0 && (
             <Card title={t("decades")} note={t("decadesNote")}>
-              <Bars bars={decadeBars(byDecade, t)} column={t("decadeColumn")} t={t} />
+              <Bars
+                bars={decadeBars(byDecade, t, (decade) => ({
+                  title: t("panel.decadeSongs", { start: String(decade.start) }),
+                  content: (
+                    <SongPlays
+                      songs={decadeSongs(songs, decade.start, DECADE_SONGS)}
+                      plays={plays}
+                      byline
+                    />
+                  ),
+                }))}
+                column={t("decadeColumn")}
+                t={t}
+              />
               {year !== null && (
                 <p className="text-muted-foreground">{t("typicalYear", { year: String(year) })}</p>
               )}
@@ -127,6 +155,7 @@ export async function Highlights({
                   key={artist.id}
                   name={<Link href={artistPath(artist.slug)}>{artist.name}</Link>}
                   value={t("playsOfSongs", { plays: artist.plays, songs: artist.songs })}
+                  opens={songsOf(artist)}
                 />
               ))}
             </Ranked>
@@ -140,6 +169,7 @@ export async function Highlights({
                   key={artist.id}
                   name={<Link href={artistPath(artist.slug)}>{artist.name}</Link>}
                   value={tu("songs", { count: artist.songs })}
+                  opens={songsOf(artist)}
                 />
               ))}
             </Ranked>
@@ -176,6 +206,10 @@ export async function Highlights({
                     </>
                   }
                   value={tu("plays", { count: song.plays })}
+                  opens={{
+                    title: t("panel.episodesWith", { name: song.title }),
+                    content: <EpisodeDates episodes={aired.get(song.recording) ?? []} t={t} />,
+                  }}
                 />
               ))}
             </Ranked>
@@ -194,6 +228,17 @@ export async function Highlights({
                     </span>
                   }
                   value={t("inEpisodes", { count })}
+                  opens={{
+                    title: t("panel.episodesWithBoth"),
+                    content: (
+                      <EpisodeDates
+                        episodes={sharedEpisodes(aired, first.recording, [second.recording]).map(
+                          (episode) => ({ ...episode, plays: 1 }),
+                        )}
+                        t={t}
+                      />
+                    ),
+                  }}
                 />
               ))}
             </Ranked>

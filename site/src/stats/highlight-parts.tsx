@@ -1,8 +1,11 @@
 import Link from "next/link";
 import type { getTranslations } from "next-intl/server";
 import { Fragment, type ReactNode } from "react";
-import { artistPath, songPath } from "@/shared/urls";
+import { airDate } from "@/i18n/format";
+import { Details } from "@/shared/details";
+import { artistPath, episodePath, songPath } from "@/shared/urls";
 import { cn } from "@/shared/utils";
+import type { AiredEpisode } from "@/stats/aired-in";
 import type { Decade, Share } from "@/stats/highlights";
 import type { ShowSong } from "@/stats/queries";
 
@@ -53,12 +56,83 @@ export function Ranked({ children }: { children: ReactNode[] }) {
   );
 }
 
-export function Entry({ name, value }: { name: ReactNode; value: string }) {
+/** What a count in a list opens: a title for its panel and what goes in it. */
+export interface Opened {
+  title: string;
+  content: ReactNode;
+}
+
+export function Entry({ name, value, opens }: { name: ReactNode; value: string; opens?: Opened }) {
   return (
     <li className="flex items-center justify-between gap-3 py-1">
       <span className="min-w-0 [&_a]:hover:underline">{name}</span>
-      <span className="shrink-0 text-right text-muted-foreground tabular-nums">{value}</span>
+      <span className="shrink-0 text-right text-muted-foreground tabular-nums">
+        {opens ? (
+          <Details trigger={value} title={opens.title}>
+            {opens.content}
+          </Details>
+        ) : (
+          value
+        )}
+      </span>
     </li>
+  );
+}
+
+/** Songs with how often each aired, for a panel; `byline` adds each song's artist. */
+export function SongPlays({
+  songs,
+  plays,
+  byline = false,
+}: {
+  songs: ShowSong[];
+  plays: (count: number) => string;
+  byline?: boolean;
+}) {
+  return (
+    <ol className="space-y-1">
+      {songs.map((song) => (
+        <li key={song.recording} className="flex items-baseline justify-between gap-3">
+          <span className="min-w-0">
+            <Link href={songPath(song.slug)} className="hover:underline">
+              {song.title}
+            </Link>
+            {byline && (
+              <span className="text-muted-foreground">
+                {" · "}
+                {song.artist}
+              </span>
+            )}
+          </span>
+          <span className="shrink-0 text-muted-foreground tabular-nums">{plays(song.plays)}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** Episodes by air date, newest first, each marked with how often the song aired in it when more
+ * than once. Their titles stay on hover: in one show's stats they mostly repeat its name. */
+export function EpisodeDates({ episodes, t }: { episodes: AiredEpisode[]; t: HighlightText }) {
+  return (
+    <ol className="space-y-1">
+      {episodes.map((episode) => (
+        <li key={episode.id} className="flex items-baseline justify-between gap-3">
+          <Link
+            href={episodePath(episode.id, episode.airDate)}
+            title={episode.title}
+            className="tabular-nums hover:underline"
+          >
+            {airDate(episode.airDate)}
+          </Link>
+          {episode.plays > 1 && (
+            <span className="shrink-0 text-muted-foreground tabular-nums">
+              {t("panel.times", { count: episode.plays })}
+            </span>
+          )}
+        </li>
+      ))}
+    </ol>
   );
 }
 
@@ -154,6 +228,7 @@ export interface Bar {
   /** Shown on hover, e.g. "1980s: 12 airings". */
   title: string;
   value: number;
+  opens?: Opened;
 }
 
 /** Bars of airings, their height their count; the table beside them is for screen readers. */
@@ -161,22 +236,38 @@ export function Bars({ bars, column, t }: { bars: Bar[]; column: string; t: High
   const most = Math.max(...bars.map((bar) => bar.value));
   return (
     <>
-      <div className="flex h-28 items-end gap-0.5" aria-hidden>
-        {bars.map((bar) => (
-          <div
-            key={bar.key}
-            className="group flex h-full min-w-0 flex-1 flex-col"
-            title={bar.title}
-          >
-            <div className="flex flex-1 items-end">
-              <div
-                className="mx-auto w-full max-w-8 rounded-t bg-primary/70 group-hover:bg-primary"
-                style={{ height: `${(bar.value / most) * 100}%` }}
-              />
+      <div className="flex h-28 items-end gap-0.5">
+        {bars.map((bar) => {
+          const column = (
+            <>
+              <span className="flex w-full flex-1 items-end">
+                <span
+                  className="mx-auto block w-full max-w-8 rounded-t bg-primary/70 group-hover:bg-primary group-data-popup-open:bg-primary"
+                  style={{ height: `${(bar.value / most) * 100}%` }}
+                />
+              </span>
+              <span className="pt-1 text-center text-[10px] text-muted-foreground">
+                {bar.short}
+              </span>
+            </>
+          );
+          const className = "group flex h-full min-w-0 flex-1 flex-col";
+          return bar.opens && bar.value > 0 ? (
+            <Details
+              key={bar.key}
+              trigger={column}
+              title={bar.opens.title}
+              label={bar.title}
+              className={className}
+            >
+              {bar.opens.content}
+            </Details>
+          ) : (
+            <div key={bar.key} className={className} title={bar.title} aria-hidden>
+              {column}
             </div>
-            <span className="pt-1 text-center text-[10px] text-muted-foreground">{bar.short}</span>
-          </div>
-        ))}
+          );
+        })}
       </div>
       <table className="sr-only">
         <thead>
@@ -198,8 +289,13 @@ export function Bars({ bars, column, t }: { bars: Bar[]; column: string; t: High
   );
 }
 
-export const decadeBars = (found: Decade[], t: HighlightText): Bar[] =>
+export const decadeBars = (
+  found: Decade[],
+  t: HighlightText,
+  opens?: (decade: Decade) => Opened,
+): Bar[] =>
   found.map((decade) => ({
+    opens: opens?.(decade),
     key: String(decade.start),
     short: t("decade", { start: String(decade.start % 100).padStart(2, "0") }),
     name: t("decade", { start: String(decade.start) }),

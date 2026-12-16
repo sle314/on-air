@@ -256,7 +256,15 @@
     "artistCount": "{count, plural, one {# artist} other {# artists}}",
     "oldestNote": "By when the song first came out",
     "namedShare": "{name}: {under, select, yes {<1%} other {{share, number, percent}}}",
-    "otherShare": "Others: {under, select, yes {<1%} other {{share, number, percent}}}"
+    "otherShare": "Others: {under, select, yes {<1%} other {{share, number, percent}}}",
+    "panel": {
+      "songsBy": "Songs by {name}",
+      "episodesWith": "Episodes with {name}",
+      "episodesWithBoth": "Episodes with both",
+      "episodesAlongside": "Episodes with both it and {name}",
+      "decadeSongs": "Most played from the {start}s",
+      "times": "×{count, number}"
+    }
   },
   "seo": {
     "artist": "{name} on the radio: {plays, plural, one {# play} other {# plays}} of {songs, plural, one {# song} other {# songs}} in {episodes, plural, one {# episode} other {# episodes}}, last on {last}.",

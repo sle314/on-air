@@ -4,6 +4,7 @@ import {
   airedAlongside,
   airingsByYear,
   artistStats,
+  episodeLinks,
   neighbours,
   playedTogether,
   scopeEpisodes,
@@ -120,6 +121,9 @@ describe.skipIf(skipWithoutDatabase)("stats for a scope", () => {
       ["Somebody To Love – Queen", 2],
     ]);
     expect(await airedAlongside({ show }, [], 10)).toEqual([]);
+    const links = (await episodeLinks({ show })).filter((link) => link.recording === hand);
+    expect(links.reduce((sum, link) => sum + link.plays, 0)).toBe(3);
+    expect(new Set(links.map((link) => link.episode)).size).toBe(links.length);
     expect(await airingsByYear({ show }, [])).toEqual([]);
   });
 });

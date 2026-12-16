@@ -117,3 +117,16 @@ test("a song's artist in highlights opens the artist's page", async ({ page }) =
   await highlights.locator("li").getByRole("link", { name: "Queen", exact: true }).first().click();
   await expect(page).toHaveURL(/\/artists\/queen$/);
 });
+
+test("a count in highlights opens the episodes it counts", async ({ page }) => {
+  await page.goto("/stats/highlights?show=sample-show");
+  const highlights = page.getByRole("region", { name: "Highlights" });
+  await highlights
+    .getByRole("button", { name: /^in \d+ episodes$/ })
+    .first()
+    .click();
+  const panel = page.getByRole("dialog", { name: "Episodes with both" });
+  await expect(panel).toBeVisible();
+  await panel.getByRole("link").first().click();
+  await expect(page).toHaveURL(/\/episodes\//);
+});
