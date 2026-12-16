@@ -1,5 +1,6 @@
 "use client";
 
+import { Plus } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { Button } from "@/shared/ui/button";
 
@@ -26,6 +27,7 @@ export function MoreList({
           className="-ml-2 text-muted-foreground"
           onClick={() => setShown(shown + step)}
         >
+          <Plus aria-hidden />
           {more}
         </Button>
       )}
