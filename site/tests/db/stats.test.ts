@@ -1,0 +1,41 @@
+import { beforeAll, describe, expect, it } from "vitest";
+import { getShow } from "@/db/queries/shows";
+import { artistStats, scopeEpisodes, songStats } from "@/db/queries/stats";
+import { skipWithoutDatabase } from "./helpers";
+
+describe.skipIf(skipWithoutDatabase)("stats for a scope", () => {
+  let show = 0;
+  const plays = async (scope: Parameters<typeof songStats>[0]) =>
+    Object.fromEntries((await songStats(scope)).map((song) => [song.title, song.plays]));
+
+  beforeAll(async () => {
+    show = (await getShow("sample-show"))?.id ?? 0;
+  });
+
+  it("counts only the analysed episodes aired in a range, newest first", async () => {
+    const range = { show, from: "2026-01-01", to: "2026-12-31" };
+    expect((await scopeEpisodes(range)).map((episode) => episode.airDate)).toEqual([
+      "2026-02-13",
+      "2026-02-06",
+      "2026-01-09",
+    ]);
+    expect(await plays(range)).toMatchObject({ "Red Right Hand": 1 });
+  });
+
+  it("counts every show, and guest mixes, when no show is given", async () => {
+    const aretha = async (scope: Parameters<typeof songStats>[0]) =>
+      (await songStats(scope)).find((song) => song.artist === "Aretha Franklin")?.plays;
+    expect(await aretha({ show })).toBe(1);
+    expect(await aretha({})).toBe(2);
+  });
+
+  it("counts only picked episodes, and nothing when none is picked", async () => {
+    const [january] = await scopeEpisodes({ show, from: "2026-01-09", to: "2026-01-09" });
+    const picked = { show, episodes: [january?.id ?? 0] };
+    expect(Object.keys(await plays(picked)).sort()).toEqual([
+      "Somebody To Love (Live)",
+      "Кукавица",
+    ]);
+    expect(await artistStats({ episodes: [] })).toEqual([]);
+  });
+});

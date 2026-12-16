@@ -8,6 +8,10 @@ describe("overviewHref", () => {
     );
   });
 
+  it("keeps a parameter given several times", () => {
+    expect(overviewHref("/stats", { e: ["3", "9"] }, "songs", 2)).toBe("/stats?e=3&e=9&songs=2");
+  });
+
   it("leaves the first page out of the address", () => {
     expect(overviewHref("/shows/x", { songs: "2" }, "songs", 1)).toBe("/shows/x");
   });

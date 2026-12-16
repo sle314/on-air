@@ -59,14 +59,15 @@ moves to a plan in `docs/tasks/` and is crossed off here.
 - To settle: country of the artist vs. where the recording was released; artists with no
   match.
 
-## Stats for a date range, or for picked episodes — 2026-12-15
+## ~~Stats for a date range, or for picked episodes~~ — done 2026-12-16
 
-- A date range picker on a show's stats: top songs and artists counted only from episodes
-  aired in that range (e.g. one year, or one season).
-- A page where you pick episodes (or shows) yourself and get the same stats for just those.
-- To settle: keep the range or the picked list in the URL so a view can be shared and
-  bookmarked; whether the full song and artist tables follow the range too; how the picker
-  works on phones; whether picked episodes can span several shows.
+- One page, `/stats`, linked from the home page and each show: pick a show (or all shows,
+  guest mixes included) and an air date range, then optionally tick episodes in that range
+  to count only those. Everything is in the address (`show`, `from`, `to`, `e` per picked
+  episode), so a view can be shared; picked episodes can span shows. Most played songs and
+  artists page 10 at a time, as on the show overview.
+- Not done: the show's own full song and artist tables don't follow a range; the stats page
+  shows the top lists only.
 
 ## Spotify playlists for episodes — 2026-12-15
 

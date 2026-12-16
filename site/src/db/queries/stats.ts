@@ -1,6 +1,7 @@
-import { sql } from "drizzle-orm";
+import { type SQL, sql } from "drizzle-orm";
 import { cacheLoadedData } from "@/db/cache";
 import { rows } from "@/db/client";
+import { type EpisodeSummary, SUMMARY_COLUMNS, WITH_RUN } from "./episodes";
 import { airDate, creditedArtists, SONG_COLUMNS, type SongSummary } from "./sql";
 
 export interface ShowSong extends SongSummary {
@@ -18,11 +19,36 @@ export interface ShowArtist {
   lastAired: string;
 }
 
-// Every row of a show at once, cached per show, so sorting, filtering and paging never
+/** Which episodes stats count: any mix of one show, an air date range and picked episodes. */
+export interface StatsScope {
+  show?: number;
+  /** First and last air day counted, as "2026-01-31". */
+  from?: string;
+  to?: string;
+  episodes?: number[];
+}
+
+function inScope({ show, from, to, episodes }: StatsScope): SQL {
+  const conditions = [
+    show === undefined ? undefined : sql`e.show_id = ${show}`,
+    from === undefined ? undefined : sql`${airDate("e")} >= ${from}::date`,
+    to === undefined ? undefined : sql`${airDate("e")} <= ${to}::date`,
+    episodes === undefined
+      ? undefined
+      : // Id 0 never exists; it keeps the list valid SQL when nothing is picked.
+        sql`e.id in (${sql.join(
+          [0, ...episodes].map((id) => sql`${id}`),
+          sql`, `,
+        )})`,
+  ].filter((condition) => condition !== undefined);
+  return conditions.length > 0 ? sql.join(conditions, sql` and `) : sql`true`;
+}
+
+// Every row of a scope at once, cached per scope, so sorting, filtering and paging never
 // query again.
 
-/** Every song aired on a show, with its plays, episodes and last airing there. */
-export async function showSongStats(showId: number): Promise<ShowSong[]> {
+/** Every song aired in a scope, with its plays, episodes and last airing there. */
+export async function songStats(scope: StatsScope): Promise<ShowSong[]> {
   "use cache";
   cacheLoadedData();
   return rows<ShowSong>(sql`
@@ -35,12 +61,12 @@ export async function showSongStats(showId: number): Promise<ShowSong[]> {
     join episodes e on e.id = a.episode_id
     join recordings r on r.recording = a.recording
     join tracks display on display.id = r.track_id
-    where e.show_id = ${showId}
+    where ${inScope(scope)}
     group by r.recording, r.track_id, r.title, r.artist, display.song_key, r.cover_url`);
 }
 
-/** Every artist credited on a show, with their plays, songs and last airing there. */
-export async function showArtistStats(showId: number): Promise<ShowArtist[]> {
+/** Every artist credited in a scope, with their plays, songs and last airing there. */
+export async function artistStats(scope: StatsScope): Promise<ShowArtist[]> {
   "use cache";
   cacheLoadedData();
   return rows<ShowArtist>(sql`
@@ -54,6 +80,22 @@ export async function showArtistStats(showId: number): Promise<ShowArtist[]> {
     join episodes e on e.id = a.episode_id
     join credited c on c.recording = a.recording
     join artists ar on ar.id = c.artist_id
-    where e.show_id = ${showId}
+    where ${inScope(scope)}
     group by ar.id, ar.name, ar.name_key`);
+}
+
+export interface ScopeEpisode extends EpisodeSummary {
+  showName: string | null;
+}
+
+/** The analysed episodes in a scope, newest first: what its stats count. */
+export async function scopeEpisodes(scope: StatsScope): Promise<ScopeEpisode[]> {
+  "use cache";
+  cacheLoadedData();
+  return rows<ScopeEpisode>(sql`
+    select ${SUMMARY_COLUMNS}, s.name as "showName"
+    ${WITH_RUN}
+    left join shows s on s.id = e.show_id
+    where r.episode_id is not null and ${inScope(scope)}
+    order by "airDate" desc, e.id desc`);
 }

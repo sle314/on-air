@@ -131,5 +131,21 @@
     "uncheckedCount": "{count, plural, one {# clip} other {# clips}} not checked",
     "empty": "Every analysed episode was checked in full.",
     "seeAll": "All possibly incomplete episodes"
+  },
+  "stats": {
+    "title": "Stats",
+    "intro": "Most played songs and artists for one show or all of them, over any stretch of air dates, or for episodes you pick.",
+    "show": "Show",
+    "allShows": "All shows",
+    "from": "From",
+    "to": "To",
+    "apply": "Show stats",
+    "counted": "Counted from {count, plural, one {# analysed episode} other {# analysed episodes}}",
+    "picked": "Counted from {count, plural, one {# picked episode} other {# picked episodes}}",
+    "clearPicks": "Count every episode in the range",
+    "pick": "Pick episodes ({count, number} in this range)",
+    "pickApply": "Stats for the picked episodes",
+    "noSongs": "No songs found in these episodes.",
+    "open": "Stats for a date range or picked episodes"
   }
 }

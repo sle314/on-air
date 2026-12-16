@@ -1,0 +1,49 @@
+import type { SearchParams } from "@/lib/table";
+
+/** What the stats page counts, as its address gives it. */
+export interface StatsQuery {
+  show: string | null;
+  from: string | null;
+  to: string | null;
+  /** Picked episode ids, or null when the whole range counts. */
+  episodes: number[] | null;
+}
+
+export const MAX_PICKED = 500;
+
+const values = (raw: SearchParams, name: string) =>
+  [raw[name]].flat().filter((value): value is string => value !== undefined && value !== "");
+
+function day(value: string | undefined): string | null {
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+  const date = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value) ? value : null;
+}
+
+export function parseStatsQuery(raw: SearchParams): StatsQuery {
+  let from = day(values(raw, "from")[0]);
+  let to = day(values(raw, "to")[0]);
+  if (from && to && from > to) [from, to] = [to, from];
+  const picked = values(raw, "e")
+    .filter((value) => /^[1-9]\d{0,17}$/.test(value))
+    .map(Number)
+    .filter(Number.isSafeInteger);
+  return {
+    show: values(raw, "show")[0] ?? null,
+    from,
+    to,
+    episodes:
+      picked.length > 0 ? [...new Set(picked)].slice(0, MAX_PICKED).sort((a, b) => a - b) : null,
+  };
+}
+
+/** The stats page's address for a query, leaving out what isn't set. */
+export function statsHref(query: Partial<StatsQuery>): string {
+  const search = new URLSearchParams();
+  if (query.show) search.set("show", query.show);
+  if (query.from) search.set("from", query.from);
+  if (query.to) search.set("to", query.to);
+  for (const id of query.episodes ?? []) search.append("e", String(id));
+  const text = search.toString();
+  return text ? `/stats?${text}` : "/stats";
+}

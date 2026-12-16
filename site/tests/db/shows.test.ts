@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { showEpisodeList } from "@/db/queries/episodes";
 import { getShow, listShows, type ShowSummary } from "@/db/queries/shows";
-import { showArtistStats, showSongStats } from "@/db/queries/stats";
+import { artistStats, songStats } from "@/db/queries/stats";
 import { EPISODE_TABLE, firstRows, SONG_TABLE } from "@/lib/table";
 import { skipWithoutDatabase } from "./helpers";
 
@@ -24,7 +24,7 @@ describe.skipIf(skipWithoutDatabase)("shows and their statistics", () => {
   });
 
   it("counts plays per recording, merging copies and keeping versions apart", async () => {
-    const songs = firstRows(await showSongStats(showId), SONG_TABLE, 10);
+    const songs = firstRows(await songStats({ show: showId }), SONG_TABLE, 10);
     const airings = Object.fromEntries(songs.map((s) => [`${s.artist} / ${s.title}`, s.plays]));
     expect(songs[0]).toMatchObject({ title: "Red Right Hand", plays: 3, episodes: 3 });
     expect(airings).toMatchObject({
@@ -39,14 +39,14 @@ describe.skipIf(skipWithoutDatabase)("shows and their statistics", () => {
   });
 
   it("dates an undated episode by when it was published", async () => {
-    const songs = await showSongStats(showId);
+    const songs = await songStats({ show: showId });
     expect(songs.find((song) => song.title === "Ne lomite mi bagrenje")?.lastAired).toBe(
       "2026-02-06",
     );
   });
 
   it("lists every song of the show once", async () => {
-    const songs = await showSongStats(showId);
+    const songs = await songStats({ show: showId });
     expect(new Set(songs.map((song) => song.trackId)).size).toBe(songs.length);
     expect(songs.find((song) => song.title === "Кукавица")?.artists).toEqual([
       expect.objectContaining({ name: "Цеца", nameKey: "цеца" }),
@@ -54,7 +54,7 @@ describe.skipIf(skipWithoutDatabase)("shows and their statistics", () => {
   });
 
   it("credits every artist of an airing, without inventing combined ones", async () => {
-    const stats = await showArtistStats(showId);
+    const stats = await artistStats({ show: showId });
     expect(stats.find((artist) => artist.name === "Queen")).toMatchObject({
       songs: 2,
       lastAired: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),

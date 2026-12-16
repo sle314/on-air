@@ -4,7 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { ShowTable, ShowTableLoading } from "@/components/show-table";
 import { getShow, showParams } from "@/db/queries/shows";
-import { showSongStats } from "@/db/queries/stats";
+import { songStats } from "@/db/queries/stats";
 import { songRow } from "@/lib/rows";
 import { type SearchParams, SONG_TABLE } from "@/lib/table";
 import { decoded, showSectionPath } from "@/lib/urls";
@@ -30,7 +30,7 @@ export default async function ShowSongsPage({ params, searchParams }: Props) {
     <Suspense fallback={<ShowTableLoading />}>
       <ShowTable
         searchParams={searchParams}
-        rows={showSongStats(show.id)}
+        rows={songStats({ show: show.id })}
         spec={SONG_TABLE}
         sortLabels={{
           plays: t("table.sorts.plays"),

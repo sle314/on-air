@@ -7,8 +7,9 @@ import { OverviewList, OverviewListLoading } from "@/components/overview-list";
 import { SectionHeading } from "@/components/section-heading";
 import { showEpisodeList } from "@/db/queries/episodes";
 import { getShow, showParams } from "@/db/queries/shows";
-import { showArtistStats, showSongStats } from "@/db/queries/stats";
+import { artistStats, songStats } from "@/db/queries/stats";
 import { artistRow, episodeRow, songRow } from "@/lib/rows";
+import { statsHref } from "@/lib/stats-query";
 import { ARTIST_TABLE, EPISODE_TABLE, type SearchParams, SONG_TABLE } from "@/lib/table";
 import { decoded, type ShowSection, showPath, showSectionPath } from "@/lib/urls";
 
@@ -30,8 +31,8 @@ export default async function ShowPage({ params, searchParams }: Props) {
   if (!show) notFound();
   const t = await getTranslations();
   const [songs, artists, episodes] = await Promise.all([
-    showSongStats(show.id),
-    showArtistStats(show.id),
+    songStats({ show: show.id }),
+    artistStats({ show: show.id }),
     showEpisodeList(show.id),
   ]);
   const base = showPath(show.slug);
@@ -105,6 +106,15 @@ export default async function ShowPage({ params, searchParams }: Props) {
           </Suspense>
         )}
       </section>
+
+      {songs.length > 0 && (
+        <Link
+          href={statsHref({ show: show.slug })}
+          className="inline-block text-sm hover:underline"
+        >
+          {t("stats.open")}
+        </Link>
+      )}
     </div>
   );
 }

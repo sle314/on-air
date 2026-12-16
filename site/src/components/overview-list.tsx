@@ -54,8 +54,8 @@ export async function OverviewList<Row, Sort extends string>({
 export function overviewHref(base: string, raw: SearchParams, param: string, page: number): string {
   const query = new URLSearchParams();
   for (const [name, value] of Object.entries(raw)) {
-    const first = [value].flat()[0];
-    if (name !== param && first !== undefined) query.set(name, first);
+    if (name === param) continue;
+    for (const each of [value].flat()) if (each !== undefined) query.append(name, each);
   }
   if (page > 1) query.set(param, String(page));
   const search = query.toString();
