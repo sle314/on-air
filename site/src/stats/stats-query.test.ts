@@ -17,13 +17,22 @@ describe("parseStatsQuery", () => {
       episodes: [3, 9, 10],
       countries: [],
       except: false,
+      focus: null,
     });
   });
 
   it("drops what isn't a real day or id, and treats empty fields as unset", () => {
     expect(
       parseStatsQuery({ show: "", from: "2026-02-30", to: "soon", e: ["0", "x", "-1"] }),
-    ).toEqual({ show: null, from: null, to: null, episodes: null, countries: [], except: false });
+    ).toEqual({
+      show: null,
+      from: null,
+      to: null,
+      episodes: null,
+      countries: [],
+      except: false,
+      focus: null,
+    });
   });
 
   it("reads the countries the lists keep", () => {
@@ -54,5 +63,13 @@ describe("statsHref", () => {
       "/stats?show=x&country=GB&country=US&except=1",
     );
     expect(statsHref({ countries: [], except: true })).toBe("/stats");
+  });
+
+  it("keeps the picked artist or song only on the highlights tab", () => {
+    const query = { show: "x", focus: "Azra" };
+    expect(statsHref(query, "highlights")).toBe("/stats/highlights?show=x&focus=Azra");
+    expect(statsHref(query)).toBe("/stats?show=x");
+    expect(parseStatsQuery({ focus: "  Azra " }).focus).toBe("Azra");
+    expect(parseStatsQuery({ focus: "  " }).focus).toBeNull();
   });
 });

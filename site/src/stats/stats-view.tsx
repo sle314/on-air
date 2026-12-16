@@ -25,11 +25,17 @@ import { TabLinks } from "@/shared/tab-links";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { listShows } from "@/show/queries";
+import { findFocus } from "@/stats/focus";
+import { FocusHighlights, FocusPicker } from "@/stats/focus-section";
 import { Highlights } from "@/stats/highlights-section";
 import {
   artistStats,
   playedTogether,
   type ScopeEpisode,
+  type ShowArtist,
+  type ShowSong,
+  type SongPair,
+  type StatsScope,
   scopeEpisodes,
   songStats,
 } from "@/stats/queries";
@@ -177,7 +183,9 @@ export async function StatsView({ searchParams, tab }: Props) {
       {songs.length === 0 ? (
         <p className="text-muted-foreground">{t("stats.noSongs")}</p>
       ) : tab === "highlights" ? (
-        <Highlights
+        <HighlightsTab
+          query={query}
+          scope={counted}
           songs={keptByCountry(songs, query, SONG_TABLE)}
           artists={keptByCountry(artists, query, ARTIST_TABLE)}
           together={together}
@@ -221,6 +229,40 @@ export async function StatsView({ searchParams, tab }: Props) {
           apply={t("stats.pickApply")}
           showName={show?.name}
         />
+      )}
+    </div>
+  );
+}
+
+/** The highlights of every song counted, or of one artist or song once picked. */
+function HighlightsTab({
+  query,
+  scope,
+  songs,
+  artists,
+  together,
+  episodes,
+}: {
+  query: StatsQuery;
+  scope: StatsScope;
+  songs: ShowSong[];
+  artists: ShowArtist[];
+  together: SongPair[];
+  episodes: number;
+}) {
+  const focus = findFocus(query.focus, songs, artists);
+  return (
+    <div className="space-y-6">
+      <FocusPicker
+        query={query}
+        songs={songs}
+        artists={artists}
+        notFound={focus === null && query.focus !== null}
+      />
+      {focus ? (
+        <FocusHighlights focus={focus} scope={scope} songs={songs} />
+      ) : (
+        <Highlights songs={songs} artists={artists} together={together} episodes={episodes} />
       )}
     </div>
   );

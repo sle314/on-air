@@ -1,6 +1,14 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { getShow } from "@/show/queries";
-import { artistStats, playedTogether, scopeEpisodes, songStats } from "@/stats/queries";
+import {
+  airedAlongside,
+  airingsByYear,
+  artistStats,
+  neighbours,
+  playedTogether,
+  scopeEpisodes,
+  songStats,
+} from "@/stats/queries";
 import { skipWithoutDatabase } from "@/testing/db";
 
 describe.skipIf(skipWithoutDatabase)("stats for a scope", () => {
@@ -86,5 +94,34 @@ describe.skipIf(skipWithoutDatabase)("stats for a scope", () => {
       "Red Right Hand",
     );
     expect(await playedTogether({ show, episodes: [] }, 10)).toEqual([]);
+  });
+
+  it("tells what aired with one song: by year, right before and after, and alongside", async () => {
+    const songs = await songStats({ show });
+    const named = new Map(songs.map((song) => [song.recording, `${song.title} – ${song.artist}`]));
+    const name = (found: { recording: string; count: number }[]) =>
+      found.map(({ recording, count }) => [named.get(recording), count]);
+    const hand = songs.find((song) => song.title === "Red Right Hand")?.recording ?? "";
+
+    expect(await airingsByYear({ show }, [hand])).toEqual([
+      { year: 2025, count: 2 },
+      { year: 2026, count: 1 },
+    ]);
+    const around = await neighbours({ show }, hand, 10);
+    expect(name(around.before)).toEqual([
+      ["Somebody To Love – Queen", 2],
+      ["Texas Sun – Khruangbin & Leon Bridges", 1],
+    ]);
+    expect(name(around.after).toSorted()).toEqual([
+      ["Texas Sun – Khruangbin & Leon Bridges", 1],
+      ["Кукавица – Цеца", 1],
+    ]);
+    const alongside = name(await airedAlongside({ show }, [hand], 10));
+    expect(alongside[0]).toEqual(["Somebody To Love – Queen", 2]);
+    expect(alongside.map(([title]) => title)).not.toContain(
+      "Red Right Hand – Nick Cave & The Bad Seeds",
+    );
+    expect(await airedAlongside({ show }, [], 10)).toEqual([]);
+    expect(await airingsByYear({ show }, [])).toEqual([]);
   });
 });

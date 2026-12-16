@@ -50,3 +50,30 @@ test("highlights have their own tab, which keeps the filters", async ({ page }) 
   await expect(page).toHaveURL(/\/stats\?show=sample-show$/);
   await expect(page.getByRole("heading", { name: "Most played songs" })).toBeVisible();
 });
+
+test("an artist's or song's page opens its own highlights", async ({ page }) => {
+  await page.goto("/shows/sample-show/songs");
+  await page.getByRole("main").getByRole("link", { name: "Red Right Hand" }).click();
+  await page.getByRole("link", { name: "See its highlights" }).click();
+  await expect(page).toHaveURL(/\/stats\/highlights\?focus=/);
+  const highlights = page.getByRole("region", { name: "Highlights" });
+  await expect(highlights.getByText(/^3 plays, number 1 of/)).toBeVisible();
+  const before = highlights.locator("div.rounded-lg", { hasText: "Aired right before" });
+  await expect(before.getByRole("link", { name: "Somebody To Love" })).toBeVisible();
+  await expect(before.getByText("2 times")).toBeVisible();
+
+  await page.getByLabel("Highlights for").fill("Queen");
+  await page.getByRole("button", { name: "Show", exact: true }).click();
+  await expect(page).toHaveURL(/focus=Queen$/);
+  await expect(highlights.getByRole("heading", { name: "Queen" })).toBeVisible();
+  const songs = highlights.locator("div.rounded-lg", { hasText: "Most played songs" });
+  await expect(songs.getByRole("listitem")).toHaveCount(2);
+
+  await page.getByLabel("Highlights for").fill("Nobody");
+  await page.getByRole("button", { name: "Show", exact: true }).click();
+  await expect(
+    page.getByText("No artist or song called “Nobody” aired in these episodes."),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "All artists and songs" }).click();
+  await expect(highlights.getByText("Played together")).toBeVisible();
+});

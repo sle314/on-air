@@ -154,7 +154,8 @@
       "played": "Most played",
       "highlights": "Highlights"
     },
-    "highlightsTitle": "Stats highlights"
+    "highlightsTitle": "Stats highlights",
+    "seeHighlights": "See its highlights"
   },
   "countries": {
     "former": {
@@ -208,7 +209,28 @@
     "decadeColumn": "Decade",
     "airingsColumn": "Airings",
     "showMore": "Show more",
-    "label": "Highlights"
+    "label": "Highlights",
+    "focus": {
+      "label": "Highlights for",
+      "placeholder": "All artists and songs, or type one",
+      "apply": "Show",
+      "clear": "All artists and songs",
+      "notFound": "No artist or song called “{name}” aired in these episodes.",
+      "artistGlance": "{plays, plural, one {# play} other {# plays}}, number {rank, number} of {of, plural, one {# artist} other {# artists}}, {share, number, percent} of airings",
+      "songGlance": "{plays, plural, one {# play} other {# plays}}, number {rank, number} of {of, plural, one {# song} other {# songs}}, {share, number, percent} of airings",
+      "aired": "Aired from {first} to {last}",
+      "released": "First released in {year}",
+      "songs": "Most played songs",
+      "byYear": "By year",
+      "byYearNote": "Airings in each year",
+      "year": "Year",
+      "yearPlays": "{year}: {count, plural, one {# airing} other {# airings}}",
+      "alongside": "Aired alongside",
+      "alongsideNote": "Other songs in the same episodes",
+      "before": "Aired right before",
+      "after": "Aired right after",
+      "times": "{count, plural, one {once} other {# times}}"
+    }
   },
   "seo": {
     "artist": "{name} on the radio: {plays, plural, one {# play} other {# plays}} of {songs, plural, one {# song} other {# songs}} in {episodes, plural, one {# episode} other {# episodes}}, last on {last}.",

@@ -153,3 +153,103 @@ export async function playedTogether(scope: StatsScope, limit: number): Promise<
     order by episodes desc, first, second
     limit ${limit}`);
 }
+
+/** `column in (...)` for a list that may be empty, which SQL itself refuses. */
+function inList(column: SQL, values: string[]): SQL {
+  if (values.length === 0) return sql`false`;
+  return sql`${column} in (${sql.join(
+    values.map((value) => sql`${value}`),
+    sql`, `,
+  )})`;
+}
+
+/** A song aired near the chosen ones, and in how many episodes, or how many times. */
+export interface SongCount {
+  recording: string;
+  count: number;
+}
+
+/** Other songs aired in the same episodes as any of `recordings`, by how many episodes. */
+export async function airedAlongside(
+  scope: StatsScope,
+  recordings: string[],
+  limit: number,
+): Promise<SongCount[]> {
+  "use cache";
+  cacheLoadedData();
+  return rows<SongCount>(sql`
+    with aired as (
+        select distinct a.episode_id, a.recording
+        from airings a
+        join episodes e on e.id = a.episode_id
+        where ${inScope(scope)}
+    )
+    select recording, count(*)::int as count
+    from aired
+    where episode_id in (
+        select episode_id from aired where ${inList(sql`recording`, recordings)}
+    )
+      and not ${inList(sql`recording`, recordings)}
+    group by recording
+    order by count desc, recording
+    limit ${limit}`);
+}
+
+export interface YearCount {
+  year: number;
+  count: number;
+}
+
+/** How often `recordings` aired in each year of the scope, oldest first. */
+export async function airingsByYear(scope: StatsScope, recordings: string[]): Promise<YearCount[]> {
+  "use cache";
+  cacheLoadedData();
+  return rows<YearCount>(sql`
+    select extract(year from ${airDate("e")})::int as year, count(*)::int as count
+    from airings a
+    join episodes e on e.id = a.episode_id
+    where ${inScope(scope)} and ${inList(sql`a.recording`, recordings)}
+    group by 1
+    order by 1`);
+}
+
+export interface Neighbours {
+  before: SongCount[];
+  after: SongCount[];
+}
+
+/** The songs aired right before and right after `recording`, most often first. */
+export async function neighbours(
+  scope: StatsScope,
+  recording: string,
+  limit: number,
+): Promise<Neighbours> {
+  "use cache";
+  cacheLoadedData();
+  const found = await rows<SongCount & { side: "before" | "after" }>(sql`
+    with ordered as (
+        select
+            a.recording,
+            lag(a.recording) over running as before,
+            lead(a.recording) over running as after
+        from airings a
+        join episodes e on e.id = a.episode_id
+        where ${inScope(scope)}
+          and a.episode_id in (select episode_id from airings where recording = ${recording})
+        window running as (partition by a.episode_id order by a.start_s)
+    )
+    select 'before' as side, before as recording, count(*)::int as count
+    from ordered where recording = ${recording} and before is not null
+    group by before
+    union all
+    select 'after', after, count(*)::int
+    from ordered where recording = ${recording} and after is not null
+    group by after
+    order by count desc, recording`);
+  const side = (name: "before" | "after") =>
+    found
+      .filter((row) => row.side === name)
+      .slice(0, limit)
+      .map(({ recording: r, count }) => ({ recording: r, count }));
+  return { before: side("before"), after: side("after") };
+}

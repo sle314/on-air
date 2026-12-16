@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { ArtistPhoto, OutLink } from "@/artist/artist-photo";
@@ -13,6 +14,7 @@ import { JsonLd } from "@/seo/json-ld";
 import { fromSlug } from "@/shared/ref";
 import { SectionHeading } from "@/shared/section-heading";
 import { hostName } from "@/shared/urls";
+import { statsHref } from "@/stats/stats-query";
 
 interface Props {
   params: Promise<{ ref: string }>;
@@ -77,6 +79,12 @@ export default async function ArtistPage({ params }: Props) {
                   last: airDate(artist.lastAired),
                 })}
           </p>
+          <Link
+            href={statsHref({ focus: artist.name }, "highlights")}
+            className="inline-block text-sm text-muted-foreground underline hover:text-foreground"
+          >
+            {t("stats.seeHighlights")}
+          </Link>
         </div>
       </header>
       <section>

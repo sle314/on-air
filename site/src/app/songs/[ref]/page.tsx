@@ -13,6 +13,8 @@ import { fromSlug } from "@/shared/ref";
 import { SectionHeading } from "@/shared/section-heading";
 import { getSong, songArtists, songBySlug, songEpisodes, songVersions } from "@/song/queries";
 import { songJsonLd, songMetadata } from "@/song/song-seo";
+import { songLabel } from "@/stats/focus";
+import { statsHref } from "@/stats/stats-query";
 
 interface Props {
   params: Promise<{ ref: string }>;
@@ -71,6 +73,12 @@ export default async function SongPage({ params }: Props) {
           {origin.length > 0 && (
             <p className="text-sm text-muted-foreground">{origin.join(" · ")}</p>
           )}
+          <Link
+            href={statsHref({ focus: songLabel(song) }, "highlights")}
+            className="inline-block text-sm text-muted-foreground underline hover:text-foreground"
+          >
+            {t("stats.seeHighlights")}
+          </Link>
         </div>
       </header>
 
