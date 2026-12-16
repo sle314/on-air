@@ -1,4 +1,4 @@
-import { Disc3 } from "lucide-react";
+import { Disc3, UserRound } from "lucide-react";
 import { FallibleImage } from "@/components/fallible-image";
 import { imageUrl } from "@/lib/urls";
 import { cn } from "@/lib/utils";
@@ -10,6 +10,7 @@ export function Artwork({
   sizes,
   className,
   header = false,
+  portrait = false,
 }: {
   src: string | null;
   alt: string;
@@ -17,11 +18,14 @@ export function Artwork({
   className?: string;
   /** At the top of its page, where it is the first thing seen, so it loads right away. */
   header?: boolean;
+  /** A photo of a person or band: its placeholder is a person, not a record. */
+  portrait?: boolean;
 }) {
   const safe = imageUrl(src);
+  const Placeholder = portrait ? UserRound : Disc3;
   return (
     <div className={cn("relative aspect-square overflow-hidden rounded-xl bg-muted", className)}>
-      <Disc3
+      <Placeholder
         aria-hidden="true"
         className="absolute inset-0 m-auto size-1/3 text-muted-foreground/50"
       />

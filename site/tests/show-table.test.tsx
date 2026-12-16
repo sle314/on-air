@@ -22,6 +22,7 @@ const artists: ShowArtist[] = Array.from({ length: 120 }, (_, index) => ({
   plays: 200 - index,
   songs: 1,
   lastAired: "2026-01-01",
+  imageUrl: null,
 }));
 
 const render = async (query: Record<string, string>) =>

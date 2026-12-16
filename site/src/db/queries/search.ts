@@ -2,7 +2,7 @@ import { type SQL, sql } from "drizzle-orm";
 import { cacheLoadedData } from "@/db/cache";
 import { rows } from "@/db/client";
 import type { CountryFilter } from "@/lib/table";
-import { creditedArtists, SONG_COLUMNS, type SongSummary } from "./sql";
+import { ARTIST_IMAGE, creditedArtists, SONG_COLUMNS, type SongSummary } from "./sql";
 
 export interface SongMatch extends SongSummary {
   plays: number;
@@ -14,6 +14,7 @@ export interface ArtistMatch {
   nameKey: string;
   plays: number;
   songs: number;
+  imageUrl: string | null;
 }
 
 /** The first matches, most played first, and how many there are in all. */
@@ -92,7 +93,7 @@ export async function searchArtists(
   const found = await rows<ArtistMatch & { total: number }>(sql`
     with ${creditedArtists}
     select
-        ar.id::int, ar.name, ar.name_key as "nameKey", count(*)::int as plays,
+        ar.id::int, ar.name, ar.name_key as "nameKey", ${ARTIST_IMAGE}, count(*)::int as plays,
         count(distinct a.recording)::int as songs, count(*) over ()::int as total
     from artists ar
     join credited c on c.artist_id = ar.id

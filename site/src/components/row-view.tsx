@@ -4,6 +4,7 @@ import { Fragment, type ReactElement } from "react";
 import { Artwork } from "@/components/artwork";
 import { Badge } from "@/components/ui/badge";
 import type { ListRow } from "@/lib/rows";
+import { cn } from "@/lib/utils";
 
 /** One row's content. Plain markup with no messages, so server pages and client lists share it. */
 /** `rankDigits`: the longest rank in the list, so every row's number takes the same width. */
@@ -27,7 +28,13 @@ export function RowView({
         </span>
       )}
       {row.image !== undefined && (
-        <Artwork src={row.image} alt="" sizes="40px" className="size-10 shrink-0 rounded-md" />
+        <Artwork
+          src={row.image}
+          alt=""
+          sizes="40px"
+          portrait={row.portrait}
+          className={cn("size-10 shrink-0", row.portrait ? "rounded-full" : "rounded-md")}
+        />
       )}
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-x-2">

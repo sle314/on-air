@@ -2,7 +2,14 @@ import { type SQL, sql } from "drizzle-orm";
 import { cacheLoadedData } from "@/db/cache";
 import { rows } from "@/db/client";
 import { type EpisodeSummary, SUMMARY_COLUMNS, WITH_RUN } from "./episodes";
-import { airDate, COUNTRIES, creditedArtists, SONG_COLUMNS, type SongSummary } from "./sql";
+import {
+  ARTIST_IMAGE,
+  airDate,
+  COUNTRIES,
+  creditedArtists,
+  SONG_COLUMNS,
+  type SongSummary,
+} from "./sql";
 
 export interface ShowSong extends SongSummary {
   /** ISO codes of the countries it comes from, former states such as "YU" last. */
@@ -20,6 +27,7 @@ export interface ShowArtist {
   plays: number;
   songs: number;
   lastAired: string;
+  imageUrl: string | null;
 }
 
 /** Which episodes stats count: any mix of one show, an air date range and picked episodes. */
@@ -76,7 +84,7 @@ export async function artistStats(scope: StatsScope): Promise<ShowArtist[]> {
   return rows<ShowArtist>(sql`
     with ${creditedArtists}
     select
-        ar.id::int, ar.name, ar.name_key as "nameKey", ar.country,
+        ar.id::int, ar.name, ar.name_key as "nameKey", ar.country, ${ARTIST_IMAGE},
         count(*)::int as plays,
         count(distinct a.recording)::int as songs,
         max(${airDate("e")})::text as "lastAired"

@@ -67,6 +67,7 @@ describe("artistRow", () => {
         plays: 4,
         songs: 2,
         lastAired: "2026-01-09",
+        imageUrl: "https://upload.wikimedia.org/leon.jpg",
       },
       t,
     );
@@ -76,7 +77,7 @@ describe("artistRow", () => {
       count: "4 plays",
       node: { kind: "artist", id: 2 },
     });
-    expect(row.image).toBeUndefined();
+    expect(row).toMatchObject({ image: "https://upload.wikimedia.org/leon.jpg", portrait: true });
   });
 });
 

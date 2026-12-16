@@ -26,6 +26,8 @@ export interface ListRow {
   count?: string;
   /** Artwork address; null draws the placeholder, absent draws no artwork. */
   image?: string | null;
+  /** The artwork is a photo of the artist, drawn round. */
+  portrait?: boolean;
   badge?: { text: string; variant: "outline" | "secondary" };
   listen?: { href: string; text: string; label: string };
   /** What the row opens to; `show` keeps its children to one show. */
@@ -93,6 +95,7 @@ export interface ArtistSummary {
   plays: number;
   songs: number;
   lastAired?: string;
+  imageUrl: string | null;
 }
 
 export function artistRow(
@@ -104,6 +107,8 @@ export function artistRow(
     key: `artist-${artist.id}`,
     href: artistPath(artist.id, artist.nameKey),
     title: artist.name,
+    image: artist.imageUrl,
+    portrait: true,
     detail: joined(
       t("units.songs", { count: artist.songs }),
       artist.lastAired ? t("show.lastAired", { date: airDate(artist.lastAired) }) : undefined,

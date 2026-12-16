@@ -90,3 +90,8 @@ export interface SongSummary {
   coverUrl: string | null;
   artists: CreditedArtist[];
 }
+
+/** The address of the photo of the artist `ar`, or null. */
+export const ARTIST_IMAGE = sql`(
+    select i.url from artist_images i where i.artist_id = ar.id
+) as "imageUrl"`;

@@ -40,6 +40,11 @@ describe.skipIf(skipWithoutDatabase)("stats for a scope", () => {
     expect(country("Đorđe Balašević")).toBe("RS");
     expect(country("Queen")).toBe("GB");
     expect(country("Aretha Franklin")).toBeNull();
+    const photo = (name: string) => artists.find((artist) => artist.name === name)?.imageUrl;
+    expect(photo("Đorđe Balašević")).toBe(
+      "https://upload.wikimedia.org/sample/400px-balasevic.jpg",
+    );
+    expect(photo("Queen")).toBeNull();
   });
 
   it("counts only picked episodes, and nothing when none is picked", async () => {
