@@ -110,3 +110,10 @@ test("stats wait for a show to be picked", async ({ page }) => {
   await expect(page).toHaveURL(/\/stats\?show=sample-show$/);
   await expect(page.getByText("Counted from 5 analysed episodes")).toBeVisible();
 });
+
+test("a song's artist in highlights opens the artist's page", async ({ page }) => {
+  await page.goto("/stats/highlights?show=sample-show");
+  const highlights = page.getByRole("region", { name: "Highlights" });
+  await highlights.locator("li").getByRole("link", { name: "Queen", exact: true }).first().click();
+  await expect(page).toHaveURL(/\/artists\/queen$/);
+});

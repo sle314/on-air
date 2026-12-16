@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { getTranslations } from "next-intl/server";
-import type { ReactNode } from "react";
-import { songPath } from "@/shared/urls";
+import { Fragment, type ReactNode } from "react";
+import { artistPath, songPath } from "@/shared/urls";
 import { cn } from "@/shared/utils";
 import type { Decade, Share } from "@/stats/highlights";
 import type { ShowSong } from "@/stats/queries";
@@ -68,7 +68,14 @@ export function SongName({ song }: { song: ShowSong }) {
       <Link href={songPath(song.slug)}>{song.title}</Link>
       <span className="text-muted-foreground">
         {" · "}
-        {song.artist}
+        {song.artists.length === 0
+          ? song.artist
+          : song.artists.map((artist, index) => (
+              <Fragment key={artist.id}>
+                {index > 0 && ", "}
+                <Link href={artistPath(artist.slug)}>{artist.name}</Link>
+              </Fragment>
+            ))}
       </span>
     </span>
   );
