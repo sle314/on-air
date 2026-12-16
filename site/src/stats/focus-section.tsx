@@ -141,6 +141,13 @@ export async function FocusHighlights({
       </h2>
       <Glance
         title={t("glance")}
+        beside={
+          byDecade.length > 0 ? (
+            <Card title={t("decades")} note={t("decadesNote")}>
+              <Bars bars={decadeBars(byDecade, t)} column={t("decadeColumn")} t={t} />
+            </Card>
+          ) : null
+        }
         figures={[
           { label: tg("plays"), value: tg("number", { value: plays }) },
           {
@@ -185,11 +192,6 @@ export async function FocusHighlights({
         {years.length > 0 && (
           <Card title={tf("byYear")} note={tf("byYearNote")}>
             <Bars bars={yearBars(years, tf)} column={tf("year")} t={t} />
-          </Card>
-        )}
-        {byDecade.length > 0 && (
-          <Card title={t("decades")} note={t("decadesNote")}>
-            <Bars bars={decadeBars(byDecade, t)} column={t("decadeColumn")} t={t} />
           </Card>
         )}
         {lasting.length > 0 && (

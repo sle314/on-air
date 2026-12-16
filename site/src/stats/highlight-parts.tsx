@@ -3,6 +3,7 @@ import type { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 import { MoreList } from "@/shared/more-list";
 import { songPath } from "@/shared/urls";
+import { cn } from "@/shared/utils";
 import type { Decade, Share } from "@/stats/highlights";
 import type { ShowSong } from "@/stats/queries";
 
@@ -131,20 +132,42 @@ export interface Figure {
   note?: string;
 }
 
-/** A row of headline figures across the page, above the taller boxes. */
-export function Glance({ title, figures }: { title: string; figures: Figure[] }) {
+/** A row of headline figures across the page, above the taller boxes; a box `beside` it
+ * shares the row on wide screens. */
+export function Glance({
+  title,
+  figures,
+  beside,
+}: {
+  title: string;
+  figures: Figure[];
+  beside?: ReactNode;
+}) {
   return (
-    <div className="space-y-3 rounded-lg border p-4 text-sm">
-      <h3 className="font-heading font-semibold">{title}</h3>
-      <dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3 lg:grid-cols-5">
-        {figures.map((figure) => (
-          <div key={figure.label} className="min-w-0">
-            <dt className="text-xs text-muted-foreground">{figure.label}</dt>
-            <dd className="font-heading text-xl font-semibold tabular-nums">{figure.value}</dd>
-            {figure.note && <dd className="text-xs text-muted-foreground">{figure.note}</dd>}
-          </div>
-        ))}
-      </dl>
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+      <div
+        className={cn(
+          "space-y-3 rounded-lg border p-4 text-sm md:col-span-2",
+          !beside && "xl:col-span-3",
+        )}
+      >
+        <h3 className="font-heading font-semibold">{title}</h3>
+        <dl
+          className={cn(
+            "grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3",
+            !beside && "lg:grid-cols-5",
+          )}
+        >
+          {figures.map((figure) => (
+            <div key={figure.label} className="min-w-0">
+              <dt className="text-xs text-muted-foreground">{figure.label}</dt>
+              <dd className="font-heading text-xl font-semibold tabular-nums">{figure.value}</dd>
+              {figure.note && <dd className="text-xs text-muted-foreground">{figure.note}</dd>}
+            </div>
+          ))}
+        </dl>
+      </div>
+      {beside && <div className="md:col-span-2 xl:col-span-1 [&>*]:h-full">{beside}</div>}
     </div>
   );
 }

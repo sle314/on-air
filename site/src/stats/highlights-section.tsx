@@ -60,6 +60,16 @@ export async function Highlights({
     <section aria-label={t("label")} className="space-y-4">
       <Glance
         title={t("glance")}
+        beside={
+          byDecade.length > 0 ? (
+            <Card title={t("decades")} note={t("decadesNote")}>
+              <Bars bars={decadeBars(byDecade, t)} column={t("decadeColumn")} t={t} />
+              {year !== null && (
+                <p className="text-muted-foreground">{t("typicalYear", { year: String(year) })}</p>
+              )}
+            </Card>
+          ) : null
+        }
         figures={[
           { label: tf("episodes"), value: tf("number", { value: episodes }) },
           { label: tf("airings"), value: tf("number", { value: counted.airings }) },
@@ -132,14 +142,6 @@ export async function Highlights({
                 />
               ))}
             </Ranked>
-          </Card>
-        )}
-        {byDecade.length > 0 && (
-          <Card title={t("decades")} note={t("decadesNote")}>
-            <Bars bars={decadeBars(byDecade, t)} column={t("decadeColumn")} t={t} />
-            {year !== null && (
-              <p className="text-muted-foreground">{t("typicalYear", { year: String(year) })}</p>
-            )}
           </Card>
         )}
         {oldestAired.length > 0 && (
