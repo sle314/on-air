@@ -7,18 +7,22 @@ from aiohttp_retry import ExponentialRetry
 from shazamio import HTTPClient, Shazam
 
 from audio_scraper.catalog.apple import AppleArtists
+from audio_scraper.catalog.facts import ArtistImageSource, SongFactsSource
 from audio_scraper.catalog.musicbrainz import MusicBrainz
+from audio_scraper.catalog.wikimedia import Wikimedia, WikimediaImages
 from audio_scraper.config import Settings
 from audio_scraper.fingerprint.index import FingerprintIndex
 from audio_scraper.http import create_client
 from audio_scraper.recognition.base import Recognizer
 from audio_scraper.recognition.local import IndexRecognizer, LocalFirst
 from audio_scraper.recognition.shazam import ShazamDetails, ShazamRecognizer
+from audio_scraper.services.musicbrainz import MusicBrainzFacts
 from audio_scraper.sources.local import LocalSource
 from audio_scraper.sources.mixcloud.client import MixcloudClient
 from audio_scraper.sources.mixcloud.source import MixcloudSource
 from audio_scraper.sources.registry import SourceRegistry
 from audio_scraper.sources.ytdlp.source import YtDlpSource
+from audio_scraper.storage import JsonStore
 from audio_scraper.throttle import Throttle
 
 
@@ -42,20 +46,40 @@ async def _clients() -> AsyncGenerator[tuple[httpx.AsyncClient, Shazam]]:
         yield http, shazam
 
 
+@dataclass(frozen=True, slots=True)
+class FactSources:
+    songs: SongFactsSource
+    images: ArtistImageSource
+
+
 @asynccontextmanager
 async def open_catalog(
-    settings: Settings,
-) -> AsyncGenerator[tuple[ShazamDetails, AppleArtists, MusicBrainz]]:
+    settings: Settings, store: JsonStore
+) -> AsyncGenerator[tuple[ShazamDetails, AppleArtists, FactSources]]:
     async with _clients() as (http, shazam):
         yield (
             ShazamDetails(shazam, Throttle(settings.recognizer_interval_s)),
             AppleArtists(http),
-            MusicBrainz(http, Throttle(MUSICBRAINZ_INTERVAL_S)),
+            fact_sources(store, http),
         )
 
 
 # MusicBrainz allows one request a second from each client.
 MUSICBRAINZ_INTERVAL_S = 1.1
+WIKIMEDIA_INTERVAL_S = 0.5
+
+
+def fact_sources(store: JsonStore, http: httpx.AsyncClient | None) -> FactSources:
+    """The services song facts and artist photos come from; the only place that names them.
+    Without a client, only their saved answers are used."""
+    return FactSources(
+        songs=MusicBrainzFacts(
+            store, MusicBrainz(http, Throttle(MUSICBRAINZ_INTERVAL_S)) if http else None
+        ),
+        images=WikimediaImages(
+            store, Wikimedia(http, Throttle(WIKIMEDIA_INTERVAL_S)) if http else None
+        ),
+    )
 
 
 @asynccontextmanager

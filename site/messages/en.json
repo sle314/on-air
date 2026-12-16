@@ -80,7 +80,9 @@
   "artist": {
     "songs": "Songs played",
     "playedOn": "played on {date}",
-    "playedFrom": "played from {first} to {last}"
+    "playedFrom": "played from {first} to {last}",
+    "photoBy": "Photo: <link>{author}</link>",
+    "photoFrom": "Photo: <link>{host}</link>"
   },
   "units": {
     "episodes": "{count, plural, one {# episode} other {# episodes}}",

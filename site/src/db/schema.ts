@@ -125,6 +125,23 @@ export const artists = pgTable("artists", {
 	unique("artists_key_key").on(table.key),
 ]);
 
+export const artistImages = pgTable("artist_images", {
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	artistId: bigint("artist_id", { mode: "number" }).primaryKey().notNull(),
+	url: text().notNull(),
+	pageUrl: text("page_url").notNull(),
+	source: text().notNull(),
+	author: text(),
+	licence: text(),
+	licenceUrl: text("licence_url"),
+}, (table) => [
+	foreignKey({
+			columns: [table.artistId],
+			foreignColumns: [artists.id],
+			name: "artist_images_artist_id_fkey"
+		}).onDelete("cascade"),
+]);
+
 export const trackArtists = pgTable("track_artists", {
 	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
 	trackId: bigint("track_id", { mode: "number" }).notNull(),

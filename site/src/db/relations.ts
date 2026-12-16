@@ -1,5 +1,5 @@
 import { relations } from "drizzle-orm/relations";
-import { shows, episodes, plays, tracks, analysisRuns, trackArtists, artists, artistExternalIds, trackExternalIds } from "./schema";
+import { shows, episodes, plays, tracks, analysisRuns, artists, artistImages, trackArtists, artistExternalIds, trackExternalIds } from "./schema";
 
 export const episodesRelations = relations(episodes, ({one, many}) => ({
 	show: one(shows, {
@@ -38,6 +38,19 @@ export const analysisRunsRelations = relations(analysisRuns, ({one}) => ({
 	}),
 }));
 
+export const artistImagesRelations = relations(artistImages, ({one}) => ({
+	artist: one(artists, {
+		fields: [artistImages.artistId],
+		references: [artists.id]
+	}),
+}));
+
+export const artistsRelations = relations(artists, ({many}) => ({
+	artistImages: many(artistImages),
+	trackArtists: many(trackArtists),
+	artistExternalIds: many(artistExternalIds),
+}));
+
 export const trackArtistsRelations = relations(trackArtists, ({one}) => ({
 	track: one(tracks, {
 		fields: [trackArtists.trackId],
@@ -47,11 +60,6 @@ export const trackArtistsRelations = relations(trackArtists, ({one}) => ({
 		fields: [trackArtists.artistId],
 		references: [artists.id]
 	}),
-}));
-
-export const artistsRelations = relations(artists, ({many}) => ({
-	trackArtists: many(trackArtists),
-	artistExternalIds: many(artistExternalIds),
 }));
 
 export const artistExternalIdsRelations = relations(artistExternalIds, ({one}) => ({

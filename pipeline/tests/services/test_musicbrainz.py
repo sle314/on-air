@@ -3,9 +3,10 @@ import pytest
 import respx
 from pydantic import JsonValue
 
+from audio_scraper.catalog.facts import ArtistFacts, SongFacts
 from audio_scraper.catalog.musicbrainz import API, MusicBrainz, MusicBrainzData, Record
 from audio_scraper.domain.models import Track
-from audio_scraper.services.musicbrainz import read_musicbrainz, refresh_musicbrainz
+from audio_scraper.services.musicbrainz import MusicBrainzFacts, read_musicbrainz
 from audio_scraper.storage import JsonStore
 from audio_scraper.throttle import Throttle
 
@@ -35,7 +36,14 @@ class FakeMusicBrainz:
         self.recordings_by_isrc = {ISRC: [recording("rec-1", (EKV, "Ekatarina Velika"))]}
         self.artists_by_id: dict[str, Record] = {
             # Filed under Yugoslavia, started in Belgrade.
-            EKV: {"id": EKV, "country": "YU", "begin-area": {"id": "belgrade"}},
+            EKV: {
+                "id": EKV,
+                "country": "YU",
+                "begin-area": {"id": "belgrade"},
+                "relations": [
+                    {"type": "wikidata", "url": {"resource": "https://www.wikidata.org/wiki/Q1"}}
+                ],
+            },
         }
         self.areas_by_id = {
             "belgrade": area("belgrade", "City", [], parent="serbia"),
@@ -64,34 +72,59 @@ def song(isrc: str | None) -> Track:
     return Track(key=f"k{isrc}", artist="EKV", title="Song", isrc=isrc)
 
 
+EKV_FACTS = SongFacts(
+    ids={"musicbrainz": "rec-1"},
+    first_released="1986",
+    artists=(
+        ArtistFacts(
+            name="Ekatarina Velika", ids={"musicbrainz": EKV, "wikidata": "Q1"}, country="RS"
+        ),
+    ),
+)
+
+
 async def test_finds_a_state_today_through_where_an_artist_started(tmp_path) -> None:
     store = JsonStore(tmp_path)
     lookups = FakeMusicBrainz()
-    found = await refresh_musicbrainz(store, [song(ISRC), song(None)], lookups)
+    found = await MusicBrainzFacts(store, lookups).song_facts([song(ISRC), song(None)])
     assert lookups.asked == [ISRC, EKV, "belgrade", "serbia"]
-    assert found.state(EKV) == "RS"
-    assert read_musicbrainz(store) == found
+    assert found == {ISRC: EKV_FACTS}
     again = FakeMusicBrainz()
-    await refresh_musicbrainz(store, [song(ISRC)], again)
+    assert await MusicBrainzFacts(store, again).song_facts([song(ISRC)]) == found
     assert again.asked == []
+    assert await MusicBrainzFacts(store, None).song_facts([song(ISRC)]) == found
 
 
 async def test_remembers_what_musicbrainz_doesnt_know(tmp_path) -> None:
     store = JsonStore(tmp_path)
-    await refresh_musicbrainz(store, [song("GBAAA0000001")], FakeMusicBrainz())
+    unknown = [song("GBAAA0000001")]
+    await MusicBrainzFacts(store, FakeMusicBrainz()).song_facts(unknown)
     lookups = FakeMusicBrainz()
-    found = await refresh_musicbrainz(store, [song("GBAAA0000001")], lookups)
-    assert (lookups.asked, found.recording("GBAAA0000001")) == ([], None)
+    assert await MusicBrainzFacts(store, lookups).song_facts(unknown) == {}
+    assert lookups.asked == []
 
 
 async def test_a_failed_lookup_is_asked_again_next_time(tmp_path) -> None:
     store = JsonStore(tmp_path)
-    found = await refresh_musicbrainz(store, [song(ISRC)], FakeMusicBrainz(failing={EKV}))
-    assert found.state(EKV) is None
+    failing = FakeMusicBrainz(failing={EKV})
+    found = await MusicBrainzFacts(store, failing).song_facts([song(ISRC)])
+    assert found[ISRC].artists[0].country is None
     lookups = FakeMusicBrainz()
-    found = await refresh_musicbrainz(store, [song(ISRC)], lookups)
+    found = await MusicBrainzFacts(store, lookups).song_facts([song(ISRC)])
     assert lookups.asked == [EKV, "belgrade", "serbia"]
-    assert found.state(EKV) == "RS"
+    assert found == {ISRC: EKV_FACTS}
+
+
+async def test_artists_saved_before_links_were_asked_for_are_asked_again(tmp_path) -> None:
+    store = JsonStore(tmp_path)
+    old = FakeMusicBrainz()
+    old.artists_by_id[EKV] = {"id": EKV, "country": "RS"}
+    await MusicBrainzFacts(store, old).song_facts([song(ISRC)])
+    lookups = FakeMusicBrainz()
+    found = await MusicBrainzFacts(store, lookups).song_facts([song(ISRC)])
+    assert EKV in lookups.asked
+    assert found[ISRC].artists[0].ids["wikidata"] == "Q1"
+    assert read_musicbrainz(store).artists[EKV] == lookups.artists_by_id[EKV]
 
 
 @pytest.mark.parametrize(

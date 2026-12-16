@@ -11,12 +11,14 @@ from audio_scraper.runs import RunRecord
 from audio_scraper.storage import (
     ARTIST_NAMES,
     EPISODE,
+    EPISODES,
     MB_AREAS,
     MB_ARTISTS,
     MB_RECORDINGS,
-    EPISODES,
     PLAYS,
     RUN,
+    WIKIDATA_PORTRAITS,
+    WIKIMEDIA_FILES,
     JsonStore,
     episode_dir,
 )
@@ -161,7 +163,40 @@ MB_ARTISTS_BY_ID = {
     "mb-kb": {"id": "mb-kb", "country": "US"},
     "mb-lb": {"id": "mb-lb", "country": "US"},
     "mb-ceca": {"id": "mb-ceca", "country": "RS"},
-    "mb-db": {"id": "mb-db", "country": "YU", "begin-area": {"id": "novi-sad"}},
+    "mb-db": {
+        "id": "mb-db",
+        "country": "YU",
+        "begin-area": {"id": "novi-sad"},
+        "relations": [
+            {
+                "type": "wikidata",
+                "url": {"resource": "https://www.wikidata.org/wiki/Q-db"},
+            }
+        ],
+    },
+}
+# What Wikidata and Commons would say: Balašević has a photo, credited to its author.
+PORTRAITS = {"Q-db": "Balasevic sample.jpg"}
+COMMONS_FILES = {
+    "Balasevic sample.jpg": {
+        "title": "File:Balasevic sample.jpg",
+        "imageinfo": [
+            {
+                "url": "https://upload.wikimedia.org/sample/balasevic.jpg",
+                "thumburl": "https://upload.wikimedia.org/sample/400px-balasevic.jpg",
+                "descriptionurl": "https://commons.wikimedia.org/wiki/File:Balasevic_sample.jpg",
+                "extmetadata": {
+                    "Artist": {
+                        "value": '<a href="//commons.wikimedia.org">Sample Author</a>'
+                    },
+                    "LicenseShortName": {"value": "CC BY-SA 3.0"},
+                    "LicenseUrl": {
+                        "value": "https://creativecommons.org/licenses/by-sa/3.0"
+                    },
+                },
+            }
+        ],
+    }
 }
 MB_AREAS_BY_ID = {
     "novi-sad": {
@@ -184,6 +219,8 @@ def main() -> None:
     catalog.write(MB_RECORDINGS, MB_RECORDINGS_BY_ISRC)
     catalog.write(MB_ARTISTS, MB_ARTISTS_BY_ID)
     catalog.write(MB_AREAS, MB_AREAS_BY_ID)
+    catalog.write(WIKIDATA_PORTRAITS, PORTRAITS)
+    catalog.write(WIKIMEDIA_FILES, COMMONS_FILES)
     for found, (plays, failed_at) in RUNS.items():
         store = JsonStore(episode_dir(DATA / "runs", found))
         store.write(EPISODE, found)

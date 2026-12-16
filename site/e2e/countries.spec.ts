@@ -36,6 +36,16 @@ test("a song and an artist show where they come from", async ({ page }) => {
   await page.getByRole("link", { name: "Đorđe Balašević" }).first().click();
   await expect(page.getByRole("heading", { level: 1, name: "Đorđe Balašević" })).toBeVisible();
   await expect(page.getByRole("paragraph").filter({ hasText: /^Serbia$/ })).toBeVisible();
+  const photo = page.getByRole("figure");
+  await expect(photo.getByRole("img", { name: "Đorđe Balašević" })).toHaveAttribute(
+    "src",
+    "https://upload.wikimedia.org/sample/400px-balasevic.jpg",
+  );
+  await expect(photo).toContainText("Photo: Sample Author, CC BY-SA 3.0");
+  await expect(photo.getByRole("link", { name: "Sample Author" })).toHaveAttribute(
+    "href",
+    "https://commons.wikimedia.org/wiki/File:Balasevic_sample.jpg",
+  );
 });
 
 test("stats keep both lists to the chosen countries", async ({ page }) => {

@@ -1,0 +1,23 @@
+{
+  "Balasevic sample.jpg": {
+    "title": "File:Balasevic sample.jpg",
+    "imageinfo": [
+      {
+        "url": "https://upload.wikimedia.org/sample/balasevic.jpg",
+        "thumburl": "https://upload.wikimedia.org/sample/400px-balasevic.jpg",
+        "descriptionurl": "https://commons.wikimedia.org/wiki/File:Balasevic_sample.jpg",
+        "extmetadata": {
+          "Artist": {
+            "value": "<a href=\"//commons.wikimedia.org\">Sample Author</a>"
+          },
+          "LicenseShortName": {
+            "value": "CC BY-SA 3.0"
+          },
+          "LicenseUrl": {
+            "value": "https://creativecommons.org/licenses/by-sa/3.0"
+          }
+        }
+      }
+    ]
+  }
+}

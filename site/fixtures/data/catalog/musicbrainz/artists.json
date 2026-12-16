@@ -20,6 +20,14 @@
     "country": "YU",
     "begin-area": {
       "id": "novi-sad"
-    }
+    },
+    "relations": [
+      {
+        "type": "wikidata",
+        "url": {
+          "resource": "https://www.wikidata.org/wiki/Q-db"
+        }
+      }
+    ]
   }
 }

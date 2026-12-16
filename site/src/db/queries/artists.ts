@@ -13,6 +13,16 @@ export interface Artist {
   episodes: number;
   firstAired: string;
   lastAired: string;
+  photo: ArtistPhoto | null;
+}
+
+/** A photo of the artist from an outside service, with what crediting it takes. */
+export interface ArtistPhoto {
+  url: string;
+  pageUrl: string;
+  author: string | null;
+  licence: string | null;
+  licenceUrl: string | null;
 }
 
 /** An artist the site credits with at least one airing; others have no page. */
@@ -27,7 +37,14 @@ export async function getArtist(id: number): Promise<Artist | undefined> {
         count(distinct a.recording)::int as songs,
         count(distinct a.episode_id)::int as episodes,
         min(${airDate("e")})::text as "firstAired",
-        max(${airDate("e")})::text as "lastAired"
+        max(${airDate("e")})::text as "lastAired",
+        (
+            select json_build_object(
+                'url', i.url, 'pageUrl', i.page_url, 'author', i.author,
+                'licence', i.licence, 'licenceUrl', i.licence_url
+            )
+            from artist_images i where i.artist_id = ar.id
+        ) as photo
     from artists ar
     join credited c on c.artist_id = ar.id
     join airings a on a.recording = c.recording

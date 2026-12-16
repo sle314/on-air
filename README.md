@@ -79,6 +79,13 @@ track's first release date (`tracks.first_released`), and each recording's count
 first came out while its artists' state was part of it (an EKV song from 1986 is Serbia and
 Yugoslavia; a song from 2015 by a Croatian band is only Croatia).
 
+Artist photos come from Wikimedia Commons, through the Wikidata item MusicBrainz links each artist
+to; each is stored with its author and licence (`artist_images`), and the artist page credits it.
+These services fill two roles defined in `catalog/facts.py`, song facts and artist photos, in
+shapes that name no service; `fact_sources` in `context.py` is the only place that picks them, so
+another service can take a role by implementing it there, without touching the database or the
+site.
+
 In the database a song is a `track`: one Shazam entry. Copies of one recording found under
 different entries share its `recording` (the `recordings` view has one row each): the same ISRC
 makes them one, and without an ISRC so does the exact same artist and title. Covers, live takes,

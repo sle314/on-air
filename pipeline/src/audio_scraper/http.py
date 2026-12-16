@@ -4,6 +4,9 @@ import httpx
 import stamina
 
 USER_AGENT = "Mozilla/5.0 (compatible; audio-scraper)"
+# Open data services (MusicBrainz, Wikimedia) ask every client to name itself, and throttle
+# or block anonymous ones.
+NAMED_USER_AGENT = "audio-scraper/0.1 (personal radio tracklist project)"
 RETRYABLE_STATUS = frozenset({429, 500, 502, 503, 504})
 
 

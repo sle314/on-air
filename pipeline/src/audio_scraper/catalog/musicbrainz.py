@@ -6,13 +6,14 @@ import httpx
 from pydantic import BaseModel, ConfigDict, Field, JsonValue
 
 from audio_scraper.catalog.countries import GONE_STATES
+from audio_scraper.catalog.facts import ArtistFacts, SongFacts
+from audio_scraper.http import NAMED_USER_AGENT
 from audio_scraper.throttle import Throttle
 
 LOG = logging.getLogger(__name__)
 
+SERVICE = "musicbrainz"
 API = "https://musicbrainz.org/ws/2"
-# MusicBrainz asks every client to name itself, and throttles anonymous ones harder.
-USER_AGENT = "audio-scraper/0.1 (personal radio tracklist project)"
 MAX_AREA_DEPTH = 6
 MAX_ATTEMPTS = 6
 
@@ -43,11 +44,33 @@ class AreaRef(_Parsed):
     id: str
 
 
+class Url(_Parsed):
+    resource: str
+
+
+class UrlLink(_Parsed):
+    type: str
+    url: Url | None = None
+
+
 class Artist(_Parsed):
     id: str
     country: str | None = None
     area: AreaRef | None = None
     begin_area: AreaRef | None = Field(None, alias="begin-area")
+    links: list[UrlLink] = Field(default_factory=list, alias="relations")
+
+    @property
+    def wikidata(self) -> str | None:
+        """The artist's Wikidata item, e.g. "Q1146"."""
+        return next(
+            (
+                link.url.resource.rstrip("/").rsplit("/", 1)[-1]
+                for link in self.links
+                if link.type == "wikidata" and link.url
+            ),
+            None,
+        )
 
 
 class AreaLink(_Parsed):
@@ -93,6 +116,23 @@ class MusicBrainzData:
     def artist(self, mbid: str) -> Artist | None:
         raw = self.artists.get(mbid)
         return Artist.model_validate(raw) if raw else None
+
+    def song_facts(self, isrc: str) -> SongFacts | None:
+        recording = self.recording(isrc)
+        if recording is None:
+            return None
+        return SongFacts(
+            ids={SERVICE: recording.id},
+            first_released=recording.first_release_date,
+            artists=tuple(self._artist_facts(credit) for credit in recording.credits),
+        )
+
+    def _artist_facts(self, credit: Credit) -> ArtistFacts:
+        mbid = credit.artist.id
+        artist = self.artist(mbid)
+        wikidata = artist.wikidata if artist else None
+        ids = {SERVICE: mbid} | ({"wikidata": wikidata} if wikidata else {})
+        return ArtistFacts(name=credit.name, ids=ids, country=self.state(mbid))
 
     def area(self, area_id: str) -> Area | None:
         raw = self.areas.get(area_id)
@@ -164,7 +204,7 @@ class MusicBrainz:
         return [raw for raw in found if isinstance(raw, dict)] if isinstance(found, list) else []
 
     async def artist(self, mbid: str) -> Record | None:
-        return await self._get(f"artist/{mbid}")
+        return await self._get(f"artist/{mbid}", inc="url-rels")
 
     async def area(self, area_id: str) -> Record | None:
         return await self._get(f"area/{area_id}", inc="area-rels")
@@ -177,7 +217,7 @@ class MusicBrainz:
         for _ in range(MAX_ATTEMPTS):
             await self._throttle.wait()
             response = await self._http.get(
-                f"{API}/{path}", params=params, headers={"User-Agent": USER_AGENT}
+                f"{API}/{path}", params=params, headers={"User-Agent": NAMED_USER_AGENT}
             )
             if response.status_code != httpx.codes.SERVICE_UNAVAILABLE:
                 break

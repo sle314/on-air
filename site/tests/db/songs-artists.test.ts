@@ -116,6 +116,17 @@ describe.skipIf(skipWithoutDatabase)("songs and artists", () => {
     expect((await getArtist(artistId("!!!")))?.country).toBeNull();
   });
 
+  it("gives an artist its photo and credit, and null when there is none", async () => {
+    expect((await getArtist(artistId("Đorđe Balašević")))?.photo).toEqual({
+      url: "https://upload.wikimedia.org/sample/400px-balasevic.jpg",
+      pageUrl: "https://commons.wikimedia.org/wiki/File:Balasevic_sample.jpg",
+      author: "Sample Author",
+      licence: "CC BY-SA 3.0",
+      licenceUrl: "https://creativecommons.org/licenses/by-sa/3.0",
+    });
+    expect((await getArtist(artistId("Цеца")))?.photo).toBeNull();
+  });
+
   it("has no page for an artist the site never credits", async () => {
     expect(await getArtist(artistId("Khruangbin & Leon Bridges"))).toBeUndefined();
   });
