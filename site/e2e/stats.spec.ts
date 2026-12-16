@@ -13,7 +13,7 @@ test("stats count a show's episodes in a date range, then picked ones", async ({
   const songs = section(page, "Most played songs");
   await expect(songs.getByRole("link", { name: "Red Right Hand" })).toBeVisible();
 
-  await page.getByText("Pick episodes (3 in this range)").click();
+  await page.getByText("All 3 in the range").click();
   await page.getByRole("checkbox", { name: /Jan 9, 2026/ }).check();
   await page.getByRole("button", { name: "Show stats" }).click();
   await expect(page.getByText("Counted from 1 picked episode")).toBeVisible();
@@ -38,6 +38,7 @@ test("highlights have their own tab, which keeps the filters", async ({ page }) 
   await expect(highlights.getByText("Played together")).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Most played songs" })).toHaveCount(0);
 
+  await page.locator("summary:visible", { hasText: "Only from Serbia" }).click();
   await page.getByRole("link", { name: "Clear countries" }).click();
   await expect(page).toHaveURL(/\/stats\/highlights\?show=sample-show$/);
   await expect(highlights.getByText("Songs aired once")).toBeVisible();

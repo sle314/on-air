@@ -67,6 +67,7 @@ test("stats keep both lists to the chosen countries", async ({ page }) => {
   await expect(songs.getByRole("link", { name: "Ne lomite mi bagrenje" })).toBeVisible();
   await expect(main.getByRole("link", { name: "Texas Sun" })).toHaveCount(0);
   await expect(main.getByRole("link", { name: "Queen" })).toHaveCount(0);
+  await page.getByText("Only from Serbia").click();
   await page.getByRole("link", { name: "Clear countries" }).click();
   await expect(page).toHaveURL(/\/stats\?show=sample-show$/);
   await expect(main.getByRole("link", { name: "Queen" }).first()).toBeVisible();

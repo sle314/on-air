@@ -146,7 +146,6 @@
     "counted": "Counted from {count, plural, one {# analysed episode} other {# analysed episodes}}",
     "picked": "Counted from {count, plural, one {# picked episode} other {# picked episodes}}",
     "clearPicks": "Count every episode in the range",
-    "pick": "Pick episodes ({count, number} in this range)",
     "noSongs": "No songs found in these episodes.",
     "tabs": "Stats views",
     "tab": {
@@ -154,7 +153,11 @@
       "highlights": "Highlights"
     },
     "highlightsTitle": "Stats highlights",
-    "seeHighlights": "See its highlights"
+    "seeHighlights": "See its highlights",
+    "countries": "Countries",
+    "episodes": "Episodes",
+    "allEpisodes": "All {count, number} in the range",
+    "pickedEpisodes": "{count, plural, one {# picked} other {# picked}}"
   },
   "countries": {
     "former": {

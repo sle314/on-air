@@ -20,6 +20,7 @@ import {
   type SearchParams,
   SONG_TABLE,
 } from "@/list/table";
+import { Dropdown } from "@/shared/dropdown";
 import { SectionHeading } from "@/shared/section-heading";
 import { TabLinks } from "@/shared/tab-links";
 import { Button } from "@/shared/ui/button";
@@ -128,7 +129,7 @@ export async function StatsView({ searchParams, tab }: Props) {
               type="date"
               name="from"
               defaultValue={query.from ?? ""}
-              className="w-40"
+              className="w-36"
             />
           </Field>
           <Field id="stats-to" label={t("stats.to")}>
@@ -137,28 +138,34 @@ export async function StatsView({ searchParams, tab }: Props) {
               type="date"
               name="to"
               defaultValue={query.to ?? ""}
-              className="w-40"
+              className="w-36"
             />
           </Field>
-        </div>
-        {(countries.length > 0 || query.countries.length > 0) && (
-          <CountryPicker query={query} offered={countries} t={tc} />
-        )}
-        {inRange.length > 0 && (
-          <EpisodePicker
-            query={query}
-            episodes={inRange}
-            summary={t("stats.pick", { count: inRange.length })}
-            showName={show?.name}
-          />
-        )}
-        <div className="flex gap-2">
+          {(countries.length > 0 || query.countries.length > 0) && (
+            <Field label={t("stats.countries")}>
+              <CountryPicker
+                query={query}
+                offered={countries}
+                clear={statsHref({ ...query, countries: [], except: false }, tab)}
+                t={tc}
+              />
+            </Field>
+          )}
+          {inRange.length > 0 && (
+            <Field label={t("stats.episodes")}>
+              <EpisodePicker
+                query={query}
+                episodes={inRange}
+                summary={
+                  query.episodes
+                    ? t("stats.pickedEpisodes", { count: query.episodes.length })
+                    : t("stats.allEpisodes", { count: inRange.length })
+                }
+                showName={show?.name}
+              />
+            </Field>
+          )}
           <Button type="submit">{t("stats.apply")}</Button>
-          <ClearCountries
-            href={statsHref({ ...query, countries: [], except: false }, tab)}
-            filter={query}
-            t={tc}
-          />
         </div>
       </Form>
 
@@ -261,12 +268,18 @@ function HighlightsTab({
   );
 }
 
-function Field({ id, label, children }: { id: string; label: string; children: ReactNode }) {
+/** A filter with its name above it; without `id` the name is plain text, for a dropdown that
+ * names what it holds on its own button. */
+function Field({ id, label, children }: { id?: string; label: string; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-1 text-sm">
-      <label htmlFor={id} className="text-muted-foreground">
-        {label}
-      </label>
+      {id ? (
+        <label htmlFor={id} className="text-muted-foreground">
+          {label}
+        </label>
+      ) : (
+        <span className="text-muted-foreground">{label}</span>
+      )}
       {children}
     </div>
   );
@@ -275,19 +288,20 @@ function Field({ id, label, children }: { id: string; label: string; children: R
 function CountryPicker({
   query,
   offered,
+  clear,
   t,
 }: {
   query: StatsQuery;
   offered: Country[];
+  /** The page without a country filter. */
+  clear: string;
   t: CountryText;
 }) {
   return (
-    <details className="rounded-lg border px-3 py-2">
-      <summary className="cursor-pointer text-sm font-medium">{countrySummary(query, t)}</summary>
-      <div className="mt-3 pb-1">
-        <CountryFields offered={offered} filter={query} t={t} />
-      </div>
-    </details>
+    <Dropdown summary={countrySummary(query, t)}>
+      <CountryFields offered={offered} filter={query} t={t} />
+      <ClearCountries href={clear} filter={query} t={t} />
+    </Dropdown>
   );
 }
 
@@ -306,9 +320,8 @@ function EpisodePicker({
 }) {
   const picked = new Set(query.episodes);
   return (
-    <details open={query.episodes !== null} className="rounded-lg border px-3 py-2">
-      <summary className="cursor-pointer text-sm font-medium">{summary}</summary>
-      <ul className="mt-3 max-h-80 space-y-1 overflow-y-auto pb-1">
+    <Dropdown summary={summary} align="end">
+      <ul className="space-y-1">
         {episodes.map((episode) => (
           <li key={episode.id}>
             <label className="flex items-baseline gap-2 text-sm">
@@ -320,14 +333,14 @@ function EpisodePicker({
                 defaultChecked={picked.has(episode.id)}
                 className="accent-primary"
               />
-              <span className="tabular-nums">{airDate(episode.airDate)}</span>
-              <span className="text-muted-foreground">
+              <span className="shrink-0 tabular-nums">{airDate(episode.airDate)}</span>
+              <span className="truncate text-muted-foreground">
                 {showName ? episode.title : `${episode.showName ?? ""} · ${episode.title}`}
               </span>
             </label>
           </li>
         ))}
       </ul>
-    </details>
+    </Dropdown>
   );
 }
