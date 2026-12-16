@@ -123,7 +123,7 @@ export async function FocusHighlights({
     found: { song: ShowSong; count: number }[],
     value: (count: number) => string,
   ) => (
-    <Ranked t={t}>
+    <Ranked>
       {found.map(({ song, count }) => (
         <Entry key={song.recording} name={<SongName song={song} />} value={value(count)} />
       ))}

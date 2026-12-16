@@ -37,26 +37,19 @@ export function Card({
 /** About how many entries the list box shows before it scrolls. */
 const IN_VIEW = 10;
 
-/** A ranked list sized for about ten entries, scrolling through the rest; a line under it says
- * so, and its foot fades, since some systems hide scrollbars until one scrolls. */
-export function Ranked({ children, t }: { children: ReactNode[]; t: HighlightText }) {
-  return (
-    <div className="space-y-1">
-      {children.length > IN_VIEW ? (
-        <div className="relative">
-          <ol className="scroll-shown max-h-64 divide-y divide-border/60 pr-2 pb-6">{children}</ol>
-          <div
-            aria-hidden
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-8 bg-linear-to-t from-background to-transparent"
-          />
-        </div>
-      ) : (
-        <ol className="divide-y divide-border/60">{children}</ol>
-      )}
-      {children.length > IN_VIEW && (
-        <p className="text-xs text-muted-foreground">{t("scrollFor")}</p>
-      )}
+/** A ranked list sized for about ten entries, scrolling through the rest; its foot fades,
+ * since some systems hide scrollbars until one scrolls. */
+export function Ranked({ children }: { children: ReactNode[] }) {
+  return children.length > IN_VIEW ? (
+    <div className="relative">
+      <ol className="scroll-shown max-h-64 divide-y divide-border/60 pr-2 pb-6">{children}</ol>
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-8 bg-linear-to-t from-background to-transparent"
+      />
     </div>
+  ) : (
+    <ol className="divide-y divide-border/60">{children}</ol>
   );
 }
 
@@ -124,7 +117,7 @@ export function Shares({ shares: listed, t }: { shares: Share[]; t: HighlightTex
           />
         ))}
       </div>
-      <Ranked t={t}>
+      <Ranked>
         {listed.map((entry, index) => (
           <Entry
             key={entry.name}

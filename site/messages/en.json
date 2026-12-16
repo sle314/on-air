@@ -255,7 +255,6 @@
     },
     "artistCount": "{count, plural, one {# artist} other {# artists}}",
     "oldestNote": "By when the song first came out",
-    "scrollFor": "Scroll for more",
     "namedShare": "{name}: {under, select, yes {<1%} other {{share, number, percent}}}",
     "otherShare": "Others: {under, select, yes {<1%} other {{share, number, percent}}}"
   },
