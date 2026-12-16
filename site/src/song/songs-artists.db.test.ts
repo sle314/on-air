@@ -134,6 +134,10 @@ describe.skipIf(skipWithoutDatabase)("songs and artists", () => {
     );
   });
 
+  it("gives an artist the show it aired in most", async () => {
+    expect((await getArtist(artistId("Цеца")))?.mainShow).toBe("sample-show");
+  });
+
   it("has no page for an artist the site never credits", async () => {
     expect(await getArtist(artistId("Khruangbin & Leon Bridges"))).toBeUndefined();
   });

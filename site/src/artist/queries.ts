@@ -26,6 +26,8 @@ export interface Artist {
   photo: ArtistPhoto | null;
   /** A cover of one of its songs, shown when there is no photo. */
   songCover: string | null;
+  /** The slug of the show it aired in most, if any aired it. */
+  mainShow: string | null;
 }
 
 /** A photo of the artist from an outside service, with what crediting it takes. */
@@ -65,11 +67,13 @@ export async function getArtist(id: number): Promise<Artist | undefined> {
             )
             from artist_images i where i.artist_id = ar.id
         ) as photo,
-        ${ARTIST_SONG_COVER}
+        ${ARTIST_SONG_COVER},
+        mode() within group (order by s.slug) as "mainShow"
     from artists ar
     join credited c on c.artist_id = ar.id
     join airings a on a.recording = c.recording
     join episodes e on e.id = a.episode_id
+    left join shows s on s.id = e.show_id
     where ar.id = ${id} and ${ONLY_CREDITED_AIRINGS}
     group by ar.id`);
   return artist;

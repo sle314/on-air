@@ -1,3 +1,4 @@
+import { ChevronDown } from "lucide-react";
 import Form from "next/form";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
@@ -88,7 +89,20 @@ export async function StatsView({ searchParams, tab }: Props) {
   ]);
   const query = parseStatsQuery(raw);
   const show = shows.find((known) => known.slug === query.show);
-  const range = { show: show?.id, from: query.from ?? undefined, to: query.to ?? undefined };
+  if (!show) {
+    return (
+      <div className="space-y-6">
+        <Form action={STATS_PATHS[tab]} className="flex flex-wrap items-end gap-3">
+          <Field id="stats-show" label={t("stats.show")}>
+            <ShowSelect shows={shows} picked={null} placeholder={t("stats.selectShow")} />
+          </Field>
+          <Button type="submit">{t("stats.apply")}</Button>
+        </Form>
+        <p className="text-muted-foreground">{t("stats.pickShow")}</p>
+      </div>
+    );
+  }
+  const range = { show: show.id, from: query.from ?? undefined, to: query.to ?? undefined };
   const counted = query.episodes ? { ...range, episodes: query.episodes } : range;
   const [inRange, songs, artists, together] = await Promise.all([
     scopeEpisodes(range),
@@ -99,7 +113,7 @@ export async function StatsView({ searchParams, tab }: Props) {
   const countedEpisodes = query.episodes
     ? inRange.filter((episode) => query.episodes?.includes(episode.id)).length
     : inRange.length;
-  const rowOptions = { show: show?.id };
+  const rowOptions = { show: show.id };
   const countries = namedCountries(
     [...countriesIn(songs, SONG_TABLE), ...countriesIn(artists, ARTIST_TABLE)],
     tc,
@@ -109,19 +123,7 @@ export async function StatsView({ searchParams, tab }: Props) {
       <Form action={STATS_PATHS[tab]} className="space-y-3">
         <div className="flex flex-wrap items-end gap-3">
           <Field id="stats-show" label={t("stats.show")}>
-            <select
-              id="stats-show"
-              name="show"
-              defaultValue={show?.slug ?? ""}
-              className="h-8 rounded-lg border border-input bg-transparent px-2 text-sm"
-            >
-              <option value="">{t("stats.allShows")}</option>
-              {shows.map((known) => (
-                <option key={known.id} value={known.slug}>
-                  {known.name}
-                </option>
-              ))}
-            </select>
+            <ShowSelect shows={shows} picked={show.slug} placeholder={t("stats.selectShow")} />
           </Field>
           <Field id="stats-from" label={t("stats.from")}>
             <Input
@@ -161,7 +163,7 @@ export async function StatsView({ searchParams, tab }: Props) {
                     ? t("stats.pickedEpisodes", { count: query.episodes.length })
                     : t("stats.allEpisodes", { count: inRange.length })
                 }
-                showName={show?.name}
+                showName={show.name}
               />
             </Field>
           )}
@@ -264,6 +266,42 @@ function HighlightsTab({
       ) : (
         <Highlights songs={songs} artists={artists} together={together} episodes={episodes} />
       )}
+    </div>
+  );
+}
+
+/** The show to count, its arrow drawn like the dropdowns' beside it. */
+function ShowSelect({
+  shows,
+  picked,
+  placeholder,
+}: {
+  shows: { id: number; slug: string; name: string }[];
+  picked: string | null;
+  placeholder: string;
+}) {
+  return (
+    <div className="relative">
+      <select
+        id="stats-show"
+        name="show"
+        required
+        defaultValue={picked ?? ""}
+        className="h-8 max-w-72 appearance-none truncate rounded-lg border border-input bg-transparent pr-8 pl-2.5 text-sm"
+      >
+        <option value="" disabled>
+          {placeholder}
+        </option>
+        {shows.map((known) => (
+          <option key={known.id} value={known.slug}>
+            {known.name}
+          </option>
+        ))}
+      </select>
+      <ChevronDown
+        aria-hidden
+        className="pointer-events-none absolute top-1/2 right-2.5 size-4 -translate-y-1/2 text-muted-foreground"
+      />
     </div>
   );
 }

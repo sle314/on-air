@@ -137,9 +137,8 @@
   },
   "stats": {
     "title": "Stats",
-    "intro": "Most played songs and artists for one show or all of them, over any stretch of air dates, or for episodes you pick.",
+    "intro": "Most played songs and artists for a show, over any stretch of air dates, or for episodes you pick.",
     "show": "Show",
-    "allShows": "All shows",
     "from": "From",
     "to": "To",
     "apply": "Show stats",
@@ -157,7 +156,9 @@
     "countries": "Countries",
     "episodes": "Episodes",
     "allEpisodes": "All {count, number} in the range",
-    "pickedEpisodes": "{count, plural, one {# picked} other {# picked}}"
+    "pickedEpisodes": "{count, plural, one {# picked} other {# picked}}",
+    "selectShow": "Please select a show",
+    "pickShow": "Select a show to see its stats."
   },
   "countries": {
     "former": {

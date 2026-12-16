@@ -80,7 +80,7 @@ export default async function ArtistPage({ params }: Props) {
                 })}
           </p>
           <Link
-            href={statsHref({ artist: artist.name }, "highlights")}
+            href={statsHref({ show: artist.mainShow, artist: artist.name }, "highlights")}
             className="inline-block text-sm text-muted-foreground underline hover:text-foreground"
           >
             {t("stats.seeHighlights")}

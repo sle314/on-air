@@ -56,7 +56,7 @@ test("an artist's or song's page opens its own highlights", async ({ page }) => 
   await page.goto("/shows/sample-show/songs");
   await page.getByRole("main").getByRole("link", { name: "Red Right Hand" }).click();
   await page.getByRole("link", { name: "See its highlights" }).click();
-  await expect(page).toHaveURL(/\/stats\/highlights\?artist=.*&song=/);
+  await expect(page).toHaveURL(/\/stats\/highlights\?show=sample-show&artist=.*&song=/);
   const artist = page.getByLabel("Artist", { exact: true });
   const song = page.getByLabel("Song", { exact: true });
   await expect(artist).toHaveValue("Nick Cave & The Bad Seeds");
@@ -100,4 +100,15 @@ test("an artist's or song's page opens its own highlights", async ({ page }) => 
   await expect(artist).toHaveValue("");
   await expect(song).toHaveValue("");
   await expect(highlights.getByText("Played together")).toBeVisible();
+});
+
+test("stats wait for a show to be picked", async ({ page }) => {
+  await page.goto("/stats");
+  await expect(page.getByLabel("Show", { exact: true })).toHaveValue("");
+  await expect(page.getByText("Select a show to see its stats.")).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Stats views" })).toHaveCount(0);
+  await page.getByLabel("Show", { exact: true }).selectOption("sample-show");
+  await page.getByRole("button", { name: "Show stats" }).click();
+  await expect(page).toHaveURL(/\/stats\?show=sample-show$/);
+  await expect(page.getByText("Counted from 5 analysed episodes")).toBeVisible();
 });

@@ -11,7 +11,14 @@ import { airingRow, artistLinks, songRow } from "@/list/rows";
 import { JsonLd } from "@/seo/json-ld";
 import { fromSlug } from "@/shared/ref";
 import { SectionHeading } from "@/shared/section-heading";
-import { getSong, songArtists, songBySlug, songEpisodes, songVersions } from "@/song/queries";
+import {
+  getSong,
+  type SongEpisode,
+  songArtists,
+  songBySlug,
+  songEpisodes,
+  songVersions,
+} from "@/song/queries";
 import { songJsonLd, songMetadata } from "@/song/song-seo";
 import { songLabel } from "@/stats/focus";
 import { statsHref } from "@/stats/stats-query";
@@ -75,7 +82,11 @@ export default async function SongPage({ params }: Props) {
           )}
           <Link
             href={statsHref(
-              { artist: artists[0]?.name ?? null, song: songLabel(song) },
+              {
+                show: mostPlayedShow(episodes),
+                artist: artists[0]?.name ?? null,
+                song: songLabel(song),
+              },
               "highlights",
             )}
             className="inline-block text-sm text-muted-foreground underline hover:text-foreground"
@@ -102,4 +113,14 @@ export default async function SongPage({ params }: Props) {
       )}
     </div>
   );
+}
+
+/** The show whose episodes played the song most, for opening its highlights there. */
+function mostPlayedShow(episodes: SongEpisode[]): string | null {
+  const plays = new Map<string, number>();
+  for (const episode of episodes) {
+    if (episode.showSlug)
+      plays.set(episode.showSlug, (plays.get(episode.showSlug) ?? 0) + episode.plays);
+  }
+  return [...plays].toSorted((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0] ?? null;
 }

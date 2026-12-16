@@ -60,10 +60,10 @@ export function CountryFields({
     <div className="space-y-3 text-sm">
       <fieldset>
         <legend className="mb-2 text-muted-foreground">{t("pick")}</legend>
-        <ul className="grid grid-cols-2 gap-x-4 gap-y-1 sm:grid-cols-3 lg:grid-cols-4">
+        <ul className="grid grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] gap-x-4 gap-y-1">
           {offered.map((country) => (
             <li key={country.code}>
-              <label className="flex items-center gap-2">
+              <label className="flex items-center gap-2 whitespace-nowrap" title={country.name}>
                 {/* Keyed by its tick, so one left over from before a link changed the filter goes. */}
                 <input
                   key={String(picked.has(country.code))}
@@ -73,7 +73,7 @@ export function CountryFields({
                   defaultChecked={picked.has(country.code)}
                   className="accent-primary"
                 />
-                {country.name}
+                <span className="truncate">{country.name}</span>
               </label>
             </li>
           ))}
