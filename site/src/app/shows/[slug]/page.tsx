@@ -2,17 +2,19 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { DrillList } from "@/components/drill-list";
+import { Suspense } from "react";
+import { OverviewList, OverviewListLoading } from "@/components/overview-list";
 import { SectionHeading } from "@/components/section-heading";
 import { showEpisodeList } from "@/db/queries/episodes";
 import { getShow, showParams } from "@/db/queries/shows";
 import { showArtistStats, showSongStats } from "@/db/queries/stats";
 import { artistRow, episodeRow, songRow } from "@/lib/rows";
-import { ARTIST_TABLE, EPISODE_TABLE, firstRows, SONG_TABLE } from "@/lib/table";
-import { decoded, type ShowSection, showSectionPath } from "@/lib/urls";
+import { ARTIST_TABLE, EPISODE_TABLE, type SearchParams, SONG_TABLE } from "@/lib/table";
+import { decoded, type ShowSection, showPath, showSectionPath } from "@/lib/urls";
 
 interface Props {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<SearchParams>;
 }
 
 export const generateStaticParams = showParams;
@@ -23,7 +25,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title: show?.name ?? t("notFound.title") };
 }
 
-export default async function ShowPage({ params }: Props) {
+export default async function ShowPage({ params, searchParams }: Props) {
   const show = await getShow(decoded((await params).slug));
   if (!show) notFound();
   const t = await getTranslations();
@@ -32,8 +34,8 @@ export default async function ShowPage({ params }: Props) {
     showArtistStats(show.id),
     showEpisodeList(show.id),
   ]);
-  const topSongs = firstRows(songs, SONG_TABLE, TOP);
-  const topArtists = firstRows(artists, ARTIST_TABLE, TOP);
+  const base = showPath(show.slug);
+  const pagesOf = (list: string) => t("table.pagesOf", { list });
   const allLink = (section: ShowSection, text: string) => (
     <Link href={showSectionPath(show.slug, section)} className="text-sm hover:underline">
       {text}
@@ -51,13 +53,33 @@ export default async function ShowPage({ params }: Props) {
             <SectionHeading action={allLink("songs", t("show.allSongs"))}>
               {t("show.topSongs")}
             </SectionHeading>
-            <DrillList rows={topSongs.map((song) => songRow(song, t, { show: show.id }))} />
+            <Suspense fallback={<OverviewListLoading />}>
+              <OverviewList
+                searchParams={searchParams}
+                param="songs"
+                base={base}
+                rows={songs}
+                spec={SONG_TABLE}
+                toRow={(song) => songRow(song, t, { show: show.id })}
+                label={pagesOf(t("show.topSongs"))}
+              />
+            </Suspense>
           </section>
           <section>
             <SectionHeading action={allLink("artists", t("show.allArtists"))}>
               {t("show.topArtists")}
             </SectionHeading>
-            <DrillList rows={topArtists.map((artist) => artistRow(artist, t, { show: show.id }))} />
+            <Suspense fallback={<OverviewListLoading />}>
+              <OverviewList
+                searchParams={searchParams}
+                param="artists"
+                base={base}
+                rows={artists}
+                spec={ARTIST_TABLE}
+                toRow={(artist) => artistRow(artist, t, { show: show.id })}
+                label={pagesOf(t("show.topArtists"))}
+              />
+            </Suspense>
           </section>
         </div>
       )}
@@ -69,17 +91,20 @@ export default async function ShowPage({ params }: Props) {
         {episodes.length === 0 ? (
           <p className="text-muted-foreground">{t("episodes.empty")}</p>
         ) : (
-          <DrillList
-            numbered={false}
-            rows={firstRows(episodes, EPISODE_TABLE, LATEST).map((episode) =>
-              episodeRow(episode, t, { show: show.id, showName: show.name }),
-            )}
-          />
+          <Suspense fallback={<OverviewListLoading />}>
+            <OverviewList
+              searchParams={searchParams}
+              param="episodes"
+              base={base}
+              rows={episodes}
+              spec={EPISODE_TABLE}
+              numbered={false}
+              toRow={(episode) => episodeRow(episode, t, { show: show.id, showName: show.name })}
+              label={pagesOf(t("show.latestEpisodes"))}
+            />
+          </Suspense>
         )}
       </section>
     </div>
   );
 }
-
-const TOP = 10;
-const LATEST = 8;

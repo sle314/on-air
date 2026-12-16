@@ -1,0 +1,71 @@
+import { getTranslations } from "next-intl/server";
+import { DrillList } from "@/components/drill-list";
+import { LoadingPage } from "@/components/loading-page";
+import { SkeletonGrid } from "@/components/skeleton-grid";
+import { Pagination } from "@/components/table-controls";
+import type { ListRow } from "@/lib/rows";
+import { parseTable, type SearchParams, type TableSpec, tablePage } from "@/lib/table";
+
+export const OVERVIEW_SIZE = 10;
+
+interface Props<Row, Sort extends string> {
+  /** Awaited here, so only the list waits for the request and the page around it is built ahead. */
+  searchParams: Promise<SearchParams>;
+  /** The search parameter holding this list's page, so each list on a page keeps its own. */
+  param: string;
+  base: string;
+  rows: Row[];
+  spec: TableSpec<Row, Sort>;
+  toRow: (row: Row) => ListRow;
+  numbered?: boolean;
+  label: string;
+}
+
+/** One of an overview's lists, in its default order and paged in place. */
+export async function OverviewList<Row, Sort extends string>({
+  searchParams,
+  param,
+  base,
+  rows,
+  spec,
+  toRow,
+  numbered = true,
+  label,
+}: Props<Row, Sort>) {
+  const [raw, t] = await Promise.all([searchParams, getTranslations("table")]);
+  const state = parseTable({ page: raw[param] }, spec);
+  const view = tablePage(rows, state, spec, OVERVIEW_SIZE);
+  return (
+    <div className="space-y-3">
+      <DrillList rows={view.rows.map(toRow)} start={view.start} numbered={numbered} />
+      <Pagination
+        label={label}
+        page={view.page}
+        pages={view.pages}
+        hrefFor={(page) => overviewHref(base, raw, param, page)}
+        t={t}
+        scroll={false}
+      />
+    </div>
+  );
+}
+
+/** The page's address with one list moved to another page; the other lists keep theirs. */
+export function overviewHref(base: string, raw: SearchParams, param: string, page: number): string {
+  const query = new URLSearchParams();
+  for (const [name, value] of Object.entries(raw)) {
+    const first = [value].flat()[0];
+    if (name !== param && first !== undefined) query.set(name, first);
+  }
+  if (page > 1) query.set(param, String(page));
+  const search = query.toString();
+  return search ? `${base}?${search}` : base;
+}
+
+export function OverviewListLoading() {
+  return (
+    <LoadingPage>
+      <SkeletonGrid rows={OVERVIEW_SIZE} variant="line" />
+    </LoadingPage>
+  );
+}

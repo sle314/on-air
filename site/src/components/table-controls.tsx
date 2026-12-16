@@ -82,17 +82,25 @@ export function Pagination({
   pages,
   hrefFor,
   t,
+  scroll = true,
 }: {
   label: string;
   page: number;
   pages: number;
   hrefFor: (page: number) => string;
   t: TableText;
+  /** Off where paging one list among several shouldn't jump to the top of the page. */
+  scroll?: boolean;
 }) {
   if (pages <= 1) return null;
   return (
     <nav aria-label={label} className="flex flex-wrap items-center gap-1">
-      <Step href={page > 1 ? hrefFor(page - 1) : null} rel="prev" text={t("previous")}>
+      <Step
+        href={page > 1 ? hrefFor(page - 1) : null}
+        rel="prev"
+        text={t("previous")}
+        scroll={scroll}
+      >
         <ChevronLeft aria-hidden="true" className="size-4 sm:hidden" />
       </Step>
       {pageNumbers(page, pages).map((number, index) =>
@@ -108,10 +116,16 @@ export function Pagination({
             current={number === page}
             text={String(number)}
             label={t("page", { page: number })}
+            scroll={scroll}
           />
         ),
       )}
-      <Step href={page < pages ? hrefFor(page + 1) : null} rel="next" text={t("next")}>
+      <Step
+        href={page < pages ? hrefFor(page + 1) : null}
+        rel="next"
+        text={t("next")}
+        scroll={scroll}
+      >
         <ChevronRight aria-hidden="true" className="size-4 sm:hidden" />
       </Step>
     </nav>
@@ -123,15 +137,18 @@ function ChoiceLink({
   current,
   text,
   label,
+  scroll = true,
 }: {
   href: string;
   current: boolean;
   text: string;
   label?: string;
+  scroll?: boolean;
 }) {
   return (
     <Link
       href={href}
+      scroll={scroll}
       aria-current={current ? "page" : undefined}
       aria-label={label}
       className={cn(PILL, current ? CURRENT : OTHER)}
@@ -146,11 +163,13 @@ function Step({
   href,
   rel,
   text,
+  scroll,
   children,
 }: {
   href: string | null;
   rel: "prev" | "next";
   text: string;
+  scroll: boolean;
   children: ReactNode;
 }) {
   const content = (
@@ -162,7 +181,7 @@ function Step({
   );
   const shape = "inline-flex items-center";
   return href ? (
-    <Link href={href} rel={rel} className={cn(PILL, shape, OTHER)}>
+    <Link href={href} rel={rel} scroll={scroll} className={cn(PILL, shape, OTHER)}>
       {content}
     </Link>
   ) : (

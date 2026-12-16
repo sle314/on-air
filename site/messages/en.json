@@ -109,6 +109,7 @@
     "emptyLetter": "Nothing under this letter.",
     "pages": "Pages",
     "pagesAfter": "Pages, after the list",
+    "pagesOf": "Pages of {list}",
     "perPage": "Per page",
     "previous": "Previous",
     "next": "Next",
