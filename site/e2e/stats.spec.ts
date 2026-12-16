@@ -7,7 +7,6 @@ test("stats count a show's episodes in a date range, then picked ones", async ({
   await expect(page).toHaveURL(/\/stats\?show=sample-show$/);
   await expect(page.getByLabel("Show", { exact: true })).toHaveValue("sample-show");
   await page.getByLabel("From", { exact: true }).fill("2026-01-01");
-  await page.getByRole("button", { name: "Show stats" }).click();
   await expect(page).toHaveURL(/from=2026-01-01/);
   await expect(page.getByText("Counted from 3 analysed episodes")).toBeVisible();
   const songs = section(page, "Most played songs");
@@ -15,7 +14,7 @@ test("stats count a show's episodes in a date range, then picked ones", async ({
 
   await page.getByText("All 3 in the range").click();
   await page.getByRole("checkbox", { name: /Jan 9, 2026/ }).check();
-  await page.getByRole("button", { name: "Show stats" }).click();
+  await page.keyboard.press("Escape");
   await expect(page.getByText("Counted from 1 picked episode")).toBeVisible();
   await expect(songs.getByRole("link", { name: "Red Right Hand" })).toHaveCount(0);
   await expect(songs.getByRole("link", { name: "Кукавица" })).toBeVisible();
@@ -108,7 +107,6 @@ test("stats wait for a show to be picked", async ({ page }) => {
   await expect(page.getByText("Select a show to see its stats.")).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Stats views" })).toHaveCount(0);
   await page.getByLabel("Show", { exact: true }).selectOption("sample-show");
-  await page.getByRole("button", { name: "Show stats" }).click();
   await expect(page).toHaveURL(/\/stats\?show=sample-show$/);
   await expect(page.getByText("Counted from 5 analysed episodes")).toBeVisible();
 });

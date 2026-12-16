@@ -1,5 +1,4 @@
 import { ChevronDown } from "lucide-react";
-import Form from "next/form";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { type ReactNode, Suspense } from "react";
@@ -22,9 +21,9 @@ import {
   SONG_TABLE,
 } from "@/list/table";
 import { Dropdown } from "@/shared/dropdown";
+import { FilterBar } from "@/shared/filter-bar";
 import { SectionHeading } from "@/shared/section-heading";
 import { TabLinks } from "@/shared/tab-links";
-import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { listShows } from "@/show/queries";
 import { findPicked } from "@/stats/focus";
@@ -92,12 +91,14 @@ export async function StatsView({ searchParams, tab }: Props) {
   if (!show) {
     return (
       <div className="space-y-6">
-        <Form action={STATS_PATHS[tab]} className="flex flex-wrap items-end gap-3">
-          <Field id="stats-show" label={t("stats.show")}>
-            <ShowSelect shows={shows} picked={null} placeholder={t("stats.selectShow")} />
-          </Field>
-          <Button type="submit">{t("stats.apply")}</Button>
-        </Form>
+        <FilterBar
+          action={STATS_PATHS[tab]}
+          filters={
+            <Field id="stats-show" label={t("stats.show")}>
+              <ShowSelect shows={shows} picked={null} placeholder={t("stats.selectShow")} />
+            </Field>
+          }
+        />
         <p className="text-muted-foreground">{t("stats.pickShow")}</p>
       </div>
     );
@@ -120,122 +121,125 @@ export async function StatsView({ searchParams, tab }: Props) {
   );
   return (
     <div className="space-y-8">
-      <Form action={STATS_PATHS[tab]} className="space-y-3">
-        <div className="flex flex-wrap items-end gap-3">
-          <Field id="stats-show" label={t("stats.show")}>
-            <ShowSelect shows={shows} picked={show.slug} placeholder={t("stats.selectShow")} />
-          </Field>
-          <Field id="stats-from" label={t("stats.from")}>
-            <Input
-              id="stats-from"
-              type="date"
-              name="from"
-              defaultValue={query.from ?? ""}
-              className="w-36"
-            />
-          </Field>
-          <Field id="stats-to" label={t("stats.to")}>
-            <Input
-              id="stats-to"
-              type="date"
-              name="to"
-              defaultValue={query.to ?? ""}
-              className="w-36"
-            />
-          </Field>
-          {(countries.length > 0 || query.countries.length > 0) && (
-            <Field label={t("stats.countries")}>
-              <CountryPicker
-                query={query}
-                offered={countries}
-                clear={statsHref({ ...query, countries: [], except: false }, tab)}
-                t={tc}
+      <FilterBar
+        action={STATS_PATHS[tab]}
+        className="space-y-3"
+        filters={
+          <div className="flex flex-wrap items-end gap-3">
+            <Field id="stats-show" label={t("stats.show")}>
+              <ShowSelect shows={shows} picked={show.slug} placeholder={t("stats.selectShow")} />
+            </Field>
+            <Field id="stats-from" label={t("stats.from")}>
+              <Input
+                id="stats-from"
+                type="date"
+                name="from"
+                defaultValue={query.from ?? ""}
+                className="w-36"
               />
             </Field>
-          )}
-          {inRange.length > 0 && (
-            <Field label={t("stats.episodes")}>
-              <EpisodePicker
-                query={query}
-                episodes={inRange}
-                summary={
-                  query.episodes
-                    ? t("stats.pickedEpisodes", { count: query.episodes.length })
-                    : t("stats.allEpisodes", { count: inRange.length })
-                }
-                showName={show.name}
+            <Field id="stats-to" label={t("stats.to")}>
+              <Input
+                id="stats-to"
+                type="date"
+                name="to"
+                defaultValue={query.to ?? ""}
+                className="w-36"
               />
             </Field>
-          )}
-          <Button type="submit">{t("stats.apply")}</Button>
-        </div>
-      </Form>
-
-      <p className="text-sm text-muted-foreground">
-        {query.episodes
-          ? t("stats.picked", { count: countedEpisodes })
-          : t("stats.counted", { count: countedEpisodes })}
-        {query.episodes && (
-          <>
-            {" · "}
-            <Link
-              href={statsHref({ ...query, episodes: null }, tab)}
-              className="underline hover:text-foreground"
-            >
-              {t("stats.clearPicks")}
-            </Link>
-          </>
-        )}
-      </p>
-
-      <TabLinks
-        label={t("stats.tabs")}
-        tabs={STATS_TABS.map((each) => ({
-          href: statsHref(query, each),
-          text: t(`stats.tab.${each}`),
-          current: each === tab,
-        }))}
-      />
-
-      {songs.length === 0 ? (
-        <p className="text-muted-foreground">{t("stats.noSongs")}</p>
-      ) : tab === "highlights" ? (
-        <HighlightsTab
-          query={query}
-          scope={counted}
-          songs={keptByCountry(songs, query, SONG_TABLE)}
-          artists={keptByCountry(artists, query, ARTIST_TABLE)}
-          together={together}
-          episodes={countedEpisodes}
-        />
-      ) : (
-        <div className="grid grid-cols-1 gap-10 md:grid-cols-2">
-          <section>
-            <SectionHeading>{t("show.topSongs")}</SectionHeading>
-            <OverviewList
-              searchParams={searchParams}
-              param="songs"
-              base={STATS_PATHS.played}
-              rows={songs}
-              spec={SONG_TABLE}
-              toRow={(song) => songRow(song, t, rowOptions)}
-              label={t("table.pagesOf", { list: t("show.topSongs") })}
+            {(countries.length > 0 || query.countries.length > 0) && (
+              <Field label={t("stats.countries")}>
+                <CountryPicker
+                  query={query}
+                  offered={countries}
+                  clear={statsHref({ ...query, countries: [], except: false }, tab)}
+                  t={tc}
+                />
+              </Field>
+            )}
+            {inRange.length > 0 && (
+              <Field label={t("stats.episodes")}>
+                <EpisodePicker
+                  query={query}
+                  episodes={inRange}
+                  summary={
+                    query.episodes
+                      ? t("stats.pickedEpisodes", { count: query.episodes.length })
+                      : t("stats.allEpisodes", { count: inRange.length })
+                  }
+                  showName={show.name}
+                />
+              </Field>
+            )}
+          </div>
+        }
+      >
+        <div className="space-y-8">
+          <p className="text-sm text-muted-foreground">
+            {query.episodes
+              ? t("stats.picked", { count: countedEpisodes })
+              : t("stats.counted", { count: countedEpisodes })}
+            {query.episodes && (
+              <>
+                {" · "}
+                <Link
+                  href={statsHref({ ...query, episodes: null }, tab)}
+                  className="underline hover:text-foreground"
+                >
+                  {t("stats.clearPicks")}
+                </Link>
+              </>
+            )}
+          </p>
+          <TabLinks
+            label={t("stats.tabs")}
+            tabs={STATS_TABS.map((each) => ({
+              href: statsHref(query, each),
+              text: t(`stats.tab.${each}`),
+              current: each === tab,
+            }))}
+          />
+          {songs.length === 0 ? (
+            <p className="text-muted-foreground">{t("stats.noSongs")}</p>
+          ) : tab === "highlights" ? (
+            <HighlightsTab
+              query={query}
+              scope={counted}
+              songs={keptByCountry(songs, query, SONG_TABLE)}
+              artists={keptByCountry(artists, query, ARTIST_TABLE)}
+              together={together}
+              episodes={countedEpisodes}
             />
-          </section>
-          <section>
-            <SectionHeading>{t("show.topArtists")}</SectionHeading>
-            <OverviewList
-              searchParams={searchParams}
-              param="artists"
-              base={STATS_PATHS.played}
-              rows={artists}
-              spec={ARTIST_TABLE}
-              toRow={(artist) => artistRow(artist, t, rowOptions)}
-              label={t("table.pagesOf", { list: t("show.topArtists") })}
-            />
-          </section>
+          ) : (
+            <div className="grid grid-cols-1 gap-10 md:grid-cols-2">
+              <section>
+                <SectionHeading>{t("show.topSongs")}</SectionHeading>
+                <OverviewList
+                  searchParams={searchParams}
+                  param="songs"
+                  base={STATS_PATHS.played}
+                  rows={songs}
+                  spec={SONG_TABLE}
+                  toRow={(song) => songRow(song, t, rowOptions)}
+                  label={t("table.pagesOf", { list: t("show.topSongs") })}
+                />
+              </section>
+              <section>
+                <SectionHeading>{t("show.topArtists")}</SectionHeading>
+                <OverviewList
+                  searchParams={searchParams}
+                  param="artists"
+                  base={STATS_PATHS.played}
+                  rows={artists}
+                  spec={ARTIST_TABLE}
+                  toRow={(artist) => artistRow(artist, t, rowOptions)}
+                  label={t("table.pagesOf", { list: t("show.topArtists") })}
+                />
+              </section>
+            </div>
+          )}{" "}
         </div>
-      )}
+      </FilterBar>
     </div>
   );
 }

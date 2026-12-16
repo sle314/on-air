@@ -65,7 +65,7 @@ export function Entry({ name, value }: { name: ReactNode; value: string }) {
 
 export function SongName({ song }: { song: ShowSong }) {
   return (
-    <span className="block truncate">
+    <span className="block">
       <Link href={songPath(song.slug)}>{song.title}</Link>
       <span className="text-muted-foreground">
         {" · "}
@@ -123,12 +123,12 @@ export function Shares({ shares: listed, t }: { shares: Share[]; t: HighlightTex
           <Entry
             key={entry.name}
             name={
-              <span className="flex min-w-0 items-center gap-2">
+              <span className="flex min-w-0 items-start gap-2">
                 <span
                   aria-hidden
-                  className={cn("size-2.5 shrink-0 rounded-sm", SERIES[index] ?? OTHERS)}
+                  className={cn("mt-1 size-2.5 shrink-0 rounded-sm", SERIES[index] ?? OTHERS)}
                 />
-                <span className="truncate">{entry.name}</span>
+                <span>{entry.name}</span>
               </span>
             }
             value={t("share", { share: entry.share })}

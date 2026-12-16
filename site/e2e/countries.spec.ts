@@ -59,7 +59,7 @@ test("stats keep both lists to the chosen countries", async ({ page }) => {
   await page.goto("/stats?show=sample-show");
   await page.getByText("From any country").click();
   await page.getByRole("checkbox", { name: "Serbia" }).check();
-  await page.getByRole("button", { name: "Show stats" }).click();
+  await page.keyboard.press("Escape");
   await expect(page).toHaveURL(/country=RS/);
   const main = page.getByRole("main");
   const songs = section(page, "Most played songs");

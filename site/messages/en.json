@@ -141,7 +141,6 @@
     "show": "Show",
     "from": "From",
     "to": "To",
-    "apply": "Show stats",
     "counted": "Counted from {count, plural, one {# analysed episode} other {# analysed episodes}}",
     "picked": "Counted from {count, plural, one {# picked episode} other {# picked episodes}}",
     "clearPicks": "Count every episode in the range",
