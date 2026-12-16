@@ -123,5 +123,13 @@
     "retry": "Try again",
     "showAll": "Show all {count, number}",
     "showAllUnder": "Show all {count, number} under {title}"
+  },
+  "incomplete": {
+    "title": "Possibly incomplete episodes",
+    "intro": "Some clips of these episodes couldn't be checked, so songs playing there may be missing. Each episode says where in its audio those clips start.",
+    "uncheckedAt": "Not checked at {times}",
+    "uncheckedCount": "{count, plural, one {# clip} other {# clips}} not checked",
+    "empty": "Every analysed episode was checked in full.",
+    "seeAll": "All possibly incomplete episodes"
   }
 }

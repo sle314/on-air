@@ -37,24 +37,44 @@ def episode(slug: str, aired: date | None, published: str) -> Episode:
 
 
 def track(key: str, artist: str, title: str, **details: str) -> Track:
-    return Track(key=f"shazam:{key}", artist=artist, title=title, cover_url=COVER.format(key), **details)
+    return Track(
+        key=f"shazam:{key}",
+        artist=artist,
+        title=title,
+        cover_url=COVER.format(key),
+        **details,
+    )
 
 
 QUEEN = {"apple_artist_id": "3296287"}
 SOMEBODY = track("q1", "Queen", "Somebody To Love", isrc="GBUM71405411", **QUEEN)
-REMASTER = track("q2", "Queen", "Somebody To Love (Remastered 2011)", isrc="GBUM71405411", **QUEEN)
-LIVE = track("q3", "Queen", "Somebody To Love (Live)", isrc="GBUM70000001", **QUEEN)
-COVER_VERSION = track("af", "Aretha Franklin", "Somebody To Love", apple_artist_id="197")
-TEXAS_SUN = track(
-    "kb", "Khruangbin & Leon Bridges", "Texas Sun", isrc="US38W1945606", apple_artist_id="1046467"
+REMASTER = track(
+    "q2", "Queen", "Somebody To Love (Remastered 2011)", isrc="GBUM71405411", **QUEEN
 )
-TEXAS_SUN_NAMED = track("kn", "Khruangbin & Leon Bridges", "Texas Sun", isrc="US38W1945606")
+LIVE = track("q3", "Queen", "Somebody To Love (Live)", isrc="GBUM70000001", **QUEEN)
+COVER_VERSION = track(
+    "af", "Aretha Franklin", "Somebody To Love", apple_artist_id="197"
+)
+TEXAS_SUN = track(
+    "kb",
+    "Khruangbin & Leon Bridges",
+    "Texas Sun",
+    isrc="US38W1945606",
+    apple_artist_id="1046467",
+)
+TEXAS_SUN_NAMED = track(
+    "kn", "Khruangbin & Leon Bridges", "Texas Sun", isrc="US38W1945606"
+)
 RED_RIGHT_HAND = track(
     "nc", "Nick Cave & The Bad Seeds", "Red Right Hand", apple_artist_id="1225433"
 )
 CECA = track("cc", "Цеца", "Кукавица", apple_artist_id="40981218")
-BANGS = track("bg", "!!!", "Me and Giuliani Down by the School Yard", apple_artist_id="1112")
-BALASEVIC = track("db", "Đorđe Balašević", "Ne lomite mi bagrenje", apple_artist_id="2104")
+BANGS = track(
+    "bg", "!!!", "Me and Giuliani Down by the School Yard", apple_artist_id="1112"
+)
+BALASEVIC = track(
+    "db", "Đorđe Balašević", "Ne lomite mi bagrenje", apple_artist_id="2104"
+)
 
 ARTISTS = {
     "3296287": "Queen",
@@ -79,9 +99,13 @@ UNDATED = episode("special", None, "2026-02-06T23:30:00Z")
 LATEST = episode("13022026", date(2026, 2, 13), "2026-02-13T12:00:00Z")
 UNLISTED = episode("guest-mix", None, "2026-01-20T12:00:00Z")
 
-RUNS: dict[Episode, tuple[list[TrackPlay], int]] = {
+# Each run's plays, and where the clips that couldn't be checked start.
+RUNS: dict[Episode, tuple[list[TrackPlay], tuple[float, ...]]] = {
     # The two Queen copies back to back are one airing.
-    COMPLETE_2025: ([at(SOMEBODY, 0, 120), at(REMASTER, 120, 252), at(RED_RIGHT_HAND, 600, 852)], 0),
+    COMPLETE_2025: (
+        [at(SOMEBODY, 0, 120), at(REMASTER, 120, 252), at(RED_RIGHT_HAND, 600, 852)],
+        (),
+    ),
     SECOND_2025: (
         [
             at(TEXAS_SUN, 0, 192),
@@ -89,12 +113,18 @@ RUNS: dict[Episode, tuple[list[TrackPlay], int]] = {
             at(TEXAS_SUN_NAMED, 1800, 1992),
             at(COVER_VERSION, 2400, 2592),
         ],
-        0,
+        (),
     ),
-    INCOMPLETE: ([at(LIVE, 300, 492), at(CECA, 1200, 1392, hits=2)], 3),
-    UNDATED: ([at(BANGS, 0, 312), at(BALASEVIC, 600, 792)], 0),
-    LATEST: ([at(SOMEBODY, 60, 252), at(RED_RIGHT_HAND, 1200, 1392), at(CECA, 3000, 3192)], 0),
-    UNLISTED: ([at(COVER_VERSION, 0, 192)], 0),
+    INCOMPLETE: (
+        [at(LIVE, 300, 492), at(CECA, 1200, 1392, hits=2)],
+        (540.0, 1980.0, 2040.0),
+    ),
+    UNDATED: ([at(BANGS, 0, 312), at(BALASEVIC, 600, 792)], ()),
+    LATEST: (
+        [at(SOMEBODY, 60, 252), at(RED_RIGHT_HAND, 1200, 1392), at(CECA, 3000, 3192)],
+        (),
+    ),
+    UNLISTED: ([at(COVER_VERSION, 0, 192)], ()),
 }
 
 
@@ -103,11 +133,17 @@ def main() -> None:
     listed = [COMPLETE_2025, SECOND_2025, INCOMPLETE, LISTED_ONLY, UNDATED, LATEST]
     JsonStore(DATA / "shows" / SHOW).write(EPISODES, listed)
     JsonStore(DATA / "catalog").write(ARTIST_NAMES, ARTISTS)
-    for found, (plays, failed) in RUNS.items():
+    for found, (plays, failed_at) in RUNS.items():
         store = JsonStore(episode_dir(DATA / "runs", found))
         store.write(EPISODE, found)
         store.write(PLAYS, plays)
-        store.write(RUN, RunRecord(params=AnalysisParams(), clips=120, failed=failed))
+        record = RunRecord(
+            params=AnalysisParams(),
+            clips=120,
+            failed=len(failed_at),
+            failed_at=failed_at,
+        )
+        store.write(RUN, record)
 
 
 if __name__ == "__main__":

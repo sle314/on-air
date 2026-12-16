@@ -76,9 +76,14 @@ async def analyze_episode(
         store.write(EVALUATION, evaluation)
     else:
         store.delete(EVALUATION)
-    failed = sum(clip.failed for clip in clips)
-    local = answered_by_index(clips)
-    record = RunRecord(params=params, clips=len(clips), failed=failed, from_index=local)
+    failed_at = tuple(clip.offset_s for clip in clips if clip.failed)
+    record = RunRecord(
+        params=params,
+        clips=len(clips),
+        failed=len(failed_at),
+        from_index=answered_by_index(clips),
+        failed_at=failed_at,
+    )
     store.write(RUN, record)
     try:
         await learn(context.index, Scanned(episode, clips, plays, params.step_s), audio)

@@ -93,6 +93,17 @@ export const plays = pgTable("plays", {
 	check("plays_hits_check", sql`hits > 0`),
 ]);
 
+export const artists = pgTable("artists", {
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	id: bigint({ mode: "number" }).primaryKey().generatedAlwaysAsIdentity({ name: "artists_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 9223372036854775807, cache: 1 }),
+	key: text().notNull(),
+	name: text().notNull(),
+	nameKey: text("name_key").notNull(),
+}, (table) => [
+	index("artists_name_key").using("btree", table.nameKey.asc().nullsLast().op("text_ops")),
+	unique("artists_key_key").on(table.key),
+]);
+
 export const analysisRuns = pgTable("analysis_runs", {
 	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
 	episodeId: bigint("episode_id", { mode: "number" }).primaryKey().notNull(),
@@ -103,23 +114,13 @@ export const analysisRuns = pgTable("analysis_runs", {
 	precision: doublePrecision(),
 	loadedAt: timestamp("loaded_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	clipsFromIndex: integer("clips_from_index").default(0).notNull(),
+	failedAt: doublePrecision("failed_at").array().default([]).notNull(),
 }, (table) => [
 	foreignKey({
 			columns: [table.episodeId],
 			foreignColumns: [episodes.id],
 			name: "analysis_runs_episode_id_fkey"
 		}).onDelete("cascade"),
-]);
-
-export const artists = pgTable("artists", {
-	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
-	id: bigint({ mode: "number" }).primaryKey().generatedAlwaysAsIdentity({ name: "artists_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 9223372036854775807, cache: 1 }),
-	key: text().notNull(),
-	name: text().notNull(),
-	nameKey: text("name_key").notNull(),
-}, (table) => [
-	index("artists_name_key").using("btree", table.nameKey.asc().nullsLast().op("text_ops")),
-	unique("artists_key_key").on(table.key),
 ]);
 
 export const trackArtists = pgTable("track_artists", {

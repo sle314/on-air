@@ -7,17 +7,13 @@ moves to a plan in `docs/tasks/` and is crossed off here.
 
 - Episodes listed for a song show how often it played only when more than once.
 
-## Simpler "incomplete" note, and a page of unchecked audio — 2026-12-15
+## ~~Simpler "incomplete" note, and a page of unchecked audio~~ — done 2026-12-16
 
-- ~~On episode pages and opened rows, drop "3 clips of 120 could not be checked": just say
-  the episode is possibly incomplete and some songs may be missing.~~ Done 2026-12-16.
-- Store which clips couldn't be checked, not only how many: the database keeps just the
-  counts today (`analysis_runs.clips` and `failed`). Keep each failed clip's position in
-  the audio (and why it failed, if known).
-- A page listing incomplete episodes, each with the timestamps that couldn't be analysed,
-  e.g. to re-run just those clips later or listen to them by hand.
-- Decided (2026-12-15): the page is public. Each episode links to the episode itself (its
-  page and its Mixcloud listen link), not to the exact point in the audio.
+- Episodes just say they're possibly incomplete. Each run now records where every clip that
+  couldn't be checked starts (`run.json` → `analysis_runs.failed_at`), and the public page
+  `/incomplete` lists those episodes with the positions, linking to each episode and its
+  Mixcloud page. Runs recorded before this show only how many clips failed (none of today's
+  real runs had any).
 
 ## ~~Indent opened rows more~~ — done 2026-12-16
 

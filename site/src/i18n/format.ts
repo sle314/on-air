@@ -2,16 +2,18 @@ import { locale } from ".";
 
 const twoDigits = (n: number) => String(n).padStart(2, "0");
 
-/** Play times are a clip step apart, so they are shown as approximate clock positions. */
-export function approximateTime(seconds: number): string {
+/** A position in the audio, e.g. "9:00" or "1:02:30". */
+export function clock(seconds: number): string {
   const total = Number.isFinite(seconds) ? Math.max(0, Math.round(seconds)) : 0;
   const hours = Math.floor(total / 3600);
   const minutes = Math.floor((total % 3600) / 60);
-  const clock = hours
+  return hours
     ? `${hours}:${twoDigits(minutes)}:${twoDigits(total % 60)}`
     : `${minutes}:${twoDigits(total % 60)}`;
-  return `≈\u00a0${clock}`;
 }
+
+/** Play times are a clip step apart, so they are shown as approximate clock positions. */
+export const approximateTime = (seconds: number) => `≈\u00a0${clock(seconds)}`;
 
 const hourUnit = new Intl.NumberFormat(locale, {
   style: "unit",

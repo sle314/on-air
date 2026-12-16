@@ -213,7 +213,7 @@ function spellsDay(text: string, isoDay: string): boolean {
   );
 }
 
-function joined(...parts: (string | undefined)[]): string | undefined {
+export function joined(...parts: (string | undefined)[]): string | undefined {
   const present = parts.filter(Boolean);
   return present.length > 0 ? present.join(" · ") : undefined;
 }

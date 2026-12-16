@@ -9,6 +9,9 @@ class RunRecord(Model):
     clips: int
     failed: int
     from_index: int = 0
+    failed_at: tuple[float, ...] = ()
+    """Where each clip that couldn't be checked starts; empty in runs recorded before this was
+    kept, even when some failed."""
 
     def completes(self, params: AnalysisParams) -> bool:
         return self.failed == 0 and self.params == params

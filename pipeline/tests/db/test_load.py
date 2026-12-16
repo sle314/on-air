@@ -33,11 +33,16 @@ def listed(day: int) -> Episode:
     return found.model_copy(update=update)
 
 
-def write_run(settings: Settings, found: Episode, plays: list[TrackPlay], failed: int = 0) -> None:
+def write_run(
+    settings: Settings, found: Episode, plays: list[TrackPlay], failed_at: tuple[float, ...] = ()
+) -> None:
     store = JsonStore(episode_dir(settings.runs_dir, found))
     store.write(EPISODE, found.model_copy(update={"aired_on": None}))
     store.write(PLAYS, plays)
-    store.write(RUN, RunRecord(params=AnalysisParams(), clips=10, failed=failed))
+    record = RunRecord(
+        params=AnalysisParams(), clips=10, failed=len(failed_at), failed_at=failed_at
+    )
+    store.write(RUN, record)
 
 
 def rows(conn: psycopg.Connection, query: str) -> list[tuple]:
@@ -55,6 +60,7 @@ def test_migrations_apply_once(conn: psycopg.Connection) -> None:
         "0005_recording_required.sql",
         "0006_airings.sql",
         "0007_version_key.sql",
+        "0008_unchecked_clips.sql",
     ]
 
 
@@ -135,11 +141,11 @@ def test_reloading_replaces_plays_and_keeps_track_metadata(
     rich = rich.model_copy(update={"track": rich.track.model_copy(update={"genre": "Rock"})})
     write_run(settings, found, [rich, play("b", 150)])
     load_all(conn, settings)
-    write_run(settings, found, [play("a", 0)], failed=1)
+    write_run(settings, found, [play("a", 0)], failed_at=(540.0,))
     load_all(conn, settings)
     assert rows(conn, "select count(*) from plays") == [(1,)]
     assert rows(conn, "select genre from tracks where key = 'a'") == [("Rock",)]
-    assert rows(conn, "select failed from analysis_runs") == [(1,)]
+    assert rows(conn, "select failed, failed_at from analysis_runs") == [(1, [540.0])]
 
 
 def test_unfinished_runs_and_unlisted_episodes(
@@ -500,6 +506,7 @@ def test_tracks_saved_without_keys_get_them_played_or_not(
             "0005_recording_required.sql",
             "0006_airings.sql",
             "0007_version_key.sql",
+            "0008_unchecked_clips.sql",
         ]
         with pytest.raises(psycopg.errors.CheckViolation):
             conn.execute("insert into tracks (key, title, artist) values ('new', 'T', 'A')")

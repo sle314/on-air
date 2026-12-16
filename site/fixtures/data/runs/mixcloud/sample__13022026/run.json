@@ -11,5 +11,6 @@
   },
   "clips": 120,
   "failed": 0,
-  "from_index": 0
+  "from_index": 0,
+  "failed_at": []
 }

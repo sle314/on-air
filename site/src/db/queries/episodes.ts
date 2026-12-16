@@ -49,6 +49,27 @@ export async function getEpisode(id: number): Promise<Episode | undefined> {
   return episode;
 }
 
+export interface IncompleteEpisode extends EpisodeSummary {
+  showSlug: string | null;
+  showName: string | null;
+  failed: number;
+  /** Where each clip that couldn't be checked starts; empty for runs that didn't record it. */
+  failedAt: number[];
+}
+
+/** Every analysed episode with clips that couldn't be checked, newest first. */
+export async function incompleteEpisodes(): Promise<IncompleteEpisode[]> {
+  "use cache";
+  cacheLoadedData();
+  return rows<IncompleteEpisode>(sql`
+    select ${SUMMARY_COLUMNS}, s.slug as "showSlug", s.name as "showName", r.failed,
+           array(select unnest(r.failed_at) order by 1) as "failedAt"
+    ${WITH_RUN}
+    left join shows s on s.id = e.show_id
+    where r.failed > 0
+    order by "airDate" desc, e.id`);
+}
+
 export interface TracklistEntry extends SongSummary {
   startS: number;
 }

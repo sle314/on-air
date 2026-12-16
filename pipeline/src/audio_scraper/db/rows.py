@@ -31,6 +31,7 @@ def run_row(episode_id: int, record: RunRecord, evaluation: Evaluation | None) -
         "clips": record.clips,
         "failed": record.failed,
         "clips_from_index": record.from_index,
+        "failed_at": list(record.failed_at),
         "recall": evaluation.recall if evaluation else None,
         "precision": evaluation.precision if evaluation else None,
     }

@@ -72,3 +72,11 @@ test("a row that fails to load offers to try again from the keyboard", async ({ 
   await expect(top.getByRole("link", { name: "Nov 7, 2025", exact: true })).toBeVisible();
   await expect(disclosure).toBeFocused();
 });
+
+test("an incomplete episode links to the list of unchecked audio", async ({ page }) => {
+  await page.goto("/shows/sample-show/episodes");
+  await page.getByRole("link", { name: "Jan 9, 2026", exact: true }).first().click();
+  await page.getByRole("link", { name: "All possibly incomplete episodes" }).click();
+  await expect(page.getByRole("heading", { name: "Possibly incomplete episodes" })).toBeVisible();
+  await expect(page.getByText("Not checked at 9:00, 33:00, 34:00")).toBeVisible();
+});

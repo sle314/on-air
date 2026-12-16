@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { airDate, approximateTime, duration, number } from "@/i18n/format";
+import { airDate, approximateTime, clock, duration, number } from "@/i18n/format";
+
+describe("clock", () => {
+  it("gives an exact position", () => {
+    expect(clock(540)).toBe("9:00");
+    expect(clock(3750)).toBe("1:02:30");
+  });
+});
 
 describe("approximateTime", () => {
   it("shows minutes and seconds under an hour", () => {

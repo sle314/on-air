@@ -163,6 +163,7 @@ async def test_answers_of_a_dropped_recording_are_asked_again(settings: Settings
     record = JsonStore(episode_dir(settings.runs_dir, first.episode)).read(RUN)
     assert record is not None
     assert record.failed == 5
+    assert record.failed_at == tuple(clip.offset_s for clip in first.clips)
     again = FakeRecognizer(ANSWERS)
     await run(settings, again)
     assert again.calls == 5

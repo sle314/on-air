@@ -1,5 +1,11 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { type EpisodeSummary, getEpisode, showEpisodeList, tracklist } from "@/db/queries/episodes";
+import {
+  type EpisodeSummary,
+  getEpisode,
+  incompleteEpisodes,
+  showEpisodeList,
+  tracklist,
+} from "@/db/queries/episodes";
 import { getShow } from "@/db/queries/shows";
 import { skipWithoutDatabase } from "./helpers";
 
@@ -20,6 +26,17 @@ describe.skipIf(skipWithoutDatabase)("episodes", () => {
     expect(episodes).toHaveLength(6);
     expect(episodes.map((e) => e.title)).not.toContain("Sample Show - guest-mix");
     expect(episodes.every((e) => e.url.startsWith("https://www.mixcloud.com/"))).toBe(true);
+  });
+
+  it("lists the incomplete episodes with where their unchecked clips start", async () => {
+    expect(await incompleteEpisodes()).toEqual([
+      expect.objectContaining({
+        airDate: "2026-01-09",
+        showSlug: "sample-show",
+        failed: 3,
+        failedAt: [540, 1980, 2040],
+      }),
+    ]);
   });
 
   it("gives an episode its show, link and how far analysis got", async () => {
