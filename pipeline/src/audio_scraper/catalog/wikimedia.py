@@ -1,8 +1,9 @@
 import html
 import logging
 import re
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from typing import Protocol
+from urllib.parse import unquote
 
 import httpx
 from pydantic import BaseModel, ConfigDict, Field, JsonValue
@@ -20,9 +21,11 @@ from audio_scraper.throttle import Throttle
 LOG = logging.getLogger(__name__)
 
 SERVICE = "wikimedia"
-WIKIDATA_API = "https://www.wikidata.org/w/api.php"
+WIKIDATA_SPARQL = "https://query.wikidata.org/sparql"
 COMMONS_API = "https://commons.wikimedia.org/w/api.php"
-IMAGE_PROPERTY = "P18"
+ITEMS_PER_QUERY = 100
+FILES_PER_QUERY = 50
+ITEM_ID = re.compile(r"Q[0-9]+")
 THUMB_WIDTH = 400
 
 type Record = dict[str, JsonValue]
@@ -54,33 +57,45 @@ class _FilePage(_Parsed):
 
 
 class WikimediaLookups(Protocol):
-    async def portrait(self, item: str) -> str | None: ...
-    async def file(self, name: str) -> Record | None: ...
+    async def portraits(self, items: Sequence[str]) -> dict[str, str | None]: ...
+    async def files(self, names: Sequence[str]) -> dict[str, Record | None]: ...
 
 
 class Wikimedia:
-    """Wikidata, for which Commons file shows an artist, and Commons, for that file's
-    address, author and licence."""
+    """Wikidata, for which Commons file shows each artist, and Commons, for each file's
+    address, author and licence. Both are asked about many at once: one request per artist
+    soon gets refused."""
 
     def __init__(self, http: httpx.AsyncClient, throttle: Throttle) -> None:
         self._http = http
         self._throttle = throttle
 
-    async def portrait(self, item: str) -> str | None:
-        answer = await self._get(
-            WIKIDATA_API,
-            {"action": "wbgetclaims", "entity": item, "property": IMAGE_PROPERTY},
-        )
-        claims = answer.get("claims") if isinstance(answer, dict) else None
-        found = claims.get(IMAGE_PROPERTY) if isinstance(claims, dict) else None
-        return _best_file(found) if isinstance(found, list) else None
+    async def portraits(self, items: Sequence[str]) -> dict[str, str | None]:
+        """The photo file of each item, or None. Wikidata's "truthy" image is the preferred
+        one when one is marked, and never a deprecated one."""
+        safe = [item for item in items if ITEM_ID.fullmatch(item)]
+        found: dict[str, str | None] = dict.fromkeys(safe)
+        if not safe:
+            return found
+        values = " ".join(f"wd:{item}" for item in safe)
+        query = f"SELECT ?item ?image WHERE {{ VALUES ?item {{ {values} }} ?item wdt:P18 ?image }}"
+        answer = _Sparql.model_validate(await self._get(WIKIDATA_SPARQL, {"query": query}))
+        for row in answer.results.bindings:
+            item = row.item.value.rsplit("/", 1)[-1]
+            name = unquote(row.image.value.rsplit("/", 1)[-1])
+            if item in found:
+                current = found[item]
+                found[item] = name if current is None else min(current, name)
+        return found
 
-    async def file(self, name: str) -> Record | None:
+    async def files(self, names: Sequence[str]) -> dict[str, Record | None]:
+        if not names:
+            return {}
         answer = await self._get(
             COMMONS_API,
             {
                 "action": "query",
-                "titles": f"File:{name}",
+                "titles": "|".join(f"File:{name}" for name in names),
                 "prop": "imageinfo",
                 "iiprop": "url|extmetadata",
                 "iiurlwidth": str(THUMB_WIDTH),
@@ -88,9 +103,26 @@ class Wikimedia:
             },
         )
         query = answer.get("query") if isinstance(answer, dict) else None
-        pages = query.get("pages") if isinstance(query, dict) else None
-        page = pages[0] if isinstance(pages, list) and pages else None
-        return page if isinstance(page, dict) and "imageinfo" in page else None
+        if not isinstance(query, dict):
+            return dict.fromkeys(names)
+        renamed = {
+            entry["from"]: entry["to"]
+            for entry in _list(query.get("normalized"))
+            if isinstance(entry, dict)
+            and isinstance(entry.get("from"), str)
+            and isinstance(entry.get("to"), str)
+        }
+        pages = {
+            page["title"]: page
+            for page in _list(query.get("pages"))
+            if isinstance(page, dict) and isinstance(page.get("title"), str)
+        }
+        found: dict[str, Record | None] = {}
+        for name in names:
+            title = f"File:{name}"
+            page = pages.get(str(renamed.get(title, title)))
+            found[name] = page if page and "imageinfo" in page else None
+        return found
 
     async def _get(self, url: str, params: dict[str, str]) -> JsonValue:
         await self._throttle.wait()
@@ -138,17 +170,18 @@ class WikimediaImages:
         portraits: dict[str, str | None],
         files: dict[str, Record | None],
     ) -> None:
-        for item in items:
-            try:
-                if item not in portraits:
-                    portraits[item] = await lookups.portrait(item)
-                    self._store.write(WIKIDATA_PORTRAITS, portraits)
-                name = portraits[item]
-                if name and name not in files:
-                    files[name] = await lookups.file(name)
-                    self._store.write(WIKIMEDIA_FILES, files)
-            except httpx.HTTPError:
-                LOG.warning("wikimedia_lookup_skipped", extra={"item": item}, exc_info=True)
+        try:
+            for batch in _batches(
+                [item for item in items if item not in portraits], ITEMS_PER_QUERY
+            ):
+                portraits.update(await lookups.portraits(batch))
+                self._store.write(WIKIDATA_PORTRAITS, portraits)
+            names = sorted({name for item in items if (name := portraits.get(item))} - files.keys())
+            for batch in _batches(names, FILES_PER_QUERY):
+                files.update(await lookups.files(batch))
+                self._store.write(WIKIMEDIA_FILES, files)
+        except httpx.HTTPError:
+            LOG.warning("wikimedia_lookup_skipped", exc_info=True)
 
     def _read(self) -> tuple[dict[str, str | None], dict[str, Record | None]]:
         """A damaged file only costs asking again."""
@@ -163,19 +196,29 @@ class WikimediaImages:
             return {}, {}
 
 
-def _best_file(claims: list[JsonValue]) -> str | None:
-    """The preferred photo when one is marked, else the first; never a deprecated one."""
-    ranked = [
-        claim for claim in claims if isinstance(claim, dict) and claim.get("rank") != "deprecated"
-    ]
-    ranked.sort(key=lambda claim: claim.get("rank") != "preferred")
-    for claim in ranked:
-        snak = claim.get("mainsnak")
-        value = snak.get("datavalue") if isinstance(snak, dict) else None
-        name = value.get("value") if isinstance(value, dict) else None
-        if isinstance(name, str):
-            return name
-    return None
+class _Binding(_Parsed):
+    value: str
+
+
+class _Row(_Parsed):
+    item: _Binding
+    image: _Binding
+
+
+class _Bindings(_Parsed):
+    bindings: list[_Row] = Field(default_factory=list)
+
+
+class _Sparql(_Parsed):
+    results: _Bindings = Field(default_factory=_Bindings)
+
+
+def _list(value: JsonValue) -> list[JsonValue]:
+    return value if isinstance(value, list) else []
+
+
+def _batches[T](values: list[T], size: int) -> list[list[T]]:
+    return [values[start : start + size] for start in range(0, len(values), size)]
 
 
 def _image(raw: Record | None) -> ArtistImage | None:

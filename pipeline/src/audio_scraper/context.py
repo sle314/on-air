@@ -66,7 +66,7 @@ async def open_catalog(
 
 # MusicBrainz allows one request a second from each client.
 MUSICBRAINZ_INTERVAL_S = 1.0
-WIKIMEDIA_INTERVAL_S = 0.5
+WIKIMEDIA_INTERVAL_S = 1.0
 
 
 def fact_sources(store: JsonStore, http: httpx.AsyncClient | None) -> FactSources:

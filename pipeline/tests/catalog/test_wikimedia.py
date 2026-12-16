@@ -1,10 +1,12 @@
+from collections.abc import Sequence
+
 import httpx
 import respx
 
 from audio_scraper.catalog.facts import ArtistFacts, ArtistImage
 from audio_scraper.catalog.wikimedia import (
     COMMONS_API,
-    WIKIDATA_API,
+    WIKIDATA_SPARQL,
     Record,
     Wikimedia,
     WikimediaImages,
@@ -47,15 +49,15 @@ IMAGE = ArtistImage(
 
 class FakeWikimedia:
     def __init__(self) -> None:
-        self.asked: list[str] = []
+        self.asked: list[list[str]] = []
 
-    async def portrait(self, item: str) -> str | None:
-        self.asked.append(item)
-        return FILE if item == "Q1" else None
+    async def portraits(self, items: Sequence[str]) -> dict[str, str | None]:
+        self.asked.append(list(items))
+        return {item: FILE if item == "Q1" else None for item in items}
 
-    async def file(self, name: str) -> Record | None:
-        self.asked.append(name)
-        return file_page(name)
+    async def files(self, names: Sequence[str]) -> dict[str, Record | None]:
+        self.asked.append(list(names))
+        return {name: file_page(name) for name in names}
 
 
 def artist(*items: str) -> ArtistFacts:
@@ -69,7 +71,7 @@ async def test_finds_each_photo_once_with_its_credit(tmp_path) -> None:
     artists = [artist("Q1"), artist("Q2"), artist()]
     images = await WikimediaImages(store, lookups).artist_images(artists)
     assert images == {"wikidata:Q1": IMAGE}
-    assert lookups.asked == ["Q1", FILE, "Q2"]
+    assert lookups.asked == [["Q1", "Q2"], [FILE]]
     again = FakeWikimedia()
     assert await WikimediaImages(store, again).artist_images(artists) == images
     assert again.asked == []
@@ -77,35 +79,49 @@ async def test_finds_each_photo_once_with_its_credit(tmp_path) -> None:
 
 
 @respx.mock
-async def test_asks_wikidata_for_the_preferred_photo_then_commons_for_it() -> None:
-    claims = respx.get(WIKIDATA_API).respond(
+async def test_asks_about_many_artists_and_files_at_once() -> None:
+    entity = "http://www.wikidata.org/entity/"
+    path = "http://commons.wikimedia.org/wiki/Special:FilePath/"
+    sparql = respx.get(WIKIDATA_SPARQL).respond(
         json={
-            "claims": {
-                "P18": [
-                    {"rank": "deprecated", "mainsnak": {"datavalue": {"value": "old.jpg"}}},
-                    {"rank": "normal", "mainsnak": {"datavalue": {"value": "other.jpg"}}},
-                    {"rank": "preferred", "mainsnak": {"datavalue": {"value": FILE}}},
+            "results": {
+                "bindings": [
+                    {"item": {"value": f"{entity}Q1"}, "image": {"value": f"{path}Zz.jpg"}},
+                    {
+                        "item": {"value": f"{entity}Q1"},
+                        "image": {"value": f"{path}Balasevic%202009.jpg"},
+                    },
                 ]
             }
         }
     )
-    commons = respx.get(COMMONS_API).respond(json={"query": {"pages": [file_page()]}})
-    async with httpx.AsyncClient() as http:
-        wikimedia = Wikimedia(http, Throttle(0))
-        assert await wikimedia.portrait("Q1") == FILE
-        assert await wikimedia.file(FILE) == file_page()
-    assert claims.calls.last.request.url.params["entity"] == "Q1"
-    assert commons.calls.last.request.url.params["titles"] == f"File:{FILE}"
-    assert commons.calls.last.request.headers["User-Agent"].startswith("audio-scraper/")
-
-
-@respx.mock
-async def test_an_item_without_a_photo_or_a_missing_file_is_none() -> None:
-    respx.get(WIKIDATA_API).respond(json={"claims": {}})
-    respx.get(COMMONS_API).respond(
-        json={"query": {"pages": [{"title": "File:x", "missing": True}]}}
+    commons = respx.get(COMMONS_API).respond(
+        json={
+            "query": {
+                "normalized": [{"from": "File:Balasevic_2009.jpg", "to": f"File:{FILE}"}],
+                "pages": [file_page(), {"title": "File:Gone.jpg", "missing": True}],
+            }
+        }
     )
     async with httpx.AsyncClient() as http:
         wikimedia = Wikimedia(http, Throttle(0))
-        assert await wikimedia.portrait("Q9") is None
-        assert await wikimedia.file("x") is None
+        portraits = await wikimedia.portraits(["Q1", "Q2", "Q1 } ?x ?y {"])
+        files = await wikimedia.files(["Balasevic_2009.jpg", "Gone.jpg"])
+    assert portraits == {"Q1": FILE, "Q2": None}
+    assert "VALUES ?item { wd:Q1 wd:Q2 }" in sparql.calls.last.request.url.params["query"]
+    assert files == {"Balasevic_2009.jpg": file_page(), "Gone.jpg": None}
+    titles = commons.calls.last.request.url.params["titles"]
+    assert titles == "File:Balasevic_2009.jpg|File:Gone.jpg"
+    assert commons.calls.last.request.headers["User-Agent"].startswith("audio-scraper/")
+
+
+async def test_a_refused_batch_keeps_what_came_before_and_is_asked_again(tmp_path) -> None:
+    class Refusing(FakeWikimedia):
+        async def files(self, names: Sequence[str]) -> dict[str, Record | None]:
+            raise httpx.ConnectError(", ".join(names))
+
+    store = JsonStore(tmp_path)
+    assert await WikimediaImages(store, Refusing()).artist_images([artist("Q1")]) == {}
+    lookups = FakeWikimedia()
+    images = await WikimediaImages(store, lookups).artist_images([artist("Q1")])
+    assert (images, lookups.asked) == ({"wikidata:Q1": IMAGE}, [[FILE]])
