@@ -46,6 +46,7 @@ export async function Highlights({
   const counted = totals(songs, artists);
   const byDecade = decades(songs);
   const year = typicalYear(songs);
+  const oldestAired = oldest(songs);
   const loved = favourites(artists);
   const deep = catalogues(artists);
   const lasting = evergreens(songs);
@@ -106,7 +107,7 @@ export async function Highlights({
             : []),
         ]}
       />
-      <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
         {loved.length > 0 && (
           <Card title={t("favourites")} note={t("favouritesNote")}>
             <Ranked t={t}>
@@ -139,9 +140,12 @@ export async function Highlights({
             {year !== null && (
               <p className="text-muted-foreground">{t("typicalYear", { year: String(year) })}</p>
             )}
-            <p className="pt-1 font-medium">{t("oldest")}</p>
+          </Card>
+        )}
+        {oldestAired.length > 0 && (
+          <Card title={t("oldest")} note={t("oldestNote")}>
             <Ranked t={t}>
-              {oldest(songs).map((song) => (
+              {oldestAired.map((song) => (
                 <Entry
                   key={song.recording}
                   name={<SongName song={song} />}

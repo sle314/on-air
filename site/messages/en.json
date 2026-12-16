@@ -251,7 +251,8 @@
       "percent": "{share, number, percent}",
       "ofTotal": "of {count, number}"
     },
-    "artistCount": "{count, plural, one {# artist} other {# artists}}"
+    "artistCount": "{count, plural, one {# artist} other {# artists}}",
+    "oldestNote": "By when the song first came out"
   },
   "seo": {
     "artist": "{name} on the radio: {plays, plural, one {# play} other {# plays}} of {songs, plural, one {# song} other {# songs}} in {episodes, plural, one {# episode} other {# episodes}}, last on {last}.",
