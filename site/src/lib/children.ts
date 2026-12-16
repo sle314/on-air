@@ -4,7 +4,7 @@ import { getShowById } from "@/db/queries/shows";
 import { getSong, songEpisodes } from "@/db/queries/songs";
 import { approximateTime } from "@/i18n/format";
 import type { ChildRequest } from "@/lib/child-request";
-import { episodeRow, type ListRow, type RowMessage, songRow, type Translate } from "@/lib/rows";
+import { airingRow, type ListRow, type RowMessage, songRow, type Translate } from "@/lib/rows";
 
 /** What an opened row shows: its children, all text formatted for the client to draw. */
 export interface Children {
@@ -15,8 +15,7 @@ export interface Children {
   empty?: string;
 }
 
-export type ChildMessage =
-  RowMessage | "song.appearsAt" | "episode.incompleteBody" | "episode.noSongs";
+export type ChildMessage = RowMessage | "episode.incompleteBody" | "episode.noSongs";
 
 /** The children of a row, or null when the row (or its show) doesn't exist or has none to
  * offer. Existence is checked through the pages' own cached lookups first, so made-up ids
@@ -39,12 +38,7 @@ export async function childrenOf(
       if (!song) return null;
       const episodes = await songEpisodes(song.recording, scope);
       return {
-        rows: episodes.map((episode) =>
-          episodeRow(episode, t, {
-            show,
-            at: t("song.appearsAt", { time: approximateTime(episode.firstS) }),
-          }),
-        ),
+        rows: episodes.map((episode) => airingRow(episode, t, { show })),
       };
     }
     case "episode": {

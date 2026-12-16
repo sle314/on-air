@@ -70,7 +70,7 @@ describe.skipIf(skipWithoutDatabase)("children of a row", () => {
     });
     const onShow = await open("song", cover, showId);
     expect(onShow?.rows.map((row) => [row.title, row.count, row.at])).toEqual([
-      ["Dec 5, 2025", "1 play", "appears at ≈\u00a040:00"],
+      ["Dec 5, 2025", undefined, "appears at ≈\u00a040:00"],
     ]);
     expect(onShow?.rows[0]?.node).toEqual({
       kind: "episode",

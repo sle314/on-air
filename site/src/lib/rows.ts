@@ -1,6 +1,6 @@
 import type { EpisodeSummary } from "@/db/queries/episodes";
 import type { CreditedArtist, SongSummary } from "@/db/queries/sql";
-import { airDate } from "@/i18n/format";
+import { airDate, approximateTime } from "@/i18n/format";
 import { artistPath, episodePath, hostName, showPath, songPath, webUrl } from "@/lib/urls";
 
 export type NodeKind = "artist" | "song" | "episode";
@@ -37,6 +37,7 @@ type RowMessage =
   | "units.songs"
   | "show.lastAired"
   | "song.guestMix"
+  | "song.appearsAt"
   | "episode.notAnalysed"
   | "episode.incomplete"
   | "episode.listen"
@@ -157,6 +158,19 @@ export function episodeRow(
       : undefined,
     node: episode.analysed ? { kind: "episode", id: episode.id, show: options.show } : undefined,
   };
+}
+
+/** An episode a song aired in, with where in it the song plays. How often it played shows
+ * only when more than once: a song is expected to play once per episode. */
+export function airingRow(
+  episode: EpisodeRowInput & { plays: number; firstS: number },
+  t: Translate,
+  options: RowOptions = {},
+): ListRow {
+  return episodeRow({ ...episode, plays: episode.plays > 1 ? episode.plays : undefined }, t, {
+    ...options,
+    at: t("song.appearsAt", { time: approximateTime(episode.firstS) }),
+  });
 }
 
 /** An episode's title without its show's name, and none when all that is left is its air

@@ -8,10 +8,9 @@ import { DrillList } from "@/components/drill-list";
 import { SectionHeading } from "@/components/section-heading";
 import { songParams } from "@/db/queries/routes";
 import { getSong, songArtists, songEpisodes, songVersions } from "@/db/queries/songs";
-import { approximateTime } from "@/i18n/format";
 import { canonical } from "@/lib/canonical";
 import { fromRef } from "@/lib/ref";
-import { artistLinks, episodeRow, songRow } from "@/lib/rows";
+import { airingRow, artistLinks, songRow } from "@/lib/rows";
 import { songPath } from "@/lib/urls";
 
 interface Props {
@@ -72,11 +71,7 @@ export default async function SongPage({ params }: Props) {
         <DrillList
           above={["song"]}
           numbered={false}
-          rows={episodes.map((episode) =>
-            episodeRow(episode, t, {
-              at: t("song.appearsAt", { time: approximateTime(episode.firstS) }),
-            }),
-          )}
+          rows={episodes.map((episode) => airingRow(episode, t))}
         />
       </section>
 

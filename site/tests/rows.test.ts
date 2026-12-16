@@ -1,7 +1,7 @@
 import { createTranslator } from "next-intl";
 import { describe, expect, it } from "vitest";
 import type { EpisodeRowInput } from "@/lib/rows";
-import { artistRow, episodeRow, opensUnder, songRow, subtitle } from "@/lib/rows";
+import { airingRow, artistRow, episodeRow, opensUnder, songRow, subtitle } from "@/lib/rows";
 import messages from "../messages/en.json";
 
 const t = createTranslator({ locale: "en", messages });
@@ -77,6 +77,16 @@ describe("artistRow", () => {
       node: { kind: "artist", id: 2 },
     });
     expect(row.image).toBeUndefined();
+  });
+});
+
+describe("airingRow", () => {
+  it("says where the song plays and counts plays only past one", () => {
+    expect(airingRow({ ...episode, plays: 1, firstS: 2400 }, t)).toMatchObject({
+      at: "appears at ≈\u00a040:00",
+      count: undefined,
+    });
+    expect(airingRow({ ...episode, plays: 2, firstS: 60 }, t).count).toBe("2 plays");
   });
 });
 
