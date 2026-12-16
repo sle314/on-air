@@ -198,6 +198,8 @@ export async function Highlights({
             </Ranked>
           </Card>
         )}
+      </div>
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
         {fromCountries.length > 0 && (
           <Card title={t("countries")} note={t("countriesNote")}>
             <Shares shares={fromCountries} t={t} />

@@ -75,13 +75,49 @@ export function SongName({ song }: { song: ShowSong }) {
   );
 }
 
+/** How many of the largest shares get a bar; the rest are listed under them. */
+const CHARTED = 5;
+
+/** The largest shares as bars, scaled to the largest, with the rest listed below. */
 export function Shares({ shares: listed, t }: { shares: Share[]; t: HighlightText }) {
+  const charted = listed.slice(0, CHARTED);
+  const others = listed.slice(CHARTED);
+  const largest = Math.max(...charted.map((entry) => entry.share));
   return (
-    <Ranked t={t}>
-      {listed.map((entry) => (
-        <Entry key={entry.name} name={entry.name} value={t("share", { share: entry.share })} />
-      ))}
-    </Ranked>
+    <div className="space-y-3">
+      <ol className="space-y-2">
+        {charted.map((entry) => (
+          <li key={entry.name} className="space-y-1">
+            <div className="flex items-baseline justify-between gap-3">
+              <span className="min-w-0 truncate">{entry.name}</span>
+              <span className="shrink-0 font-medium tabular-nums">
+                {t("share", { share: entry.share })}
+              </span>
+            </div>
+            <div className="h-2 rounded-full bg-muted" aria-hidden>
+              <div
+                className="h-full rounded-full bg-primary/70"
+                style={{ width: `${(entry.share / largest) * 100}%` }}
+              />
+            </div>
+          </li>
+        ))}
+      </ol>
+      {others.length > 0 && (
+        <div className="space-y-1.5 border-t pt-3">
+          <p className="text-xs text-muted-foreground">{t("otherShares")}</p>
+          <Ranked t={t}>
+            {others.map((entry) => (
+              <Entry
+                key={entry.name}
+                name={entry.name}
+                value={t("share", { share: entry.share })}
+              />
+            ))}
+          </Ranked>
+        </div>
+      )}
+    </div>
   );
 }
 
