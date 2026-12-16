@@ -50,10 +50,15 @@ def version_key(lead: Credit | None, title: str) -> str:
     version ("(Live)", "[Remix]", " - 2011 Remaster"); recordings that share it are versions
     of one song. When unsure a part stays, so different songs are never merged. Empty when
     either side folds to nothing."""
-    plain_title = words(_without_version_parts(fold(title)))
-    if not (lead and lead.name_key and plain_title):
+    plain = plain_title(title)
+    if not (lead and lead.name_key and plain):
         return ""
-    return f"{lead.name_key}|{plain_title}"
+    return f"{lead.name_key}|{plain}"
+
+
+def plain_title(title: str) -> str:
+    """The folded title without the parts that only name a version."""
+    return words(_without_version_parts(fold(title)))
 
 
 def _without_version_parts(text: str) -> str:

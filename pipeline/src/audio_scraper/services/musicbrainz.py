@@ -4,12 +4,13 @@ from collections.abc import Iterable
 import httpx
 
 from audio_scraper.catalog.facts import SongFacts
-from audio_scraper.catalog.musicbrainz import MusicBrainzData, MusicBrainzLookups
+from audio_scraper.catalog.musicbrainz import MusicBrainzData, MusicBrainzLookups, search_key
 from audio_scraper.domain.models import Track
 from audio_scraper.storage import (
     MB_AREAS,
     MB_ARTISTS,
     MB_RECORDINGS,
+    MB_SEARCHES,
     JsonStore,
     UnreadableArtifactError,
 )
@@ -24,6 +25,7 @@ def read_musicbrainz(store: JsonStore) -> MusicBrainzData:
             store.read(MB_RECORDINGS) or {},
             store.read(MB_ARTISTS) or {},
             store.read(MB_AREAS) or {},
+            store.read(MB_SEARCHES) or {},
         )
     except UnreadableArtifactError:
         LOG.warning("musicbrainz_unreadable", extra={"path": str(store.root)}, exc_info=True)
@@ -39,20 +41,22 @@ class MusicBrainzFacts:
         self._lookups = lookups
 
     async def song_facts(self, tracks: Iterable[Track]) -> dict[str, SongFacts]:
-        isrcs = sorted({track.isrc for track in tracks if track.isrc})
+        songs = list(tracks)
         data = read_musicbrainz(self._store)
         if self._lookups:
-            await _refresh(self._store, isrcs, self._lookups, data)
-        return {isrc: facts for isrc in isrcs if (facts := data.song_facts(isrc))}
+            await _refresh(self._store, songs, self._lookups, data)
+        return {track.key: facts for track in songs if (facts := data.song_facts(track))}
 
 
 async def _refresh(
-    store: JsonStore, isrcs: list[str], lookups: MusicBrainzLookups, data: MusicBrainzData
+    store: JsonStore, tracks: list[Track], lookups: MusicBrainzLookups, data: MusicBrainzData
 ) -> None:
-    """Asks about each ISRC, then about the artists credited on what it found, then about
-    the areas that lead to a state for artists filed under one that's gone. A failed request
-    is skipped and asked again on the next load."""
-    for isrc in sorted(set(isrcs) - data.recordings.keys()):
+    """Asks about each ISRC, then searches by artist and title for songs MusicBrainz doesn't
+    know by one, then asks about the artists credited on what it found, then about the areas
+    that lead to a state for artists filed under one that's gone. A failed request is
+    skipped and asked again on the next load."""
+    isrcs = {track.isrc for track in tracks if track.isrc}
+    for isrc in sorted(isrcs - data.recordings.keys()):
         try:
             data.recordings[isrc] = await lookups.recordings(isrc)
         except httpx.HTTPError:
@@ -63,10 +67,22 @@ async def _refresh(
             )
             continue
         store.write(MB_RECORDINGS, data.recordings)
+    searched: dict[str, Track] = {
+        search_key(track): track for track in tracks if data.needs_search(track)
+    }
+    for key, track in sorted(searched.items()):
+        try:
+            data.searches[key] = await lookups.search(track)
+        except httpx.HTTPError:
+            LOG.warning(
+                "musicbrainz_lookup_skipped", extra={"kind": "search", "key": key}, exc_info=True
+            )
+            continue
+        store.write(MB_SEARCHES, data.searches)
     credited = {
         credit.artist.id
-        for isrc in isrcs
-        if (recording := data.recording(isrc))
+        for track in tracks
+        if (recording := data.recording(track))
         for credit in recording.credits
     }
     for mbid in sorted(mbid for mbid in credited if _needs_asking(data, mbid)):

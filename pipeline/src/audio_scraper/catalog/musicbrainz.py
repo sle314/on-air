@@ -1,5 +1,6 @@
 import asyncio
 import logging
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from typing import Protocol
 
@@ -7,7 +8,9 @@ import httpx
 from pydantic import BaseModel, ConfigDict, Field, JsonValue
 
 from audio_scraper.catalog.countries import GONE_STATES
+from audio_scraper.catalog.credits import name_key, plain_title
 from audio_scraper.catalog.facts import ArtistFacts, SongFacts
+from audio_scraper.domain.models import Track
 from audio_scraper.http import NAMED_USER_AGENT
 from audio_scraper.throttle import Throttle
 
@@ -17,6 +20,7 @@ SERVICE = "musicbrainz"
 API = "https://musicbrainz.org/ws/2"
 MAX_AREA_DEPTH = 6
 MAX_ATTEMPTS = 6
+SEARCH_LIMIT = 25
 MAX_PAUSE_S = 60.0
 
 type Record = dict[str, JsonValue]
@@ -34,12 +38,23 @@ class CreditedArtist(_Parsed):
 class Credit(_Parsed):
     artist: CreditedArtist
     name: str
+    joinphrase: str = ""
 
 
 class Recording(_Parsed):
     id: str
+    title: str = ""
     first_release_date: str | None = Field(None, alias="first-release-date")
     credits: list[Credit] = Field(default_factory=list, alias="artist-credit")
+
+    def is_song(self, track: Track) -> bool:
+        """The same title, versions aside, by an artist credited under our artist's name, or
+        all of them together under it: never a cover, nor another artist's song."""
+        if not self.title or plain_title(self.title) != plain_title(track.title):
+            return False
+        ours = name_key(track.artist)
+        together = "".join(f"{credit.name}{credit.joinphrase}" for credit in self.credits)
+        return ours in {name_key(credit.name) for credit in self.credits} | {name_key(together)}
 
 
 class AreaRef(_Parsed):
@@ -109,18 +124,30 @@ class MusicBrainzData:
     recordings: dict[str, list[Record]] = field(default_factory=dict)
     artists: dict[str, Record | None] = field(default_factory=dict)
     areas: dict[str, Record | None] = field(default_factory=dict)
+    # Found by artist and title, for songs whose ISRC MusicBrainz doesn't know.
+    searches: dict[str, list[Record]] = field(default_factory=dict)
 
-    def recording(self, isrc: str) -> Recording | None:
-        """The earliest released of the recordings an ISRC was given to."""
-        found = [Recording.model_validate(raw) for raw in self.recordings.get(isrc) or []]
-        return min(found, key=lambda one: one.first_release_date or "9999", default=None)
+    def recording(self, track: Track) -> Recording | None:
+        """The earliest released recording the track's ISRC was given to, else the earliest
+        found under its artist and title."""
+        if track.isrc and (by_isrc := self.recordings.get(track.isrc)):
+            return _earliest(Recording.model_validate(raw) for raw in by_isrc)
+        found = (Recording.model_validate(raw) for raw in self.searches.get(search_key(track), []))
+        return _earliest(recording for recording in found if recording.is_song(track))
+
+    def needs_search(self, track: Track) -> bool:
+        """MusicBrainz doesn't know the ISRC, or there is none, and it wasn't searched yet."""
+        known = bool(track.isrc) and (
+            track.isrc not in self.recordings or bool(self.recordings[track.isrc])
+        )
+        return not known and search_key(track) not in self.searches
 
     def artist(self, mbid: str) -> Artist | None:
         raw = self.artists.get(mbid)
         return Artist.model_validate(raw) if raw else None
 
-    def song_facts(self, isrc: str) -> SongFacts | None:
-        recording = self.recording(isrc)
+    def song_facts(self, track: Track) -> SongFacts | None:
+        recording = self.recording(track)
         if recording is None:
             return None
         return SongFacts(
@@ -183,6 +210,19 @@ class MusicBrainzData:
         return None
 
 
+def search_key(track: Track) -> str:
+    return f"{name_key(track.artist)}|{plain_title(track.title)}"
+
+
+def _earliest(recordings: Iterable[Recording]) -> Recording | None:
+    return min(recordings, key=lambda one: one.first_release_date or "9999", default=None)
+
+
+def _phrase(text: str) -> str:
+    """Quoted for MusicBrainz's search, which reads Lucene's query syntax."""
+    return '"' + text.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
 def _is_state(area: Area) -> bool:
     return area.type == "Country" and bool(area.codes) and area.codes[0] not in GONE_STATES
 
@@ -191,6 +231,7 @@ class MusicBrainzLookups(Protocol):
     async def recordings(self, isrc: str) -> list[Record]: ...
     async def artist(self, mbid: str) -> Record | None: ...
     async def area(self, area_id: str) -> Record | None: ...
+    async def search(self, track: Track) -> list[Record]: ...
 
 
 class MusicBrainz:
@@ -214,11 +255,23 @@ class MusicBrainz:
     async def area(self, area_id: str) -> Record | None:
         return await self._get(f"area/{area_id}", inc="area-rels")
 
-    async def _get(self, path: str, inc: str | None = None) -> Record | None:
+    async def search(self, track: Track) -> list[Record]:
+        query = f"recording:{_phrase(track.title)} AND artist:{_phrase(track.artist)}"
+        answer = await self._get("recording", query=query)
+        found = answer.get("recordings") if answer else None
+        return [raw for raw in found if isinstance(raw, dict)] if isinstance(found, list) else []
+
+    async def _get(
+        self, path: str, inc: str | None = None, query: str | None = None
+    ) -> Record | None:
         """None when MusicBrainz doesn't know it. MusicBrainz also answers 503 when the whole
         service is busy, whatever our pace, so a refused request waits longer each time and
         is asked again, while the pace stays the same."""
-        params = {"fmt": "json", **({"inc": inc} if inc else {})}
+        params = {
+            "fmt": "json",
+            **({"inc": inc} if inc else {}),
+            **({"query": query, "limit": str(SEARCH_LIMIT)} if query else {}),
+        }
         for attempt in range(MAX_ATTEMPTS):
             await self._throttle.wait()
             response = await self._http.get(

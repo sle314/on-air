@@ -411,12 +411,12 @@ def test_facts_give_artists_their_state_and_photo_and_songs_their_countries(
 
     facts = KnownFacts(
         songs={
-            ISRC: SongFacts(
+            "a": SongFacts(
                 ids={"musicbrainz": "rec-a"},
                 first_released="1986-05",
                 artists=(credited("Ekatarina Velika", EKV, "RS", wikidata="Q1"),),
             ),
-            duet: SongFacts(
+            "b": SongFacts(
                 ids={"musicbrainz": "rec-b"},
                 first_released="2015",
                 artists=(credited("IDEM", "idem", "HR"), credited("Guest", "guest", "GB")),

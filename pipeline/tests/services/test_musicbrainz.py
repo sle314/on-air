@@ -15,11 +15,13 @@ EKV = "ekv-id"
 GONE = "gone-id"
 
 
-def recording(isrc_id: str, *artists: tuple[str, str], released: str = "1986") -> Record:
+def recording(
+    mbid: str, *artists: tuple[str, str], released: str = "1986", title: str = "Song"
+) -> Record:
     credit: list[JsonValue] = [
-        {"name": name, "artist": {"id": mbid, "name": name}} for mbid, name in artists
+        {"name": name, "artist": {"id": artist, "name": name}} for artist, name in artists
     ]
-    return {"id": isrc_id, "first-release-date": released, "artist-credit": credit}
+    return {"id": mbid, "title": title, "first-release-date": released, "artist-credit": credit}
 
 
 def area(area_id: str, kind: str, codes: list[str], parent: str | None = None) -> Record:
@@ -49,6 +51,7 @@ class FakeMusicBrainz:
             "belgrade": area("belgrade", "City", [], parent="serbia"),
             "serbia": area("serbia", "Country", ["RS"]),
         }
+        self.found_by_search: dict[str, list[Record]] = {}
 
     def _ask(self, key: str) -> None:
         self.asked.append(key)
@@ -66,6 +69,10 @@ class FakeMusicBrainz:
     async def area(self, area_id: str) -> Record | None:
         self._ask(area_id)
         return self.areas_by_id.get(area_id)
+
+    async def search(self, track: Track) -> list[Record]:
+        self._ask(f"search:{track.title}")
+        return self.found_by_search.get(track.title, [])
 
 
 def song(isrc: str | None) -> Track:
@@ -87,8 +94,8 @@ async def test_finds_a_state_today_through_where_an_artist_started(tmp_path) -> 
     store = JsonStore(tmp_path)
     lookups = FakeMusicBrainz()
     found = await MusicBrainzFacts(store, lookups).song_facts([song(ISRC), song(None)])
-    assert lookups.asked == [ISRC, EKV, "belgrade", "serbia"]
-    assert found == {ISRC: EKV_FACTS}
+    assert lookups.asked == [ISRC, "search:Song", EKV, "belgrade", "serbia"]
+    assert found == {f"k{ISRC}": EKV_FACTS}
     again = FakeMusicBrainz()
     assert await MusicBrainzFacts(store, again).song_facts([song(ISRC)]) == found
     assert again.asked == []
@@ -108,11 +115,11 @@ async def test_a_failed_lookup_is_asked_again_next_time(tmp_path) -> None:
     store = JsonStore(tmp_path)
     failing = FakeMusicBrainz(failing={EKV})
     found = await MusicBrainzFacts(store, failing).song_facts([song(ISRC)])
-    assert found[ISRC].artists[0].country is None
+    assert found[f"k{ISRC}"].artists[0].country is None
     lookups = FakeMusicBrainz()
     found = await MusicBrainzFacts(store, lookups).song_facts([song(ISRC)])
     assert lookups.asked == [EKV, "belgrade", "serbia"]
-    assert found == {ISRC: EKV_FACTS}
+    assert found == {f"k{ISRC}": EKV_FACTS}
 
 
 async def test_artists_saved_before_links_were_asked_for_are_asked_again(tmp_path) -> None:
@@ -123,8 +130,39 @@ async def test_artists_saved_before_links_were_asked_for_are_asked_again(tmp_pat
     lookups = FakeMusicBrainz()
     found = await MusicBrainzFacts(store, lookups).song_facts([song(ISRC)])
     assert EKV in lookups.asked
-    assert found[ISRC].artists[0].ids["wikidata"] == "Q1"
+    assert found[f"k{ISRC}"].artists[0].ids["wikidata"] == "Q1"
     assert read_musicbrainz(store).artists[EKV] == lookups.artists_by_id[EKV]
+
+
+async def test_a_song_unknown_by_isrc_is_found_by_exactly_its_artist_and_title(tmp_path) -> None:
+    lookups = FakeMusicBrainz()
+    title = "Zemlja (Remastered 2022)"
+    lookups.found_by_search[title] = [
+        recording("cover", ("x", "Someone Else"), released="1990", title="Zemlja"),
+        recording("other", (EKV, "Ekatarina Velika"), released="1985", title="Zemlja Snova"),
+        recording("reissue", (EKV, "Ekatarina Velika"), released="2022", title="Zemlja"),
+        recording("first", (EKV, "Ekatarina Velika"), released="1987-05", title="Zemlja"),
+    ]
+    reissue = Track(key="z", artist="Ekatarina Velika", title=title, isrc="RSA042200425")
+    found = await MusicBrainzFacts(JsonStore(tmp_path), lookups).song_facts([reissue])
+    assert lookups.asked == ["RSA042200425", f"search:{title}", EKV, "belgrade", "serbia"]
+    assert found["z"].ids == {"musicbrainz": "first"}
+    assert found["z"].first_released == "1987-05"
+    assert found["z"].artists[0].country == "RS"
+    again = FakeMusicBrainz()
+    await MusicBrainzFacts(JsonStore(tmp_path), again).song_facts([reissue])
+    assert again.asked == []
+
+
+@respx.mock
+async def test_searches_by_quoted_title_and_artist() -> None:
+    route = respx.get(f"{API}/recording").respond(json={"recordings": [recording("r")]})
+    track = Track(key="k", artist='Say "Hi"', title="A\\B")
+    async with httpx.AsyncClient() as http:
+        found = await MusicBrainz(http, Throttle(0)).search(track)
+    assert [raw["id"] for raw in found] == ["r"]
+    query = route.calls.last.request.url.params["query"]
+    assert query == 'recording:"A\\\\B" AND artist:"Say \\"Hi\\""'
 
 
 @pytest.mark.parametrize(
@@ -145,7 +183,7 @@ def test_an_isrc_given_to_several_recordings_takes_the_earliest() -> None:
     data = MusicBrainzData(
         recordings={ISRC: [recording("late", released="2006"), recording("first", released="1986")]}
     )
-    earliest = data.recording(ISRC)
+    earliest = data.recording(song(ISRC))
     assert earliest is not None
     assert earliest.id == "first"
 

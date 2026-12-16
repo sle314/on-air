@@ -10,10 +10,9 @@ from audio_scraper.catalog.facts import ArtistFacts, ArtistImage, KnownFacts, So
 from audio_scraper.db.catalog import UPSERT_TRACK_ID
 
 CREDITS = """
-    select t.id, t.isrc, a.id, a.name from tracks t
+    select t.id, t.key, a.id, a.name from tracks t
     join track_artists ta on ta.track_id = t.id
     join artists a on a.id = ta.artist_id
-    where t.isrc is not null
     order by t.id, ta.position
 """
 INSERT_ARTIST_ID = (
@@ -38,14 +37,14 @@ def apply_facts(conn: Connection, facts: KnownFacts) -> None:
     recording's countries. Everything is set again from the saved answers, so a load is
     repeatable."""
     credited: defaultdict[tuple[int, str], list[tuple[int, str]]] = defaultdict(list)
-    for track_id, isrc, artist_id, name in conn.execute(CREDITS).fetchall():
-        credited[track_id, isrc].append((artist_id, name))
+    for track_id, key, artist_id, name in conn.execute(CREDITS).fetchall():
+        credited[track_id, key].append((artist_id, name))
     conn.execute("update tracks set first_released = null")
     conn.execute("update artists set country = null")
     conn.execute("delete from artist_images")
     artists: dict[int, ArtistFacts] = {}
-    for (track_id, isrc), ours in credited.items():
-        song = facts.songs.get(isrc)
+    for (track_id, key), ours in credited.items():
+        song = facts.songs.get(key)
         if song is None:
             continue
         conn.execute(

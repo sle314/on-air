@@ -34,6 +34,9 @@ WIKIDATA_PORTRAITS = Artifact("wikimedia/portraits.json", TypeAdapter(dict[str, 
 WIKIMEDIA_FILES = Artifact(
     "wikimedia/files.json", TypeAdapter(dict[str, dict[str, JsonValue] | None])
 )
+MB_SEARCHES = Artifact(
+    "musicbrainz/searches.json", TypeAdapter(dict[str, list[dict[str, JsonValue]]])
+)
 MB_AREAS = Artifact("musicbrainz/areas.json", TypeAdapter(dict[str, dict[str, JsonValue] | None]))
 
 

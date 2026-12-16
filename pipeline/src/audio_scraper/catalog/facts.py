@@ -43,7 +43,7 @@ class ArtistImage(_Fact):
 
 @dataclass(frozen=True)
 class KnownFacts:
-    """Song facts by ISRC, and artist photos by "service:id"."""
+    """Song facts by track key, and artist photos by "service:id"."""
 
     songs: Mapping[str, SongFacts] = field(default_factory=dict)
     images: Mapping[str, ArtistImage] = field(default_factory=dict)
@@ -51,7 +51,7 @@ class KnownFacts:
 
 class SongFactsSource(Protocol):
     async def song_facts(self, tracks: Iterable[Track]) -> dict[str, SongFacts]:
-        """What is known about each song, by ISRC."""
+        """What is known about each song, by track key."""
         ...
 
 
