@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { SearchBox } from "@/components/search-box";
+import { SiteNav } from "@/components/site-nav";
 import { ThemeToggle } from "@/components/theme-toggle";
 
 export async function SiteHeader() {
@@ -14,6 +15,14 @@ export async function SiteHeader() {
         >
           {t("site.name")}
         </Link>
+        <SiteNav
+          label={t("nav.label")}
+          labels={{
+            shows: t("nav.shows"),
+            stats: t("nav.stats"),
+            incomplete: t("nav.incomplete"),
+          }}
+        />
         <SearchBox
           label={t("search.label")}
           searching={t("search.searching")}

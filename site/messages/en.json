@@ -148,8 +148,7 @@
     "clearPicks": "Count every episode in the range",
     "pick": "Pick episodes ({count, number} in this range)",
     "pickApply": "Stats for the picked episodes",
-    "noSongs": "No songs found in these episodes.",
-    "open": "Stats for a date range or picked episodes"
+    "noSongs": "No songs found in these episodes."
   },
   "countries": {
     "former": {
@@ -165,5 +164,11 @@
     "exceptChoice": "All but these countries",
     "apply": "Filter",
     "nothing": "Nothing from these countries."
+  },
+  "nav": {
+    "label": "Main",
+    "shows": "Shows",
+    "stats": "Stats",
+    "incomplete": "Incomplete"
   }
 }

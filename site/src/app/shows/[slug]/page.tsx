@@ -9,7 +9,6 @@ import { showEpisodeList } from "@/db/queries/episodes";
 import { getShow, showParams } from "@/db/queries/shows";
 import { artistStats, songStats } from "@/db/queries/stats";
 import { artistRow, episodeRow, songRow } from "@/lib/rows";
-import { statsHref } from "@/lib/stats-query";
 import { ARTIST_TABLE, EPISODE_TABLE, type SearchParams, SONG_TABLE } from "@/lib/table";
 import { decoded, type ShowSection, showPath, showSectionPath } from "@/lib/urls";
 
@@ -106,15 +105,6 @@ export default async function ShowPage({ params, searchParams }: Props) {
           </Suspense>
         )}
       </section>
-
-      {songs.length > 0 && (
-        <Link
-          href={statsHref({ show: show.slug })}
-          className="inline-block text-sm hover:underline"
-        >
-          {t("stats.open")}
-        </Link>
-      )}
     </div>
   );
 }

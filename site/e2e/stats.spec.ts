@@ -3,8 +3,9 @@ import { section } from "./sections";
 
 test("stats count a show's episodes in a date range, then picked ones", async ({ page }) => {
   await page.goto("/shows/sample-show");
-  await page.getByRole("link", { name: "Stats for a date range or picked episodes" }).click();
-  await expect(page.getByLabel("Show", { exact: true })).toHaveValue("sample-show");
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Stats" }).click();
+  await expect(page).toHaveURL(/\/stats$/);
+  await page.getByLabel("Show", { exact: true }).selectOption("sample-show");
   await page.getByLabel("From", { exact: true }).fill("2026-01-01");
   await page.getByRole("button", { name: "Show stats" }).click();
   await expect(page).toHaveURL(/from=2026-01-01/);
