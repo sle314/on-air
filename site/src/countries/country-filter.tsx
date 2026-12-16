@@ -64,7 +64,9 @@ export function CountryFields({
           {offered.map((country) => (
             <li key={country.code}>
               <label className="flex items-center gap-2">
+                {/* Keyed by its tick, so one left over from before a link changed the filter goes. */}
                 <input
+                  key={String(picked.has(country.code))}
                   type="checkbox"
                   name="country"
                   value={country.code}
@@ -82,6 +84,7 @@ export function CountryFields({
         <label className="flex items-center gap-2">
           <input
             type="radio"
+            key={String(!filter.except)}
             name="except"
             value=""
             defaultChecked={!filter.except}
@@ -92,6 +95,7 @@ export function CountryFields({
         <label className="flex items-center gap-2">
           <input
             type="radio"
+            key={String(filter.except)}
             name="except"
             value="1"
             defaultChecked={filter.except}

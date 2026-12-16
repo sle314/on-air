@@ -70,6 +70,7 @@ test("stats keep both lists to the chosen countries", async ({ page }) => {
   await page.getByRole("link", { name: "Clear countries" }).click();
   await expect(page).toHaveURL(/\/stats\?show=sample-show$/);
   await expect(main.getByRole("link", { name: "Queen" }).first()).toBeVisible();
+  await expect(page.getByRole("checkbox", { name: "Serbia" })).not.toBeChecked();
 });
 
 test("a show's overview keeps its top lists to the chosen countries", async ({ page }) => {
