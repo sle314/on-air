@@ -3,6 +3,8 @@
 import { ChartColumn, CircleAlert, Radio } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { statsHref } from "@/lib/stats-query";
+import { decoded } from "@/lib/urls";
 import { cn } from "@/lib/utils";
 
 const LINKS = [
@@ -10,6 +12,8 @@ const LINKS = [
   { href: "/stats", key: "stats", Icon: ChartColumn },
   { href: "/incomplete", key: "incomplete", Icon: CircleAlert },
 ] as const;
+
+const SHOW_PAGE = /^\/shows\/([^/]+)/;
 
 type NavKey = (typeof LINKS)[number]["key"];
 
@@ -19,13 +23,17 @@ export function SiteNav({ label, labels }: { label: string; labels: Record<NavKe
   const pathname = usePathname();
   const current = (href: string) =>
     href === "/" ? pathname === "/" || pathname.startsWith("/shows") : pathname.startsWith(href);
+  const show = SHOW_PAGE.exec(pathname)?.[1];
+  // From a show's pages, stats open for that show.
+  const target = (href: string) =>
+    href === "/stats" && show ? statsHref({ show: decoded(show) }) : href;
   return (
     <nav aria-label={label}>
       <ul className="flex items-center gap-1">
         {LINKS.map(({ href, key, Icon }) => (
           <li key={key}>
             <Link
-              href={href}
+              href={target(href)}
               aria-current={current(href) ? "page" : undefined}
               title={labels[key]}
               className={cn(
