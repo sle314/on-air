@@ -3,6 +3,13 @@
 Work I'd like to do some day, not yet planned. Newest at the top. When one is picked up, it
 moves to a plan in `docs/tasks/` and is crossed off here.
 
+## Site folders by feature, not by kind (2026-12-16)
+
+- Arrange `site/src` by what it is about (artist, song, episode, show, stats, search, and
+  later auth) instead of by kind of file (`components/`, `db/queries/`, `lib/`). Each
+  feature folder holds its own components, queries and helpers; only shared pieces stay in
+  a common folder. Next's `app/` stays for routes, kept thin, importing from the features.
+
 ## ~~No play count on episodes listed under a song~~ — done 2026-12-16
 
 - Episodes listed for a song show how often it played only when more than once.
