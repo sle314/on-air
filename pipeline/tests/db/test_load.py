@@ -279,6 +279,50 @@ def test_artists_are_credited_and_names_join_their_apple_artist(
     ]
 
 
+def test_namesakes_become_one_artist_unless_musicbrainz_tells_them_apart(
+    conn: psycopg.Connection, settings: Settings
+) -> None:
+    found = listed(11)
+    JsonStore(settings.listings_dir / SLUG).write(EPISODES, [found])
+    write_run(
+        settings,
+        found,
+        [
+            released("a", "Ekatarina Velika", "Zemlja", apple_artist_id="1"),
+            released("b", "Ekatarina Velika", "Krug", apple_artist_id="2"),
+            released("c", "Bob Marley", "Redemption Song", apple_artist_id="3"),
+            released("d", "Bob Marley", "Stand-Up", apple_artist_id="4"),
+        ],
+    )
+    names = {"1": "Ekatarina Velika", "2": "Ekatarina Velika", "3": "Bob Marley", "4": "Bob Marley"}
+
+    def by(mbid: str, name: str) -> SongFacts:
+        return SongFacts(artists=(ArtistFacts(name=name, ids={"musicbrainz": mbid}),))
+
+    facts = KnownFacts(
+        songs={
+            "b": by("ekv", "Ekatarina Velika"),
+            "c": by("reggae", "Bob Marley"),
+            "d": by("comedian", "Bob Marley"),
+        }
+    )
+    for _ in range(2):
+        load_all(conn, settings, Catalog(artist_names=names), facts)
+        credited = rows(
+            conn,
+            "select a.name, a.slug, string_agg(t.key, ',' order by t.key) from artists a"
+            " join track_artists c on c.artist_id = a.id join tracks t on t.id = c.track_id"
+            " group by a.id order by 2",
+        )
+        assert credited == [
+            ("Bob Marley", "bob-marley", "c"),
+            ("Bob Marley", "bob-marley-2", "d"),
+            ("Ekatarina Velika", "ekatarina-velika", "a,b"),
+        ]
+    known = "select external_id from artist_external_ids where provider = 'musicbrainz' order by 1"
+    assert rows(conn, known) == [("comedian",), ("ekv",), ("reggae",)]
+
+
 def test_ids_from_other_services_live_beside_the_song(
     conn: psycopg.Connection, settings: Settings
 ) -> None:

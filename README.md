@@ -93,7 +93,10 @@ remixes and remasters stay apart. Copies heard in one stretch are separate plays
 often a song aired use the `airings` view: consecutive plays of one recording, with no other song
 between them, are one airing (copies split by a long stretch of failed clips still count twice). Artists are credited per track in `track_artists`: the main
 artist by Apple id, and the names that follow it in the credit ("Khruangbin & Leon Bridges"),
-while a band named with an "&" stays one artist.
+while a band named with an "&" stays one artist. Artists with the same name are one artist,
+since Apple sometimes lists a band under a second id, unless MusicBrainz knows them as
+different artists. Artists and songs have pages at slugs made from their names, numbered
+(`-2`) when names are shared.
 
 The site should connect as a login role that is a member of `audio_scraper_reader`, which can only
 read:

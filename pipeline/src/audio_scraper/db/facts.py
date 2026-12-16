@@ -8,6 +8,7 @@ from audio_scraper.catalog.countries import release_day, song_countries
 from audio_scraper.catalog.credits import name_key
 from audio_scraper.catalog.facts import ArtistFacts, ArtistImage, KnownFacts, SongFacts, id_keys
 from audio_scraper.db.catalog import UPSERT_TRACK_ID
+from audio_scraper.db.namesakes import merge_namesakes
 
 CREDITS = """
     select t.id, t.key, a.id, a.name from tracks t
@@ -42,9 +43,9 @@ INSERT_IMAGE = """
 
 
 def apply_facts(conn: Connection, facts: KnownFacts) -> None:
-    """Sets what outside services know on our tracks and artists, then works out each
-    recording's and artist's countries. Everything is set again from the saved answers, so a
-    load is repeatable."""
+    """Sets what outside services know on our tracks and artists, makes one artist of
+    namesakes nothing tells apart, then works out each recording's and artist's countries.
+    Everything is set again from the saved answers, so a load is repeatable."""
     conn.execute("update tracks set first_released = null")
     conn.execute("update artists set country = null")
     conn.execute("delete from artist_images")
@@ -52,6 +53,7 @@ def apply_facts(conn: Connection, facts: KnownFacts) -> None:
     for artist_id, name in conn.execute(CREDITED_ARTISTS).fetchall():
         if artist_id not in artists and (theirs := facts.artists.get(name_key(name))):
             artists[artist_id] = theirs
+    artists = merge_namesakes(conn, artists)
     for artist_id, theirs in artists.items():
         _set_artist(conn, artist_id, theirs, _image_of(theirs, facts.images))
     _set_recording_countries(conn)
