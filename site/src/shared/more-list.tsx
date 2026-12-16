@@ -3,14 +3,13 @@
 import { Plus } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Button } from "@/shared/ui/button";
-import { cn } from "@/shared/utils";
 
-/** A list showing its first entries, with a button to show more each time. Once grown, it
- * scrolls within its own space, moving down to the new entries so they are seen. */
+/** A list showing its first entries, with a button to show more each time. It holds about ten
+ * entries and scrolls past them, moving down to the new entries so they are seen. */
 export function MoreList({
   items,
   more,
-  first = 5,
+  first = 10,
   step = 10,
 }: {
   items: ReactNode[];
@@ -29,10 +28,7 @@ export function MoreList({
   }, [added]);
   return (
     <>
-      <ol
-        ref={list}
-        className={cn("relative space-y-1.5", shown > first && "max-h-72 overflow-y-auto pr-2")}
-      >
+      <ol ref={list} className="relative max-h-64 space-y-1.5 overflow-y-auto pr-2">
         {items.slice(0, shown)}
       </ol>
       {items.length > shown && (
