@@ -3,6 +3,14 @@
 Work I'd like to do some day, not yet planned. Newest at the top. When one is picked up, it
 moves to a plan in `docs/tasks/` and is crossed off here.
 
+## No play count on episodes listed under a song — 2026-12-16
+
+- Where episodes are listed for a song (the song page's "Where it was played", and a song's
+  row opened to its episodes), drop the "1 play" count: a song is assumed to play once per
+  episode, so the number says nothing.
+- To settle: show the count only when it's more than one, so the rare episode that played
+  a song twice still says so, or drop it always.
+
 ## Simpler "incomplete" note, and a page of unchecked audio — 2026-12-15
 
 - On episode pages and opened rows, drop "3 clips of 120 could not be checked": just say
