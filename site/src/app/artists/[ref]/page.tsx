@@ -47,9 +47,11 @@ export default async function ArtistPage({ params }: Props) {
         )}
         <div className="space-y-2">
           <h1 className="font-heading text-3xl font-semibold tracking-tight">{artist.name}</h1>
-          {artist.country && (
+          {artist.countries.length > 0 && (
             <p className="text-lg">
-              {countryName(artist.country, (former) => t(`countries.former.${former}`))}
+              {artist.countries
+                .map((code) => countryName(code, (former) => t(`countries.former.${former}`)))
+                .join(" · ")}
             </p>
           )}
           <p className="text-sm text-muted-foreground">

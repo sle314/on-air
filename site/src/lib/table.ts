@@ -273,7 +273,7 @@ export const ARTIST_TABLE: TableSpec<ShowArtist, "plays" | "recent" | "name"> = 
   },
   letterKey: (artist) => artist.nameKey,
   ranks: true,
-  countriesOf: (artist) => (artist.country ? [artist.country] : []),
+  countriesOf: (artist) => artist.countries,
 };
 
 export const EPISODE_TABLE: TableSpec<EpisodeSummary, "newest" | "oldest"> = {

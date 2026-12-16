@@ -18,7 +18,7 @@ const artists: ShowArtist[] = Array.from({ length: 120 }, (_, index) => ({
   id: index + 1,
   name: `Artist ${index + 1}`,
   nameKey: `artist ${index + 1}`,
-  country: index % 2 === 0 ? "GB" : "YU",
+  countries: index % 2 === 0 ? ["GB"] : ["HR", "YU"],
   plays: 200 - index,
   songs: 1,
   lastAired: "2026-01-01",

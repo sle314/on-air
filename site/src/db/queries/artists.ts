@@ -1,13 +1,21 @@
 import { sql } from "drizzle-orm";
 import { cacheLoadedData } from "@/db/cache";
 import { rows } from "@/db/client";
-import { airDate, creditsOf, ONLY_CREDITED_AIRINGS, SONG_COLUMNS, type SongSummary } from "./sql";
+import {
+  ARTIST_COUNTRIES,
+  airDate,
+  creditsOf,
+  ONLY_CREDITED_AIRINGS,
+  SONG_COLUMNS,
+  type SongSummary,
+} from "./sql";
 
 export interface Artist {
   id: number;
   name: string;
   nameKey: string;
-  country: string | null;
+  /** ISO codes of the countries it belongs to, former states such as "YU" last. */
+  countries: string[];
   plays: number;
   songs: number;
   episodes: number;
@@ -32,7 +40,7 @@ export async function getArtist(id: number): Promise<Artist | undefined> {
   const [artist] = await rows<Artist>(sql`
     with ${creditsOf(id)}
     select
-        ar.id::int, ar.name, ar.name_key as "nameKey", ar.country,
+        ar.id::int, ar.name, ar.name_key as "nameKey", ${ARTIST_COUNTRIES},
         count(*)::int as plays,
         count(distinct a.recording)::int as songs,
         count(distinct a.episode_id)::int as episodes,
@@ -50,7 +58,7 @@ export async function getArtist(id: number): Promise<Artist | undefined> {
     join airings a on a.recording = c.recording
     join episodes e on e.id = a.episode_id
     where ar.id = ${id} and ${ONLY_CREDITED_AIRINGS}
-    group by ar.id, ar.name, ar.name_key, ar.country`);
+    group by ar.id, ar.name, ar.name_key`);
   return artist;
 }
 

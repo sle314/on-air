@@ -52,6 +52,7 @@ class FakeMusicBrainz:
             "serbia": area("serbia", "Country", ["RS"]),
         }
         self.found_by_search: dict[str, list[Record]] = {}
+        self.found_by_name: dict[str, list[Record]] = {}
 
     def _ask(self, key: str) -> None:
         self.asked.append(key)
@@ -69,6 +70,10 @@ class FakeMusicBrainz:
     async def area(self, area_id: str) -> Record | None:
         self._ask(area_id)
         return self.areas_by_id.get(area_id)
+
+    async def find_artist(self, name: str) -> list[Record]:
+        self._ask(f"name:{name}")
+        return self.found_by_name.get(name, [])
 
     async def search(self, track: Track) -> list[Record]:
         self._ask(f"search:{track.title}")
@@ -163,6 +168,68 @@ async def test_searches_by_quoted_title_and_artist() -> None:
     assert [raw["id"] for raw in found] == ["r"]
     query = route.calls.last.request.url.params["query"]
     assert query == 'recording:"A\\\\B" AND artist:"Say \\"Hi\\""'
+
+
+def named(mbid: str, name: str, score: int) -> Record:
+    return {"id": mbid, "name": name, "score": score}
+
+
+@pytest.mark.parametrize(
+    ("found", "taken"),
+    [
+        ([named("reggae", "Bob Marley", 100), named("comedian", "Bob Marley", 87)], "reggae"),
+        ([named("band", "Bob Marley & The Wailers", 100), named("solo", "Bob Marley", 80)], "solo"),
+        ([named("one", "Pips", 83), named("two", "Pips", 83)], None),
+        ([named("tribute", "Not Bob Marley", 100)], None),
+        ([], None),
+    ],
+)
+def test_an_artist_is_taken_by_name_only_when_it_surely_is_that_one(
+    found: list[Record], taken: str | None
+) -> None:
+    data = MusicBrainzData(artist_searches={"bob marley": found, "pips": found})
+    assert data.artist_named("Bob Marley") == taken
+    assert data.artist_named("PIPS") == (taken if found and found[0]["name"] == "Pips" else None)
+
+
+async def test_artists_no_song_ties_are_found_by_name_with_when_their_band_formed(tmp_path) -> None:
+    lookups = FakeMusicBrainz()
+    lookups.found_by_name["Azra"] = [named("azra", "Azra", 100)]
+    lookups.artists_by_id["azra"] = {
+        "id": "azra",
+        "type": "Group",
+        "country": "HR",
+        "life-span": {"begin": "1977"},
+        "relations": [],
+    }
+    lookups.found_by_name["Arsen"] = [named("arsen", "Arsen", 100)]
+    lookups.artists_by_id["arsen"] = {
+        "id": "arsen",
+        "type": "Person",
+        "country": "HR",
+        "life-span": {"begin": "1938-07-28"},
+        "relations": [],
+    }
+    store = JsonStore(tmp_path)
+    found = await MusicBrainzFacts(store, lookups).artist_facts(["Azra", "Arsen", "Nobody"])
+    assert found == {
+        "azra": ArtistFacts(name="Azra", ids={"musicbrainz": "azra"}, country="HR", began="1977"),
+        # A person's start date is a birth date, so it doesn't count.
+        "arsen": ArtistFacts(name="Arsen", ids={"musicbrainz": "arsen"}, country="HR"),
+    }
+    assert lookups.asked == ["name:Arsen", "name:Azra", "name:Nobody", "arsen", "azra"]
+    again = FakeMusicBrainz()
+    assert await MusicBrainzFacts(store, again).artist_facts(["Azra", "Arsen", "Nobody"]) == found
+    assert again.asked == []
+
+
+@respx.mock
+async def test_finds_artists_by_quoted_name() -> None:
+    route = respx.get(f"{API}/artist").respond(json={"artists": [named("a", "Azra", 100)]})
+    async with httpx.AsyncClient() as http:
+        found = await MusicBrainz(http, Throttle(0)).find_artist("Azra")
+    assert found == [named("a", "Azra", 100)]
+    assert route.calls.last.request.url.params["query"] == 'artist:"Azra"'
 
 
 @pytest.mark.parametrize(

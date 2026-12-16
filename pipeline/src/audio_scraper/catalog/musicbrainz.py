@@ -21,6 +21,8 @@ API = "https://musicbrainz.org/ws/2"
 MAX_AREA_DEPTH = 6
 MAX_ATTEMPTS = 6
 SEARCH_LIMIT = 25
+# How far MusicBrainz must rank one artist above another of the same name to take it.
+CLEAR_LEAD = 10
 MAX_PAUSE_S = 60.0
 
 type Record = dict[str, JsonValue]
@@ -70,9 +72,15 @@ class UrlLink(_Parsed):
     url: Url | None = None
 
 
+class LifeSpan(_Parsed):
+    begin: str | None = None
+
+
 class Artist(_Parsed):
     id: str
+    type: str | None = None
     country: str | None = None
+    life_span: LifeSpan | None = Field(None, alias="life-span")
     area: AreaRef | None = None
     begin_area: AreaRef | None = Field(None, alias="begin-area")
     links: list[UrlLink] = Field(default_factory=list, alias="relations")
@@ -88,6 +96,12 @@ class Artist(_Parsed):
             ),
             None,
         )
+
+
+class FoundArtist(_Parsed):
+    id: str
+    name: str
+    score: int = 0
 
 
 class AreaLink(_Parsed):
@@ -126,6 +140,26 @@ class MusicBrainzData:
     areas: dict[str, Record | None] = field(default_factory=dict)
     # Found by artist and title, for songs whose ISRC MusicBrainz doesn't know.
     searches: dict[str, list[Record]] = field(default_factory=dict)
+    # Found by name, for artists no song ties to theirs, by folded name.
+    artist_searches: dict[str, list[Record]] = field(default_factory=dict)
+
+    def artist_named(self, name: str) -> str | None:
+        """The artist with exactly this name, when MusicBrainz ranks one clearly above any
+        other of that name: "Bob Marley" the reggae artist over the comedian, but neither
+        of two producers called "Pips"."""
+        key = name_key(name)
+        found = [FoundArtist.model_validate(raw) for raw in self.artist_searches.get(key, [])]
+        exact = sorted(
+            (artist for artist in found if name_key(artist.name) == key),
+            key=lambda artist: -artist.score,
+        )
+        if not exact or (len(exact) > 1 and exact[0].score - exact[1].score < CLEAR_LEAD):
+            return None
+        return exact[0].id
+
+    def artist_facts(self, name: str) -> ArtistFacts | None:
+        mbid = self.artist_named(name)
+        return self._facts_of(mbid, name) if mbid else None
 
     def recording(self, track: Track) -> Recording | None:
         """The earliest released recording the track's ISRC was given to, else the earliest
@@ -157,11 +191,19 @@ class MusicBrainzData:
         )
 
     def _artist_facts(self, credit: Credit) -> ArtistFacts:
-        mbid = credit.artist.id
+        return self._facts_of(credit.artist.id, credit.name)
+
+    def _facts_of(self, mbid: str, name: str) -> ArtistFacts:
         artist = self.artist(mbid)
         wikidata = artist.wikidata if artist else None
         ids = {SERVICE: mbid} | ({"wikidata": wikidata} if wikidata else {})
-        return ArtistFacts(name=credit.name, ids=ids, country=self.state(mbid))
+        # A person's begin date is their birth, not when they started making music.
+        began = (
+            artist.life_span.begin
+            if artist and artist.life_span and artist.type != "Person"
+            else None
+        )
+        return ArtistFacts(name=name, ids=ids, country=self.state(mbid), began=began)
 
     def area(self, area_id: str) -> Area | None:
         raw = self.areas.get(area_id)
@@ -210,6 +252,11 @@ class MusicBrainzData:
         return None
 
 
+def _records(answer: Record | None, key: str) -> list[Record]:
+    found = answer.get(key) if answer else None
+    return [raw for raw in found if isinstance(raw, dict)] if isinstance(found, list) else []
+
+
 def search_key(track: Track) -> str:
     return f"{name_key(track.artist)}|{plain_title(track.title)}"
 
@@ -232,6 +279,7 @@ class MusicBrainzLookups(Protocol):
     async def artist(self, mbid: str) -> Record | None: ...
     async def area(self, area_id: str) -> Record | None: ...
     async def search(self, track: Track) -> list[Record]: ...
+    async def find_artist(self, name: str) -> list[Record]: ...
 
 
 class MusicBrainz:
@@ -245,9 +293,7 @@ class MusicBrainz:
         self._first_pause_s = first_pause_s
 
     async def recordings(self, isrc: str) -> list[Record]:
-        answer = await self._get(f"isrc/{isrc}", inc="artist-credits")
-        found = answer.get("recordings") if answer else None
-        return [raw for raw in found if isinstance(raw, dict)] if isinstance(found, list) else []
+        return _records(await self._get(f"isrc/{isrc}", inc="artist-credits"), "recordings")
 
     async def artist(self, mbid: str) -> Record | None:
         return await self._get(f"artist/{mbid}", inc="url-rels")
@@ -258,8 +304,10 @@ class MusicBrainz:
     async def search(self, track: Track) -> list[Record]:
         query = f"recording:{_phrase(track.title)} AND artist:{_phrase(track.artist)}"
         answer = await self._get("recording", query=query)
-        found = answer.get("recordings") if answer else None
-        return [raw for raw in found if isinstance(raw, dict)] if isinstance(found, list) else []
+        return _records(answer, "recordings")
+
+    async def find_artist(self, name: str) -> list[Record]:
+        return _records(await self._get("artist", query=f"artist:{_phrase(name)}"), "artists")
 
     async def _get(
         self, path: str, inc: str | None = None, query: str | None = None

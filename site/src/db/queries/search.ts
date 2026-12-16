@@ -99,7 +99,13 @@ export async function searchArtists(
     join credited c on c.artist_id = ar.id
     join airings a on a.recording = c.recording
     where strpos(ar.name_key, ${key}) > 0
-      and ${keptBy(filter, (codes) => sql`ar.country in (${codes})`)}
+      and ${keptBy(
+        filter,
+        (codes) => sql`exists (
+            select from artist_countries ac
+            where ac.artist_id = ar.id and ac.country in (${codes})
+        )`,
+      )}
     group by ar.id, ar.name, ar.name_key
     order by plays desc, ar.name, ar.id
     limit ${LIMIT}`);
@@ -116,8 +122,9 @@ export async function searchCountries(key: string): Promise<string[]> {
     join recordings r on r.recording = rc.recording
     where ${songMatches(key)} and exists (select from airings a where a.recording = r.recording)
     union
-    select ar.country from artists ar
-    where ar.country is not null and strpos(ar.name_key, ${key}) > 0
+    select ac.country from artist_countries ac
+    join artists ar on ar.id = ac.artist_id
+    where strpos(ar.name_key, ${key}) > 0
       and exists (select from credited c where c.artist_id = ar.id)`);
   return found.map((row) => row.country);
 }

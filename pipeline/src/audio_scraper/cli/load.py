@@ -96,7 +96,7 @@ def _saved(settings: Settings, store: JsonStore) -> tuple[Catalog, KnownFacts]:
     catalog = read_catalog(store)
     sources = fact_sources(store, None)
     tracks = map(catalog.track, played_tracks(settings))
-    return catalog, asyncio.run(gather_facts(tracks, sources.songs, sources.images))
+    return catalog, asyncio.run(gather_facts(tracks, catalog.credits, sources))
 
 
 def _refreshed(settings: Settings, store: JsonStore) -> tuple[Catalog, KnownFacts]:
@@ -104,7 +104,7 @@ def _refreshed(settings: Settings, store: JsonStore) -> tuple[Catalog, KnownFact
         async with open_catalog(settings, store) as (details, artists, sources):
             tracks = played_tracks(settings)
             catalog = await refresh_catalog(store, tracks, details, artists)
-            facts = await gather_facts(map(catalog.track, tracks), sources.songs, sources.images)
+            facts = await gather_facts(map(catalog.track, tracks), catalog.credits, sources)
             return catalog, facts
 
     return asyncio.run(main())

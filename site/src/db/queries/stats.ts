@@ -3,6 +3,7 @@ import { cacheLoadedData } from "@/db/cache";
 import { rows } from "@/db/client";
 import { type EpisodeSummary, SUMMARY_COLUMNS, WITH_RUN } from "./episodes";
 import {
+  ARTIST_COUNTRIES,
   ARTIST_IMAGE,
   airDate,
   COUNTRIES,
@@ -23,7 +24,8 @@ export interface ShowArtist {
   id: number;
   name: string;
   nameKey: string;
-  country: string | null;
+  /** ISO codes of the countries it belongs to, former states such as "YU" last. */
+  countries: string[];
   plays: number;
   songs: number;
   lastAired: string;
@@ -84,7 +86,7 @@ export async function artistStats(scope: StatsScope): Promise<ShowArtist[]> {
   return rows<ShowArtist>(sql`
     with ${creditedArtists}
     select
-        ar.id::int, ar.name, ar.name_key as "nameKey", ar.country, ${ARTIST_IMAGE},
+        ar.id::int, ar.name, ar.name_key as "nameKey", ${ARTIST_COUNTRIES}, ${ARTIST_IMAGE},
         count(*)::int as plays,
         count(distinct a.recording)::int as songs,
         max(${airDate("e")})::text as "lastAired"
@@ -93,7 +95,7 @@ export async function artistStats(scope: StatsScope): Promise<ShowArtist[]> {
     join credited c on c.recording = a.recording
     join artists ar on ar.id = c.artist_id
     where ${inScope(scope)}
-    group by ar.id, ar.name, ar.name_key, ar.country`);
+    group by ar.id, ar.name, ar.name_key`);
 }
 
 export interface ScopeEpisode extends EpisodeSummary {

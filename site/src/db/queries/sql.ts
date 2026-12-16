@@ -95,3 +95,10 @@ export interface SongSummary {
 export const ARTIST_IMAGE = sql`(
     select i.url from artist_images i where i.artist_id = ar.id
 ) as "imageUrl"`;
+
+/** The countries of the artist `ar`, its state today first, as an array column. */
+export const ARTIST_COUNTRIES = sql`array(
+    select ac.country from artist_countries ac
+    where ac.artist_id = ar.id
+    order by ac.former, ac.country
+) as countries`;

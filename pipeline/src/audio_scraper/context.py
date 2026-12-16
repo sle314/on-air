@@ -7,7 +7,7 @@ from aiohttp_retry import ExponentialRetry
 from shazamio import HTTPClient, Shazam
 
 from audio_scraper.catalog.apple import AppleArtists
-from audio_scraper.catalog.facts import ArtistImageSource, SongFactsSource
+from audio_scraper.catalog.facts import FactSources
 from audio_scraper.catalog.musicbrainz import MusicBrainz
 from audio_scraper.catalog.wikimedia import Wikimedia, WikimediaImages
 from audio_scraper.config import Settings
@@ -46,12 +46,6 @@ async def _clients() -> AsyncGenerator[tuple[httpx.AsyncClient, Shazam]]:
         yield http, shazam
 
 
-@dataclass(frozen=True, slots=True)
-class FactSources:
-    songs: SongFactsSource
-    images: ArtistImageSource
-
-
 @asynccontextmanager
 async def open_catalog(
     settings: Settings, store: JsonStore
@@ -72,10 +66,12 @@ WIKIMEDIA_INTERVAL_S = 1.0
 def fact_sources(store: JsonStore, http: httpx.AsyncClient | None) -> FactSources:
     """The services song facts and artist photos come from; the only place that names them.
     Without a client, only their saved answers are used."""
+    musicbrainz = MusicBrainzFacts(
+        store, MusicBrainz(http, Throttle(MUSICBRAINZ_INTERVAL_S)) if http else None
+    )
     return FactSources(
-        songs=MusicBrainzFacts(
-            store, MusicBrainz(http, Throttle(MUSICBRAINZ_INTERVAL_S)) if http else None
-        ),
+        songs=musicbrainz,
+        artists=musicbrainz,
         images=WikimediaImages(
             store, Wikimedia(http, Throttle(WIKIMEDIA_INTERVAL_S)) if http else None
         ),

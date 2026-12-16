@@ -36,10 +36,10 @@ describe.skipIf(skipWithoutDatabase)("stats for a scope", () => {
     expect(countries("Texas Sun")).toEqual(["US"]);
     expect(countries("Red Right Hand")).toEqual([]);
     const artists = await artistStats({ show });
-    const country = (name: string) => artists.find((artist) => artist.name === name)?.country;
-    expect(country("Đorđe Balašević")).toBe("RS");
-    expect(country("Queen")).toBe("GB");
-    expect(country("Aretha Franklin")).toBeNull();
+    const country = (name: string) => artists.find((artist) => artist.name === name)?.countries;
+    expect(country("Đorđe Balašević")).toEqual(["RS", "YU"]);
+    expect(country("Queen")).toEqual(["GB"]);
+    expect(country("Aretha Franklin")).toEqual([]);
     const photo = (name: string) => artists.find((artist) => artist.name === name)?.imageUrl;
     expect(photo("Đorđe Balašević")).toBe(
       "https://upload.wikimedia.org/sample/400px-balasevic.jpg",

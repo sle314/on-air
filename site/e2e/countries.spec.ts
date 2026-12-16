@@ -40,7 +40,9 @@ test("a song and an artist show where they come from", async ({ page }) => {
   await expect(page.getByText("Serbia · Yugoslavia · First released 1985")).toBeVisible();
   await page.getByRole("link", { name: "Đorđe Balašević" }).first().click();
   await expect(page.getByRole("heading", { level: 1, name: "Đorđe Balašević" })).toBeVisible();
-  await expect(page.getByRole("paragraph").filter({ hasText: /^Serbia$/ })).toBeVisible();
+  await expect(
+    page.getByRole("paragraph").filter({ hasText: /^Serbia · Yugoslavia$/ }),
+  ).toBeVisible();
   const photo = page.getByRole("figure");
   await expect(photo.getByRole("img", { name: "Đorđe Balašević" })).toHaveAttribute(
     "src",

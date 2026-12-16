@@ -187,6 +187,20 @@ export const recordingCountries = pgTable("recording_countries", {
 	primaryKey({ columns: [table.recording, table.country], name: "recording_countries_pkey"}),
 ]);
 
+export const artistCountries = pgTable("artist_countries", {
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	artistId: bigint("artist_id", { mode: "number" }).notNull(),
+	country: text().notNull(),
+	former: boolean().notNull(),
+}, (table) => [
+	foreignKey({
+			columns: [table.artistId],
+			foreignColumns: [artists.id],
+			name: "artist_countries_artist_id_fkey"
+		}).onDelete("cascade"),
+	primaryKey({ columns: [table.country, table.artistId], name: "artist_countries_pkey"}),
+]);
+
 export const trackExternalIds = pgTable("track_external_ids", {
 	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
 	trackId: bigint("track_id", { mode: "number" }).notNull(),

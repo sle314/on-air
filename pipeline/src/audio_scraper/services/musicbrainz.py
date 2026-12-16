@@ -3,11 +3,13 @@ from collections.abc import Iterable
 
 import httpx
 
-from audio_scraper.catalog.facts import SongFacts
+from audio_scraper.catalog.credits import name_key
+from audio_scraper.catalog.facts import ArtistFacts, SongFacts
 from audio_scraper.catalog.musicbrainz import MusicBrainzData, MusicBrainzLookups, search_key
 from audio_scraper.domain.models import Track
 from audio_scraper.storage import (
     MB_AREAS,
+    MB_ARTIST_SEARCHES,
     MB_ARTISTS,
     MB_RECORDINGS,
     MB_SEARCHES,
@@ -26,6 +28,7 @@ def read_musicbrainz(store: JsonStore) -> MusicBrainzData:
             store.read(MB_ARTISTS) or {},
             store.read(MB_AREAS) or {},
             store.read(MB_SEARCHES) or {},
+            store.read(MB_ARTIST_SEARCHES) or {},
         )
     except UnreadableArtifactError:
         LOG.warning("musicbrainz_unreadable", extra={"path": str(store.root)}, exc_info=True)
@@ -46,6 +49,31 @@ class MusicBrainzFacts:
         if self._lookups:
             await _refresh(self._store, songs, self._lookups, data)
         return {track.key: facts for track in songs if (facts := data.song_facts(track))}
+
+    async def artist_facts(self, names: Iterable[str]) -> dict[str, ArtistFacts]:
+        wanted = {name_key(name): name for name in names if name_key(name)}
+        data = read_musicbrainz(self._store)
+        if self._lookups:
+            await _refresh_names(self._store, wanted, self._lookups, data)
+        return {key: facts for key, name in wanted.items() if (facts := data.artist_facts(name))}
+
+
+async def _refresh_names(
+    store: JsonStore, wanted: dict[str, str], lookups: MusicBrainzLookups, data: MusicBrainzData
+) -> None:
+    for key in sorted(wanted.keys() - data.artist_searches.keys()):
+        try:
+            data.artist_searches[key] = await lookups.find_artist(wanted[key])
+        except httpx.HTTPError:
+            LOG.warning(
+                "musicbrainz_lookup_skipped",
+                extra={"kind": "artist_search", "key": key},
+                exc_info=True,
+            )
+            continue
+        store.write(MB_ARTIST_SEARCHES, data.artist_searches)
+    found = {mbid for name in wanted.values() if (mbid := data.artist_named(name))}
+    await _ask_artists(store, found, lookups, data)
 
 
 async def _refresh(
@@ -85,6 +113,13 @@ async def _refresh(
         if (recording := data.recording(track))
         for credit in recording.credits
     }
+    await _ask_artists(store, credited, lookups, data)
+
+
+async def _ask_artists(
+    store: JsonStore, credited: set[str], lookups: MusicBrainzLookups, data: MusicBrainzData
+) -> None:
+    """Asks about each artist, then about the areas that lead to its state today."""
     for mbid in sorted(mbid for mbid in credited if _needs_asking(data, mbid)):
         try:
             data.artists[mbid] = await lookups.artist(mbid)

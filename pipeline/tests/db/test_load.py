@@ -14,11 +14,16 @@ from tests.services.test_catalog import FakeArtists, FakeDetails
 from tests.services.test_musicbrainz import EKV, ISRC
 from typer.testing import CliRunner
 
-from audio_scraper.catalog.facts import ArtistFacts, ArtistImage, KnownFacts, SongFacts
+from audio_scraper.catalog.facts import (
+    ArtistFacts,
+    ArtistImage,
+    FactSources,
+    KnownFacts,
+    SongFacts,
+)
 from audio_scraper.catalog.store import Catalog
 from audio_scraper.cli import app
 from audio_scraper.config import Settings
-from audio_scraper.context import FactSources
 from audio_scraper.db.load import load_all
 from audio_scraper.db.lock import LOAD_LOCK, exclusive_load
 from audio_scraper.db.migrate import MIGRATIONS, migrate
@@ -67,6 +72,7 @@ def test_migrations_apply_once(conn: psycopg.Connection) -> None:
         "0008_unchecked_clips.sql",
         "0009_countries.sql",
         "0010_artist_images.sql",
+        "0011_artist_countries.sql",
     ]
 
 
@@ -354,6 +360,10 @@ class NoFacts:
         assert all(track.genre == "Jazz" for track in tracks)
         return {}
 
+    async def artist_facts(self, names: Iterable[str]) -> dict[str, ArtistFacts]:
+        assert list(names) == ["Named"]
+        return {}
+
     async def artist_images(self, artists: Iterable[ArtistFacts]) -> dict[str, ArtistImage]:
         assert list(artists) == []
         return {}
@@ -378,7 +388,7 @@ def test_load_command_fetches_missing_details_first(
         # The schema is already migrated while details are fetched, which can take long.
         with psycopg.connect(database_url) as conn:
             assert rows(conn, "select to_regclass('recording_countries') is not null") == [(True,)]
-        sources = FactSources(songs=NoFacts(), images=NoFacts())
+        sources = FactSources(songs=NoFacts(), artists=NoFacts(), images=NoFacts())
         yield FakeDetails({"shazam:1": found}), FakeArtists({"9": "Named"}), sources
 
     load_module = importlib.import_module("audio_scraper.cli.load")
@@ -454,6 +464,48 @@ def test_facts_give_artists_their_state_and_photo_and_songs_their_countries(
     assert rows(conn, photos) == [("Екатарина Велика", IMAGE.url, "Ana & Bo", "CC BY-SA 3.0")]
     load_all(conn, settings, facts=KnownFacts(songs=facts.songs))
     assert rows(conn, photos) == []
+
+
+def test_artists_get_former_states_they_began_or_released_songs_in(
+    conn: psycopg.Connection, settings: Settings
+) -> None:
+    found = listed(11)
+    JsonStore(settings.listings_dir / SLUG).write(EPISODES, [found])
+    write_run(
+        settings,
+        found,
+        [
+            released("a", "Azra", "Balkan", isrc="YUA018000001"),
+            released("b", "Balašević", "Song", isrc="YUA018500001"),
+            released("c", "Idem", "New", isrc="HRA012000001"),
+        ],
+    )
+
+    def song(released: str, artist: ArtistFacts) -> SongFacts:
+        return SongFacts(first_released=released, artists=(artist,))
+
+    azra = ArtistFacts(name="Azra", ids={"musicbrainz": "azra"}, country="HR", began="1977")
+    facts = KnownFacts(
+        # Azra's song isn't known, so only the year Azra formed tells it was Yugoslav.
+        songs={
+            "b": song("1985", ArtistFacts(name="Balašević", country="RS")),
+            "c": song("2020", ArtistFacts(name="Idem", country="HR", began="2010")),
+        },
+        artists={"azra": azra},
+    )
+    load_all(conn, settings, facts=facts)
+    countries = """
+        select a.name, ac.country, ac.former from artist_countries ac
+        join artists a on a.id = ac.artist_id order by a.name, ac.former, ac.country"""
+    assert rows(conn, countries) == [
+        ("Azra", "HR", False),
+        ("Azra", "YU", True),
+        ("Balašević", "RS", False),
+        ("Balašević", "YU", True),
+        ("Idem", "HR", False),
+    ]
+    ids = "select external_id from artist_external_ids where provider = 'musicbrainz'"
+    assert rows(conn, ids) == [("azra",)]
 
 
 def test_a_run_the_database_rejects_is_skipped_and_the_rest_lands(
@@ -597,6 +649,7 @@ def test_tracks_saved_without_keys_get_them_played_or_not(
             "0008_unchecked_clips.sql",
             "0009_countries.sql",
             "0010_artist_images.sql",
+            "0011_artist_countries.sql",
         ]
         with pytest.raises(psycopg.errors.CheckViolation):
             conn.execute("insert into tracks (key, title, artist) values ('new', 'T', 'A')")

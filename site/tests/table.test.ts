@@ -23,7 +23,7 @@ const artist = (
   id,
   name: nameKey,
   nameKey,
-  country,
+  countries: country ? [country] : [],
   plays,
   songs: 1,
   lastAired,

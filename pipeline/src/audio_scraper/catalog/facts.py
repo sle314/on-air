@@ -1,12 +1,13 @@
 """What outside services tell us about songs and artists, in shapes that name no service, so
 one can be swapped for another without touching the database or the site."""
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
 from typing import Protocol
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from audio_scraper.catalog.credits import Credit, name_key
 from audio_scraper.domain.models import Track
 
 
@@ -20,6 +21,9 @@ class ArtistFacts(_Fact):
     ids: Mapping[str, str] = Field(default_factory=dict)
     # The state the artist belongs to today, as an ISO 3166 code.
     country: str | None = None
+    # When a band or other group formed: "1977", "1977-05" or "1977-05-12". Left out for a
+    # person, whose start date is a birth date.
+    began: str | None = None
 
 
 class SongFacts(_Fact):
@@ -43,15 +47,24 @@ class ArtistImage(_Fact):
 
 @dataclass(frozen=True)
 class KnownFacts:
-    """Song facts by track key, and artist photos by "service:id"."""
+    """Song facts by track key, facts about artists no song ties to by folded name, and
+    artist photos by "service:id"."""
 
     songs: Mapping[str, SongFacts] = field(default_factory=dict)
     images: Mapping[str, ArtistImage] = field(default_factory=dict)
+    artists: Mapping[str, ArtistFacts] = field(default_factory=dict)
 
 
 class SongFactsSource(Protocol):
     async def song_facts(self, tracks: Iterable[Track]) -> dict[str, SongFacts]:
         """What is known about each song, by track key."""
+        ...
+
+
+class ArtistFactsSource(Protocol):
+    async def artist_facts(self, names: Iterable[str]) -> dict[str, ArtistFacts]:
+        """What is known about artists by name alone, by folded name; only a name that
+        surely means one artist is answered."""
         ...
 
 
@@ -66,8 +79,26 @@ def id_keys(ids: Mapping[str, str]) -> list[str]:
 
 
 async def gather_facts(
-    tracks: Iterable[Track], songs: SongFactsSource, images: ArtistImageSource
+    tracks: Iterable[Track],
+    credits_of: Callable[[Track], list[Credit]],
+    sources: FactSources,
 ) -> KnownFacts:
-    found = await songs.song_facts(tracks)
-    artists = [artist for song in found.values() for artist in song.artists]
-    return KnownFacts(found, await images.artist_images(artists))
+    """Song facts first; then, by name, artists those don't name the way we do, e.g. "Bob
+    Marley" credited on a song as "Bob Marley & The Wailers"; then their photos."""
+    played = list(tracks)
+    found = await sources.songs.song_facts(played)
+    named = [artist for song in found.values() for artist in song.artists]
+    tied = {name_key(artist.name) for artist in named}
+    ours = {credit.name for track in played for credit in credits_of(track)}
+    by_name = await sources.artists.artist_facts(
+        sorted(name for name in ours if name_key(name) not in tied)
+    )
+    images = await sources.images.artist_images([*named, *by_name.values()])
+    return KnownFacts(found, images, by_name)
+
+
+@dataclass(frozen=True, slots=True)
+class FactSources:
+    songs: SongFactsSource
+    artists: ArtistFactsSource
+    images: ArtistImageSource

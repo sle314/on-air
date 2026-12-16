@@ -19,6 +19,15 @@ INSERT_ARTIST_ID = (
     "insert into artist_external_ids (artist_id, provider, external_id) values (%s, %s, %s)"
     " on conflict do nothing"
 )
+CREDITED_ARTISTS = """
+    select distinct a.id, a.name from artists a join track_artists ta on ta.artist_id = a.id
+"""
+FORMER_STATES_OF_SONGS = """
+    select distinct ta.artist_id, rc.country from recording_countries rc
+    join tracks t on t.recording = rc.recording
+    join track_artists ta on ta.track_id = t.id
+    where rc.former
+"""
 RECORDING_STATES = """
     select t.recording, t.first_released, a.country from tracks t
     left join track_artists ta on ta.track_id = t.id
@@ -34,14 +43,31 @@ INSERT_IMAGE = """
 
 def apply_facts(conn: Connection, facts: KnownFacts) -> None:
     """Sets what outside services know on our tracks and artists, then works out each
-    recording's countries. Everything is set again from the saved answers, so a load is
-    repeatable."""
-    credited: defaultdict[tuple[int, str], list[tuple[int, str]]] = defaultdict(list)
-    for track_id, key, artist_id, name in conn.execute(CREDITS).fetchall():
-        credited[track_id, key].append((artist_id, name))
+    recording's and artist's countries. Everything is set again from the saved answers, so a
+    load is repeatable."""
     conn.execute("update tracks set first_released = null")
     conn.execute("update artists set country = null")
     conn.execute("delete from artist_images")
+    artists = _tie_songs(conn, facts)
+    for artist_id, name in conn.execute(CREDITED_ARTISTS).fetchall():
+        if artist_id not in artists and (theirs := facts.artists.get(name_key(name))):
+            artists[artist_id] = theirs
+    for artist_id, theirs in artists.items():
+        _set_artist(conn, artist_id, theirs, _image_of(theirs, facts.images))
+    _set_recording_countries(conn)
+    began = {
+        artist_id: day
+        for artist_id, theirs in artists.items()
+        if (day := release_day(theirs.began))
+    }
+    _set_artist_countries(conn, began)
+
+
+def _tie_songs(conn: Connection, facts: KnownFacts) -> dict[int, ArtistFacts]:
+    """Sets each known song's facts, and ties our artists credited on it to theirs."""
+    credited: defaultdict[tuple[int, str], list[tuple[int, str]]] = defaultdict(list)
+    for track_id, key, artist_id, name in conn.execute(CREDITS).fetchall():
+        credited[track_id, key].append((artist_id, name))
     artists: dict[int, ArtistFacts] = {}
     for (track_id, key), ours in credited.items():
         song = facts.songs.get(key)
@@ -54,28 +80,30 @@ def apply_facts(conn: Connection, facts: KnownFacts) -> None:
         for service, external_id in song.ids.items():
             conn.execute(UPSERT_TRACK_ID, (track_id, service, "recording", external_id))
         for artist_id, theirs in _matched(ours, song):
-            for service, external_id in theirs.ids.items():
-                conn.execute(INSERT_ARTIST_ID, (artist_id, service, external_id))
             artists.setdefault(artist_id, theirs)
-    for artist_id, theirs in artists.items():
-        if theirs.country:
-            conn.execute(
-                "update artists set country = %s where id = %s", (theirs.country, artist_id)
-            )
-        if image := _image_of(theirs, facts.images):
-            conn.execute(
-                INSERT_IMAGE,
-                (
-                    artist_id,
-                    image.url,
-                    image.page_url,
-                    image.source,
-                    image.author,
-                    image.licence,
-                    image.licence_url,
-                ),
-            )
-    _set_recording_countries(conn)
+    return artists
+
+
+def _set_artist(
+    conn: Connection, artist_id: int, theirs: ArtistFacts, image: ArtistImage | None
+) -> None:
+    for service, external_id in theirs.ids.items():
+        conn.execute(INSERT_ARTIST_ID, (artist_id, service, external_id))
+    if theirs.country:
+        conn.execute("update artists set country = %s where id = %s", (theirs.country, artist_id))
+    if image:
+        conn.execute(
+            INSERT_IMAGE,
+            (
+                artist_id,
+                image.url,
+                image.page_url,
+                image.source,
+                image.author,
+                image.licence,
+                image.licence_url,
+            ),
+        )
 
 
 def _matched(ours: list[tuple[int, str]], song: SongFacts) -> list[tuple[int, ArtistFacts]]:
@@ -116,4 +144,23 @@ def _set_recording_countries(conn: Connection) -> None:
         cursor.executemany(
             "insert into recording_countries (recording, country, former) values (%s, %s, %s)",
             rows,
+        )
+
+
+def _set_artist_countries(conn: Connection, began: Mapping[int, date]) -> None:
+    """Each artist's state today, plus a former state it began in or released songs in."""
+    from_songs: defaultdict[int, set[str]] = defaultdict(set)
+    for artist_id, country in conn.execute(FORMER_STATES_OF_SONGS).fetchall():
+        from_songs[artist_id].add(country)
+    conn.execute("delete from artist_countries")
+    rows = []
+    for artist_id, state in conn.execute(
+        "select id, country from artists where country is not null"
+    ).fetchall():
+        countries = song_countries({state}, began.get(artist_id))
+        countries |= dict.fromkeys(from_songs[artist_id], True)
+        rows += [(artist_id, country, former) for country, former in countries.items()]
+    with conn.cursor() as cursor:
+        cursor.executemany(
+            "insert into artist_countries (artist_id, country, former) values (%s, %s, %s)", rows
         )

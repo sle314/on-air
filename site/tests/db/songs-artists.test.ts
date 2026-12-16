@@ -110,10 +110,11 @@ describe.skipIf(skipWithoutDatabase)("songs and artists", () => {
     expect(queen).toMatchObject({ countries: ["GB"], firstReleased: "1976-11-12" });
   });
 
-  it("gives artists their country, and null when it isn't known", async () => {
-    expect((await getArtist(artistId("Цеца")))?.country).toBe("RS");
-    expect((await getArtist(artistId("Leon Bridges")))?.country).toBe("US");
-    expect((await getArtist(artistId("!!!")))?.country).toBeNull();
+  it("gives artists their countries, a former state they released songs in last", async () => {
+    expect((await getArtist(artistId("Цеца")))?.countries).toEqual(["RS"]);
+    expect((await getArtist(artistId("Đorđe Balašević")))?.countries).toEqual(["RS", "YU"]);
+    expect((await getArtist(artistId("Leon Bridges")))?.countries).toEqual(["US"]);
+    expect((await getArtist(artistId("!!!")))?.countries).toEqual([]);
   });
 
   it("gives an artist its photo and credit, and null when there is none", async () => {
