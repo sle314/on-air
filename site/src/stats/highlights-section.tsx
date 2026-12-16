@@ -187,10 +187,10 @@ export async function Highlights({
                 <Entry
                   key={`${first.recording} ${second.recording}`}
                   name={
-                    <>
+                    <span className="block space-y-1 border-l-2 border-muted-foreground/30 pl-2.5">
                       <SongName song={first} />
                       <SongName song={second} />
-                    </>
+                    </span>
                   }
                   value={t("inEpisodes", { count })}
                 />
