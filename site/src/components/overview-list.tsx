@@ -1,10 +1,17 @@
 import { getTranslations } from "next-intl/server";
+import { CountryFilterForm, namedCountries } from "@/components/country-filter";
 import { DrillList } from "@/components/drill-list";
 import { LoadingPage } from "@/components/loading-page";
 import { SkeletonGrid } from "@/components/skeleton-grid";
 import { Pagination } from "@/components/table-controls";
 import type { ListRow } from "@/lib/rows";
-import { parseTable, type SearchParams, type TableSpec, tablePage } from "@/lib/table";
+import {
+  parseCountries,
+  parseTable,
+  type SearchParams,
+  type TableSpec,
+  tablePage,
+} from "@/lib/table";
 
 export const OVERVIEW_SIZE = 10;
 
@@ -69,6 +76,30 @@ export function overviewHref(base: string, raw: SearchParams, param: string, pag
   if (page > 1) query.set(param, String(page));
   const search = query.toString();
   return search ? `${base}?${search}` : base;
+}
+
+/** The country filter for an overview's lists; picking countries starts each list over. */
+export async function OverviewCountryFilter({
+  searchParams,
+  base,
+  offered,
+}: {
+  searchParams: Promise<SearchParams>;
+  base: string;
+  offered: string[];
+}) {
+  const [raw, tc] = await Promise.all([searchParams, getTranslations("countries")]);
+  const filter = parseCountries(raw);
+  if (offered.length === 0 && filter.countries.length === 0) return null;
+  return (
+    <CountryFilterForm
+      action={base}
+      keep={{}}
+      offered={namedCountries([...offered, ...filter.countries], tc)}
+      filter={filter}
+      t={tc}
+    />
+  );
 }
 
 export function OverviewListLoading() {

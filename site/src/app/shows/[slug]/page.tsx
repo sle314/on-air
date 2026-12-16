@@ -3,13 +3,23 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
-import { OverviewList, OverviewListLoading } from "@/components/overview-list";
+import {
+  OverviewCountryFilter,
+  OverviewList,
+  OverviewListLoading,
+} from "@/components/overview-list";
 import { SectionHeading } from "@/components/section-heading";
 import { showEpisodeList } from "@/db/queries/episodes";
 import { getShow, showParams } from "@/db/queries/shows";
 import { artistStats, songStats } from "@/db/queries/stats";
 import { artistRow, episodeRow, songRow } from "@/lib/rows";
-import { ARTIST_TABLE, EPISODE_TABLE, type SearchParams, SONG_TABLE } from "@/lib/table";
+import {
+  ARTIST_TABLE,
+  countriesIn,
+  EPISODE_TABLE,
+  type SearchParams,
+  SONG_TABLE,
+} from "@/lib/table";
 import { decoded, type ShowSection, showPath, showSectionPath } from "@/lib/urls";
 
 interface Props {
@@ -48,39 +58,48 @@ export default async function ShowPage({ params, searchParams }: Props) {
           {show.analysed === 0 ? t("show.notAnalysed") : t("show.noSongs")}
         </p>
       ) : (
-        <div className="grid grid-cols-1 gap-10 md:grid-cols-2">
-          <section>
-            <SectionHeading action={allLink("songs", t("show.allSongs"))}>
-              {t("show.topSongs")}
-            </SectionHeading>
-            <Suspense fallback={<OverviewListLoading />}>
-              <OverviewList
-                searchParams={searchParams}
-                param="songs"
-                base={base}
-                rows={songs}
-                spec={SONG_TABLE}
-                toRow={(song) => songRow(song, t, { show: show.id })}
-                label={pagesOf(t("show.topSongs"))}
-              />
-            </Suspense>
-          </section>
-          <section>
-            <SectionHeading action={allLink("artists", t("show.allArtists"))}>
-              {t("show.topArtists")}
-            </SectionHeading>
-            <Suspense fallback={<OverviewListLoading />}>
-              <OverviewList
-                searchParams={searchParams}
-                param="artists"
-                base={base}
-                rows={artists}
-                spec={ARTIST_TABLE}
-                toRow={(artist) => artistRow(artist, t, { show: show.id })}
-                label={pagesOf(t("show.topArtists"))}
-              />
-            </Suspense>
-          </section>
+        <div className="space-y-6">
+          <Suspense>
+            <OverviewCountryFilter
+              searchParams={searchParams}
+              base={base}
+              offered={[...countriesIn(songs, SONG_TABLE), ...countriesIn(artists, ARTIST_TABLE)]}
+            />
+          </Suspense>
+          <div className="grid grid-cols-1 gap-10 md:grid-cols-2">
+            <section>
+              <SectionHeading action={allLink("songs", t("show.allSongs"))}>
+                {t("show.topSongs")}
+              </SectionHeading>
+              <Suspense fallback={<OverviewListLoading />}>
+                <OverviewList
+                  searchParams={searchParams}
+                  param="songs"
+                  base={base}
+                  rows={songs}
+                  spec={SONG_TABLE}
+                  toRow={(song) => songRow(song, t, { show: show.id })}
+                  label={pagesOf(t("show.topSongs"))}
+                />
+              </Suspense>
+            </section>
+            <section>
+              <SectionHeading action={allLink("artists", t("show.allArtists"))}>
+                {t("show.topArtists")}
+              </SectionHeading>
+              <Suspense fallback={<OverviewListLoading />}>
+                <OverviewList
+                  searchParams={searchParams}
+                  param="artists"
+                  base={base}
+                  rows={artists}
+                  spec={ARTIST_TABLE}
+                  toRow={(artist) => artistRow(artist, t, { show: show.id })}
+                  label={pagesOf(t("show.topArtists"))}
+                />
+              </Suspense>
+            </section>
+          </div>
         </div>
       )}
 

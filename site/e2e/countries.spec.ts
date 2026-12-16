@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { section } from "./sections";
 
 test("the songs tab keeps the songs from a former state", async ({ page }) => {
   await page.goto("/shows/sample-show/songs?sort=title");
@@ -59,4 +60,32 @@ test("stats keep both lists to the chosen countries", async ({ page }) => {
   await expect(main.getByRole("link", { name: "Ne lomite mi bagrenje" })).toBeVisible();
   await expect(main.getByRole("link", { name: "Texas Sun" })).toHaveCount(0);
   await expect(main.getByRole("link", { name: "Queen" })).toHaveCount(0);
+});
+
+test("a show's overview keeps its top lists to the chosen countries", async ({ page }) => {
+  await page.goto("/shows/sample-show");
+  const songs = section(page, "Most played songs");
+  const artists = section(page, "Most played artists");
+  await expect(artists.getByRole("link", { name: "Queen" })).toBeVisible();
+  await page.getByText("From any country").click();
+  await page.getByRole("checkbox", { name: "Serbia" }).check();
+  await page.getByRole("button", { name: "Filter" }).click();
+  await expect(page.getByText("Only from Serbia")).toBeVisible();
+  await expect(artists.getByRole("link", { name: "Queen" })).toHaveCount(0);
+  await expect(artists.getByRole("link", { name: "Цеца" })).toBeVisible();
+  await expect(songs.getByRole("link", { name: "Кукавица" })).toBeVisible();
+});
+
+test("search keeps its matches to the chosen countries", async ({ page }) => {
+  await page.goto("/search?q=somebody+to+love");
+  const songs = section(page, "Songs");
+  await expect(songs.getByRole("link", { name: "Somebody To Love" })).toHaveCount(3);
+  await page.getByText("From any country").click();
+  await page.getByRole("checkbox", { name: "United Kingdom" }).check();
+  await page.getByRole("radio", { name: "All but these countries" }).check();
+  await page.getByRole("button", { name: "Filter" }).click();
+  await expect(page).toHaveURL(/q=somebody\+to\+love/);
+  await expect(page.getByText("From anywhere but United Kingdom")).toBeVisible();
+  await expect(songs.getByRole("link", { name: "Somebody To Love" })).toHaveCount(1);
+  await expect(songs.getByRole("link", { name: "Aretha Franklin" })).toBeVisible();
 });

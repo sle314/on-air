@@ -1,6 +1,7 @@
-import { sql } from "drizzle-orm";
+import { type SQL, sql } from "drizzle-orm";
 import { cacheLoadedData } from "@/db/cache";
 import { rows } from "@/db/client";
+import type { CountryFilter } from "@/lib/table";
 import { creditedArtists, SONG_COLUMNS, type SongSummary } from "./sql";
 
 export interface SongMatch extends SongSummary {
@@ -22,12 +23,34 @@ export interface Matches<T> {
 }
 
 const LIMIT = 20;
+const ANY_COUNTRY: CountryFilter = { countries: [], except: false };
+
+const songMatches = (key: string) => sql`exists (
+    select from tracks copy
+    where copy.recording = r.recording
+      and strpos(replace(copy.song_key, '|', ' '), ${key}) > 0
+)`;
+
+/** Kept by the filter, given whether a row comes from any of its countries; a row from no
+ * known country is kept when countries are left out. Filtered here, before the limit, so the
+ * first matches are the first of those kept. */
+function keptBy(filter: CountryFilter, comesFrom: (codes: SQL) => SQL): SQL {
+  if (filter.countries.length === 0) return sql`true`;
+  const codes = sql.join(
+    filter.countries.map((code) => sql`${code}`),
+    sql`, `,
+  );
+  return filter.except ? sql`not coalesce(${comesFrom(codes)}, false)` : comesFrom(codes);
+}
 
 // Any visitor can send a new query, so results are kept only briefly.
 
 /** Songs whose folded "artist title" contains the folded query, most played first; any copy's
  * spelling counts, so a song is found under every name it was recognised as. */
-export async function searchSongs(key: string): Promise<Matches<SongMatch>> {
+export async function searchSongs(
+  key: string,
+  filter: CountryFilter = ANY_COUNTRY,
+): Promise<Matches<SongMatch>> {
   "use cache";
   cacheLoadedData("minutes");
   const found = await rows<SongMatch & { total: number }>(sql`
@@ -35,11 +58,14 @@ export async function searchSongs(key: string): Promise<Matches<SongMatch>> {
         select r.recording, count(*)::int as plays, count(*) over ()::int as total
         from recordings r
         join airings a on a.recording = r.recording
-        where exists (
-            select from tracks copy
-            where copy.recording = r.recording
-              and strpos(replace(copy.song_key, '|', ' '), ${key}) > 0
-        )
+        where ${songMatches(key)}
+          and ${keptBy(
+            filter,
+            (codes) => sql`exists (
+                select from recording_countries rc
+                where rc.recording = r.recording and rc.country in (${codes})
+            )`,
+          )}
         group by r.recording
     ),
     shown as (
@@ -57,7 +83,10 @@ export async function searchSongs(key: string): Promise<Matches<SongMatch>> {
 }
 
 /** Credited artists whose folded name contains the folded query, most played first. */
-export async function searchArtists(key: string): Promise<Matches<ArtistMatch>> {
+export async function searchArtists(
+  key: string,
+  filter: CountryFilter = ANY_COUNTRY,
+): Promise<Matches<ArtistMatch>> {
   "use cache";
   cacheLoadedData("minutes");
   const found = await rows<ArtistMatch & { total: number }>(sql`
@@ -69,10 +98,27 @@ export async function searchArtists(key: string): Promise<Matches<ArtistMatch>> 
     join credited c on c.artist_id = ar.id
     join airings a on a.recording = c.recording
     where strpos(ar.name_key, ${key}) > 0
+      and ${keptBy(filter, (codes) => sql`ar.country in (${codes})`)}
     group by ar.id, ar.name, ar.name_key
     order by plays desc, ar.name, ar.id
     limit ${LIMIT}`);
   return matches(found);
+}
+
+/** The countries any matching song or artist comes from, to offer in the filter. */
+export async function searchCountries(key: string): Promise<string[]> {
+  "use cache";
+  cacheLoadedData("minutes");
+  const found = await rows<{ country: string }>(sql`
+    with ${creditedArtists}
+    select rc.country from recording_countries rc
+    join recordings r on r.recording = rc.recording
+    where ${songMatches(key)} and exists (select from airings a where a.recording = r.recording)
+    union
+    select ar.country from artists ar
+    where ar.country is not null and strpos(ar.name_key, ${key}) > 0
+      and exists (select from credited c where c.artist_id = ar.id)`);
+  return found.map((row) => row.country);
 }
 
 function matches<T>(found: (T & { total: number })[]): Matches<T> {
