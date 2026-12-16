@@ -1,57 +1,53 @@
 "use client";
 
-import { Minus, Plus } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { Plus } from "lucide-react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Button } from "@/shared/ui/button";
 import { cn } from "@/shared/utils";
 
-/** A list showing its first entries, with buttons to show more each time and to fold it back.
- * Once grown, it scrolls within its own space instead of pushing the page down. */
+/** A list showing its first entries, with a button to show more each time. Once grown, it
+ * scrolls within its own space, moving down to the new entries so they are seen. */
 export function MoreList({
   items,
   more,
-  less,
   first = 5,
   step = 10,
 }: {
   items: ReactNode[];
   more: string;
-  less: string;
   first?: number;
   step?: number;
 }) {
   const [shown, setShown] = useState(first);
-  const grown = shown > first;
+  const [added, setAdded] = useState<number | null>(null);
+  const list = useRef<HTMLOListElement>(null);
+  useEffect(() => {
+    const lastSeen = added === null ? null : list.current?.children[added - 1];
+    if (list.current && lastSeen instanceof HTMLElement) {
+      list.current.scrollTo({ top: lastSeen.offsetTop, behavior: "smooth" });
+    }
+  }, [added]);
   return (
     <>
-      <ol className={cn("space-y-1.5", grown && "max-h-72 overflow-y-auto pr-2")}>
+      <ol
+        ref={list}
+        className={cn("relative space-y-1.5", shown > first && "max-h-72 overflow-y-auto pr-2")}
+      >
         {items.slice(0, shown)}
       </ol>
-      {(items.length > shown || grown) && (
-        <div className="-ml-2 flex gap-1">
-          {items.length > shown && (
-            <Button
-              variant="ghost"
-              size="sm"
-              className="text-muted-foreground"
-              onClick={() => setShown(shown + step)}
-            >
-              <Plus aria-hidden />
-              {more}
-            </Button>
-          )}
-          {grown && (
-            <Button
-              variant="ghost"
-              size="sm"
-              className="text-muted-foreground"
-              onClick={() => setShown(first)}
-            >
-              <Minus aria-hidden />
-              {less}
-            </Button>
-          )}
-        </div>
+      {items.length > shown && (
+        <Button
+          variant="ghost"
+          size="sm"
+          className="-ml-2 text-muted-foreground"
+          onClick={() => {
+            setAdded(shown);
+            setShown(shown + step);
+          }}
+        >
+          <Plus aria-hidden />
+          {more}
+        </Button>
       )}
     </>
   );

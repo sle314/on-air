@@ -233,8 +233,7 @@
       "before": "Aired right before",
       "after": "Aired right after",
       "times": "{count, plural, one {once} other {# times}}"
-    },
-    "showLess": "Show less"
+    }
   },
   "seo": {
     "artist": "{name} on the radio: {plays, plural, one {# play} other {# plays}} of {songs, plural, one {# song} other {# songs}} in {episodes, plural, one {# episode} other {# episodes}}, last on {last}.",

@@ -29,7 +29,7 @@ export function Card({
 }
 
 export const Ranked = ({ children, t }: { children: ReactNode[]; t: HighlightText }) => (
-  <MoreList items={children} more={t("showMore")} less={t("showLess")} />
+  <MoreList items={children} more={t("showMore")} />
 );
 
 export function Entry({ name, value }: { name: ReactNode; value: string }) {
