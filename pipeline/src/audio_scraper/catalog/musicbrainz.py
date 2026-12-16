@@ -1,3 +1,4 @@
+import logging
 from dataclasses import dataclass, field
 from typing import Protocol
 
@@ -5,13 +6,15 @@ import httpx
 from pydantic import BaseModel, ConfigDict, Field, JsonValue
 
 from audio_scraper.catalog.countries import GONE_STATES
-from audio_scraper.http import request_json
 from audio_scraper.throttle import Throttle
+
+LOG = logging.getLogger(__name__)
 
 API = "https://musicbrainz.org/ws/2"
 # MusicBrainz asks every client to name itself, and throttles anonymous ones harder.
 USER_AGENT = "audio-scraper/0.1 (personal radio tracklist project)"
 MAX_AREA_DEPTH = 6
+MAX_ATTEMPTS = 6
 
 type Record = dict[str, JsonValue]
 
@@ -167,22 +170,22 @@ class MusicBrainz:
         return await self._get(f"area/{area_id}", inc="area-rels")
 
     async def _get(self, path: str, inc: str | None = None) -> Record | None:
-        """None when MusicBrainz doesn't know it."""
-        await self._throttle.wait()
+        """None when MusicBrainz doesn't know it. MusicBrainz answers 503 when asked too fast:
+        then the pace slows and the request waits its turn again, instead of the shared
+        client's quick retries, which would only be refused again."""
         params = {"fmt": "json", **({"inc": inc} if inc else {})}
-        try:
-            answer = await request_json(
-                self._http,
-                "GET",
-                f"{API}/{path}",
-                params=params,
-                headers={"User-Agent": USER_AGENT},
+        for _ in range(MAX_ATTEMPTS):
+            await self._throttle.wait()
+            response = await self._http.get(
+                f"{API}/{path}", params=params, headers={"User-Agent": USER_AGENT}
             )
-        except httpx.HTTPStatusError as error:
-            if error.response.status_code == httpx.codes.NOT_FOUND:
-                return None
-            if error.response.status_code == httpx.codes.SERVICE_UNAVAILABLE:
-                self._throttle.slow_down()
-            raise
+            if response.status_code != httpx.codes.SERVICE_UNAVAILABLE:
+                break
+            self._throttle.slow_down()
+            LOG.info("musicbrainz_slowed_down", extra={"interval_s": self._throttle.interval_s})
+        if response.status_code == httpx.codes.NOT_FOUND:
+            return None
+        response.raise_for_status()
         self._throttle.recover()
+        answer = response.json()
         return answer if isinstance(answer, dict) else None

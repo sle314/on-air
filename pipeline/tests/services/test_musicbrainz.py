@@ -1,11 +1,13 @@
 import httpx
 import pytest
+import respx
 from pydantic import JsonValue
 
-from audio_scraper.catalog.musicbrainz import MusicBrainzData, Record
+from audio_scraper.catalog.musicbrainz import API, MusicBrainz, MusicBrainzData, Record
 from audio_scraper.domain.models import Track
 from audio_scraper.services.musicbrainz import read_musicbrainz, refresh_musicbrainz
 from audio_scraper.storage import JsonStore
+from audio_scraper.throttle import Throttle
 
 ISRC = "YUA018600001"
 EKV = "ekv-id"
@@ -113,3 +115,30 @@ def test_an_isrc_given_to_several_recordings_takes_the_earliest() -> None:
     earliest = data.recording(ISRC)
     assert earliest is not None
     assert earliest.id == "first"
+
+
+@respx.mock
+async def test_slows_down_and_asks_again_when_musicbrainz_says_too_fast() -> None:
+    route = respx.get(f"{API}/isrc/{ISRC}").mock(
+        side_effect=[
+            httpx.Response(503),
+            httpx.Response(200, json={"recordings": [recording("rec-1")]}),
+        ]
+    )
+    throttle = Throttle(0, max_interval_s=0)
+    async with httpx.AsyncClient() as http:
+        found = await MusicBrainz(http, throttle).recordings(ISRC)
+    assert [raw["id"] for raw in found] == ["rec-1"]
+    assert route.call_count == 2
+    assert route.calls.last.request.headers["User-Agent"].startswith("audio-scraper/")
+
+
+@respx.mock
+async def test_an_unknown_artist_is_none_and_lasting_refusals_raise() -> None:
+    respx.get(f"{API}/artist/gone").respond(404)
+    respx.get(f"{API}/area/busy").respond(503)
+    async with httpx.AsyncClient() as http:
+        musicbrainz = MusicBrainz(http, Throttle(0, max_interval_s=0))
+        assert await musicbrainz.artist("gone") is None
+        with pytest.raises(httpx.HTTPStatusError):
+            await musicbrainz.area("busy")

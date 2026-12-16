@@ -37,12 +37,14 @@ def load(
     configure_logging()
     settings = Settings()
     store = JsonStore(settings.catalog_dir)
-    if offline:
-        catalog, musicbrainz = read_catalog(store), read_musicbrainz(store)
-    else:
-        catalog, musicbrainz = _refreshed(settings, store)
     with psycopg.connect(settings.database_url, autocommit=True) as conn, exclusive_load(conn):
+        # Migrated before the fetching, which can take many minutes, so a site already
+        # expecting the new schema never meets the old one meanwhile.
         applied = migrate(conn)
+        if offline:
+            catalog, musicbrainz = read_catalog(store), read_musicbrainz(store)
+        else:
+            catalog, musicbrainz = _refreshed(settings, store)
         summary = load_all(conn, settings, catalog, musicbrainz)
     if applied:
         console.print(f"Applied migrations: {', '.join(applied)}")

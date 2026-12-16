@@ -362,6 +362,9 @@ def test_load_command_fetches_missing_details_first(
     async def fake_catalog(
         _: Settings,
     ) -> AsyncGenerator[tuple[FakeDetails, FakeArtists, FakeMusicBrainz]]:
+        # The schema is already migrated while details are fetched, which can take long.
+        with psycopg.connect(database_url) as conn:
+            assert rows(conn, "select to_regclass('recording_countries') is not null") == [(True,)]
         yield FakeDetails({"shazam:1": found}), FakeArtists({"9": "Named"}), FakeMusicBrainz()
 
     load_module = importlib.import_module("audio_scraper.cli.load")
