@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import { Artwork } from "@/components/artwork";
-import { listShows } from "@/db/queries/shows";
-import { showPath } from "@/lib/urls";
+import { Artwork } from "@/artwork/artwork";
+import { showPath } from "@/shared/urls";
+import { listShows } from "@/show/queries";
 
 export default async function Home() {
   const t = await getTranslations();

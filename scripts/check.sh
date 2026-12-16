@@ -28,7 +28,7 @@ if [[ "$part" == all || "$part" == site ]]; then
   step "site: schema matches the migrations";  pnpm db:check
   step "site: fold tables match the pipeline"
   uv run --project ../pipeline python scripts/unicode-tables.py
-  git diff --exit-code src/lib/unicode.generated.ts
+  git diff --exit-code src/search/unicode.generated.ts
   step "site: lint";        pnpm exec biome ci
   step "site: types";       pnpm typecheck
   step "site: tests";       pnpm test

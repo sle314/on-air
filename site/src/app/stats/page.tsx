@@ -10,30 +10,30 @@ import {
   type CountryText,
   countrySummary,
   namedCountries,
-} from "@/components/country-filter";
-import { Highlights } from "@/components/highlights";
-import { OverviewList, OverviewListLoading } from "@/components/overview-list";
-import { SectionHeading } from "@/components/section-heading";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { listShows } from "@/db/queries/shows";
-import {
-  artistStats,
-  playedTogether,
-  type ScopeEpisode,
-  scopeEpisodes,
-  songStats,
-} from "@/db/queries/stats";
+} from "@/countries/country-filter";
 import { airDate } from "@/i18n/format";
-import { artistRow, songRow } from "@/lib/rows";
-import { parseStatsQuery, type StatsQuery, statsHref } from "@/lib/stats-query";
+import { OverviewList, OverviewListLoading } from "@/list/overview-list";
+import { artistRow, songRow } from "@/list/rows";
 import {
   ARTIST_TABLE,
   countriesIn,
   keptByCountry,
   type SearchParams,
   SONG_TABLE,
-} from "@/lib/table";
+} from "@/list/table";
+import { SectionHeading } from "@/shared/section-heading";
+import { Button } from "@/shared/ui/button";
+import { Input } from "@/shared/ui/input";
+import { listShows } from "@/show/queries";
+import { Highlights } from "@/stats/highlights-section";
+import {
+  artistStats,
+  playedTogether,
+  type ScopeEpisode,
+  scopeEpisodes,
+  songStats,
+} from "@/stats/queries";
+import { parseStatsQuery, type StatsQuery, statsHref } from "@/stats/stats-query";
 
 interface Props {
   searchParams: Promise<SearchParams>;

@@ -11,11 +11,11 @@
       "**",
       "!node_modules",
       "!.next",
-      "!src/components/ui",
+      "!src/shared/ui",
       "!next-env.d.ts",
       "!src/db/schema.ts",
       "!src/db/relations.ts",
-      "!src/lib/unicode.generated.ts"
+      "!src/search/unicode.generated.ts"
     ]
   },
   "formatter": {

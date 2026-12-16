@@ -2,12 +2,12 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
-import { ShowTable, ShowTableLoading } from "@/components/show-table";
-import { getShow, showParams } from "@/db/queries/shows";
-import { artistStats } from "@/db/queries/stats";
-import { artistRow } from "@/lib/rows";
-import { ARTIST_TABLE, type SearchParams } from "@/lib/table";
-import { decoded, showSectionPath } from "@/lib/urls";
+import { artistRow } from "@/list/rows";
+import { ARTIST_TABLE, type SearchParams } from "@/list/table";
+import { decoded, showSectionPath } from "@/shared/urls";
+import { getShow, showParams } from "@/show/queries";
+import { ShowTable, ShowTableLoading } from "@/show/show-table";
+import { artistStats } from "@/stats/queries";
 
 interface Props {
   params: Promise<{ slug: string }>;

@@ -1,6 +1,6 @@
 import { getTranslations } from "next-intl/server";
-import { parseChildRequest } from "@/lib/child-request";
-import { childrenOf } from "@/lib/children";
+import { parseChildRequest } from "@/drill/child-request";
+import { childrenOf } from "@/drill/children";
 
 const notFound = () => new Response(null, { status: 404 });
 

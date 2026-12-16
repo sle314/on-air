@@ -150,6 +150,12 @@ pnpm dev                                  # http://localhost:3000
 pnpm check                                # Biome, TypeScript, Vitest
 ```
 
+`src/` is arranged by feature: `artist/`, `song/`, `episode/`, `show/`, `stats/`, `search/`,
+`drill/` (rows that open in place) and `countries/` each hold their own components, queries
+and helpers; `list/`, `artwork/`, `loading/`, `layout/` and `shared/` hold what several
+features use. `app/` keeps only the routes, which stay thin. Tests sit beside the code they
+test; those that need the test database are named `*.db.test.ts`.
+
 The site reads as its own login, a member of `audio_scraper_reader`. Copy `.env.example` to
 `.env.local` and choose a password; for a server other than the local one, also copy
 `.env.admin.example` to `.env.admin` (only the scripts read it, never the site). Then create the
@@ -180,7 +186,7 @@ the database tests, one or more per query, are what catch a query a migration br
 
 Search folds what is typed exactly as the pipeline folds names (`name_key`), so "balasevic"
 finds "Đorđe Balašević". JavaScript has no `casefold` and other word characters, so
-`src/lib/unicode.generated.ts` holds the pipeline's own answers; after a Python upgrade, rerun
+`src/search/unicode.generated.ts` holds the pipeline's own answers; after a Python upgrade, rerun
 `uv run --project ../pipeline python scripts/unicode-tables.py`. Both sides test the same cases
 in `pipeline/tests/fixtures/fold_cases.json`.
 

@@ -2,16 +2,16 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { Artwork } from "@/components/artwork";
-import { DrillList } from "@/components/drill-list";
-import { EpisodeStatus } from "@/components/episode-status";
-import { SectionHeading } from "@/components/section-heading";
-import { getEpisode, tracklist } from "@/db/queries/episodes";
-import { episodeParams } from "@/db/queries/routes";
+import { Artwork } from "@/artwork/artwork";
+import { episodeParams } from "@/db/routes";
+import { DrillList } from "@/drill/drill-list";
+import { EpisodeStatus } from "@/episode/episode-status";
+import { getEpisode, tracklist } from "@/episode/queries";
 import { airDate, approximateTime, duration } from "@/i18n/format";
-import { fromRef } from "@/lib/ref";
-import { songRow } from "@/lib/rows";
-import { hostName, showPath, webUrl } from "@/lib/urls";
+import { songRow } from "@/list/rows";
+import { fromRef } from "@/shared/ref";
+import { SectionHeading } from "@/shared/section-heading";
+import { hostName, showPath, webUrl } from "@/shared/urls";
 
 interface Props {
   params: Promise<{ ref: string }>;

@@ -51,7 +51,7 @@ jobs:
       - name: Fold tables match the pipeline
         run: |
           uv run --project ../pipeline python scripts/unicode-tables.py
-          git diff --exit-code src/lib/unicode.generated.ts
+          git diff --exit-code src/search/unicode.generated.ts
       - run: pnpm exec biome ci
       - run: pnpm typecheck
       - run: pnpm test

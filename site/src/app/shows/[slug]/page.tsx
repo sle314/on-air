@@ -3,24 +3,20 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
-import {
-  OverviewCountryFilter,
-  OverviewList,
-  OverviewListLoading,
-} from "@/components/overview-list";
-import { SectionHeading } from "@/components/section-heading";
-import { showEpisodeList } from "@/db/queries/episodes";
-import { getShow, showParams } from "@/db/queries/shows";
-import { artistStats, songStats } from "@/db/queries/stats";
-import { artistRow, episodeRow, songRow } from "@/lib/rows";
+import { showEpisodeList } from "@/episode/queries";
+import { OverviewCountryFilter, OverviewList, OverviewListLoading } from "@/list/overview-list";
+import { artistRow, episodeRow, songRow } from "@/list/rows";
 import {
   ARTIST_TABLE,
   countriesIn,
   EPISODE_TABLE,
   type SearchParams,
   SONG_TABLE,
-} from "@/lib/table";
-import { decoded, type ShowSection, showPath, showSectionPath } from "@/lib/urls";
+} from "@/list/table";
+import { SectionHeading } from "@/shared/section-heading";
+import { decoded, type ShowSection, showPath, showSectionPath } from "@/shared/urls";
+import { getShow, showParams } from "@/show/queries";
+import { artistStats, songStats } from "@/stats/queries";
 
 interface Props {
   params: Promise<{ slug: string }>;

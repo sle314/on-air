@@ -1,4 +1,4 @@
-"""Writes src/lib/unicode.generated.ts: the pipeline's fold and its \\w, per code point.
+"""Writes src/search/unicode.generated.ts: the pipeline's fold and its \\w, per code point.
 
 JavaScript has no casefold, and its Unicode version and word characters differ from
 Python's, so the site reads the pipeline's own answers instead of approximating them.
@@ -14,7 +14,7 @@ from pathlib import Path
 
 from audio_scraper.domain.text import fold
 
-OUTPUT = Path(__file__).parent.parent / "src" / "lib" / "unicode.generated.ts"
+OUTPUT = Path(__file__).parent.parent / "src" / "search" / "unicode.generated.ts"
 WORD = re.compile(r"\w")
 CODE_POINTS = [cp for cp in range(sys.maxunicode + 1) if not 0xD800 <= cp <= 0xDFFF]
 

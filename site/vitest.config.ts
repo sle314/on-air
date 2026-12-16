@@ -1,5 +1,8 @@
 import { fileURLToPath } from "node:url";
-import { defineConfig } from "vitest/config";
+import { configDefaults, defineConfig } from "vitest/config";
+
+/** Tests that need the test database are named `*.db.test.ts`, beside the code they test. */
+const DATABASE_TESTS = "src/**/*.db.test.ts";
 
 const path = (relative: string) => fileURLToPath(new URL(relative, import.meta.url));
 
@@ -7,15 +10,22 @@ export default defineConfig({
   resolve: { alias: { "@": path("./src") } },
   test: {
     projects: [
-      { extends: true, test: { name: "unit", include: ["tests/*.test.{ts,tsx}"] } },
       {
         extends: true,
-        resolve: { alias: { "server-only": path("./tests/db/server-only.ts") } },
+        test: {
+          name: "unit",
+          include: ["src/**/*.test.{ts,tsx}"],
+          exclude: [...configDefaults.exclude, DATABASE_TESTS],
+        },
+      },
+      {
+        extends: true,
+        resolve: { alias: { "server-only": path("./src/testing/server-only.ts") } },
         test: {
           name: "db",
-          include: ["tests/db/*.test.ts"],
-          globalSetup: ["tests/db/setup.ts"],
-          setupFiles: ["tests/db/environment.ts"],
+          include: [DATABASE_TESTS],
+          globalSetup: ["src/testing/db-setup.ts"],
+          setupFiles: ["src/testing/db-environment.ts"],
         },
       },
     ],

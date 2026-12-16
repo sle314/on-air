@@ -1,5 +1,5 @@
-import { LoadingPage } from "@/components/loading-page";
-import { SkeletonGrid } from "@/components/skeleton-grid";
+import { LoadingPage } from "@/loading/loading-page";
+import { SkeletonGrid } from "@/loading/skeleton-grid";
 
 export default function Loading() {
   return (

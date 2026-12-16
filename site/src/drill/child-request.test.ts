@@ -1,0 +1,58 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { parseChildRequest } from "@/drill/child-request";
+
+const childrenOf = vi.hoisted(() => vi.fn());
+vi.mock("@/drill/children", () => ({ childrenOf }));
+vi.mock("next-intl/server", () => ({ getTranslations: async () => (key: string) => key }));
+
+const { GET } = await import("@/app/api/children/[kind]/[id]/route");
+
+const get = (kind: string, id: string, query = "") =>
+  GET(new Request(`http://localhost/api/children/${kind}/${id}${query}`), {
+    params: Promise.resolve({ kind, id }),
+  });
+
+describe("parseChildRequest", () => {
+  it("reads a kind, an id and an optional show", () => {
+    expect(parseChildRequest("artist", "12", null)).toEqual({ kind: "artist", id: 12 });
+    expect(parseChildRequest("episode", "7", "3")).toEqual({ kind: "episode", id: 7, show: 3 });
+  });
+
+  it("refuses anything else", () => {
+    for (const [kind, id, show] of [
+      ["show", "1", null],
+      ["artist", "0", null],
+      ["artist", "12-queen", null],
+      ["artist", "1234567890123456", null],
+      ["song", "x", null],
+      ["song", "1", ""],
+      ["song", "1", "abc"],
+      ["song", "1", "3-sample"],
+    ] as const) {
+      expect(parseChildRequest(kind, id, show)).toBeNull();
+    }
+  });
+});
+
+describe("GET /api/children", () => {
+  afterEach(() => childrenOf.mockReset());
+
+  it("serves a row's children as briefly cached JSON", async () => {
+    childrenOf.mockResolvedValue({ rows: [], empty: "episode.noSongs" });
+    const response = await get("episode", "7", "?show=3");
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toBe("public, max-age=60");
+    expect(await response.json()).toEqual({ rows: [], empty: "episode.noSongs" });
+    expect(childrenOf).toHaveBeenCalledWith(
+      { kind: "episode", id: 7, show: 3 },
+      expect.any(Function),
+    );
+  });
+
+  it("is not found for a malformed address or a row with nothing to open", async () => {
+    expect((await get("show", "1")).status).toBe(404);
+    expect(childrenOf).not.toHaveBeenCalled();
+    childrenOf.mockResolvedValue(null);
+    expect((await get("artist", "999999")).status).toBe(404);
+  });
+});

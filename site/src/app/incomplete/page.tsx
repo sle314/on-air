@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { DrillList } from "@/components/drill-list";
-import { incompleteEpisodes } from "@/db/queries/episodes";
+import { DrillList } from "@/drill/drill-list";
+import { incompleteEpisodes } from "@/episode/queries";
 import { clock } from "@/i18n/format";
-import { episodeRow, joined } from "@/lib/rows";
+import { episodeRow, joined } from "@/list/rows";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("incomplete");

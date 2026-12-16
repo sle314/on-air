@@ -40,7 +40,7 @@ Project skills in `.claude/skills/`. Load the matching one before starting that 
 
 - **`add-migration`**: before any change to the database schema (tables, columns, views,
   grants) or `pipeline/src/audio_scraper/db/migrations/`.
-- **`add-site-query`**: before adding or changing a query in `site/src/db/queries/`.
+- **`add-site-query`**: before adding or changing a site query (`site/src/<feature>/queries.ts`).
 `site/AGENTS.md` is written by `next dev`; leave it as it is. This Next.js is newer than
 most training data: read `site/node_modules/next/dist/docs/` before using a Next API.
 

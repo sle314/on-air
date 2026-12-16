@@ -1,3 +1,3 @@
-import { ShowTableLoading } from "@/components/show-table";
+import { ShowTableLoading } from "@/show/show-table";
 
 export default ShowTableLoading;

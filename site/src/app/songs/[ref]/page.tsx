@@ -3,16 +3,16 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { Fragment } from "react";
-import { Artwork } from "@/components/artwork";
-import { DrillList } from "@/components/drill-list";
-import { SectionHeading } from "@/components/section-heading";
-import { songParams } from "@/db/queries/routes";
-import { getSong, songArtists, songBySlug, songEpisodes, songVersions } from "@/db/queries/songs";
+import { Artwork } from "@/artwork/artwork";
+import { songParams } from "@/db/routes";
+import { DrillList } from "@/drill/drill-list";
 import { countryName } from "@/i18n/format";
-import { canonical } from "@/lib/canonical";
-import { fromSlug } from "@/lib/ref";
-import { airingRow, artistLinks, songRow } from "@/lib/rows";
-import { songPath } from "@/lib/urls";
+import { airingRow, artistLinks, songRow } from "@/list/rows";
+import { canonical } from "@/shared/canonical";
+import { fromSlug } from "@/shared/ref";
+import { SectionHeading } from "@/shared/section-heading";
+import { songPath } from "@/shared/urls";
+import { getSong, songArtists, songBySlug, songEpisodes, songVersions } from "@/song/queries";
 
 interface Props {
   params: Promise<{ ref: string }>;

@@ -17,7 +17,7 @@ def test_name_key_matches_the_shared_cases(case: dict[str, str]) -> None:
 
 
 def test_the_sites_fold_tables_match_this_pythons_unicode() -> None:
-    tables = Path(__file__).parents[3] / "site" / "src" / "lib" / "unicode.generated.ts"
+    tables = Path(__file__).parents[3] / "site" / "src" / "search" / "unicode.generated.ts"
     header = tables.read_text("utf-8").splitlines()[0]
     assert f"(Unicode {unicodedata.unidata_version})" in header, (
         "Regenerate the site's tables: cd site && "

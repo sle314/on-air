@@ -3,10 +3,10 @@ import { Geist, Geist_Mono } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
 import { getMessages, getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
-import { SiteHeader } from "@/components/site-header";
 import { locale } from "@/i18n";
-import { metadataBase } from "@/lib/canonical";
-import { themeScript } from "@/lib/theme";
+import { SiteHeader } from "@/layout/site-header";
+import { themeScript } from "@/layout/theme";
+import { metadataBase } from "@/shared/canonical";
 import "./globals.css";
 
 const sans = Geist({ variable: "--font-sans", subsets: ["latin", "latin-ext"] });

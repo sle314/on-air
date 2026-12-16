@@ -1,17 +1,17 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { ArtistPhoto, OutLink } from "@/components/artist-photo";
-import { Artwork } from "@/components/artwork";
-import { DrillList } from "@/components/drill-list";
-import { SectionHeading } from "@/components/section-heading";
-import { artistBySlug, artistSongs, getArtist } from "@/db/queries/artists";
-import { artistParams } from "@/db/queries/routes";
+import { ArtistPhoto, OutLink } from "@/artist/artist-photo";
+import { artistBySlug, artistSongs, getArtist } from "@/artist/queries";
+import { Artwork } from "@/artwork/artwork";
+import { artistParams } from "@/db/routes";
+import { DrillList } from "@/drill/drill-list";
 import { airDate, countryName } from "@/i18n/format";
-import { canonical } from "@/lib/canonical";
-import { fromSlug } from "@/lib/ref";
-import { songRow } from "@/lib/rows";
-import { artistPath, hostName } from "@/lib/urls";
+import { songRow } from "@/list/rows";
+import { canonical } from "@/shared/canonical";
+import { fromSlug } from "@/shared/ref";
+import { SectionHeading } from "@/shared/section-heading";
+import { artistPath, hostName } from "@/shared/urls";
 
 interface Props {
   params: Promise<{ ref: string }>;

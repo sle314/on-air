@@ -1,6 +1,6 @@
 import { type ReactNode, Suspense } from "react";
-import { ShowHeader, ShowHeaderLoading } from "@/components/show-header";
-import { showParams } from "@/db/queries/shows";
+import { showParams } from "@/show/queries";
+import { ShowHeader, ShowHeaderLoading } from "@/show/show-header";
 
 interface Props {
   params: Promise<{ slug: string }>;
