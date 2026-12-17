@@ -12,6 +12,8 @@ export function createDatabase(url: string): Database {
     connectionString: url,
     max: 5,
     connectionTimeoutMillis: 5_000,
+    // Idle connections close soon after a visit, so a hosted database can go to sleep.
+    idleTimeoutMillis: 5_000,
     statement_timeout: 15_000,
     // Even if the admin URL is configured by mistake, the site can never write.
     options: "-c default_transaction_read_only=on",
