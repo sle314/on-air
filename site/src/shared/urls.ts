@@ -13,6 +13,7 @@ export const episodePath = (id: number, airDate: string) =>
   `/episodes/${encodeURIComponent(episodeRef(id, airDate))}`;
 export const songPath = (slug: string) => `/songs/${encodeURIComponent(slug)}`;
 export const artistPath = (slug: string) => `/artists/${encodeURIComponent(slug)}`;
+export const searchPath = (query: string) => `/search?q=${encodeURIComponent(query)}`;
 
 /** A page's search parameters, as Next.js gives them. */
 export type SearchParams = Record<string, string | string[] | undefined>;

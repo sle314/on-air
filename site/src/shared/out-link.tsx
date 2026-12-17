@@ -1,13 +1,10 @@
 import type { ReactNode } from "react";
-import { webUrl } from "@/shared/urls";
+import { outLinkView } from "@/shared/out-link.helpers";
+import { NewTabLink } from "@/shared/out-link.style";
 
 /** A link to another site in a new tab, or plain text when the address isn't http(s). */
 export function OutLink({ href, children }: { href: string | null; children: ReactNode }) {
-  const safe = href ? webUrl(href) : undefined;
-  if (!safe) return children;
-  return (
-    <a href={safe} className="hover:underline" rel="noopener noreferrer" target="_blank">
-      {children}
-    </a>
-  );
+  const { safeHref } = outLinkView(href);
+  if (!safeHref) return children;
+  return <NewTabLink href={safeHref}>{children}</NewTabLink>;
 }

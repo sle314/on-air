@@ -18,11 +18,7 @@ export async function SiteHeader() {
             incomplete: t("nav.incomplete"),
           }}
         />
-        <SearchBox
-          label={t("search.label")}
-          searching={t("search.searching")}
-          className="order-last w-full sm:order-none sm:w-auto sm:min-w-64"
-        />
+        <SearchBox label={t("search.label")} searching={t("search.searching")} />
         <ThemeToggle
           labels={{
             toggle: t("theme.toggle"),

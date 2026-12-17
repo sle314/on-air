@@ -109,7 +109,7 @@ export function Bars({ bars, column, t }: { bars: Bar[]; column: string; t: High
               title={bar.opens.title}
               subject={bar.opens.subject}
               label={bar.title}
-              className={className}
+              bar
             />
           ) : (
             <div key={bar.key} className={className} title={bar.title} aria-hidden>

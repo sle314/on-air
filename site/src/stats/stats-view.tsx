@@ -117,7 +117,7 @@ async function StatsView({ searchParams, tab }: Props) {
       <FilterBar
         action={STATS_PATHS[tab]}
         clearsOnChange={CLEARS_ON_CHANGE}
-        className="space-y-3"
+        spacedRows
         filters={
           <div className="flex flex-wrap items-end gap-3">
             {/* The picked artist and song live outside this form, so they ride along here. */}

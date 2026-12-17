@@ -56,6 +56,9 @@
       "includes": [
         "src/loading/**/*.tsx",
         "src/artwork/**/*.tsx",
+        "src/layout/**/*.tsx",
+        "src/shared/**/*.tsx",
+        "src/search/**/*.tsx",
         "!**/*.style.tsx",
         "!**/*.test.tsx"
       ],

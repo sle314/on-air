@@ -110,11 +110,7 @@ function ClearCountries({
   t: CountryText;
 }) {
   if (filter.countries.length === 0) return null;
-  return (
-    <ClearLink href={href} className="mt-1 shrink-0">
-      {t("clear")}
-    </ClearLink>
-  );
+  return <ClearLink href={href}>{t("clear")}</ClearLink>;
 }
 
 /** A collapsible form that filters a table by country, keeping the given fields. */

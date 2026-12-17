@@ -1,49 +1,33 @@
 "use client";
 
-import { Search } from "lucide-react";
-import { useRouter } from "next/navigation";
-import { type FormEvent, useTransition } from "react";
 import { Spinner } from "@/loading/spinner";
 import { MAX_QUERY } from "@/search/search";
-import { Input } from "@/shared/ui/input";
+import {
+  SearchForm,
+  SearchIcon,
+  SearchInput,
+  SearchRegion,
+  SearchSpinnerSlot,
+} from "@/search/search-box.style";
+import { useSearchBox } from "@/search/use-search-box";
 
-export function SearchBox({
-  label,
-  searching,
-  className,
-}: {
-  label: string;
-  searching: string;
-  className?: string;
-}) {
-  const router = useRouter();
-  const [pending, startTransition] = useTransition();
-
-  function search(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const query = new FormData(event.currentTarget).get("q")?.toString() ?? "";
-    startTransition(() => router.push(`/search?q=${encodeURIComponent(query)}`));
-  }
-
+export function SearchBox({ label, searching }: { label: string; searching: string }) {
+  const { pending, search } = useSearchBox();
   return (
-    <search className={className}>
-      <form action="/search" onSubmit={search} className="relative flex items-center">
-        <Search
-          aria-hidden="true"
-          className="pointer-events-none absolute left-2.5 size-4 text-muted-foreground"
-        />
-        <Input
+    <SearchRegion>
+      <SearchForm action="/search" onSubmit={search}>
+        <SearchIcon />
+        <SearchInput
           type="search"
           name="q"
           maxLength={MAX_QUERY}
           aria-label={label}
           placeholder={label}
-          className="pr-8 pl-8"
         />
-        <span className="absolute right-2.5">
+        <SearchSpinnerSlot>
           <Spinner active={pending} label={searching} muted />
-        </span>
-      </form>
-    </search>
+        </SearchSpinnerSlot>
+      </SearchForm>
+    </SearchRegion>
   );
 }

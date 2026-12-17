@@ -1,5 +1,4 @@
-import Link from "next/link";
-import { cn } from "@/shared/utils";
+import { TabRow, TabRowLink } from "@/shared/tab-links.style";
 
 export interface TabLink {
   href: string;
@@ -10,22 +9,17 @@ export interface TabLink {
 /** A row of links to a page's views, the open one marked. */
 export function TabLinks({ label, tabs }: { label: string; tabs: TabLink[] }) {
   return (
-    <nav aria-label={label} className="flex gap-1 overflow-x-auto border-b">
+    <TabRow label={label}>
       {tabs.map((tab) => (
-        <Link
+        <TabRowLink
           key={tab.href}
           href={tab.href}
           aria-current={tab.current ? "page" : undefined}
-          className={cn(
-            "-mb-px shrink-0 border-b-2 px-3 py-2 text-sm",
-            tab.current
-              ? "border-foreground font-medium"
-              : "border-transparent text-muted-foreground hover:text-foreground",
-          )}
+          current={tab.current}
         >
           {tab.text}
-        </Link>
+        </TabRowLink>
       ))}
-    </nav>
+    </TabRow>
   );
 }

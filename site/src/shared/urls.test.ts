@@ -1,11 +1,27 @@
 import { describe, expect, it } from "vitest";
-import { artistPath, hostName, imageUrl, parseRef, songPath, webUrl } from "@/shared/urls";
+import {
+  artistPath,
+  hostName,
+  imageUrl,
+  parseRef,
+  searchPath,
+  songPath,
+  webUrl,
+} from "@/shared/urls";
 
 describe("artist and song paths", () => {
   it("are their slugs, percent-encoded", () => {
     expect(artistPath("nick-cave-the-bad-seeds")).toBe("/artists/nick-cave-the-bad-seeds");
     expect(songPath("queen-somebody-to-love-2")).toBe("/songs/queen-somebody-to-love-2");
     expect(artistPath("цеца")).toBe(`/artists/${encodeURIComponent("цеца")}`);
+  });
+});
+
+describe("searchPath", () => {
+  it("carries the query, percent-encoded", () => {
+    expect(searchPath("queen")).toBe("/search?q=queen");
+    expect(searchPath("a&b c")).toBe("/search?q=a%26b%20c");
+    expect(searchPath("")).toBe("/search?q=");
   });
 });
 

@@ -24,13 +24,14 @@ export function PanelDetails({
   title,
   subject,
   label,
-  className,
+  bar,
 }: {
   trigger: ReactNode;
   title: string;
   subject: PanelSubject;
   label?: string;
-  className?: string;
+  /** The trigger is one of a chart's bars. */
+  bar?: boolean;
 }) {
   const url = panelUrl(usePanelBase(), subject);
   const [load, setLoad] = useState<Load>({ state: "idle" });
@@ -56,7 +57,7 @@ export function PanelDetails({
       trigger={trigger}
       title={title}
       label={label}
-      className={className}
+      bar={bar}
       onOpenChange={(open) => {
         if (open && (load.state === "idle" || load.state === "failed")) void fetchRows();
         // A hover reopen briefly draws the old state, whose Try again would take focus.
