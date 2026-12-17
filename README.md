@@ -31,7 +31,8 @@ the way the analysis asked Shazam, or with `--gaps` only the clips no song Shaza
 It needs an ACRCloud project in `pipeline/.env` (see `.env.example`), keeps every answer under
 `pipeline/data/compare/acrcloud/` so no clip is asked about twice, and stops after
 `AUDIO_SCRAPER_ACRCLOUD_BUDGET` requests in all (900, under the trial's 1,000). Nothing it finds
-goes into the database.
+goes into the database. An episode it can't compare is skipped with its reason and the rest still
+run; the command then exits with an error.
 
 `analyze` takes a link or a file. Links go to the first source that knows them:
 
@@ -44,7 +45,8 @@ goes into the database.
 A show is a TOML file in [`pipeline/shows/`](pipeline/shows): the source and account, the title
 words that pick its episodes out of the account, and optionally the weekday it airs on, a
 `description` and an `image_url` (pages fall back to the latest episode's artwork). The
-backfill deletes audio it downloaded once an episode is done, never your own files.
+backfill deletes audio it downloaded once an episode is done, never your own files. Episodes it
+can't download are listed at the end with their reason, and the command exits with an error.
 
 `analyze` cuts a 12 s clip every 60 s, asks Shazam about each, and joins the matches into plays;
 a song needs two matching clips. Results go to `pipeline/data/runs/<source>/<episode>/` as JSON.
@@ -68,9 +70,10 @@ files are damaged, or whose data the database rejects, is skipped with a warning
 it had loaded before; the rest still lands, and the command then exits with an error. A damaged
 listing is skipped the same way: its episodes keep their show, and new ones join it on the next
 load with a good listing. A damaged cache file of saved answers reads as missing and is set aside
-as `<name>.<time>.damaged` instead of being written over; an online load asks again for what it
-held, while `--offline` keeps the facts already in the database and exits with an error. Before
-loading it
+as `<name>.<time>.damaged` instead of being written over. Until an online load gets an answer to
+everything it asks, loads keep the countries, photos and outside ids already in the database and
+exit with an error; songs whose artist names are unknown that time keep their credits as they
+were. Before loading it
 fetches, once each, the details Shazam left out of a scan and the names of credited artists (from
 Apple's free lookup); both are cached in `pipeline/data/catalog/`. It also asks MusicBrainz (free,
 one request a second) about each song's ISRC, the artists credited on it and, for artists filed
@@ -115,14 +118,21 @@ src/audio_scraper/
 ├── domain/        models, shows, date and text rules; no I/O
 ├── sources/       Source protocol + registry; mixcloud/, ytdlp/ and local file sources
 ├── audio/         download (yt-dlp), ffmpeg, clip schedule
-├── recognition/   Recognizer protocol, Shazam, local-first chain, clip scanner
+├── recognition/   Recognizer protocol, Shazam, ACRCloud, local-first chain, clip cache, scanner
 ├── fingerprint/   landmark hashing and the local index of songs already identified
 ├── aggregation/   clip matches → plays
 ├── evaluation/    plays vs a reference tracklist
-├── services/      use cases: list episodes, analyze, backfill, report
-├── catalog/       recordings and artist credits; song details and artist names cached
-├── db/            Postgres: migrations, upserts, loading runs
-└── cli/           Typer commands
+├── services/      use cases: list episodes, analyze, backfill, index, compare, fetch song
+│                  facts, refresh the site, report
+├── catalog/       song facts and artist photos (Apple, Shazam, MusicBrainz, Wikimedia),
+│                  credits, countries, and the cache on disk
+├── db/            Postgres: migrations, upserts, loading runs, slugs, what changed
+├── cli/           Typer commands
+├── config.py      settings (AUDIO_SCRAPER_* variables, .env)
+├── context.py     wires settings to services, recognizers and sources, with their pace
+├── http.py        the shared HTTP client: timeout, user agent, retries
+├── throttle.py    spaces out calls to one service, slowing down when refused
+└── storage.py, runs.py, answers.py, params.py   run files on disk, analysis settings
 ```
 
 New services plug in as a `Source` (see `sources/base.py`); new recognizers as a `Recognizer`.
@@ -134,10 +144,25 @@ uv run ruff format . && uv run ruff check . && uv run ty check && uv run pytest
 ```
 
 Database tests create and drop their own database on the local Postgres, and are skipped when it
-is not running (in CI they fail instead).
+is not running (in CI they fail instead). To use another server, set
+`AUDIO_SCRAPER_TEST_DATABASE_URL` to a login that can create databases.
 
-The same checks run as git hooks ([prek](https://github.com/j178/prek), installed with
-`uv run prek install`) and in CI.
+Git hooks ([prek](https://github.com/j178/prek), installed with `uv run prek install`) only
+format and lint: ruff format, ruff check --fix, ty, Biome and tsc. The tests, the schema check,
+the build and the browser tests run in CI and in `scripts/check.sh`, which runs everything CI
+runs (`scripts/check.sh pipeline` or `site` for one part).
+
+Outside services are paced, each by its own throttle (`throttle.py`): Shazam one call every 2 s
+(`AUDIO_SCRAPER_RECOGNIZER_INTERVAL_S`), shared through `pipeline/data/pace/` by every command
+running at once, so a load beside a backfill keeps to it, Apple every 3 s, Mixcloud, MusicBrainz and Wikimedia
+every second, yt-dlp's walks through an account's pages every second, and ACRCloud every 0.6 s
+(`AUDIO_SCRAPER_ACRCLOUD_INTERVAL_S`). A refusal doubles the wait, up to 60 s, and each answer
+eases it back toward the start; MusicBrainz instead keeps its pace and retries when busy.
+Requests through the shared client (`http.py`) are tried up to 5 times on timeouts, rate limits
+and server errors, waiting as long as a `Retry-After` asks.
+
+The backfill keeps an episode's audio when any of its clips failed, so it can be analysed
+again without downloading; `--keep-audio` keeps all of it.
 
 Settings can be overridden with `AUDIO_SCRAPER_*` environment variables or a `.env` file, e.g.
 `AUDIO_SCRAPER_ANALYSIS__STEP_S=20`.
@@ -149,20 +174,41 @@ A Next.js app in `site/` that reads the database the pipeline loads; it never wr
 ```sh
 cd site
 pnpm install
-pnpm dev                                  # http://localhost:3000
+pnpm dev                                  # http://localhost:3200
 pnpm check                                # Biome, TypeScript, Vitest
 ```
 
-`src/` is arranged by feature: `artist/`, `song/`, `episode/`, `show/`, `stats/`, `search/`,
-`drill/` (rows that open in place) and `countries/` each hold their own components, queries
-and helpers; `list/`, `artwork/`, `loading/`, `layout/` and `shared/` hold what several
-features use. `app/` keeps only the routes, which stay thin. Tests sit beside the code they
-test; those that need the test database are named `*.db.test.ts`.
+Besides a page for each show, episode, song and artist, the site has:
+
+- `/stats`, with two tabs: most played (`/stats`) and highlights (`/stats/highlights`). Filters
+  live in the address: `show`, `from` and `to` (air dates), `e` (picked episodes, repeated),
+  `genre`, `rfrom` and `rto` (release years), `country` (repeated, with `except=1` to leave
+  those out), and on highlights `artist` or `song` to focus on one. Each filter clears on its
+  own.
+- `/incomplete`: episodes with clips that could not be checked, and where those clips start.
+- `/search?q=`: songs and artists by name, folded as described below, with the same country
+  filter.
+
+`src/` is arranged by feature, each folder holding its own components, queries and helpers:
+
+- `artist/`, `song/`, `episode/`, `show/`: the pages of each, with their queries.
+- `stats/`: the stats page, its filters, most played lists and highlights.
+- `search/`: the search box, its queries and the name folding it shares with the pipeline.
+- `drill/`: rows that open in place; `countries/`: the country filter.
+- `list/`, `artwork/`, `loading/`, `layout/`, `shared/`: what several features use.
+- `routes/`: the addresses of pages built ahead; `seo/`: metadata, structured data, sitemaps.
+- `i18n/`: next-intl setup and number and date formats.
+- `db/`: the connection, the pulled schema, plain SQL helpers and the cache tied to `load`.
+- `testing/`: the test database and sample data the database tests use.
+- `app/`: only the routes, which stay thin.
+
+Tests sit beside the code they test; those that need the test database are named
+`*.db.test.ts`.
 
 The site reads as its own login, a member of `audio_scraper_reader`. Copy `.env.example` to
 `.env.local` and choose a password; for a server other than the local one, also copy
-`.env.admin.example` to `.env.admin` (only the scripts read it, never the site). Then create the
-login once with `pnpm db:reader`.
+`.env.admin.example` to `.env.admin` (only the `db:*` scripts and the tests read it, never the
+site). Then create the login once with `pnpm db:reader`.
 
 `src/db/schema.ts` is pulled from the database, never edited: the pipeline's SQL migrations stay
 the only definition. After changing a migration, `pnpm db:pull` loads the sample runs (`fixtures/`)
@@ -177,13 +223,22 @@ export DATABASE_URL=postgres://audio_scraper_site:<password>@localhost:5440/audi
 pnpm build && pnpm e2e                    # Playwright, against the production build
 ```
 
+`pnpm db:fixtures` gives the site's login the password from `.env.local`, while
+`scripts/check.sh` builds and runs the browser tests with `FIXTURES_DATABASE_URL`, which
+defaults to the password `audio_scraper_site`. If you chose another password, export
+`FIXTURES_DATABASE_URL` with it before running `scripts/check.sh`.
+
 Statistics count airings (see above), so a song heard twice back to back counts once. Episodes
 still waiting for analysis, or with clips that failed, are shown as such and counted as far as
-they go. Every page is built ahead, and every query's result stays cached until `load`
-refreshes the site: give the site a `REFRESH_TOKEN` and the pipeline the same value in
-`AUDIO_SCRAPER_SITE_REFRESH_TOKEN`, with the site's address in `AUDIO_SCRAPER_SITE_URL`. A load
-that cannot reach the site says so and exits with an error; pages then refresh within an hour,
-as they also do after the site restarts, which forgets a refresh.
+they go. Show, episode, song and artist pages are built ahead for every address the database
+holds (`src/routes/params.ts`); stats and search depend on the address's query, so they render
+on request from cached queries. Every query's result stays cached until `load` refreshes the
+site (search results only for minutes): give the site a `REFRESH_TOKEN` and the pipeline the
+same value in `AUDIO_SCRAPER_SITE_REFRESH_TOKEN`, with the site's address in
+`AUDIO_SCRAPER_SITE_URL`. `load` sends the token only over https or to localhost, and refuses
+an address with a user name or password in it. A load that cannot reach the site says so and
+exits with an error; pages then refresh within an hour, as they also do after the site
+restarts, which forgets a refresh.
 Queries are plain SQL, so the pulled schema does not type them:
 the database tests, one or more per query, are what catch a query a migration breaks.
 
@@ -195,10 +250,14 @@ in `pipeline/tests/fixtures/fold_cases.json`.
 
 Pages describe themselves for search engines and for links shared in chat and social apps:
 a title, a description built from their stats, the cover or photo as the image, and on artist
-and song pages schema.org structured data. `robots.txt` keeps crawlers out of search results
-and the API. Canonical links, full addresses in the cards and `sitemap.xml` need the site's
-public address in `SITE_URL`; without it they are left out and the sitemap is empty.
+and song pages schema.org structured data. `robots.txt` keeps crawlers out of `/search` and
+`/api/`. The sitemap is split by kind (pages, episodes, songs, artists) and by 50,000
+addresses, as `/sitemap/<kind>-<n>.xml` (`src/seo/sitemaps.ts`), and `robots.txt` lists each
+part. Canonical links, full addresses in the cards and the sitemaps need the site's public
+address in `SITE_URL`; without it they are left out, the sitemaps are empty and `robots.txt`
+lists none.
 
 All interface text lives in `messages/en.json` as ICU messages read through next-intl; adding a
-language means adding a file with the same keys and choosing the locale in `src/i18n/request.ts`. The theme follows the system, with a toggle in the header.
+language means adding a file with the same keys and choosing the locale in `src/i18n/request.ts`.
+The theme follows the system, with a toggle in the header.
 

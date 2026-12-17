@@ -370,11 +370,14 @@ test("picking a song keeps the picked artist when the song credits them", async 
   await page.goto("/stats/highlights?show=sample-show&artist=Leon%20Bridges");
   const artist = page.getByLabel("Artist", { exact: true });
   await expect(artist).toHaveValue("Leon Bridges");
-  await pickFromList(
-    page.getByLabel("Song", { exact: true }),
-    "Texas Sun – Khruangbin & Leon Bridges",
-  );
-  await expect(page).toHaveURL(/artist=Leon\+Bridges&song=Texas/);
+  // A pick before the page's scripts run is lost, and leaves its text behind for React to
+  // ignore as unchanged, so each try starts from an empty field.
+  const song = page.getByLabel("Song", { exact: true });
+  await expect(async () => {
+    await pickFromList(song, "");
+    await pickFromList(song, "Texas Sun – Khruangbin & Leon Bridges");
+    await expect(page).toHaveURL(/artist=Leon\+Bridges&song=Texas/, { timeout: 1000 });
+  }).toPass();
   await expect(artist).toHaveValue("Leon Bridges");
 });
 

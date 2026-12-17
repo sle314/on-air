@@ -11,6 +11,7 @@ moves to a plan in `docs/tasks/` and is crossed off here.
   stretch between first and last airing), songs played together, and shares by country,
   genre and label. Later, with more episodes: openers and closers, newcomers per month,
   streaks across consecutive episodes, and how the music's age changes over the years.
+- They became their own tab, `/stats/highlights`, next to most played.
 
 ## ~~Site folders by feature, not by kind~~ — done 2026-12-16
 
