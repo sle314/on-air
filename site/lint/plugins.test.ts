@@ -1,0 +1,222 @@
+import { spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+const here = (relative: string) => fileURLToPath(new URL(relative, import.meta.url));
+
+const HOOK_IN_STYLE = "Hooks go in the component's use-<name>.ts";
+const DIRECTIVE_IN_STYLE = "Keep use client on the component, not its style file";
+const LOADING_IN_STYLE = "Load data in the component, not its style file";
+const CLASS_NAME_PROP = "Style components take variant props, not className";
+const HOOK_IN_COMPONENT = "Move state and effects into use-<name>.ts";
+const STYLING_IN_COMPONENT = "Classes and styles go in <name>.style.tsx";
+
+const reported: Record<string, [message: string, source: string]> = {
+  "src/hook.style.tsx": [
+    HOOK_IN_STYLE,
+    `
+    import { useState } from "react";
+    export function Row() { const [open] = useState(false); return <div hidden={open} />; }`,
+  ],
+  "src/react-hook.style.tsx": [
+    HOOK_IN_STYLE,
+    `
+    import React from "react";
+    export function Row() { React.useEffect(() => {}, []); return <div />; }`,
+  ],
+  "src/directive.style.tsx": [
+    DIRECTIVE_IN_STYLE,
+    `
+    "use client";
+    export function Row() { return <div />; }`,
+  ],
+  "src/await.style.tsx": [
+    LOADING_IN_STYLE,
+    `
+    const count = await Promise.resolve(1);
+    export function Row() { return <div>{count}</div>; }`,
+  ],
+  "src/async.style.tsx": [
+    LOADING_IN_STYLE,
+    `
+    export const Row = async () => <div />;`,
+  ],
+  "src/db.style.tsx": [
+    LOADING_IN_STYLE,
+    `
+    import { db } from "@/db";
+    export function Row() { return <div>{String(db)}</div>; }`,
+  ],
+  "src/relative-db.style.tsx": [
+    LOADING_IN_STYLE,
+    `
+    import { rows } from "../db/client";
+    export function Row() { return <div>{String(rows)}</div>; }`,
+  ],
+  "src/queries.style.tsx": [
+    LOADING_IN_STYLE,
+    `
+    import { listShows } from "@/show/queries";
+    export function Row() { return <div>{String(listShows)}</div>; }`,
+  ],
+  "src/class-name-member.style.tsx": [
+    CLASS_NAME_PROP,
+    `
+    import type { ReactNode } from "react";
+    type RowProps = { className?: string; children: ReactNode };
+    export function Row(props: RowProps) { return <div>{props.children}</div>; }`,
+  ],
+  "src/class-name-destructured.style.tsx": [
+    CLASS_NAME_PROP,
+    `
+    import type { ComponentProps } from "react";
+    export function Row({ className, ...rest }: ComponentProps<"div">) { return <div {...rest} />; }`,
+  ],
+  "src/class-name-renamed.style.tsx": [
+    CLASS_NAME_PROP,
+    `
+    import type { ComponentProps } from "react";
+    export function Row({ className: extra, ...rest }: ComponentProps<"div">) { return <div {...rest} />; }`,
+  ],
+  "src/state.tsx": [
+    HOOK_IN_COMPONENT,
+    `
+    import { useState } from "react";
+    export function Panel() { const [open] = useState(false); return <div hidden={open} />; }`,
+  ],
+  "src/renamed-state.tsx": [
+    HOOK_IN_COMPONENT,
+    `
+    import { useState as useOpen } from "react";
+    export function Panel() { const [open] = useOpen(false); return <div hidden={open} />; }`,
+  ],
+  "src/effect.tsx": [
+    HOOK_IN_COMPONENT,
+    `
+    import React from "react";
+    export function Panel() { React.useEffect(() => {}, []); return null; }`,
+  ],
+  "src/router.tsx": [
+    HOOK_IN_COMPONENT,
+    `
+    import { useRouter } from "next/navigation";
+    export function Panel() { const router = useRouter(); return <a href={String(router)} />; }`,
+  ],
+  "src/effect-event.tsx": [
+    HOOK_IN_COMPONENT,
+    `
+    import { useEffectEvent } from "react";
+    export function Panel() { const onOpen = useEffectEvent(() => {}); return <div onClick={onOpen} />; }`,
+  ],
+  "src/link-status.tsx": [
+    HOOK_IN_COMPONENT,
+    `
+    import { useLinkStatus } from "next/link";
+    export function Panel() { const { pending } = useLinkStatus(); return <div hidden={pending} />; }`,
+  ],
+  "src/class-literal.tsx": [
+    STYLING_IN_COMPONENT,
+    `
+    export function Panel() { return <div className="p-2" />; }`,
+  ],
+  "src/class-template.tsx": [
+    STYLING_IN_COMPONENT,
+    `
+    export function Panel({ size }: { size: number }) { return <div className={\`p-\${size}\`} />; }`,
+  ],
+  "src/class-cn.tsx": [
+    STYLING_IN_COMPONENT,
+    `
+    import { cn } from "@/shared/cn";
+    export function Panel({ wide }: { wide: boolean }) { return <div className={cn("p-2", wide && "w-full")} />; }`,
+  ],
+  "src/inline-style.tsx": [
+    STYLING_IN_COMPONENT,
+    `
+    export function Panel({ width }: { width: string }) { return <div style={{ width }} />; }`,
+  ],
+};
+
+const allowed: Record<string, string> = {
+  "src/variant.style.tsx": `
+    import type { ReactNode } from "react";
+    import { cn } from "@/shared/cn";
+    export function Bar({ empty }: { empty: boolean }) { return <div className={cn("h-2", empty && "opacity-50")} />; }
+    export function Label({ children }: { children: ReactNode }) { return <span className="text-sm">{children}</span>; }`,
+  "src/allowed-hooks.tsx": `
+    import { use, useId } from "react";
+    import { useTranslations } from "next-intl";
+    import { Button } from "@/shared/ui/button";
+    import { useDrillRow } from "./use-drill-row";
+    import { ScopeContext } from "./scope";
+    export function Panel() {
+      const t = useTranslations("stats");
+      const id = useId();
+      const scope = use(ScopeContext);
+      const row = useDrillRow(scope);
+      return <Button variant="outline" id={id} onClick={row.open}>{t("more")}</Button>;
+    }`,
+  "src/panel.test.tsx": `
+    export function Fixture() { return <div className="p-2" />; }`,
+  "src/panel.style.tsx": `
+    export function Frame() { return <div className="p-2" />; }`,
+};
+
+type Diagnostic = { category: string; message: string; location: { path: string } };
+
+let directory: string;
+let diagnostics: Diagnostic[];
+
+const reportsFor = (path: string) =>
+  diagnostics.filter((diagnostic) => diagnostic.location.path === path).map((d) => d.message);
+
+beforeAll(() => {
+  directory = mkdtempSync(join(tmpdir(), "lint-plugins-"));
+  mkdirSync(join(directory, "src"));
+  writeFileSync(
+    join(directory, "biome.json"),
+    JSON.stringify({
+      overrides: [
+        { includes: ["src/**/*.style.tsx"], plugins: [here("./style-file.grit")] },
+        {
+          includes: ["src/**/*.tsx", "!**/*.style.tsx", "!**/*.test.tsx"],
+          plugins: [here("./component-file.grit")],
+        },
+      ],
+    }),
+  );
+  const sources: [path: string, source: string][] = [
+    ...Object.entries(reported).map(([path, [, source]]): [string, string] => [path, source]),
+    ...Object.entries(allowed),
+  ];
+  for (const [path, source] of sources) {
+    writeFileSync(join(directory, path), source);
+  }
+  // Plugins report only on files on disk: --stdin-file-path runs none of them.
+  const biome = spawnSync(here("../node_modules/.bin/biome"), ["lint", "--reporter=json", "."], {
+    cwd: directory,
+    encoding: "utf8",
+  });
+  if (biome.error || !biome.stdout) {
+    throw new Error(`Biome did not run: ${biome.error?.message ?? biome.stderr}`);
+  }
+  const report: { diagnostics: Diagnostic[] } = JSON.parse(biome.stdout);
+  diagnostics = report.diagnostics.filter((diagnostic) => diagnostic.category === "plugin");
+});
+
+afterAll(() => {
+  rmSync(directory, { recursive: true, force: true });
+});
+
+describe("site lint plugins", () => {
+  it.each(Object.entries(reported))("report %s once", (path, [message]) => {
+    expect(reportsFor(path)).toEqual([message]);
+  });
+
+  it.each(Object.keys(allowed))("leave %s alone", (path) => {
+    expect(reportsFor(path)).toEqual([]);
+  });
+});

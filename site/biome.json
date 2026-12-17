@@ -46,5 +46,15 @@
       }
     }
   },
-  "plugins": ["./lint/interface-text.grit"]
+  "plugins": ["./lint/interface-text.grit"],
+  "overrides": [
+    {
+      "includes": ["src/**/*.style.tsx"],
+      "plugins": ["./lint/style-file.grit"]
+    },
+    {
+      "includes": [],
+      "plugins": ["./lint/component-file.grit"]
+    }
+  ]
 }

@@ -85,6 +85,43 @@ most training data: read `site/node_modules/next/dist/docs/` before using a Next
   themes; pages work on phones; loading states for anything fetched.
 - Ask before adding a dependency.
 
+## Site components
+
+A component's logic and its look live in separate files, side by side in its feature
+folder. For `panel-details.tsx`:
+
+- `panel-details.tsx` puts the parts together. Each component in it gets its texts
+  (`useTranslations`, or `getTranslations` when it is async), any React context
+  (`use(Context)`), and everything else from one call named after it: `usePanelDetails()`
+  from `use-panel-details.ts` if it needs state or effects, otherwise, when there is
+  anything to work out, `panelDetailsView(…)` from `panel-details.helpers.ts`, given what
+  it awaited or was handed, client or server alike. Its body and JSX only map lists to
+  elements, branch on a flag or a missing value it was handed, and pass props on, handlers
+  included; an inline callback that only binds a value to a handler is fine
+  (`onClick={() => select(row.id)}`). No state, effects, router calls, comparisons,
+  arithmetic, string building, reshaping data (the hook or view function returns it
+  ready), `className` or `style`.
+- `panel-details.style.tsx` holds its style components: small components named for their
+  role (`PanelTitle`, `RetryButton`, not `GreySmallText`), each putting the Tailwind
+  classes on one element. Differences are props (`<Bar empty />`, `<Swatch series={2} />`,
+  with the class lookup in the style file), never a `className` passed in. No hooks,
+  `"use client"`, `await` or database imports. Only its own `panel-details.tsx` imports
+  it; a route's style file only that route's files.
+- `use-panel-details.ts` holds the state, effects, refs, router calls and anything worked
+  out from them, and returns named values and handlers (`{ isOpen, open, close }`). A
+  file with several components has one hook or view function per component, all in its
+  one `use-<name>.ts` or `<name>.helpers.ts`.
+- Other pure functions and constants go in `<name>.helpers.ts`, or the feature's existing
+  module when one fits, with unit tests in `<name>.helpers.test.ts`.
+
+`"use client"` stays on the component that has it. The `shared/ui` primitives count as
+style: use their `variant` and `size` directly, and wrap one in a style component as soon
+as it needs a class; library parts such as Base UI's `Popover.Popup` too. Route files
+still load their data; their markup follows the same rule, with their style files in the
+feature folder. `site/lint/style-file.grit` checks every style file; `component-file.grit`
+checks only the folders listed in its `site/biome.json` override, so add a folder there
+once it follows this rule. The rest is left to review.
+
 ## Secrets and personal data
 
 - Don't print or commit secrets. `.env*` files are git-ignored; read the `*.example` files
