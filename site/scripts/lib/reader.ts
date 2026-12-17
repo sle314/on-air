@@ -38,6 +38,28 @@ export function scramVerifier(password: string, salt = randomBytes(16)): string 
   return ["SCRAM-SHA-256", iterationsAndSalt, [storedKey, serverKey].join(":")].join("$");
 }
 
+/** Neon hashes passwords itself and refuses a ready-made verifier. */
+const PLAINTEXT_ONLY = "only supports being given plaintext passwords";
+
+interface Queryable {
+  query(text: string): Promise<unknown>;
+  escapeLiteral(text: string): string;
+}
+
+/** Sends the password's verifier, or the password itself where the server accepts only that. */
+export async function setPassword(
+  client: Queryable,
+  statement: (password: string) => string,
+  password: string,
+): Promise<void> {
+  try {
+    await client.query(statement(client.escapeLiteral(scramVerifier(password))));
+  } catch (error) {
+    if (!(error instanceof Error && error.message.includes(PLAINTEXT_ONLY))) throw error;
+    await client.query(statement(client.escapeLiteral(password)));
+  }
+}
+
 /** Creates the site's login from the reader URL, or resets its password; refuses any role
  * that could do more than read, so it can never take over the pipeline's own role. */
 export async function ensureReader(adminUrl: string, readerUrl: string): Promise<void> {
@@ -52,15 +74,22 @@ export async function ensureReader(adminUrl: string, readerUrl: string): Promise
   try {
     const found = await client.query<{ powerful: boolean }>(POWERS, [reader.user, READER_GROUP]);
     const name = client.escapeIdentifier(reader.user);
-    const password = client.escapeLiteral(scramVerifier(reader.password));
     if (!found.rows[0]) {
-      await client.query(`create role ${name} login password ${password} in role ${READER_GROUP}`);
+      await setPassword(
+        client,
+        (password) => `create role ${name} login password ${password} in role ${READER_GROUP}`,
+        reader.password,
+      );
       return;
     }
     if (found.rows[0].powerful) {
       throw new UnsafeReaderError(`role ${reader.user} can do more than read; use another name`);
     }
-    await client.query(`alter role ${name} login password ${password}`);
+    await setPassword(
+      client,
+      (password) => `alter role ${name} login password ${password}`,
+      reader.password,
+    );
     await client.query(`grant ${READER_GROUP} to ${name}`);
   } finally {
     await client.end();
