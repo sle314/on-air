@@ -7,6 +7,7 @@ import { childrenUrl } from "@/drill/child-request";
 import type { Children } from "@/drill/children";
 import { RowView } from "@/list/row-view";
 import { type ListRow, type NodeKind, opensUnder } from "@/list/rows";
+import { LoadFailed } from "@/loading/load-failed";
 import { SkeletonGrid } from "@/loading/skeleton-grid";
 import { Spinner } from "@/loading/spinner";
 import { Button } from "@/shared/ui/button";
@@ -189,7 +190,7 @@ function DrillRow({
           )}
         >
           {load.state === "loading" && <SkeletonGrid rows={3} variant="line" className="py-2" />}
-          {load.state === "failed" && <Failed onRetry={retry} takeFocus={load.focus} />}
+          {load.state === "failed" && <LoadFailed onRetry={retry} takeFocus={load.focus} />}
           {load.state === "done" && (
             <Opened result={load.children} above={[...above, node.kind]} under={row.title} />
           )}
@@ -224,21 +225,5 @@ function Opened({
         />
       )}
     </>
-  );
-}
-
-function Failed({ onRetry, takeFocus }: { onRetry: () => void; takeFocus: boolean }) {
-  const t = useTranslations("drill");
-  const retry = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    if (takeFocus) retry.current?.focus();
-  }, [takeFocus]);
-  return (
-    <p className="flex items-center gap-3 py-2 text-sm text-muted-foreground">
-      {t("failed")}
-      <Button ref={retry} size="sm" variant="outline" onClick={onRetry}>
-        {t("retry")}
-      </Button>
-    </p>
   );
 }

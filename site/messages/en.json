@@ -10,7 +10,9 @@
     "dark": "Dark theme"
   },
   "status": {
-    "loading": "Loading…"
+    "loading": "Loading…",
+    "failed": "This couldn’t be loaded.",
+    "retry": "Try again"
   },
   "notFound": {
     "title": "Not found",
@@ -123,8 +125,6 @@
   },
   "drill": {
     "toggle": "What’s under {title}",
-    "failed": "This couldn’t be loaded.",
-    "retry": "Try again",
     "showAll": "Show all {count, number}",
     "showAllUnder": "Show all {count, number} under {title}"
   },
