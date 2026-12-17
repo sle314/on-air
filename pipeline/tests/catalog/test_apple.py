@@ -9,7 +9,7 @@ from audio_scraper.catalog.apple import LOOKUP_URL, AppleArtists
 from audio_scraper.services.catalog import refresh_catalog
 from audio_scraper.storage import ARTIST_NAMES, JsonStore
 from tests.factories import track
-from tests.fakes import FakeDetails
+from tests.fakes import UNTHROTTLED, FakeClock, FakeDetails
 
 
 @respx.mock
@@ -30,7 +30,7 @@ async def test_names_are_looked_up_in_batches(monkeypatch) -> None:
         ]
     )
     async with httpx.AsyncClient() as http:
-        assert await AppleArtists(http).names(["1", "2", "3"]) == {"1": "One"}
+        assert await AppleArtists(http, UNTHROTTLED).names(["1", "2", "3"]) == {"1": "One"}
     assert [call.request.url.params["id"] for call in route.calls] == ["1,2", "3"]
 
 
@@ -42,7 +42,26 @@ async def test_an_answer_that_is_not_json_skips_the_names_until_the_next_load(
     store = JsonStore(tmp_path)
     tracks = [track("shazam:1").model_copy(update={"apple_artist_id": "9"})]
     async with httpx.AsyncClient() as http:
-        catalog = await refresh_catalog(store, tracks, FakeDetails({}), AppleArtists(http))
+        catalog = await refresh_catalog(
+            store, tracks, FakeDetails({}), AppleArtists(http, UNTHROTTLED)
+        )
     assert dict(catalog.artist_names) == {}
     assert store.read(ARTIST_NAMES) is None
     assert [r.message for r in caplog.records] == ["artist_names_skipped"]
+
+
+@respx.mock
+async def test_batches_are_spaced_out_and_a_refusal_slows_them(monkeypatch) -> None:
+    monkeypatch.setattr(apple, "BATCH", 1)
+    found = {"results": [{"wrapperType": "artist", "artistId": 1, "artistName": "One"}]}
+    respx.get(LOOKUP_URL).mock(
+        side_effect=[
+            httpx.Response(200, json=found),
+            httpx.Response(429),
+            httpx.Response(200, json={"results": []}),
+        ]
+    )
+    clock = FakeClock()
+    async with httpx.AsyncClient() as http:
+        await AppleArtists(http, clock.throttle(3.0)).names(["1", "2"])
+    assert clock.slept == [3.0, 6.0]

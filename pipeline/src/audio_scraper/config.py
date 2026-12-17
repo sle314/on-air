@@ -18,7 +18,7 @@ class Settings(BaseSettings):
     data_dir: Path = Path("data")
     shows_dir: Path = Path("shows")
     recognizer_interval_s: float = 2.0
-    database_url: str = LOCAL_DATABASE_URL
+    database_url: SecretStr = SecretStr(LOCAL_DATABASE_URL)
     # Clips of songs never indexed score at most ~4; repeats score ~130 (median).
     index_min_score: int = 20
     # Every Nth clip the index answers is checked with Shazam too; 0 turns it off.

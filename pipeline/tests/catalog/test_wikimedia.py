@@ -13,9 +13,10 @@ from audio_scraper.catalog.wikimedia import (
     Wikimedia,
     WikimediaImages,
 )
-from audio_scraper.storage import WIKIDATA_PORTRAITS, JsonStore
+from audio_scraper.storage import WIKIDATA_PORTRAITS, WIKIMEDIA_FILES, JsonStore
 from audio_scraper.throttle import Throttle
 from tests.factories import IMAGE
+from tests.fakes import FakeClock
 
 FILE = "Balasevic 2009.jpg"
 
@@ -191,11 +192,33 @@ async def test_items_and_files_are_asked_about_in_batches(
 
 
 @respx.mock
-@pytest.mark.parametrize(("status", "interval_s"), [(429, 2.0), (500, 0)])
-async def test_only_a_rate_limit_slows_the_pace(status: int, interval_s: float) -> None:
+@pytest.mark.parametrize(("status", "slept"), [(429, [2.0, 4.0]), (500, [])])
+async def test_only_a_rate_limit_slows_the_pace(status: int, slept: list[float]) -> None:
     respx.get(WIKIDATA_SPARQL).respond(status)
-    throttle = Throttle(0)
+    clock = FakeClock()
     async with httpx.AsyncClient() as http:
         with pytest.raises(httpx.HTTPStatusError):
-            await Wikimedia(http, throttle).portraits(["Q1"])
-    assert throttle.interval_s == interval_s
+            await Wikimedia(http, clock.throttle()).portraits(["Q1"])
+    assert clock.slept == slept
+
+
+@respx.mock
+async def test_each_retry_after_a_refusal_waits_its_turn() -> None:
+    respx.get(WIKIDATA_SPARQL).mock(
+        side_effect=[httpx.Response(429), httpx.Response(200, json={"results": {"bindings": []}})]
+    )
+    clock = FakeClock()
+    async with httpx.AsyncClient() as http:
+        assert await Wikimedia(http, clock.throttle()).portraits(["Q1"]) == {"Q1": None}
+    assert clock.slept == [2.0]
+
+
+async def test_a_damaged_file_costs_only_its_own_answers(tmp_path) -> None:
+    store = JsonStore(tmp_path)
+    await WikimediaImages(store, FakeWikimedia()).artist_images([artist("Q1")])
+    (tmp_path / WIKIMEDIA_FILES.filename).write_text("{")
+    lookups = FakeWikimedia()
+    images = await WikimediaImages(store, lookups).artist_images([artist("Q1")])
+    assert images == {"wikidata:Q1": IMAGE}
+    assert lookups.asked == [[FILE]]
+    assert len(list(tmp_path.glob("wikimedia/files.json.*.damaged"))) == 1

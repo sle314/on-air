@@ -54,12 +54,16 @@ async def open_catalog(
     async with _clients() as (http, shazam):
         yield (
             ShazamDetails(shazam, Throttle(settings.recognizer_interval_s)),
-            AppleArtists(http),
+            AppleArtists(http, Throttle(APPLE_INTERVAL_S)),
             fact_sources(store, http),
         )
 
 
 WIKIMEDIA_INTERVAL_S = 1.0
+# Apple's free lookup refuses more than about 20 requests a minute.
+APPLE_INTERVAL_S = 3.0
+# Mixcloud rate-limits its API without publishing the limit; one a second is a cautious guess.
+MIXCLOUD_INTERVAL_S = 1.0
 # MusicBrainz allows one request a second from each client.
 MUSICBRAINZ_INTERVAL_S = 1.0
 
@@ -88,7 +92,11 @@ async def open_context(settings: Settings) -> AsyncGenerator[Context]:
             settings=settings,
             # The first source that handles a link wins, so the specific ones come first.
             sources=SourceRegistry(
-                [MixcloudSource(MixcloudClient(http)), YtDlpSource(), LocalSource()]
+                [
+                    MixcloudSource(MixcloudClient(http, Throttle(MIXCLOUD_INTERVAL_S))),
+                    YtDlpSource(),
+                    LocalSource(),
+                ]
             ),
             recognizer=_local_first(index, remote, settings),
             index=index,

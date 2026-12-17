@@ -53,9 +53,12 @@ def load_all(
     settings: Settings,
     catalog: Catalog | None = None,
     facts: KnownFacts | None = None,
+    *,
+    keep_facts: bool = False,
 ) -> LoadSummary:
     """Load every show, its listed episodes and every finished run in one transaction, so
-    readers never see a load half done; safe to repeat."""
+    readers never see a load half done; safe to repeat. With keep_facts, the facts already
+    loaded stay as they are."""
     tracks = TrackWriter(conn, catalog or Catalog())
     shows = [Show.load(path) for path in sorted(settings.shows_dir.glob("*.toml"))]
     listed: Listed = {}
@@ -76,7 +79,8 @@ def load_all(
         fill_missing_keys(conn)
         merge_duplicates(conn)
         rekey_versions(conn)
-        apply_facts(conn, facts or KnownFacts())
+        if not keep_facts:
+            apply_facts(conn, facts or KnownFacts())
         set_slugs(conn)
         after = snapshot(conn)
     return LoadSummary(

@@ -1,15 +1,23 @@
+import socket
 from datetime import UTC, datetime, tzinfo
 from pathlib import Path
 
 import pytest
 from yt_dlp.utils import DownloadError
 
+from audio_scraper.audio import download as download_module
 from audio_scraper.domain.models import ReferenceTrack
 from audio_scraper.sources.base import ReferenceUnavailableError
 from audio_scraper.sources.ytdlp import mapping
 from audio_scraper.sources.ytdlp import source as source_module
 from audio_scraper.sources.ytdlp.mapping import Info, to_episode
-from audio_scraper.sources.ytdlp.source import MAX_DEPTH, YtDlpSource
+from audio_scraper.sources.ytdlp.source import (
+    MAX_DEPTH,
+    YtDlpSource,
+    extract_info,
+    extract_options,
+)
+from tests.fakes import UNTHROTTLED, FakeClock
 
 VIDEO = "https://www.youtube.com/watch?v=set1"
 CHANNEL = "https://www.youtube.com/@club"
@@ -58,7 +66,7 @@ async def from_site(url: str, *, flat: bool) -> Info:  # noqa: ARG001
     return SITE[url]
 
 
-SOURCE = YtDlpSource(from_site)
+SOURCE = YtDlpSource(from_site, UNTHROTTLED)
 
 
 def test_handles_sites_yt_dlp_knows() -> None:
@@ -109,13 +117,16 @@ async def test_a_playlist_listing_itself_is_followed_only_so_deep() -> None:
         asked.append(url)
         return {"entries": [video("a", upload_date="20261204"), {"_type": "playlist", "url": loop}]}
 
-    found = [episode.external_id async for episode in YtDlpSource(extract).account_episodes(loop)]
+    found = [
+        episode.external_id
+        async for episode in YtDlpSource(extract, UNTHROTTLED).account_episodes(loop)
+    ]
     assert found == ["a"] * (MAX_DEPTH + 1)
     assert asked == [loop] * (MAX_DEPTH + 1)
 
 
 async def test_audio_is_downloaded(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    async def download(url: str, target: Path) -> Path:
+    async def download(url: str, target: Path, _info: Info | None = None) -> Path:
         return target / url.rsplit("=", 1)[-1]
 
     monkeypatch.setattr(source_module, "download_audio", download)
@@ -138,3 +149,96 @@ def test_media_without_an_upload_date_uses_its_release_or_now(
     assert released_on.published_at == datetime(2026, 11, 30, tzinfo=UTC)
     undated = to_episode(video("u"))
     assert undated.published_at == datetime(2026, 12, 17, 9, 30, tzinfo=UTC)
+
+
+def test_one_episode_is_never_read_as_the_playlist_it_is_in(tmp_path: Path) -> None:
+    assert extract_options(flat=False)["noplaylist"] is True
+    assert extract_options(flat=True)["noplaylist"] is False
+    assert download_module.download_options(tmp_path)["noplaylist"] is True
+
+
+@pytest.fixture
+def offline(monkeypatch: pytest.MonkeyPatch) -> None:
+    def refuse(*_args: object, **_kwargs: object) -> None:
+        message = "no network in tests"
+        raise OSError(message)
+
+    monkeypatch.setattr(socket.socket, "connect", refuse)
+
+
+@pytest.mark.usefixtures("offline")
+async def test_a_page_only_the_generic_extractor_reads_is_never_fetched() -> None:
+    with pytest.raises(DownloadError, match="No suitable extractor"):
+        await extract_info("https://example.com/set.mp3", flat=True)
+
+
+class Counted:
+    def __init__(self, site: dict[str, Info]) -> None:
+        self.site = site
+        self.asked: list[str] = []
+
+    async def __call__(self, url: str, *, flat: bool) -> Info:  # noqa: ARG002
+        self.asked.append(url)
+        if url not in self.site:
+            raise DownloadError(url)
+        return self.site[url]
+
+
+async def test_an_episode_is_read_from_its_site_once(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    given: list[Info | None] = []
+
+    async def download(url: str, target: Path, info: Info | None = None) -> Path:
+        given.append(info)
+        return target / url.rsplit("=", 1)[-1]
+
+    monkeypatch.setattr(source_module, "download_audio", download)
+    extract = Counted(SITE)
+    source = YtDlpSource(extract, UNTHROTTLED)
+    found = await source.episode(VIDEO)
+    await source.audio(found, tmp_path)
+    await source.reference_tracklist(found)
+    assert extract.asked == [VIDEO]
+    assert given == [SITE[VIDEO]]
+
+
+async def test_a_live_stream_is_neither_listed_nor_analysed() -> None:
+    live = "https://www.youtube.com/watch?v=live"
+    site: dict[str, Info] = {
+        CHANNEL: {
+            "entries": [
+                video("a", upload_date="20261204"),
+                video("now", upload_date="20261217", live_status="is_live"),
+                {"_type": "url", "id": "live", "url": live},
+            ]
+        },
+        live: video("live", is_live=True),
+    }
+    source = YtDlpSource(Counted(site), UNTHROTTLED)
+    assert [e.external_id async for e in source.account_episodes(CHANNEL)] == ["a"]
+    with pytest.raises(DownloadError, match="live"):
+        await source.episode(live)
+
+
+async def test_a_channel_walk_is_paced() -> None:
+    clock = FakeClock()
+    source = YtDlpSource(Counted(SITE), clock.throttle(1.0))
+    assert len([e async for e in source.account_episodes(CHANNEL)]) == 4
+    assert clock.slept == [1.0] * 5
+
+
+@pytest.mark.usefixtures("offline")
+def test_a_live_stream_is_never_downloaded(tmp_path: Path) -> None:
+    live = {
+        "id": "live",
+        "title": "Live",
+        "is_live": True,
+        "extractor": "youtube",
+        "extractor_key": "Youtube",
+        "webpage_url": "https://www.youtube.com/watch?v=live",
+        "url": "https://example.com/live.m3u8",
+        "ext": "mp4",
+    }
+    with pytest.raises(DownloadError, match="live"):
+        download_module._download(live["webpage_url"], tmp_path, live)  # noqa: SLF001

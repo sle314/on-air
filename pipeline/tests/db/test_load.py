@@ -38,7 +38,15 @@ from audio_scraper.db.migrate import MIGRATIONS, migrate
 from audio_scraper.domain.models import Track
 from audio_scraper.evaluation.score import evaluate
 from audio_scraper.services import catalog as catalog_service
-from audio_scraper.storage import EPISODE, EPISODES, EVALUATION, PLAYS, JsonStore, episode_dir
+from audio_scraper.storage import (
+    EPISODE,
+    EPISODES,
+    EVALUATION,
+    MB_RECORDINGS,
+    PLAYS,
+    JsonStore,
+    episode_dir,
+)
 
 SLUG = "glazbeni-kurikulum"
 
@@ -511,6 +519,8 @@ def test_facts_give_artists_their_state_and_photo_and_songs_their_countries(
         select a.name, i.url, i.author, i.licence from artist_images i
         join artists a on a.id = i.artist_id"""
     assert rows(conn, photos) == [("Екатарина Велика", IMAGE.url, "Ana & Bo", "CC BY-SA 3.0")]
+    load_all(conn, settings, keep_facts=True)
+    assert dump(conn) == loaded
     load_all(conn, settings, facts=KnownFacts(songs=facts.songs))
     assert rows(conn, photos) == []
 
@@ -757,6 +767,21 @@ def test_the_load_command_fails_when_files_are_skipped(settings: Settings) -> No
     result = CliRunner().invoke(app, ["load", "--offline"])
     assert result.exit_code == 1, result.output
     assert "Skipped 1 damaged or rejected files" in result.output
+
+
+@pytest.mark.usefixtures("load_env")
+def test_an_offline_load_with_damaged_answers_keeps_the_facts_it_had(
+    conn: psycopg.Connection, settings: Settings
+) -> None:
+    write_run(settings, listed(11), [released("a", "Artist", "Song")])
+    load_all(conn, settings, facts=KnownFacts(songs={"a": SongFacts(first_released="1986")}))
+    damaged = settings.catalog_dir / MB_RECORDINGS.filename
+    damaged.parent.mkdir(parents=True)
+    damaged.write_text("{")
+    result = CliRunner().invoke(app, ["load", "--offline"])
+    assert result.exit_code == 1, result.output
+    assert "Kept song and artist facts as they were" in result.output
+    assert rows(conn, "select first_released from tracks") == [("1986",)]
 
 
 @respx.mock

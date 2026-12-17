@@ -2,6 +2,7 @@ import html
 import logging
 import re
 from collections.abc import Iterable, Sequence
+from functools import partial
 from itertools import batched
 from typing import Protocol
 from urllib.parse import unquote
@@ -11,12 +12,12 @@ from pydantic import Field, JsonValue
 
 from audio_scraper.answers import Lenient, Record
 from audio_scraper.catalog.facts import ArtistFacts, ArtistImage
-from audio_scraper.http import named_client_headers, request_json
+from audio_scraper.http import named_client_headers, paced_request_json
 from audio_scraper.storage import (
     WIKIDATA_PORTRAITS,
     WIKIMEDIA_FILES,
+    Autosave,
     JsonStore,
-    UnreadableArtifactError,
 )
 from audio_scraper.throttle import Throttle
 
@@ -136,15 +137,13 @@ class Wikimedia:
         return found
 
     async def _get(self, url: str, params: dict[str, str]) -> JsonValue:
-        return await self._throttle.paced(
-            lambda: request_json(
-                self._http,
-                "GET",
-                url,
-                params={**params, "format": "json"},
-                headers=named_client_headers(),
-            ),
-            refused=_rate_limited,
+        return await paced_request_json(
+            self._throttle,
+            self._http,
+            "GET",
+            url,
+            params={**params, "format": "json"},
+            headers=named_client_headers(),
         )
 
 
@@ -178,27 +177,24 @@ class WikimediaImages:
     ) -> None:
         try:
             unasked = [item for item in items if item not in portraits]
-            for batch in batched(unasked, ITEMS_PER_QUERY, strict=False):
-                portraits.update(await lookups.portraits(batch))
-                self._store.write(WIKIDATA_PORTRAITS, portraits)
+            with Autosave(partial(self._store.write, WIKIDATA_PORTRAITS, portraits)) as autosave:
+                for batch in batched(unasked, ITEMS_PER_QUERY, strict=False):
+                    portraits.update(await lookups.portraits(batch))
+                    autosave.changed()
             names = sorted({name for item in items if (name := portraits.get(item))} - files.keys())
-            for batch in batched(names, FILES_PER_QUERY, strict=False):
-                files.update(await lookups.files(batch))
-                self._store.write(WIKIMEDIA_FILES, files)
+            with Autosave(partial(self._store.write, WIKIMEDIA_FILES, files)) as autosave:
+                for batch in batched(names, FILES_PER_QUERY, strict=False):
+                    files.update(await lookups.files(batch))
+                    autosave.changed()
         except httpx.HTTPError:
             LOG.warning("wikimedia_lookup_skipped", exc_info=True)
 
     def _read(self) -> tuple[dict[str, str | None], dict[str, Record | None]]:
-        """A damaged file only costs asking again."""
-        try:
-            portraits = self._store.read(WIKIDATA_PORTRAITS) or {}
-            files = self._store.read(WIKIMEDIA_FILES) or {}
-        except UnreadableArtifactError:
-            LOG.warning(
-                "wikimedia_unreadable", extra={"path": str(self._store.root)}, exc_info=True
-            )
-            return {}, {}
-        return portraits, files
+        """Each file is read on its own, so a damaged one costs only its own answers."""
+        return (
+            self._store.read_cache(WIKIDATA_PORTRAITS) or {},
+            self._store.read_cache(WIKIMEDIA_FILES) or {},
+        )
 
 
 class _Binding(Lenient):
@@ -216,13 +212,6 @@ class _Bindings(Lenient):
 
 class _Sparql(Lenient):
     results: _Bindings = Field(default_factory=_Bindings)
-
-
-def _rate_limited(error: Exception) -> bool:
-    return (
-        isinstance(error, httpx.HTTPStatusError)
-        and error.response.status_code == httpx.codes.TOO_MANY_REQUESTS
-    )
 
 
 def _image(raw: Record | None) -> ArtistImage | None:

@@ -5,7 +5,8 @@ import httpx
 from pydantic import Field
 
 from audio_scraper.answers import Lenient
-from audio_scraper.http import request_json
+from audio_scraper.http import paced_request_json
+from audio_scraper.throttle import Throttle
 
 LOOKUP_URL = "https://itunes.apple.com/lookup"
 BATCH = 100
@@ -24,14 +25,15 @@ class _Lookup(Lenient):
 class AppleArtists:
     """Artist names by Apple id, from Apple's free lookup, which needs no key."""
 
-    def __init__(self, http: httpx.AsyncClient) -> None:
+    def __init__(self, http: httpx.AsyncClient, throttle: Throttle) -> None:
         self._http = http
+        self._throttle = throttle
 
     async def names(self, ids: Sequence[str]) -> dict[str, str]:
         names: dict[str, str] = {}
         for batch in batched(ids, BATCH, strict=False):
-            answer = await request_json(
-                self._http, "GET", LOOKUP_URL, params={"id": ",".join(batch)}
+            answer = await paced_request_json(
+                self._throttle, self._http, "GET", LOOKUP_URL, params={"id": ",".join(batch)}
             )
             names.update(
                 (str(found.artist_id), found.artist_name)

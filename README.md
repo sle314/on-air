@@ -67,7 +67,10 @@ all at once, so readers never see it half done, and two loads run one after the 
 files are damaged, or whose data the database rejects, is skipped with a warning and keeps what
 it had loaded before; the rest still lands, and the command then exits with an error. A damaged
 listing is skipped the same way: its episodes keep their show, and new ones join it on the next
-load with a good listing. Before loading it
+load with a good listing. A damaged cache file of saved answers reads as missing and is set aside
+as `<name>.<time>.damaged` instead of being written over; an online load asks again for what it
+held, while `--offline` keeps the facts already in the database and exits with an error. Before
+loading it
 fetches, once each, the details Shazam left out of a scan and the names of credited artists (from
 Apple's free lookup); both are cached in `pipeline/data/catalog/`. It also asks MusicBrainz (free,
 one request a second) about each song's ISRC, the artists credited on it and, for artists filed

@@ -1,5 +1,11 @@
+import logging
+import os
+import time
+from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from pathlib import Path
+from typing import Self
 from urllib.parse import unquote
 from uuid import uuid4
 
@@ -8,6 +14,8 @@ from pydantic import JsonValue, TypeAdapter, ValidationError
 from audio_scraper.domain.models import ClipResult, Episode, Track, TrackPlay
 from audio_scraper.evaluation.score import Evaluation
 from audio_scraper.runs import RunRecord
+
+LOG = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True, slots=True)
@@ -48,9 +56,15 @@ class UnreadableArtifactError(ValueError):
     version. Callers choose: missing is not the same as empty."""
 
 
+class UnsafeEpisodeIdError(ValueError):
+    """An episode id that would name a folder outside its source's runs."""
+
+
 class JsonStore:
     def __init__(self, root: Path) -> None:
         self.root = root
+        # Files read as damaged; each is set aside before it is first written again.
+        self.damaged: set[str] = set()
 
     def read[T](self, artifact: Artifact[T]) -> T | None:
         path = self.root / artifact.filename
@@ -60,6 +74,20 @@ class JsonStore:
             return artifact.adapter.validate_json(path.read_bytes())
         except (ValidationError, OSError) as error:
             raise UnreadableArtifactError(path) from error
+
+    def read_cache[T](self, artifact: Artifact[T]) -> T | None:
+        """Saved answers, where a damaged file only costs asking again: it reads as missing,
+        and is kept aside rather than overwritten, in case it can be mended."""
+        try:
+            return self.read(artifact)
+        except UnreadableArtifactError:
+            LOG.warning(
+                "cache_file_damaged",
+                extra={"path": str(self.root / artifact.filename)},
+                exc_info=True,
+            )
+            self.damaged.add(artifact.filename)
+            return None
 
     def write[T](self, artifact: Artifact[T], value: T) -> Path:
         return self.write_bytes(artifact.filename, artifact.adapter.dump_json(value, indent=2))
@@ -72,6 +100,9 @@ class JsonStore:
 
     def write_bytes(self, filename: str, data: bytes) -> Path:
         path = self.root / filename
+        if filename in self.damaged and path.exists():
+            self._set_aside(path)
+        self.damaged.discard(filename)
         path.parent.mkdir(parents=True, exist_ok=True)
         # Replace atomically so an interrupted run never leaves a half-written cache behind.
         partial = path.with_name(f".{path.name}.{uuid4().hex}.partial")
@@ -82,6 +113,54 @@ class JsonStore:
             partial.unlink(missing_ok=True)
         return path
 
+    @staticmethod
+    def _set_aside(path: Path) -> None:
+        stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%S%f")
+        kept = path.with_name(f"{path.name}.{stamp}.damaged")
+        path.replace(kept)
+        LOG.warning("cache_file_set_aside", extra={"path": str(path), "kept_as": str(kept)})
+
+
+SAVE_EVERY = 25
+SAVE_INTERVAL_S = 5.0
+
+
+class Autosave:
+    """Saves after every few changes or seconds, and always on leaving, so an interrupted
+    run loses at most a few answers without rewriting a large file after each one."""
+
+    def __init__(
+        self,
+        save: Callable[[], object],
+        *,
+        every: int = SAVE_EVERY,
+        interval_s: float = SAVE_INTERVAL_S,
+        clock: Callable[[], float] = time.monotonic,
+    ) -> None:
+        self._save = save
+        self._every = every
+        self._interval_s = interval_s
+        self._clock = clock
+        self._unsaved = 0
+        self._saved_at = clock()
+
+    def __enter__(self) -> Self:
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        self.flush()
+
+    def changed(self) -> None:
+        self._unsaved += 1
+        if self._unsaved >= self._every or self._clock() - self._saved_at >= self._interval_s:
+            self.flush()
+
+    def flush(self) -> None:
+        if self._unsaved:
+            self._save()
+        self._unsaved = 0
+        self._saved_at = self._clock()
+
 
 def run_dirs[T](runs_dir: Path, artifact: Artifact[T]) -> list[Path]:
     """Every episode's run directory that holds the artifact, in a fixed order."""
@@ -89,4 +168,13 @@ def run_dirs[T](runs_dir: Path, artifact: Artifact[T]) -> list[Path]:
 
 
 def episode_dir(runs_dir: Path, episode: Episode) -> Path:
-    return runs_dir / episode.source / unquote(episode.external_id).strip("/").replace("/", "__")
+    source_dir = runs_dir / episode.source
+    name = unquote(episode.external_id).strip("/").replace("/", "__")
+    path = source_dir / name
+    if name in {"", ".", ".."} or _normal(path).parent != _normal(source_dir):
+        raise UnsafeEpisodeIdError(episode.external_id)
+    return path
+
+
+def _normal(path: Path) -> Path:
+    return Path(os.path.normpath(path))

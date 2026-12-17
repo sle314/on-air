@@ -1,21 +1,7 @@
 import pytest
 
 from audio_scraper.throttle import Throttle
-
-
-class FakeClock:
-    """Time that only moves when the throttle sleeps or a test advances it."""
-
-    def __init__(self) -> None:
-        self.now = 1000.0
-        self.slept: list[float] = []
-
-    def __call__(self) -> float:
-        return self.now
-
-    async def sleep(self, delay_s: float) -> None:
-        self.slept.append(delay_s)
-        self.now += delay_s
+from tests.fakes import FakeClock
 
 
 def throttle(interval_s: float, clock: FakeClock, max_interval_s: float = 60.0) -> Throttle:

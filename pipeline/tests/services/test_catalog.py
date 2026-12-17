@@ -1,10 +1,13 @@
 from pathlib import Path
 
+import pytest
+
+from audio_scraper.catalog.facts import KnownFacts
 from audio_scraper.catalog.store import read_catalog
 from audio_scraper.config import Settings
 from audio_scraper.domain.models import Track
-from audio_scraper.services.catalog import played_tracks, refresh_catalog
-from audio_scraper.storage import PLAYS, JsonStore
+from audio_scraper.services.catalog import catalog_and_facts, played_tracks, refresh_catalog
+from audio_scraper.storage import MB_RECORDINGS, PLAYS, JsonStore
 from tests.factories import play, track
 from tests.fakes import FakeArtists, FakeDetails
 
@@ -52,3 +55,48 @@ def test_played_tracks_merge_every_version_of_a_song(settings: Settings) -> None
     found = {t.key: t for t in played_tracks(settings)}
     assert set(found) == {"a", "b"}
     assert found["a"].genre == "Rock"
+
+
+async def test_offline_damaged_answers_keep_the_facts_loaded_before(settings: Settings) -> None:
+    store = JsonStore(settings.catalog_dir)
+    _, facts = await catalog_and_facts(settings, store, offline=True)
+    assert facts == KnownFacts()
+    damaged = settings.catalog_dir / MB_RECORDINGS.filename
+    damaged.parent.mkdir(parents=True)
+    damaged.write_text("{")
+    _, facts = await catalog_and_facts(settings, store, offline=True)
+    assert facts is None
+    assert damaged.read_text() == "{"
+
+
+class CountingStore(JsonStore):
+    def __init__(self, root: Path) -> None:
+        super().__init__(root)
+        self.writes = 0
+
+    def write_bytes(self, filename: str, data: bytes) -> Path:
+        self.writes += 1
+        return super().write_bytes(filename, data)
+
+
+async def test_details_are_saved_together_not_one_write_each(tmp_path: Path) -> None:
+    store = CountingStore(tmp_path)
+    tracks = [shazam(str(n)) for n in range(5)]
+    await refresh_catalog(store, tracks, FakeDetails({}), FakeArtists({}))
+    assert store.writes == 1
+    assert len(read_catalog(store).details) == 5
+
+
+class InterruptedDetails(FakeDetails):
+    async def track(self, key: str) -> Track | None:
+        if len(self.asked) == 2:
+            raise KeyboardInterrupt
+        return await super().track(key)
+
+
+async def test_an_interrupted_fetch_keeps_the_details_it_got(tmp_path: Path) -> None:
+    store = JsonStore(tmp_path)
+    tracks = [shazam(str(n)) for n in range(5)]
+    with pytest.raises(KeyboardInterrupt):
+        await refresh_catalog(store, tracks, InterruptedDetails({}), FakeArtists({}))
+    assert set(read_catalog(store).details) == {"shazam:0", "shazam:1"}

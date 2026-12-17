@@ -1,12 +1,9 @@
-import logging
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 
 from audio_scraper.catalog.credits import Credit, credited
 from audio_scraper.domain.models import Track
-from audio_scraper.storage import ARTIST_NAMES, TRACK_DETAILS, JsonStore, UnreadableArtifactError
-
-LOG = logging.getLogger(__name__)
+from audio_scraper.storage import ARTIST_NAMES, TRACK_DETAILS, JsonStore
 
 
 @dataclass(frozen=True)
@@ -34,9 +31,5 @@ def fill_missing(track: Track, other: Track) -> Track:
 
 
 def read_catalog(store: JsonStore) -> Catalog:
-    """A damaged file only costs fetching its details again."""
-    try:
-        return Catalog(store.read(TRACK_DETAILS) or {}, store.read(ARTIST_NAMES) or {})
-    except UnreadableArtifactError:
-        LOG.warning("catalog_unreadable", extra={"path": str(store.root)}, exc_info=True)
-        return Catalog()
+    """A damaged file only costs fetching its own details again."""
+    return Catalog(store.read_cache(TRACK_DETAILS) or {}, store.read_cache(ARTIST_NAMES) or {})

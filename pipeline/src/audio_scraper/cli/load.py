@@ -33,12 +33,15 @@ def load_command(
     configure_logging()
     settings = Settings()
     store = JsonStore(settings.catalog_dir)
-    with psycopg.connect(settings.database_url, autocommit=True) as conn, exclusive_load(conn):
+    with (
+        psycopg.connect(settings.database_url.get_secret_value(), autocommit=True) as conn,
+        exclusive_load(conn),
+    ):
         # Migrated before the fetching, which can take many minutes, so a site already
         # expecting the new schema never meets the old one meanwhile.
         applied = migrate(conn)
         catalog, facts = asyncio.run(catalog_and_facts(settings, store, offline=offline))
-        summary = load_all(conn, settings, catalog, facts)
+        summary = load_all(conn, settings, catalog, facts, keep_facts=facts is None)
     if applied:
         console.print(f"Applied migrations: {', '.join(applied)}")
     console.print(
@@ -51,11 +54,16 @@ def load_command(
         console.print("Refreshed the site.")
     elif refreshed is False:
         console.print("[red]Could not refresh the site; the log says why.[/red]")
+    if facts is None:
+        console.print(
+            "[red]Kept song and artist facts as they were: some saved answers are damaged;"
+            " the log says which. A load without --offline asks for them again.[/red]"
+        )
     if summary.skipped:
         console.print(
             f"[red]Skipped {summary.skipped} damaged or rejected files; the log says why.[/red]"
         )
-    if summary.skipped or refreshed is False:
+    if summary.skipped or facts is None or refreshed is False:
         raise typer.Exit(1)
 
 

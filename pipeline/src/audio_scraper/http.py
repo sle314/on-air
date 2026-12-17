@@ -1,10 +1,13 @@
 import math
 from collections.abc import Mapping
+from functools import partial
 from typing import TypedDict, Unpack
 
 import httpx
 import stamina
 from pydantic import JsonValue
+
+from audio_scraper.throttle import Throttle
 
 USER_AGENT = "Mozilla/5.0 (compatible; audio-scraper)"
 NAMED_USER_AGENT = "audio-scraper/0.1 (personal radio tracklist project)"
@@ -50,13 +53,39 @@ class RequestOptions(TypedDict, total=False):
     headers: Mapping[str, str]
 
 
-@stamina.retry(on=is_retryable, attempts=5, wait_initial=1.0, wait_max=60.0, timeout=300.0)
-async def request_json(
+def is_rate_limited(error: BaseException) -> bool:
+    return (
+        isinstance(error, httpx.HTTPStatusError)
+        and error.response.status_code == httpx.codes.TOO_MANY_REQUESTS
+    )
+
+
+async def _request_json_once(
     client: httpx.AsyncClient, method: str, url: str, **options: Unpack[RequestOptions]
 ) -> JsonValue:
     response = await client.request(method, url, **options)
     response.raise_for_status()
     return json_of(response)
+
+
+retry_requests = stamina.retry(
+    on=is_retryable, attempts=5, wait_initial=1.0, wait_max=60.0, timeout=300.0
+)
+request_json = retry_requests(_request_json_once)
+
+
+@retry_requests
+async def paced_request_json(
+    throttle: Throttle,
+    client: httpx.AsyncClient,
+    method: str,
+    url: str,
+    **options: Unpack[RequestOptions],
+) -> JsonValue:
+    """Every attempt, retries included, waits its turn, so a refusal slows the next one."""
+    return await throttle.paced(
+        partial(_request_json_once, client, method, url, **options), refused=is_rate_limited
+    )
 
 
 def json_of(response: httpx.Response) -> JsonValue:

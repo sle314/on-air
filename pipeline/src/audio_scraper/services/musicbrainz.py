@@ -15,26 +15,22 @@ from audio_scraper.storage import (
     MB_ARTISTS,
     MB_RECORDINGS,
     MB_SEARCHES,
+    Autosave,
     JsonStore,
-    UnreadableArtifactError,
 )
 
 LOG = logging.getLogger(__name__)
 
 
 def read_musicbrainz(store: JsonStore) -> MusicBrainzData:
-    """A damaged file only costs asking again."""
-    try:
-        return MusicBrainzData(
-            store.read(MB_RECORDINGS) or {},
-            store.read(MB_ARTISTS) or {},
-            store.read(MB_AREAS) or {},
-            store.read(MB_SEARCHES) or {},
-            store.read(MB_ARTIST_SEARCHES) or {},
-        )
-    except UnreadableArtifactError:
-        LOG.warning("musicbrainz_unreadable", extra={"path": str(store.root)}, exc_info=True)
-        return MusicBrainzData()
+    """Each file is read on its own, so a damaged one costs only its own answers."""
+    return MusicBrainzData(
+        store.read_cache(MB_RECORDINGS) or {},
+        store.read_cache(MB_ARTISTS) or {},
+        store.read_cache(MB_AREAS) or {},
+        store.read_cache(MB_SEARCHES) or {},
+        store.read_cache(MB_ARTIST_SEARCHES) or {},
+    )
 
 
 class MusicBrainzFacts:
@@ -121,21 +117,22 @@ async def _ask_each[T](
     *,
     stop_at_failure: bool = False,
 ) -> bool:
-    """Saves each answer as it comes; a failed request is logged and skipped. False when
+    """Saves the answers as they come; a failed request is logged and skipped. False when
     any failed."""
     complete = True
-    for key, ask in asks:
-        try:
-            answers[key] = await ask()
-        except httpx.HTTPError:
-            LOG.warning(
-                "musicbrainz_lookup_skipped", extra={"kind": kind, "key": key}, exc_info=True
-            )
-            if stop_at_failure:
-                return False
-            complete = False
-            continue
-        save(answers)
+    with Autosave(partial(save, answers)) as autosave:
+        for key, ask in asks:
+            try:
+                answers[key] = await ask()
+            except httpx.HTTPError:
+                LOG.warning(
+                    "musicbrainz_lookup_skipped", extra={"kind": kind, "key": key}, exc_info=True
+                )
+                if stop_at_failure:
+                    return False
+                complete = False
+                continue
+            autosave.changed()
     return complete
 
 

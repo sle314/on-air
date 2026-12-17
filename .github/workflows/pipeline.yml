@@ -6,6 +6,9 @@ on:
   pull_request:
     paths: ["pipeline/**", ".claude/hooks/**", "site/src/search/unicode.generated.ts", ".github/workflows/pipeline.yml"]
 
+permissions:
+  contents: read
+
 defaults:
   run:
     working-directory: pipeline

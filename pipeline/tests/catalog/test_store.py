@@ -1,7 +1,7 @@
 from pathlib import Path
 
 from audio_scraper.catalog.store import Catalog, read_catalog
-from audio_scraper.storage import TRACK_DETAILS, JsonStore
+from audio_scraper.storage import ARTIST_NAMES, TRACK_DETAILS, JsonStore
 from tests.factories import track
 
 
@@ -22,3 +22,11 @@ def test_credits_use_the_fetched_artist_name() -> None:
 def test_a_damaged_catalog_is_read_as_empty(tmp_path: Path) -> None:
     (tmp_path / TRACK_DETAILS.filename).write_text("{")
     assert read_catalog(JsonStore(tmp_path)) == Catalog()
+
+
+def test_a_damaged_file_leaves_the_other_one_readable(tmp_path: Path) -> None:
+    store = JsonStore(tmp_path)
+    names: dict[str, str | None] = {"7": "Mac Miller"}
+    store.write(ARTIST_NAMES, names)
+    (tmp_path / TRACK_DETAILS.filename).write_text("{")
+    assert read_catalog(store) == Catalog(artist_names=names)

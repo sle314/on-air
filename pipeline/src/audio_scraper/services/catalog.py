@@ -1,6 +1,7 @@
 import logging
 from collections.abc import Iterable, Sequence
 from dataclasses import replace
+from functools import partial
 from typing import Protocol
 
 import httpx
@@ -16,6 +17,7 @@ from audio_scraper.storage import (
     ARTIST_NAMES,
     PLAYS,
     TRACK_DETAILS,
+    Autosave,
     JsonStore,
     UnreadableArtifactError,
     run_dirs,
@@ -66,18 +68,19 @@ async def _fetch_details(
     store: JsonStore, catalog: Catalog, tracks: Sequence[Track], details: TrackDetails
 ) -> Catalog:
     fetched = dict(catalog.details)
-    for track in tracks:
-        if track.key in fetched or not lacks_details(track):
-            continue
-        try:
-            found = await details.track(track.key)
-        except TrackDetailsError:
-            LOG.warning("track_details_skipped", extra={"key": track.key}, exc_info=True)
-            continue
-        # Kept even when nothing new came back, so the song is asked about once.
-        fetched[track.key] = found or track
-        store.write(TRACK_DETAILS, fetched)
-        LOG.info("track_details_fetched", extra={"key": track.key})
+    with Autosave(partial(store.write, TRACK_DETAILS, fetched)) as autosave:
+        for track in tracks:
+            if track.key in fetched or not lacks_details(track):
+                continue
+            try:
+                found = await details.track(track.key)
+            except TrackDetailsError:
+                LOG.warning("track_details_skipped", extra={"key": track.key}, exc_info=True)
+                continue
+            # Kept even when nothing new came back, so the song is asked about once.
+            fetched[track.key] = found or track
+            autosave.changed()
+            LOG.info("track_details_fetched", extra={"key": track.key})
     return replace(catalog, details=fetched)
 
 
@@ -100,13 +103,18 @@ async def _fetch_artist_names(
 
 async def catalog_and_facts(
     settings: Settings, store: JsonStore, *, offline: bool
-) -> tuple[Catalog, KnownFacts]:
+) -> tuple[Catalog, KnownFacts | None]:
     """The catalog and outside facts for every played song. Offline, only what was fetched
-    before; otherwise what is missing is fetched first."""
+    before, and no facts when any saved answers are damaged: facts drawn from part of them
+    would clear the rest from the database. Otherwise what is missing is fetched first."""
     if offline:
         catalog = read_catalog(store)
         tracks = map(catalog.track, played_tracks(settings))
-        return catalog, await gather_facts(tracks, catalog.credits, fact_sources(store, None))
+        facts = await gather_facts(tracks, catalog.credits, fact_sources(store, None))
+        if store.damaged:
+            LOG.warning("facts_kept_as_loaded", extra={"damaged": sorted(store.damaged)})
+            return catalog, None
+        return catalog, facts
     async with open_catalog(settings, store) as (details, artists, sources):
         played = played_tracks(settings)
         catalog = await refresh_catalog(store, played, details, artists)

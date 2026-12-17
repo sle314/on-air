@@ -9,7 +9,13 @@ from audio_scraper.params import AnalysisParams
 from audio_scraper.services.analyze import Analysis, analyze_episode
 from audio_scraper.services.failures import EPISODE_ERRORS
 from audio_scraper.services.report import save_report
-from audio_scraper.storage import RUN, JsonStore, UnreadableArtifactError, episode_dir
+from audio_scraper.storage import (
+    RUN,
+    JsonStore,
+    UnreadableArtifactError,
+    UnsafeEpisodeIdError,
+    episode_dir,
+)
 
 LOG = logging.getLogger(__name__)
 
@@ -37,16 +43,20 @@ def newest_first(episodes: Sequence[Episode]) -> list[Episode]:
 
 
 def pending(context: Context, episodes: Sequence[Episode], params: AnalysisParams) -> list[Episode]:
-    def done(episode: Episode) -> bool:
-        store = JsonStore(episode_dir(context.settings.runs_dir, episode))
+    def needs_analysis(episode: Episode) -> bool:
+        try:
+            store = JsonStore(episode_dir(context.settings.runs_dir, episode))
+        except UnsafeEpisodeIdError:
+            LOG.warning("episode_id_unsafe", extra={"url": episode.url}, exc_info=True)
+            return False
         try:
             record = store.read(RUN)
         except UnreadableArtifactError:
             LOG.warning("run_unreadable", extra={"path": str(store.root)}, exc_info=True)
-            return False
-        return record is not None and record.completes(params)
+            return True
+        return record is None or not record.completes(params)
 
-    return [episode for episode in newest_first(episodes) if not done(episode)]
+    return [episode for episode in newest_first(episodes) if needs_analysis(episode)]
 
 
 async def backfill(

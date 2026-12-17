@@ -1,4 +1,5 @@
 import base64
+import fcntl
 import hashlib
 import hmac
 import logging
@@ -10,6 +11,7 @@ from pydantic import BaseModel, Field, SecretStr, TypeAdapter
 
 from audio_scraper.answers import Lenient
 from audio_scraper.domain.models import Match, Track
+from audio_scraper.http import is_rate_limited
 from audio_scraper.recognition.base import RecognitionError, RecognizerUnavailableError
 from audio_scraper.storage import Artifact, JsonStore
 from audio_scraper.throttle import Throttle
@@ -59,10 +61,15 @@ class RequestBudget:
         return sent.used if sent else 0
 
     def spend(self) -> None:
-        used = self.used
-        if used >= self.limit:
-            raise BudgetSpentError(self.limit)
-        self._store.write(REQUESTS_SENT, RequestsSent(used=used + 1))
+        # Locked so two runs at once cannot both read the same count and overdraw the budget.
+        lock_path = self._store.root / f"{REQUESTS_SENT.filename}.lock"
+        lock_path.parent.mkdir(parents=True, exist_ok=True)
+        with lock_path.open("a") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            used = self.used
+            if used >= self.limit:
+                raise BudgetSpentError(self.limit)
+            self._store.write(REQUESTS_SENT, RequestsSent(used=used + 1))
 
 
 class _RateLimitedError(RecognitionError):
@@ -143,6 +150,10 @@ class ACRCloudRecognizer:
             )
             response.raise_for_status()
             answer = _Answer.model_validate(response.json())
+        except httpx.HTTPStatusError as error:
+            if is_rate_limited(error):
+                raise _RateLimitedError(self.name) from error
+            raise RecognitionError(self.name) from error
         except (httpx.HTTPError, ValueError) as error:
             raise RecognitionError(self.name) from error
         return self._match(answer)

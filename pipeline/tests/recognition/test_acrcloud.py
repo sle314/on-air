@@ -1,3 +1,5 @@
+import threading
+import time
 from pathlib import Path
 
 import httpx
@@ -12,7 +14,7 @@ from audio_scraper.recognition.acrcloud import (
     RequestBudget,
 )
 from audio_scraper.recognition.base import RecognitionError, RecognizerUnavailableError
-from audio_scraper.storage import JsonStore, UnreadableArtifactError
+from audio_scraper.storage import Artifact, JsonStore, UnreadableArtifactError
 from audio_scraper.throttle import Throttle
 
 HOST = "identify-eu-west-1.acrcloud.com"
@@ -160,3 +162,36 @@ def test_a_damaged_count_is_unreadable_not_none_sent(tmp_path: Path) -> None:
     (tmp_path / "acrcloud-requests.json").write_text('{"used": ')
     with pytest.raises(UnreadableArtifactError):
         budget.spend()
+
+
+class SlowStore(JsonStore):
+    """Reads slowly, so two runs spending at once would both read the same count."""
+
+    def read[T](self, artifact: Artifact[T]) -> T | None:
+        found = super().read(artifact)
+        time.sleep(0.1)
+        return found
+
+
+def test_two_runs_at_once_never_overdraw_the_budget(tmp_path: Path) -> None:
+    def spend() -> None:
+        RequestBudget(SlowStore(tmp_path), 10).spend()
+
+    runs = [threading.Thread(target=spend) for _ in range(2)]
+    for run in runs:
+        run.start()
+    for run in runs:
+        run.join()
+    assert RequestBudget(JsonStore(tmp_path), 10).used == 2
+
+
+@respx.mock
+@pytest.mark.parametrize(("status", "interval_s"), [(429, 2.0), (500, 0)])
+async def test_only_a_refused_request_slows_the_pace(
+    tmp_path: Path, status: int, interval_s: float
+) -> None:
+    respx.post(URL).respond(status)
+    throttle = Throttle(0)
+    with pytest.raises(RecognitionError):
+        await recognizer(tmp_path, throttle=throttle).recognize(b"clip")
+    assert throttle.interval_s == interval_s

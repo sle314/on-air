@@ -15,6 +15,24 @@ FAIL = "!fail"
 UNTHROTTLED = Throttle(0, max_interval_s=0)
 
 
+class FakeClock:
+    """Time that only moves when the throttle sleeps or a test advances it."""
+
+    def __init__(self) -> None:
+        self.now = 1000.0
+        self.slept: list[float] = []
+
+    def __call__(self) -> float:
+        return self.now
+
+    async def sleep(self, delay_s: float) -> None:
+        self.slept.append(delay_s)
+        self.now += delay_s
+
+    def throttle(self, interval_s: float = 0) -> Throttle:
+        return Throttle(interval_s, clock=self, sleep=self.sleep)
+
+
 def no_progress(_done: int, _total: int) -> None:
     pass
 

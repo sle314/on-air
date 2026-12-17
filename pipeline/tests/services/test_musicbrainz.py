@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import httpx
 import pytest
 from pydantic import JsonValue
@@ -8,7 +10,7 @@ from audio_scraper.catalog.musicbrainz import Area, MusicBrainzData, Recording
 from audio_scraper.domain.models import Track
 from audio_scraper.domain.text import name_key
 from audio_scraper.services.musicbrainz import MusicBrainzFacts, read_musicbrainz
-from audio_scraper.storage import JsonStore
+from audio_scraper.storage import MB_AREAS, MB_ARTISTS, MB_RECORDINGS, JsonStore
 from tests.factories import EKV, ISRC, musicbrainz_found, musicbrainz_recording
 
 GONE = "gone-id"
@@ -364,3 +366,53 @@ def test_an_area_with_only_an_ended_link_climbs_to_what_once_contained_it() -> N
         ],
     }
     assert Area.model_validate(town).parent == "yu"
+
+
+async def test_a_damaged_file_costs_only_its_own_answers(tmp_path) -> None:
+    store = JsonStore(tmp_path)
+    await MusicBrainzFacts(store, FakeMusicBrainz()).song_facts([song(ISRC)])
+    (tmp_path / MB_AREAS.filename).write_text("{")
+    artists = (tmp_path / MB_ARTISTS.filename).read_bytes()
+    data = read_musicbrainz(store)
+    assert ISRC in data.recordings
+    assert EKV in data.artists
+    assert data.areas == {}
+    lookups = FakeMusicBrainz()
+    found = await MusicBrainzFacts(store, lookups).song_facts([song(ISRC)])
+    assert lookups.asked == ["belgrade", "serbia"]
+    assert found == {f"k{ISRC}": EKV_FACTS}
+    assert (tmp_path / MB_ARTISTS.filename).read_bytes() == artists
+    assert [p.read_text() for p in tmp_path.glob("musicbrainz/areas.json.*.damaged")] == ["{"]
+
+
+class CountingStore(JsonStore):
+    def __init__(self, root: Path) -> None:
+        super().__init__(root)
+        self.writes: list[str] = []
+
+    def write_bytes(self, filename: str, data: bytes) -> Path:
+        self.writes.append(filename)
+        return super().write_bytes(filename, data)
+
+
+async def test_answers_are_saved_together_not_one_write_each(tmp_path) -> None:
+    store = CountingStore(tmp_path)
+    isrcs = [f"GBAAA000000{n}" for n in range(5)]
+    await MusicBrainzFacts(store, FakeMusicBrainz()).song_facts(map(song, isrcs))
+    assert store.writes.count(MB_RECORDINGS.filename) == 1
+    assert read_musicbrainz(store).recordings.keys() == set(isrcs)
+
+
+class Interrupted(FakeMusicBrainz):
+    async def recordings(self, isrc: str) -> list[Record]:
+        if len(self.asked) == 2:
+            raise KeyboardInterrupt
+        return await super().recordings(isrc)
+
+
+async def test_an_interrupted_run_keeps_what_it_was_told(tmp_path) -> None:
+    store = JsonStore(tmp_path)
+    isrcs = [f"GBAAA000000{n}" for n in range(5)]
+    with pytest.raises(KeyboardInterrupt):
+        await MusicBrainzFacts(store, Interrupted()).song_facts(map(song, isrcs))
+    assert read_musicbrainz(store).recordings.keys() == set(isrcs[:2])

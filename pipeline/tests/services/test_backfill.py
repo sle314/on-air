@@ -158,3 +158,17 @@ async def test_an_episode_with_an_unreadable_record_is_redone(
     _, recorder = await run(settings, ["a"] * CLIPS_PER_EPISODE, limit=1)
     assert recorder.episodes == ["fake://18 1/1"]
     assert [r.message for r in caplog.records if r.levelname == "WARNING"] == ["run_unreadable"]
+
+
+async def test_an_episode_whose_id_names_no_safe_folder_is_never_analysed(
+    settings: Settings, caplog: pytest.LogCaptureFixture
+) -> None:
+    unsafe = EPISODES[1].model_copy(update={"external_id": "%2E%2E"})
+    context = make_context(
+        settings, FakeSource(EPISODES), FakeRecognizer(["a"] * CLIPS_PER_EPISODE * 2)
+    )
+    results = await backfill(
+        context, [EPISODES[0], unsafe, EPISODES[2]], BackfillOptions(params=PARAMS), Recorder()
+    )
+    assert [result.episode.url for result in results] == ["fake://11", "fake://4"]
+    assert "episode_id_unsafe" in [r.message for r in caplog.records]

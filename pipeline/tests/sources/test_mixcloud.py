@@ -9,6 +9,7 @@ from audio_scraper.sources.mixcloud.client import API_URL, GRAPHQL_URL, Mixcloud
 from audio_scraper.sources.mixcloud.mapping import key_from_url
 from audio_scraper.sources.mixcloud.source import MixcloudSource
 from tests.factories import episode
+from tests.fakes import UNTHROTTLED, FakeClock
 
 KEY = "/yammatFM_shows/glazbeni-kurikulum-borisa-joki%C4%87a-11122026/"
 URL = f"https://www.mixcloud.com{KEY}"
@@ -26,7 +27,7 @@ CLOUDCAST = {
 @pytest.fixture
 async def source():
     async with httpx.AsyncClient() as http:
-        yield MixcloudSource(MixcloudClient(http))
+        yield MixcloudSource(MixcloudClient(http, UNTHROTTLED))
 
 
 @pytest.mark.parametrize(
@@ -180,3 +181,45 @@ async def test_items_without_a_key_and_pages_without_data(source: MixcloudSource
     respx.get(f"{API_URL}/next").respond(json={"paging": {"next": f"{API_URL}/next"}})
     found = [e.external_id async for e in source.account_episodes("user")]
     assert found == [CLOUDCAST["key"]]
+
+
+@respx.mock
+async def test_paging_stops_when_a_page_brings_nothing_new(source: MixcloudSource) -> None:
+    looping = f"{API_URL}/user/cloudcasts/?limit=100&offset=100"
+    respx.get(f"{API_URL}/user/cloudcasts/", params={"offset": "0"}).respond(
+        json={"data": [CLOUDCAST], "paging": {"next": looping}}
+    )
+    route = respx.get(looping).respond(json={"data": [CLOUDCAST], "paging": {"next": looping}})
+    found = [e.external_id async for e in source.account_episodes("user")]
+    assert found == [CLOUDCAST["key"]]
+    assert route.call_count == 1
+
+
+@respx.mock
+@pytest.mark.parametrize(
+    "elsewhere",
+    ["https://example.com/user/cloudcasts/?offset=100", "http://api.mixcloud.com/user/?offset=1"],
+)
+async def test_paging_never_leaves_the_api(source: MixcloudSource, elsewhere: str) -> None:
+    respx.get(f"{API_URL}/user/cloudcasts/", params={"offset": "0"}).respond(
+        json={"data": [CLOUDCAST], "paging": {"next": elsewhere}}
+    )
+    found = [e.external_id async for e in source.account_episodes("user")]
+    assert found == [CLOUDCAST["key"]]
+    assert len(respx.calls) == 1
+
+
+@respx.mock
+async def test_requests_are_paced_and_a_rate_limit_slows_them() -> None:
+    route = respx.get(f"{API_URL}{KEY}")
+    route.side_effect = [
+        httpx.Response(200, json=CLOUDCAST),
+        httpx.Response(429),
+        httpx.Response(200, json=CLOUDCAST),
+    ]
+    clock = FakeClock()
+    async with httpx.AsyncClient() as http:
+        client = MixcloudClient(http, clock.throttle(1.0))
+        await client.cloudcast(KEY)
+        await client.cloudcast(KEY)
+    assert clock.slept == [1.0, 2.0]

@@ -121,20 +121,19 @@ async def _recognize(
 ) -> list[ClipResult]:
     """Resume from cached clip results, so an interrupted run never queries a clip twice.
     Only recognized clips are cached: failed ones are retried and skipped ones re-derived."""
-    cache = ClipCache(
-        store, (c for c in _cached_clips(store) if not answered_by_dropped(c, context.index))
-    )
-    known = cache.of_length(schedule.clip_s)
-    lookup = ClipLookup(audio, schedule.clip_s, context.recognizer, known)
-    results: dict[float, ClipResult] = {}
-    total, counted = len(schedule.offsets), known.keys() & set(schedule.offsets)
-    progress(len(counted), total)
-    async for clip in scan(schedule.offsets, schedule.stride, lookup):
-        results[clip.offset_s] = clip
-        if clip.offset_s not in counted:
-            counted.add(clip.offset_s)
-            progress(len(counted), total)
-        cache.keep(clip)
+    cached = (c for c in _cached_clips(store) if not answered_by_dropped(c, context.index))
+    with ClipCache(store, cached) as cache:
+        known = cache.of_length(schedule.clip_s)
+        lookup = ClipLookup(audio, schedule.clip_s, context.recognizer, known)
+        results: dict[float, ClipResult] = {}
+        total, counted = len(schedule.offsets), known.keys() & set(schedule.offsets)
+        progress(len(counted), total)
+        async for clip in scan(schedule.offsets, schedule.stride, lookup):
+            results[clip.offset_s] = clip
+            if clip.offset_s not in counted:
+                counted.add(clip.offset_s)
+                progress(len(counted), total)
+            cache.keep(clip)
     return [results[offset] for offset in schedule.offsets]
 
 
