@@ -912,7 +912,7 @@ def test_a_rolled_back_song_is_not_counted_as_keeping_its_artists(
     credited_with_names(conn, settings)
     tracks = TrackWriter(conn, Catalog())
     tracks.checkpoint()
-    tracks.id_of(released("shazam:1", "Azra & Guest", "Balkan", apple_artist_id="1").track)
+    tracks.ids_of([released("shazam:1", "Azra & Guest", "Balkan", apple_artist_id="1").track])
     assert len(tracks.kept_credits) == 1
     tracks.roll_back()
     assert tracks.kept_credits == set()

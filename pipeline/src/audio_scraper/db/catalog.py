@@ -1,9 +1,11 @@
+from collections.abc import Mapping, Sequence
+
 from psycopg import Connection
 
 from audio_scraper.catalog.credits import Credit, recording_key, song_key, version_key
 from audio_scraper.catalog.store import Catalog, fill_missing
 from audio_scraper.db.rows import APPLE_MUSIC, artist_row, track_ids, track_row
-from audio_scraper.db.upsert import ARTISTS, TRACKS, upsert
+from audio_scraper.db.upsert import ARTISTS, TRACKS, upsert_many
 from audio_scraper.domain.models import Track
 
 UPSERT_TRACK_ID = (
@@ -70,25 +72,50 @@ class TrackWriter:
         self.kept_credits: set[str] = set()
         self._kept_since: set[str] = set()
 
-    def id_of(self, scanned: Track) -> int:
-        if written := self._written.get(scanned.key):
-            track_id, known = written
-            scanned = fill_missing(known, scanned)
-            if scanned == known:
-                return track_id
-        track = self._catalog.track(scanned)
-        artists = self._catalog.credits(track)
-        track_id = upsert(self._conn, TRACKS, track_row(track))
-        for provider, kind, external_id in track_ids(track):
-            self._conn.execute(UPSERT_TRACK_ID, (track_id, provider, kind, external_id))
-        if self._catalog.names_known(track) or not self._credited(track_id):
-            self._credit(track_id, artists)
-        elif track.key not in self.kept_credits:
-            self.kept_credits.add(track.key)
-            self._kept_since.add(track.key)
-        self._before.setdefault(track.key, self._written.get(track.key))
-        self._written[track.key] = (track_id, scanned)
-        return track_id
+    def ids_of(self, scanned: Sequence[Track]) -> list[int]:
+        """Each scanned song's id, writing at once those new to this load and those a scan
+        adds details to."""
+        pending: dict[str, Track] = {}
+        for track in scanned:
+            known = pending.get(track.key) or self._scanned(track.key)
+            merged = fill_missing(known, track) if known else track
+            if merged != known:
+                pending[track.key] = merged
+        self._write(pending)
+        return [self._written[track.key][0] for track in scanned]
+
+    def _scanned(self, key: str) -> Track | None:
+        written = self._written.get(key)
+        return written[1] if written else None
+
+    def _write(self, pending: Mapping[str, Track]) -> None:
+        if not pending:
+            return
+        tracks = {key: self._catalog.track(scanned) for key, scanned in pending.items()}
+        ids = upsert_many(self._conn, TRACKS, [track_row(track) for track in tracks.values()])
+        track_ids_by_key = {key: ids[key,] for key in tracks}
+        with self._conn.cursor() as cursor:
+            cursor.executemany(
+                UPSERT_TRACK_ID,
+                [
+                    (track_ids_by_key[key], *found)
+                    for key, track in tracks.items()
+                    for found in track_ids(track)
+                ],
+            )
+        guessed = {key for key, track in tracks.items() if not self._catalog.names_known(track)}
+        credited = self._credited([track_ids_by_key[key] for key in guessed])
+        credited_as: dict[int, list[Credit]] = {}
+        for key, track in tracks.items():
+            if key not in guessed or track_ids_by_key[key] not in credited:
+                credited_as[track_ids_by_key[key]] = self._catalog.credits(track)
+            elif key not in self.kept_credits:
+                self.kept_credits.add(key)
+                self._kept_since.add(key)
+        self._credit(credited_as)
+        for key, scanned in pending.items():
+            self._before.setdefault(key, self._written.get(key))
+            self._written[key] = (track_ids_by_key[key], scanned)
 
     def checkpoint(self) -> None:
         self._before = {}
@@ -105,19 +132,37 @@ class TrackWriter:
         self.kept_credits -= self._kept_since
         self._kept_since = set()
 
-    def _credited(self, track_id: int) -> bool:
+    def _credited(self, track_ids: Sequence[int]) -> set[int]:
+        """Those of the songs that have any artists credited."""
+        if not track_ids:
+            return set()
         found = self._conn.execute(
-            "select exists (select from track_artists where track_id = %s)", (track_id,)
-        ).fetchone()
-        return bool(found and found[0])
+            "select distinct track_id from track_artists where track_id = any(%s)",
+            (list(track_ids),),
+        ).fetchall()
+        return {track_id for (track_id,) in found}
 
-    def _credit(self, track_id: int, artists: list[Credit]) -> None:
-        self._conn.execute("delete from track_artists where track_id = %s", (track_id,))
-        for position, credit in enumerate(artists):
-            artist_id = upsert(self._conn, ARTISTS, artist_row(credit))
-            if credit.apple_id:
-                self._conn.execute(UPSERT_ARTIST_ID, (artist_id, APPLE_MUSIC, credit.apple_id))
-            self._conn.execute(INSERT_CREDIT, (track_id, artist_id, position))
+    def _credit(self, credited_as: Mapping[int, list[Credit]]) -> None:
+        if not credited_as:
+            return
+        self._conn.execute(
+            "delete from track_artists where track_id = any(%s)", (list(credited_as),)
+        )
+        every = [credit for artists in credited_as.values() for credit in artists]
+        ids = upsert_many(self._conn, ARTISTS, [artist_row(credit) for credit in every])
+        with self._conn.cursor() as cursor:
+            cursor.executemany(
+                UPSERT_ARTIST_ID,
+                [(ids[c.key,], APPLE_MUSIC, c.apple_id) for c in every if c.apple_id],
+            )
+            cursor.executemany(
+                INSERT_CREDIT,
+                [
+                    (track_id, ids[credit.key,], position)
+                    for track_id, artists in credited_as.items()
+                    for position, credit in enumerate(artists)
+                ],
+            )
 
 
 TRACK_LEADS = """

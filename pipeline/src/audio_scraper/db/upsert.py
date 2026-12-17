@@ -23,23 +23,61 @@ ARTISTS = Table("artists", ("key",))
 ANALYSIS_RUNS = Table("analysis_runs", ("episode_id",), returning="episode_id", replace=True)
 
 
+type Key = tuple[object, ...]
+
+# Postgres takes at most 65,535 values in one statement.
+MAX_VALUES = 65_535
+
+
 def upsert(conn: Connection, table: Table, row: Mapping[str, object]) -> int:
+    return next(iter(upsert_many(conn, table, [row]).values()))
+
+
+def upsert_many(
+    conn: Connection, table: Table, rows: Sequence[Mapping[str, object]]
+) -> dict[Key, int]:
+    """Each row's id by its key, in as few statements as the values allow. Rows sharing a key
+    are merged first the way upserting them one after another would, since one statement
+    cannot change a row twice."""
+    merged: dict[Key, Mapping[str, object]] = {}
+    for row in rows:
+        key = tuple(row[column] for column in table.key)
+        before = merged.get(key)
+        merged[key] = (
+            {c: before[c] if value is None else value for c, value in row.items()}
+            if before and not table.replace
+            else row
+        )
+    if not merged:
+        return {}
+    columns = list(next(iter(merged.values())))
+    per_statement = MAX_VALUES // len(columns)
+    values = [[row[column] for column in columns] for row in merged.values()]
+    ids: dict[Key, int] = {}
+    for start in range(0, len(values), per_statement):
+        chunk = values[start : start + per_statement]
+        query = _statement(table, columns, len(chunk))
+        params = [value for row in chunk for value in row]
+        for *key, found in conn.execute(query, params).fetchall():
+            ids[tuple(key)] = found
+    return ids
+
+
+def _statement(table: Table, columns: Sequence[str], count: int) -> sql.Composed:
     name = sql.Identifier(table.name)
     merge = "{c} = excluded.{c}" if table.replace else "{c} = coalesce(excluded.{c}, {t}.{c})"
     updates = [
-        sql.SQL(merge).format(c=sql.Identifier(c), t=name) for c in row if c not in table.key
+        sql.SQL(merge).format(c=sql.Identifier(c), t=name) for c in columns if c not in table.key
     ]
-    query = sql.SQL(
-        "insert into {t} ({cols}) values ({vals}) on conflict ({key}) do update set {sets}"
-        " returning {ret}"
+    one_row = sql.SQL("({})").format(sql.SQL(", ").join(sql.Placeholder() * len(columns)))
+    return sql.SQL(
+        "insert into {t} ({cols}) values {rows} on conflict ({key}) do update set {sets}"
+        " returning {key}, {ret}"
     ).format(
         t=name,
-        cols=sql.SQL(", ").join(map(sql.Identifier, row)),
-        vals=sql.SQL(", ").join(sql.Placeholder() * len(row)),
+        cols=sql.SQL(", ").join(map(sql.Identifier, columns)),
+        rows=sql.SQL(", ").join([one_row] * count),
         key=sql.SQL(", ").join(map(sql.Identifier, table.key)),
         sets=sql.SQL(", ").join(updates),
         ret=sql.Identifier(table.returning),
     )
-    found = conn.execute(query, list(row.values())).fetchone()
-    assert found is not None  # noqa: S101 - "returning" always yields the row
-    return found[0]

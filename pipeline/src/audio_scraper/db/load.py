@@ -1,4 +1,6 @@
 import logging
+from collections.abc import Generator
+from contextlib import contextmanager
 
 import psycopg
 from psycopg import Connection
@@ -17,7 +19,7 @@ from audio_scraper.db.changes import LoadChanges, changes, snapshot
 from audio_scraper.db.facts import apply_facts
 from audio_scraper.db.rows import episode_row, run_row, show_row
 from audio_scraper.db.slugs import set_slugs
-from audio_scraper.db.upsert import ANALYSIS_RUNS, EPISODES, SHOWS, upsert
+from audio_scraper.db.upsert import ANALYSIS_RUNS, EPISODES, SHOWS, upsert, upsert_many
 from audio_scraper.domain.models import Episode, Model
 from audio_scraper.domain.shows import Show
 from audio_scraper.storage import (
@@ -66,14 +68,14 @@ def load_all(
     listed: Listed = {}
     damaged_listings = 0
     finished_runs = run_dirs(settings.runs_dir, RUN)
-    with conn.transaction():
+    with _pipelined(conn), conn.transaction():
         before = snapshot(conn)
         for show in shows:
             show_id = upsert(conn, SHOWS, show_row(show))
             listing = _listing(JsonStore(settings.listings_dir / show.slug))
             damaged_listings += listing is None
+            upsert_many(conn, EPISODES, [episode_row(e, show_id) for e in listing or []])
             for episode in listing or []:
-                upsert(conn, EPISODES, episode_row(episode, show_id))
                 listed[episode.source, episode.external_id] = (episode, show_id)
         loaded = [
             _load_or_skip(conn, JsonStore(run_dir), listed, tracks) for run_dir in finished_runs
@@ -94,6 +96,19 @@ def load_all(
         changes=changes(before, after),
         kept_credits=len(tracks.kept_credits),
     )
+
+
+@contextmanager
+def _pipelined(conn: Connection) -> Generator[None]:
+    """Statements whose results aren't read don't wait for them, so a distant database costs a
+    round trip only where an answer is needed. Statements prepared inside a pipeline can be
+    lost to a rolled-back savepoint while psycopg still counts them, so none are prepared."""
+    prepare_threshold, conn.prepare_threshold = conn.prepare_threshold, None
+    try:
+        with conn.pipeline():
+            yield
+    finally:
+        conn.prepare_threshold = prepare_threshold
 
 
 def _listing(store: JsonStore) -> list[Episode] | None:
@@ -136,9 +151,10 @@ def load_run(conn: Connection, store: JsonStore, listed: Listed, tracks: TrackWr
     with conn.transaction():
         episode_id = upsert(conn, EPISODES, episode_row(episode, show_id))
         conn.execute("delete from plays where episode_id = %s", (episode_id,))
+        track_ids = tracks.ids_of([play.track for play in plays])
         rows = [
-            (episode_id, tracks.id_of(play.track), play.start_s, play.end_s, play.hits)
-            for play in plays
+            (episode_id, track_id, play.start_s, play.end_s, play.hits)
+            for play, track_id in zip(plays, track_ids, strict=True)
         ]
         with conn.cursor() as cursor:
             cursor.executemany(INSERT_PLAY, rows)
