@@ -100,7 +100,7 @@ export function CountryFields({
 }
 
 /** A link that drops the country filter, shown only while one is set. */
-export function ClearCountries({
+function ClearCountries({
   href,
   filter,
   t,

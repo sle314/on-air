@@ -42,9 +42,13 @@ export async function FocusField({
   const song = picked.song ? songLabel(picked.song) : query.song;
   const artistKey = artist ? nameKey(artist) : "";
   const byLabel = new Map(songs.map((each) => [songLabel(each), each]));
+  const credited = (each: SongStat) => each.artists.some((one) => one.nameKey === artistKey);
   const songOptions = [...byLabel.entries()]
-    .filter(([, each]) => !artistKey || each.artists.some((one) => one.nameKey === artistKey))
-    .map(([label, each]) => ({ label, artist: each.artists[0]?.name ?? null }))
+    .filter(([, each]) => !artistKey || credited(each))
+    .map(([label, each]) => ({
+      label,
+      artist: artist && credited(each) ? artist : (each.artists[0]?.name ?? null),
+    }))
     .toSorted((a, b) => byName(a.label, b.label));
   const songKeys = new Set(
     (song ? byLabel.get(song)?.artists : undefined)?.map((one) => one.nameKey),

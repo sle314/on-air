@@ -79,12 +79,14 @@ export default async function ArtistPage({ params }: Props) {
                   last: airDate(artist.lastAired),
                 })}
           </p>
-          <Link
-            href={statsHref({ show: artist.mainShow, artist: artist.name }, "highlights")}
-            className="inline-block text-sm text-muted-foreground underline hover:text-foreground"
-          >
-            {t("stats.seeHighlights")}
-          </Link>
+          {artist.mainShow && (
+            <Link
+              href={statsHref({ show: artist.mainShow, artist: artist.name }, "highlights")}
+              className="inline-block text-sm text-muted-foreground underline hover:text-foreground"
+            >
+              {t("stats.seeHighlights")}
+            </Link>
+          )}
         </div>
       </header>
       <section>

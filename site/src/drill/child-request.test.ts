@@ -78,7 +78,9 @@ describe("parseChildRequest", () => {
     ] as const) {
       expect(parseChildRequest(kind, id, search(show === null ? "" : `show=${show}`))).toBeNull();
     }
-    expect(parseChildRequest("song", "1", search("e=4"))).toBeNull();
+    for (const scope of ["e=4", "from=2026-01-01", "to=2026-01-31"]) {
+      expect(parseChildRequest("song", "1", search(scope))).toBeNull();
+    }
   });
 });
 
@@ -99,6 +101,7 @@ describe("GET /api/children", () => {
 
   it("is not found for a malformed address or a row with nothing to open", async () => {
     expect((await get("show", "1")).status).toBe(404);
+    expect((await get("song", "1", "?from=2026-01-01")).status).toBe(404);
     expect(childrenOf).not.toHaveBeenCalled();
     childrenOf.mockResolvedValue(null);
     expect((await get("artist", "999999")).status).toBe(404);

@@ -43,6 +43,22 @@ describe("findPicked", () => {
     });
   });
 
+  it("finds a song by its title alone, the picked artist's first, then the most played", () => {
+    const covered = [...songs, song("Krug", azra, 4)];
+    expect(findPicked(null, "krug", covered, artists).song).toMatchObject({
+      title: "Krug",
+      artist: "Azra",
+    });
+    expect(findPicked("Ekatarina Velika", " KRUG ", covered, artists).song).toMatchObject({
+      title: "Krug",
+      artist: "Ekatarina Velika",
+    });
+    expect(findPicked(null, "Zemlja", covered, artists).focus).toMatchObject({
+      kind: "song",
+      song: { title: "Zemlja" },
+    });
+  });
+
   it("ranks a tie alike, after only those played more", () => {
     const haustor = artist(3, "Haustor", "haustor", 3);
     const tied = [...songs, song("Moja prva ljubav", haustor, 3)];

@@ -39,13 +39,14 @@ export function FilterField({
         ) : (
           <span className="text-muted-foreground">{label}</span>
         )}
+        {/* The ::after box widens the 18px button to a 24px target without taking room. */}
         {clear && (
           <Link
             href={clear.href}
             scroll={false}
             aria-label={clear.label}
             title={clear.label}
-            className="-my-1 rounded-sm p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+            className="relative -my-1 rounded-sm p-0.5 text-muted-foreground after:absolute after:-inset-[3px] hover:bg-muted hover:text-foreground"
           >
             <X aria-hidden className="size-3.5" />
           </Link>

@@ -35,12 +35,10 @@ export function findPicked(
   artists: ArtistStat[],
 ): Picked {
   const airings = airingsOf(songs);
-  const songKey = songText ? nameKey(songText) : "";
-  const song = songKey
-    ? (songs.find((found) => nameKey(songLabel(found)) === songKey) ?? null)
-    : null;
   const artistKey = artistText ? nameKey(artistText) : "";
   const artist = artistKey ? (artists.find((found) => found.nameKey === artistKey) ?? null) : null;
+  const songKey = songText ? nameKey(songText) : "";
+  const song = songKey ? findSong(songKey, artist, songs) : null;
   const focus: Focus | null = song
     ? { kind: "song", song, standing: standing(song.plays, songs, airings) }
     : artist
@@ -62,9 +60,22 @@ export function findPicked(
   };
 }
 
+/** The song named "Title – Artist", or else by its title alone: the picked artist's, then the
+ * most played. */
+function findSong(key: string, artist: ArtistStat | null, songs: SongStat[]): SongStat | null {
+  const labelled = songs.find((found) => nameKey(songLabel(found)) === key);
+  if (labelled) return labelled;
+  const titled = songs.filter((found) => nameKey(found.title) === key).toSorted(byPlays);
+  const theirs = artist ? titled.find((found) => credits(found, artist)) : undefined;
+  return theirs ?? titled[0] ?? null;
+}
+
+const credits = (song: SongStat, artist: ArtistStat) =>
+  song.artists.some((credited) => credited.id === artist.id);
+
 /** The songs crediting `artist`. */
 export const songsBy = (artist: ArtistStat, songs: SongStat[]) =>
-  songs.filter((song) => song.artists.some((credited) => credited.id === artist.id));
+  songs.filter((song) => credits(song, artist));
 
 /** Each artist's songs, most played first, by artist id: `songsBy` for every artist at once. */
 export function songsByArtist(songs: SongStat[]): ReadonlyMap<number, SongStat[]> {

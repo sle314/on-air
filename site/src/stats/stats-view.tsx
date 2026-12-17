@@ -68,7 +68,7 @@ async function StatsHeading() {
   );
 }
 
-export async function StatsView({ searchParams, tab }: Props) {
+async function StatsView({ searchParams, tab }: Props) {
   const [t, tc, raw, shows] = await Promise.all([
     getTranslations(),
     getTranslations("countries"),
@@ -188,7 +188,9 @@ export async function StatsView({ searchParams, tab }: Props) {
                   summary={
                     query.episodes
                       ? t("stats.pickedEpisodes", { count: query.episodes.length })
-                      : t("stats.allEpisodes", { count: inRange.length })
+                      : query.from || query.to
+                        ? t("stats.allEpisodes", { count: inRange.length })
+                        : t("stats.everyEpisode", { count: inRange.length })
                   }
                 />
               </FilterField>
@@ -255,22 +257,24 @@ export async function StatsView({ searchParams, tab }: Props) {
         }
       >
         <div className="space-y-8">
-          <p className="text-sm text-muted-foreground">
-            {query.episodes
-              ? t("stats.picked", { count: countedEpisodes })
-              : t("stats.counted", { count: countedEpisodes })}
-            {query.episodes && (
-              <>
-                {" · "}
-                <Link
-                  href={statsHref({ ...query, episodes: null }, tab)}
-                  className="underline hover:text-foreground"
-                >
-                  {t("stats.clearPicks")}
-                </Link>
-              </>
-            )}
-          </p>
+          {inRange.length > 0 && (
+            <p className="text-sm text-muted-foreground">
+              {query.episodes
+                ? t("stats.picked", { count: countedEpisodes })
+                : t("stats.counted", { count: countedEpisodes })}
+              {query.episodes && (
+                <>
+                  {" · "}
+                  <Link
+                    href={statsHref({ ...query, episodes: null }, tab)}
+                    className="underline hover:text-foreground"
+                  >
+                    {t("stats.clear.episodes")}
+                  </Link>
+                </>
+              )}
+            </p>
+          )}
           <TabLinks
             label={t("stats.tabs")}
             tabs={STATS_TABS.map((each) => ({
@@ -279,7 +283,11 @@ export async function StatsView({ searchParams, tab }: Props) {
               current: each === tab,
             }))}
           />
-          {songs.length === 0 ? (
+          {inRange.length === 0 ? (
+            <p className="text-muted-foreground">
+              {t("stats.noEpisodes", { range: query.from || query.to ? "set" : "unset" })}
+            </p>
+          ) : songs.length === 0 ? (
             <p className="text-muted-foreground">{t("stats.noSongs")}</p>
           ) : tab === "highlights" ? (
             <HighlightsTab

@@ -47,6 +47,7 @@ export default async function SongPage({ params }: Props) {
   ]);
   const plays = episodes.reduce((sum, episode) => sum + episode.plays, 0);
   const allVersions = versions.reduce((sum, version) => sum + version.plays, plays);
+  const show = mostPlayedShow(episodes);
   const origin = [
     ...song.countries.map((code) => localCountryName(code, tc)),
     ...(song.firstReleased
@@ -80,19 +81,17 @@ export default async function SongPage({ params }: Props) {
           {origin.length > 0 && (
             <p className="text-sm text-muted-foreground">{origin.join(" · ")}</p>
           )}
-          <Link
-            href={statsHref(
-              {
-                show: mostPlayedShow(episodes),
-                artist: artists[0]?.name ?? null,
-                song: songLabel(song),
-              },
-              "highlights",
-            )}
-            className="inline-block text-sm text-muted-foreground underline hover:text-foreground"
-          >
-            {t("stats.seeHighlights")}
-          </Link>
+          {show && (
+            <Link
+              href={statsHref(
+                { show, artist: artists[0]?.name ?? null, song: songLabel(song) },
+                "highlights",
+              )}
+              className="inline-block text-sm text-muted-foreground underline hover:text-foreground"
+            >
+              {t("stats.seeHighlights")}
+            </Link>
+          )}
         </div>
       </header>
 

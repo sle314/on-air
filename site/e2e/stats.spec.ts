@@ -72,7 +72,7 @@ test("stats count a show's episodes in a date range, then picked ones", async ({
   await expect(songs.getByRole("link", { name: "Red Right Hand" })).toHaveCount(0);
   await expect(songs.getByRole("link", { name: "Кукавица" })).toBeVisible();
 
-  await page.getByRole("link", { name: "Count every episode in the range" }).click();
+  await page.getByRole("main").getByText("Count every episode", { exact: true }).click();
   await expect(page.getByText("Counted from 3 analysed episodes")).toBeVisible();
 });
 
@@ -141,7 +141,7 @@ test("a partial release year never reaches the address", async ({ page }) => {
 
 test("picks a new date range leaves out are dropped", async ({ page }) => {
   await page.goto("/stats?show=sample-show");
-  await page.getByText("All 5 in the range").click();
+  await page.getByText("All 5 episodes").click();
   await page.getByRole("checkbox", { name: /Jan 9, 2026/ }).check();
   await page.keyboard.press("Escape");
   await expect(page.getByText("Counted from 1 picked episode")).toBeVisible();
@@ -150,7 +150,7 @@ test("picks a new date range leaves out are dropped", async ({ page }) => {
   await expect(page).toHaveURL(/from=2026-02-01/);
   await expect(page.getByText("Counted from 2 analysed episodes")).toBeVisible();
   await expect(page.getByText(/picked/)).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Count every episode in the range" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Count every episode" })).toHaveCount(0);
   await expect(page.getByText("All 2 in the range")).toBeVisible();
   await expect(
     section(page, "Most played songs").getByRole("link", { name: "Red Right Hand" }),
@@ -159,14 +159,23 @@ test("picks a new date range leaves out are dropped", async ({ page }) => {
 
 test("changing the show drops the episodes picked in the last one", async ({ page }) => {
   await page.goto("/stats?show=sample-show");
-  await page.getByText("All 5 in the range").click();
+  await page.getByText("All 5 episodes").click();
   await page.getByRole("checkbox", { name: /Jan 9, 2026/ }).check();
   await page.keyboard.press("Escape");
   await expect(page).toHaveURL(/&e=\d+$/);
   await page.getByLabel("Show", { exact: true }).selectOption("empty-show");
   await expect(page).toHaveURL(/\/stats\?show=empty-show$/);
-  await expect(page.getByText("Counted from 0 analysed episodes")).toBeVisible();
-  await expect(page.getByText("No songs found in these episodes.")).toBeVisible();
+  await expect(page.getByText("This show has no analysed episodes yet.")).toBeVisible();
+  await expect(page.getByText(/Counted from/)).toHaveCount(0);
+  await expect(page.getByText("No songs found in these episodes.")).toHaveCount(0);
+});
+
+test("a range no analysed episode aired in says so, and nothing more", async ({ page }) => {
+  await page.goto("/stats?show=sample-show&from=2030-01-01");
+  await expect(page.getByText("No analysed episodes aired between these dates.")).toBeVisible();
+  await expect(page.getByText(/Counted from/)).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Most played songs" })).toHaveCount(0);
+  await expect(page.getByText("No songs found in these episodes.")).toHaveCount(0);
 });
 
 test("a dropdown applies its picks when a click outside closes it", async ({ page }) => {
@@ -215,7 +224,7 @@ test("on a phone, dropdowns open within the screen and the page never scrolls si
       () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
     );
   expect(await noSidewaysScroll()).toBe(true);
-  for (const button of ["All 5 in the range", "From any country", "Any genre"]) {
+  for (const button of ["All 5 episodes", "From any country", "Any genre"]) {
     await page.getByText(button, { exact: true }).filter({ visible: true }).click();
     const panel = page.locator("details[open] > div");
     await expect(panel).toBeVisible();
@@ -296,6 +305,7 @@ test("an artist's or song's page opens its own highlights", async ({ page }) => 
   await page.getByRole("button", { name: "Clear song" }).click();
   await expect(page).not.toHaveURL(/song=/);
   await expect(song).toHaveValue("");
+  await expect(page.getByRole("button", { name: "Clear both" })).toHaveCount(0);
   await expect(
     highlights.getByRole("heading", { name: "Nick Cave & The Bad Seeds" }),
   ).toBeVisible();
@@ -337,11 +347,45 @@ test("an artist's or song's page opens its own highlights", async ({ page }) => 
   await artist.fill("Nobody");
   await artist.press("Enter");
   await expect(page.getByText("Nothing called “Nobody” aired in these episodes.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Clear both" })).toHaveCount(0);
+  await song.fill("Nothing");
+  await song.press("Enter");
+  await expect(page.getByText("Nothing called “Nothing” aired in these episodes.")).toBeVisible();
   await page.getByRole("button", { name: "Clear both" }).click();
   await expect(page).not.toHaveURL(/artist=|song=/);
   await expect(artist).toHaveValue("");
   await expect(song).toHaveValue("");
   await expect(highlights.getByText("Played together")).toBeVisible();
+});
+
+test("songs and artists aired only outside a show offer no highlights", async ({ page }) => {
+  for (const path of ["/artists/queen-2", "/songs/queen-crown-jewels"]) {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.getByRole("link", { name: "See its highlights" })).toHaveCount(0);
+  }
+});
+
+test("picking a song keeps the picked artist when the song credits them", async ({ page }) => {
+  await page.goto("/stats/highlights?show=sample-show&artist=Leon%20Bridges");
+  const artist = page.getByLabel("Artist", { exact: true });
+  await expect(artist).toHaveValue("Leon Bridges");
+  await pickFromList(
+    page.getByLabel("Song", { exact: true }),
+    "Texas Sun – Khruangbin & Leon Bridges",
+  );
+  await expect(page).toHaveURL(/artist=Leon\+Bridges&song=Texas/);
+  await expect(artist).toHaveValue("Leon Bridges");
+});
+
+test("a song typed by its title alone is found", async ({ page }) => {
+  await page.goto("/stats/highlights?show=sample-show");
+  const song = page.getByLabel("Song", { exact: true });
+  await song.fill("red right hand");
+  await song.press("Enter");
+  await expect(page).toHaveURL(/song=red\+right\+hand/);
+  await expect(song).toHaveValue("Red Right Hand – Nick Cave & The Bad Seeds");
+  await expect(page.getByText(/aired in these episodes/)).toHaveCount(0);
 });
 
 test("a picked artist rides along when a filter changes", async ({ page }) => {
@@ -438,6 +482,31 @@ test("stats keep only the picked genres, counting artists from those songs", asy
   ).toBeVisible();
   await expect(highlights.getByRole("link", { name: "Кукавица" })).toHaveCount(0);
   await expect(highlights.getByRole("link", { name: /^Somebody To Love/ }).first()).toBeVisible();
+});
+
+test("a filter's clear button is easy to tap without moving its label", async ({ page }) => {
+  await page.goto("/stats?show=sample-show&from=2026-01-10");
+  const top = async (name: string) =>
+    (await page.getByLabel(name, { exact: true }).boundingBox())?.y;
+  expect(await top("From")).toBe(await top("To"));
+  const box = await page
+    .getByRole("link", { name: "Clear the start date", exact: true })
+    .boundingBox();
+  if (!box) throw new Error("no clear button");
+  const centre = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  const hit = (dx: number, dy: number) =>
+    page.evaluate(
+      ([x, y]) => document.elementFromPoint(x, y)?.closest("a")?.getAttribute("aria-label"),
+      [centre.x + dx, centre.y + dy] as const,
+    );
+  for (const [dx, dy] of [
+    [-11.5, 0],
+    [11.5, 0],
+    [0, -11.5],
+    [0, 11.5],
+  ] as const) {
+    expect(await hit(dx, dy)).toBe("Clear the start date");
+  }
 });
 
 test("each filter clears on its own, and offers to only while set", async ({ page }) => {

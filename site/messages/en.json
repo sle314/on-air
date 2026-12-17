@@ -130,7 +130,7 @@
   },
   "incomplete": {
     "title": "Possibly incomplete episodes",
-    "intro": "Some clips of these episodes couldn't be checked, so songs playing there may be missing. Each episode says where in its audio those clips start.",
+    "intro": "Some clips of these episodes couldn’t be checked, so songs playing there may be missing. Each episode says where in its audio those clips start.",
     "uncheckedAt": "Not checked at {times}",
     "uncheckedCount": "{count, plural, one {# clip} other {# clips}} not checked",
     "empty": "Every analysed episode was checked in full.",
@@ -144,8 +144,8 @@
     "to": "To",
     "counted": "Counted from {count, plural, one {# analysed episode} other {# analysed episodes}}",
     "picked": "Counted from {count, plural, one {# picked episode} other {# picked episodes}}",
-    "clearPicks": "Count every episode in the range",
     "noSongs": "No songs found in these episodes.",
+    "noEpisodes": "{range, select, set {No analysed episodes aired between these dates.} other {This show has no analysed episodes yet.}}",
     "tabs": "Stats views",
     "tab": {
       "played": "Most played",
@@ -156,6 +156,7 @@
     "countries": "Countries",
     "episodes": "Episodes",
     "allEpisodes": "All {count, number} in the range",
+    "everyEpisode": "All {count, number} episodes",
     "pickedEpisodes": "{count, plural, one {# picked} other {# picked}}",
     "selectShow": "Please select a show",
     "pickShow": "Select a show to see its stats.",

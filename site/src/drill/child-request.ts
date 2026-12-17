@@ -23,8 +23,10 @@ export function parseChildRequest(
   const showId = show === null ? undefined : plainId(show);
   if (!node || nodeId === null || showId === null) return null;
   const scope = scopeOf(search, showId);
-  // Picked episodes are checked against their show's episodes, so they need one.
-  if (scope.episodes !== undefined && showId === undefined) return null;
+  // Dates and picked episodes are snapped to their show's episodes, so they need one.
+  const narrowed =
+    scope.from !== undefined || scope.to !== undefined || scope.episodes !== undefined;
+  if (narrowed && showId === undefined) return null;
   return { kind: node, id: nodeId, scope };
 }
 

@@ -9,7 +9,8 @@ import { Input } from "@/shared/ui/input";
 export interface SongOption {
   /** "Title – Artist", as the song field shows it. */
   label: string;
-  /** Its first credited artist, put in the artist field when the song is picked. */
+  /** Put in the artist field when the song is picked: the picked artist when the song credits
+   * them, else its first credited artist. */
   artist: string | null;
 }
 
@@ -112,7 +113,7 @@ export function FocusPicker({
         }}
         wide
       />
-      {(artist || song) && (
+      {artist && song && (
         <Button
           variant="ghost"
           size="sm"
