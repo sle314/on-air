@@ -12,12 +12,12 @@ import { EpisodeDates, SongEntries, SongName } from "@/stats/highlight-lists";
 import { airingsOf, decadeSongs, decades, evergreens, LISTED, yearSpan } from "@/stats/highlights";
 import { percentOf } from "@/stats/percent";
 import {
+  type ArtistStat,
   airedAlongside,
   airingsByYear,
   neighbours,
-  type ShowArtist,
-  type ShowSong,
   type SongCount,
+  type SongStat,
   type StatsScope,
   type YearCount,
 } from "@/stats/queries";
@@ -32,8 +32,8 @@ export async function FocusField({
 }: {
   query: StatsQuery;
   picked: Picked;
-  songs: ShowSong[];
-  artists: ShowArtist[];
+  songs: SongStat[];
+  artists: ArtistStat[];
 }) {
   const t = await getTranslations("highlights.focus");
   const byName = (a: string, b: string) => a.localeCompare(b);
@@ -83,7 +83,7 @@ export async function FocusHighlights({
 }: {
   focus: Focus;
   scope: StatsScope;
-  songs: ShowSong[];
+  songs: SongStat[];
   aired: AiredIn;
 }) {
   const [t, tf, tg, tu] = await Promise.all([
@@ -117,7 +117,7 @@ export async function FocusHighlights({
   const released = yearSpan(own);
   const plays = airingsOf(own);
   const playCount = (count: number) => tu("plays", { count });
-  const episodesOf = (song: ShowSong) => episodesPanel(song, aired, t);
+  const episodesOf = (song: SongStat) => episodesPanel(song, aired, t);
   const focusName = focus.kind === "artist" ? focus.artist.name : focus.song.title;
   return (
     <section aria-label={t("label")} className="space-y-4">

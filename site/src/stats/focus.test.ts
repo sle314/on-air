@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { findPicked, songsByArtist } from "@/stats/focus";
-import type { ShowArtist, ShowSong } from "@/stats/queries";
-import { showArtist, showSong } from "@/testing/stats-rows";
+import type { ArtistStat, SongStat } from "@/stats/queries";
+import { artistStat, songStat } from "@/testing/stats-rows";
 
-const artist = (id: number, name: string, nameKey: string, plays: number): ShowArtist =>
-  showArtist(name, { id, nameKey, slug: nameKey, plays });
+const artist = (id: number, name: string, nameKey: string, plays: number): ArtistStat =>
+  artistStat(name, { id, nameKey, slug: nameKey, plays });
 
-const song = (title: string, by: ShowArtist, plays: number): ShowSong =>
-  showSong(title, {
+const song = (title: string, by: ArtistStat, plays: number): SongStat =>
+  songStat(title, {
     artist: by.name,
     artists: [{ id: by.id, name: by.name, nameKey: by.nameKey, slug: by.slug }],
     plays,
@@ -60,9 +60,9 @@ describe("songsByArtist", () => {
   it("gives each credited artist their songs, most played first", () => {
     const credit = (id: number) => ({ id, name: `Artist ${id}`, nameKey: "", slug: "" });
     const byArtist = songsByArtist([
-      showSong("x", { plays: 1, artists: [credit(1)] }),
-      showSong("y", { plays: 3, artists: [credit(1), credit(2)] }),
-      showSong("z", { plays: 2, artists: [credit(2)] }),
+      songStat("x", { plays: 1, artists: [credit(1)] }),
+      songStat("y", { plays: 3, artists: [credit(1), credit(2)] }),
+      songStat("z", { plays: 2, artists: [credit(2)] }),
     ]);
     expect(byArtist.get(1)?.map(({ title }) => title)).toEqual(["y", "x"]);
     expect(byArtist.get(2)?.map(({ title }) => title)).toEqual(["y", "z"]);

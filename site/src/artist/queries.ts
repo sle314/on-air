@@ -1,17 +1,20 @@
 import { sql } from "drizzle-orm";
 import { cacheLoadedData } from "@/db/cache";
 import { rows } from "@/db/client";
-import { inScope, type StatsScope } from "@/db/scope";
+import type { StatsScope } from "@/db/scope";
 import {
   ARTIST_COUNTRIES,
   ARTIST_SONG_COVER,
   airDate,
+  creditedArtists,
   creditsOf,
   FIRST_RELEASED,
+  inScope,
   ONLY_CREDITED_AIRINGS,
   SONG_COLUMNS,
   type SongSummary,
 } from "@/db/sql";
+import { WITH_SHOW } from "@/episode/queries";
 
 export interface Artist {
   id: number;
@@ -49,6 +52,19 @@ export async function artistBySlug(slug: string): Promise<number | undefined> {
   return found?.id;
 }
 
+/** The addresses of the artists credited on an aired song: the ones with a page. */
+export async function creditedArtistSlugs(): Promise<string[]> {
+  "use cache";
+  cacheLoadedData();
+  const artists = await rows<{ slug: string }>(sql`
+    with ${creditedArtists}
+    select distinct ar.slug
+    from artists ar
+    join credited c on c.artist_id = ar.id
+    where exists (select from airings a where a.recording = c.recording)`);
+  return artists.map((artist) => artist.slug);
+}
+
 /** An artist the site credits with at least one airing; others have no page. */
 export async function getArtist(id: number): Promise<Artist | undefined> {
   "use cache";
@@ -75,7 +91,7 @@ export async function getArtist(id: number): Promise<Artist | undefined> {
     join credited c on c.artist_id = ar.id
     join airings a on a.recording = c.recording
     join episodes e on e.id = a.episode_id
-    left join shows s on s.id = e.show_id
+    ${WITH_SHOW}
     where ar.id = ${id} and ${ONLY_CREDITED_AIRINGS}
     group by ar.id`);
   return artist;
@@ -108,6 +124,6 @@ export async function artistSongs(artistId: number, scope: StatsScope = {}): Pro
     join episodes e on e.id = a.episode_id
     where c.artist_id = ${artistId} and ${ONLY_CREDITED_AIRINGS}
       and ${inScope(scope)}
-    group by r.recording, r.track_id, r.title, r.artist, display.song_key, r.cover_url, display.genre
+    group by r.recording, r.track_id, r.title, r.artist, r.cover_url, display.id
     order by plays desc, "lastAired" desc, r.title, r.track_id`);
 }

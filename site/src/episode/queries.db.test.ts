@@ -6,8 +6,8 @@ import {
   showEpisodeList,
   tracklist,
 } from "@/episode/queries";
-import { getShow } from "@/show/queries";
 import { skipWithoutDatabase } from "@/testing/db";
+import { sampleShowId } from "@/testing/sample";
 
 describe.skipIf(skipWithoutDatabase)("episodes", () => {
   let episodes: EpisodeSummary[] = [];
@@ -18,8 +18,7 @@ describe.skipIf(skipWithoutDatabase)("episodes", () => {
   };
 
   beforeAll(async () => {
-    const show = await getShow("sample-show");
-    episodes = show ? await showEpisodeList(show.id) : [];
+    episodes = await showEpisodeList(await sampleShowId());
   });
 
   it("lists every listed episode of a show, with its hosted address", () => {

@@ -1,30 +1,17 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { artistSongs, getArtist } from "@/artist/queries";
-import { getShow } from "@/show/queries";
 import { getSong, songArtists, songEpisodes, songVersions } from "@/song/queries";
-import { artistStats, songStats } from "@/stats/queries";
-import { query, skipWithoutDatabase, testAdminUrl } from "@/testing/db";
+import { songStats } from "@/stats/queries";
+import { skipWithoutDatabase } from "@/testing/db";
+import { sampleShowId, sampleTrackIds } from "@/testing/sample";
 
-describe.skipIf(skipWithoutDatabase)("songs and artists", () => {
-  const trackIds = new Map<string, number[]>();
-  const artistIds = new Map<string, number>();
+describe.skipIf(skipWithoutDatabase)("songs", () => {
+  let show = 0;
+  let trackIds = new Map<string, number[]>();
   const tracks = (title: string) => trackIds.get(title) ?? [];
-  const artistId = (name: string) => artistIds.get(name) ?? 0;
 
   beforeAll(async () => {
-    const url = testAdminUrl();
-    for (const row of await query<{ id: string; title: string }>(
-      url,
-      "select id, title from tracks order by id",
-    )) {
-      trackIds.set(row.title, [...tracks(row.title), Number(row.id)]);
-    }
-    for (const row of await query<{ id: string; name: string }>(
-      url,
-      "select id, name from artists",
-    )) {
-      artistIds.set(row.name, Number(row.id));
-    }
+    show = await sampleShowId();
+    trackIds = await sampleTrackIds();
   });
 
   it("opens the same song from any copy of a recording", async () => {
@@ -73,28 +60,14 @@ describe.skipIf(skipWithoutDatabase)("songs and artists", () => {
     expect(aretha?.artist).toBe("Aretha Franklin");
     const everywhere = await songEpisodes(aretha?.recording ?? "");
     expect(everywhere.map((e) => e.showSlug)).toEqual([null, "sample-show"]);
-    const show = await getShow("sample-show");
-    const onShow = await songEpisodes(aretha?.recording ?? "", { show: show?.id ?? 0 });
+    const onShow = await songEpisodes(aretha?.recording ?? "", { show });
     expect(onShow.map((e) => e.showSlug)).toEqual(["sample-show"]);
   });
 
   it("gives song rows their cover and credited artists, linking both artists of a duet once", async () => {
-    const show = await getShow("sample-show");
-    const texasSun = (await songStats({ show: show?.id ?? 0 })).find(
-      (s) => s.title === "Texas Sun",
-    );
+    const texasSun = (await songStats({ show })).find((s) => s.title === "Texas Sun");
     expect(texasSun?.artists.map((a) => a.name)).toEqual(["Khruangbin", "Leon Bridges"]);
     expect(texasSun).toMatchObject({ plays: 2, coverUrl: expect.stringMatching(/^https:/) });
-  });
-
-  it("gives an artist credited only on a recording's other copy its plays, as the show page does", async () => {
-    const leon = await getArtist(artistId("Leon Bridges"));
-    expect(leon).toMatchObject({ plays: 2, songs: 1, episodes: 1, firstAired: "2025-12-05" });
-    const show = await getShow("sample-show");
-    const onShowPage = (await artistStats({ show: show?.id ?? 0 })).find(
-      (a) => a.name === "Leon Bridges",
-    );
-    expect(onShowPage?.plays).toBe(leon?.plays);
   });
 
   it("gives a song its countries, former states last, and its earliest release", async () => {
@@ -108,50 +81,5 @@ describe.skipIf(skipWithoutDatabase)("songs and artists", () => {
       (found) => found?.artist === "Queen",
     );
     expect(queen).toMatchObject({ countries: ["GB"], firstReleased: "1976-11-12" });
-  });
-
-  it("gives artists their countries, a former state they released songs in last", async () => {
-    expect((await getArtist(artistId("Цеца")))?.countries).toEqual(["RS"]);
-    expect((await getArtist(artistId("Đorđe Balašević")))?.countries).toEqual(["RS", "YU"]);
-    expect((await getArtist(artistId("Leon Bridges")))?.countries).toEqual(["US"]);
-    expect((await getArtist(artistId("!!!")))?.countries).toEqual([]);
-  });
-
-  it("gives an artist its photo and credit, and null when there is none", async () => {
-    expect((await getArtist(artistId("Đorđe Balašević")))?.photo).toEqual({
-      url: "https://upload.wikimedia.org/sample/400px-balasevic.jpg",
-      pageUrl: "https://commons.wikimedia.org/wiki/File:Balasevic_sample.jpg",
-      author: "Sample Author",
-      licence: "CC BY-SA 3.0",
-      licenceUrl: "https://creativecommons.org/licenses/by-sa/3.0",
-    });
-    expect((await getArtist(artistId("Цеца")))?.photo).toBeNull();
-  });
-
-  it("gives an artist the cover of its first song with one, for when it has no photo", async () => {
-    expect((await getArtist(artistId("Цеца")))?.songCover).toBe(
-      "https://is1-ssl.mzstatic.com/image/thumb/sample/cc/400x400cc.jpg",
-    );
-  });
-
-  it("gives an artist the show it aired in most", async () => {
-    expect((await getArtist(artistId("Цеца")))?.mainShow).toBe("sample-show");
-  });
-
-  it("has no page for an artist the site never credits", async () => {
-    expect(await getArtist(artistId("Khruangbin & Leon Bridges"))).toBeUndefined();
-  });
-
-  it("opens artists with non-Latin names or names that fold to nothing", async () => {
-    expect(await getArtist(artistId("Цеца"))).toMatchObject({ nameKey: "цеца", plays: 2 });
-    expect(await getArtist(artistId("!!!"))).toMatchObject({ nameKey: "", plays: 1 });
-  });
-
-  it("ranks an artist's songs, keeping a live take apart", async () => {
-    const songs = await artistSongs(artistId("Queen"));
-    expect(songs.map((s) => [s.title, s.plays])).toEqual([
-      ["Somebody To Love", 2],
-      ["Somebody To Love (Live)", 1],
-    ]);
   });
 });

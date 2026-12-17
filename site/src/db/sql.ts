@@ -1,4 +1,5 @@
 import { type SQL, sql } from "drizzle-orm";
+import type { StatsScope } from "@/db/scope";
 
 /** An episode's air date: the one its listing gave, else the day it was published (UTC).
  * Text, so it stays a calendar day instead of becoming a time-zone-shifted Date. */
@@ -22,10 +23,30 @@ const COUNTED_CREDIT = sql`
         and t.id = (select r.track_id from recordings r where r.recording = t.recording)
     )`;
 
-/** The artists each recording credits, with their first credit position; only the given
- * artist's recordings when one is given. */
+/** `column in (...)`, matching nothing for an empty list, which SQL itself refuses. */
+export function inList(column: SQL, values: readonly (string | number)[]): SQL {
+  if (values.length === 0) return sql`false`;
+  return sql`${column} in (${sql.join(
+    values.map((value) => sql`${value}`),
+    sql`, `,
+  )})`;
+}
+
+/** Keeps the episode `e` to a scope. */
+export function inScope({ show, from, to, episodes }: StatsScope): SQL {
+  const conditions = [
+    show === undefined ? undefined : sql`e.show_id = ${show}`,
+    from === undefined ? undefined : sql`${airDate("e")} >= ${from}::date`,
+    to === undefined ? undefined : sql`${airDate("e")} <= ${to}::date`,
+    episodes === undefined ? undefined : inList(sql`e.id`, episodes),
+  ].filter((condition) => condition !== undefined);
+  return conditions.length > 0 ? sql.join(conditions, sql` and `) : sql`true`;
+}
+
 export const creditedArtists = creditsOf(null);
 
+/** The artists each recording credits, with their first credit position; only the given
+ * artist's recordings when one is given. */
 export function creditsOf(artistId: number | null) {
   return sql`
 credited as (
@@ -46,6 +67,13 @@ export interface CreditedArtist {
   name: string;
   nameKey: string;
   slug: string;
+}
+
+export interface ArtistSummary extends CreditedArtist {
+  plays: number;
+  songs: number;
+  lastAired?: string;
+  imageUrl: string | null;
 }
 
 /** One recording's credited artists as a JSON array in credit order. A scalar subquery, so it

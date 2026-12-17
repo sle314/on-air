@@ -13,10 +13,10 @@ import {
   SongPlays,
 } from "@/stats/highlight-lists";
 import type { Decade } from "@/stats/highlights";
-import type { ShowSong } from "@/stats/queries";
+import type { SongStat } from "@/stats/queries";
 
 /** The panel a song's count opens: the episodes it aired in. */
-export const episodesPanel = (song: ShowSong, aired: AiredIn, t: HighlightText): Opened => ({
+export const episodesPanel = (song: SongStat, aired: AiredIn, t: HighlightText): Opened => ({
   title: t("panel.episodesWith", { name: song.title }),
   content: <EpisodeDates episodes={aired.get(song.recording) ?? []} t={t} />,
 });
@@ -31,7 +31,7 @@ export function DecadesCard({
   children,
 }: {
   found: Decade[];
-  songsIn: (start: number) => ShowSong[];
+  songsIn: (start: number) => SongStat[];
   plays: (count: number) => string;
   byline?: boolean;
   t: HighlightText;
@@ -60,7 +60,7 @@ export function EvergreensCard({
   dated = false,
   t,
 }: {
-  songs: ShowSong[];
+  songs: SongStat[];
   aired: AiredIn;
   plays: (count: number) => string;
   dated?: boolean;

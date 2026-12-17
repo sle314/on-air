@@ -22,6 +22,17 @@ export const SUMMARY_COLUMNS = sql`
 
 export const WITH_RUN = sql`from episodes e left join analysis_runs r on r.episode_id = e.id`;
 
+/** The show of the episode `e`, null for one outside any show. */
+export interface EpisodeShow {
+  showSlug: string | null;
+  showName: string | null;
+}
+
+/** Joins the show of the episode `e` as `s`, for `SHOW_COLUMNS`. */
+export const WITH_SHOW = sql`left join shows s on s.id = e.show_id`;
+
+export const SHOW_COLUMNS = sql`s.slug as "showSlug", s.name as "showName"`;
+
 const EPISODE_SUMMARY = sql`select ${SUMMARY_COLUMNS} ${WITH_RUN}`;
 
 /** Every episode of a show, cached per show so ordering and paging never query again. */
@@ -31,27 +42,31 @@ export async function showEpisodeList(showId: number): Promise<EpisodeSummary[]>
   return rows<EpisodeSummary>(sql`${EPISODE_SUMMARY} where e.show_id = ${showId}`);
 }
 
-export interface Episode extends EpisodeSummary {
+/** Every episode's id and air date, which make up its page address. */
+export async function episodeAddresses(): Promise<{ id: number; airDate: string }[]> {
+  "use cache";
+  cacheLoadedData();
+  return rows<{ id: number; airDate: string }>(sql`
+    select e.id::int, ${airDate("e")}::text as "airDate" from episodes e`);
+}
+
+export interface Episode extends EpisodeSummary, EpisodeShow {
   clips: number | null;
   failed: number | null;
-  showSlug: string | null;
-  showName: string | null;
 }
 
 export async function getEpisode(id: number): Promise<Episode | undefined> {
   "use cache";
   cacheLoadedData();
   const [episode] = await rows<Episode>(sql`
-    select ${SUMMARY_COLUMNS}, r.clips, r.failed, s.slug as "showSlug", s.name as "showName"
+    select ${SUMMARY_COLUMNS}, r.clips, r.failed, ${SHOW_COLUMNS}
     ${WITH_RUN}
-    left join shows s on s.id = e.show_id
+    ${WITH_SHOW}
     where e.id = ${id}`);
   return episode;
 }
 
-export interface IncompleteEpisode extends EpisodeSummary {
-  showSlug: string | null;
-  showName: string | null;
+export interface IncompleteEpisode extends EpisodeSummary, EpisodeShow {
   failed: number;
   /** Where each clip that couldn't be checked starts; empty for runs that didn't record it. */
   failedAt: number[];
@@ -62,10 +77,10 @@ export async function incompleteEpisodes(): Promise<IncompleteEpisode[]> {
   "use cache";
   cacheLoadedData();
   return rows<IncompleteEpisode>(sql`
-    select ${SUMMARY_COLUMNS}, s.slug as "showSlug", s.name as "showName", r.failed,
+    select ${SUMMARY_COLUMNS}, ${SHOW_COLUMNS}, r.failed,
            array(select unnest(r.failed_at) order by 1) as "failedAt"
     ${WITH_RUN}
-    left join shows s on s.id = e.show_id
+    ${WITH_SHOW}
     where r.failed > 0
     order by "airDate" desc, e.id`);
 }

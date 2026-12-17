@@ -6,10 +6,11 @@ import { ArtistPhoto } from "@/artist/artist-photo";
 import { artistJsonLd, artistMetadata } from "@/artist/artist-seo";
 import { artistBySlug, artistSongs, getArtist } from "@/artist/queries";
 import { Artwork } from "@/artwork/artwork";
-import { artistParams } from "@/db/routes";
+import { localCountryName } from "@/countries/country-filter";
 import { DrillList } from "@/drill/drill-list";
-import { airDate, countryName } from "@/i18n/format";
+import { airDate } from "@/i18n/format";
 import { songRow } from "@/list/rows";
+import { artistParams } from "@/routes/params";
 import { JsonLd } from "@/seo/json-ld";
 import { OutLink } from "@/shared/out-link";
 import { fromSlug } from "@/shared/ref";
@@ -33,7 +34,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function ArtistPage({ params }: Props) {
   const artist = await fromSlug(params, artistBySlug, getArtist);
   if (!artist) notFound();
-  const t = await getTranslations();
+  const [t, tc] = await Promise.all([getTranslations(), getTranslations("countries")]);
   const songs = await artistSongs(artist.id);
   const photo = artist.photo;
   return (
@@ -64,9 +65,7 @@ export default async function ArtistPage({ params }: Props) {
           <h1 className="font-heading text-3xl font-semibold tracking-tight">{artist.name}</h1>
           {artist.countries.length > 0 && (
             <p className="text-lg">
-              {artist.countries
-                .map((code) => countryName(code, (former) => t(`countries.former.${former}`)))
-                .join(" · ")}
+              {artist.countries.map((code) => localCountryName(code, tc)).join(" · ")}
             </p>
           )}
           <p className="text-sm text-muted-foreground">

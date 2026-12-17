@@ -1,4 +1,4 @@
-import type { ShowArtist, ShowSong, SongPair } from "@/stats/queries";
+import type { ArtistStat, SongPair, SongStat } from "@/stats/queries";
 
 /** The most entries a highlight lists, all in a box that scrolls. */
 export const LISTED = 100;
@@ -30,7 +30,7 @@ export interface Totals {
   released: { first: number; last: number } | null;
 }
 
-export function totals(songs: ShowSong[], artists: ShowArtist[]): Totals {
+export function totals(songs: SongStat[], artists: ArtistStat[]): Totals {
   return {
     airings: airingsOf(songs),
     songs: songs.length,
@@ -43,7 +43,7 @@ export function totals(songs: ShowSong[], artists: ShowArtist[]): Totals {
 }
 
 /** Artists aired often from only a few songs: the most plays per song first. */
-export function favourites(artists: ShowArtist[]): ShowArtist[] {
+export function favourites(artists: ArtistStat[]): ArtistStat[] {
   return artists
     .filter((artist) => artist.plays >= FAVOURITE_PLAYS && artist.plays > artist.songs)
     .toSorted(
@@ -54,7 +54,7 @@ export function favourites(artists: ShowArtist[]): ShowArtist[] {
 }
 
 /** Artists with the most different songs aired. */
-export function catalogues(artists: ShowArtist[]): ShowArtist[] {
+export function catalogues(artists: ArtistStat[]): ArtistStat[] {
   return artists
     .filter((artist) => artist.songs > 1)
     .toSorted((a, b) => b.songs - a.songs || b.plays - a.plays || a.name.localeCompare(b.name))
@@ -62,7 +62,7 @@ export function catalogues(artists: ShowArtist[]): ShowArtist[] {
 }
 
 /** Songs aired again after the longest stretch between their first and last airing. */
-export function evergreens(songs: ShowSong[]): ShowSong[] {
+export function evergreens(songs: SongStat[]): SongStat[] {
   return songs
     .filter((song) => song.firstAired < song.lastAired)
     .toSorted(
@@ -74,7 +74,7 @@ export function evergreens(songs: ShowSong[]): ShowSong[] {
 }
 
 /** Airings by the decade their songs first came out, oldest first, gaps included. */
-export function decades(songs: ShowSong[]): Decade[] {
+export function decades(songs: SongStat[]): Decade[] {
   const plays = new Map<number, number>();
   for (const song of songs) {
     const year = releaseYear(song);
@@ -92,7 +92,7 @@ export function decades(songs: ShowSong[]): Decade[] {
 }
 
 /** The most played songs that first came out in the decade starting `start`. */
-export function decadeSongs(songs: ShowSong[], start: number, limit: number): ShowSong[] {
+export function decadeSongs(songs: SongStat[], start: number, limit: number): SongStat[] {
   return songs
     .filter((song) => {
       const year = releaseYear(song);
@@ -103,7 +103,7 @@ export function decadeSongs(songs: ShowSong[], start: number, limit: number): Sh
 }
 
 /** The release year half the airings are older than, of the songs whose year is known. */
-export function typicalYear(songs: ShowSong[]): number | null {
+export function typicalYear(songs: SongStat[]): number | null {
   const dated = songs
     .map((song) => ({ year: releaseYear(song), plays: song.plays }))
     .filter((song): song is { year: number; plays: number } => song.year !== null)
@@ -118,7 +118,7 @@ export function typicalYear(songs: ShowSong[]): number | null {
 }
 
 /** The songs that first came out longest ago. */
-export function oldest(songs: ShowSong[]): ShowSong[] {
+export function oldest(songs: SongStat[]): SongStat[] {
   return songs
     .filter((song) => song.firstReleased)
     .toSorted((a, b) => (a.firstReleased ?? "").localeCompare(b.firstReleased ?? ""))
@@ -127,8 +127,8 @@ export function oldest(songs: ShowSong[]): ShowSong[] {
 
 /** The most aired values of a field, with their share of all airings. */
 export function shares(
-  songs: ShowSong[],
-  valuesOf: (song: ShowSong) => readonly (string | null)[],
+  songs: SongStat[],
+  valuesOf: (song: SongStat) => readonly (string | null)[],
 ): Share[] {
   const all = airingsOf(songs);
   const plays = new Map<string, number>();
@@ -144,30 +144,30 @@ export function shares(
 }
 
 /** Pairs of songs aired together, kept only when both songs are among `songs`. */
-export function pairs(found: SongPair[], songs: ShowSong[]): [ShowSong, ShowSong, number][] {
+export function pairs(found: SongPair[], songs: SongStat[]): [SongStat, SongStat, number][] {
   const byRecording = new Map(songs.map((song) => [song.recording, song]));
   return found
     .flatMap(({ first, second, episodes }) => {
       const a = byRecording.get(first);
       const b = byRecording.get(second);
-      return a && b ? [[a, b, episodes] as [ShowSong, ShowSong, number]] : [];
+      return a && b ? [[a, b, episodes] as [SongStat, SongStat, number]] : [];
     })
     .slice(0, LISTED);
 }
 
-export function releaseYear(song: Pick<ShowSong, "firstReleased">): number | null {
+export function releaseYear(song: Pick<SongStat, "firstReleased">): number | null {
   const year = Number.parseInt(song.firstReleased?.slice(0, 4) ?? "", 10);
   return Number.isNaN(year) ? null : year;
 }
 
 /** The oldest and newest release years among `songs`, when any has one. */
-export function yearSpan(songs: ShowSong[]): { first: number; last: number } | null {
+export function yearSpan(songs: SongStat[]): { first: number; last: number } | null {
   const years = songs.flatMap((song) => releaseYear(song) ?? []);
   return years.length > 0 ? { first: Math.min(...years), last: Math.max(...years) } : null;
 }
 
 /** Most played first, then by title. */
-export const byPlays = (a: ShowSong, b: ShowSong) =>
+export const byPlays = (a: SongStat, b: SongStat) =>
   b.plays - a.plays || a.title.localeCompare(b.title);
 
 export const airingsOf = (songs: { plays: number }[]) =>

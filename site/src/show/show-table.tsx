@@ -6,7 +6,6 @@ import {
   isRanking,
   PAGE_SIZES,
   parseTable,
-  type SearchParams,
   type TableSpec,
   type TableState,
   tableHref,
@@ -15,6 +14,7 @@ import {
 import { Choices, LetterBar, Pagination } from "@/list/table-controls";
 import { LoadingPage } from "@/loading/loading-page";
 import { SkeletonGrid } from "@/loading/skeleton-grid";
+import type { SearchParams } from "@/shared/urls";
 
 interface Props<Row, Sort extends string> {
   /** Awaited here, so only the table waits for the request and the page around it is built ahead. */

@@ -3,20 +3,16 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
+import { OverviewCountryFilter, OverviewList, OverviewListLoading } from "@/drill/overview-list";
 import { showEpisodeList } from "@/episode/queries";
-import { OverviewCountryFilter, OverviewList, OverviewListLoading } from "@/list/overview-list";
 import { artistRow, episodeRow, songRow } from "@/list/rows";
-import {
-  ARTIST_TABLE,
-  countriesIn,
-  EPISODE_TABLE,
-  type SearchParams,
-  SONG_TABLE,
-} from "@/list/table";
+import { countriesIn } from "@/list/table";
+import { showParams } from "@/routes/params";
 import { pageMetadata } from "@/seo/metadata";
 import { SectionHeading } from "@/shared/section-heading";
-import { decoded, type ShowSection, showPath, showSectionPath } from "@/shared/urls";
-import { getShow, showParams } from "@/show/queries";
+import { type SearchParams, type ShowSection, showPath, showSectionPath } from "@/shared/urls";
+import { showFromParams } from "@/show/from-params";
+import { ARTIST_TABLE, EPISODE_TABLE, SONG_TABLE } from "@/show/table-specs";
 import { artistStats, songStats } from "@/stats/queries";
 
 interface Props {
@@ -28,7 +24,7 @@ export const generateStaticParams = showParams;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const t = await getTranslations();
-  const show = await getShow(decoded((await params).slug));
+  const show = await showFromParams(params);
   if (!show) return { title: t("notFound.title") };
   return pageMetadata({
     title: show.name,
@@ -39,7 +35,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function ShowPage({ params, searchParams }: Props) {
-  const show = await getShow(decoded((await params).slug));
+  const show = await showFromParams(params);
   if (!show) notFound();
   const t = await getTranslations();
   const [songs, artists, episodes] = await Promise.all([

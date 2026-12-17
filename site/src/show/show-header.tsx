@@ -2,13 +2,13 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { Artwork } from "@/artwork/artwork";
 import { SkeletonGrid } from "@/loading/skeleton-grid";
-import { decoded, showPath, showSectionPath } from "@/shared/urls";
-import { getShow } from "@/show/queries";
+import { showPath, showSectionPath } from "@/shared/urls";
+import { showFromParams } from "@/show/from-params";
 import { ShowTabs } from "@/show/show-tabs";
 
 /** A show's name, artwork and progress, with tabs for its sections. */
 export async function ShowHeader({ params }: { params: Promise<{ slug: string }> }) {
-  const show = await getShow(decoded((await params).slug));
+  const show = await showFromParams(params);
   if (!show) notFound();
   const t = await getTranslations();
   return (

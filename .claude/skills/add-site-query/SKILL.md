@@ -13,8 +13,9 @@ one.
 
 1. **Put it with its feature** in `site/src/<feature>/queries.ts` (`episode`, `song`,
    `artist`, `show`, `stats`, `search`). Reuse the shared column lists and joins
-   (`SONG_COLUMNS`, `artistsOf`, `creditsOf` in `src/db/sql.ts`; `SUMMARY_COLUMNS`,
-   `WITH_RUN` in `src/episode/queries.ts`) instead of writing them again.
+   (`SONG_COLUMNS`, `artistsOf`, `creditsOf`, `inScope`, `inList` in `src/db/sql.ts`;
+   `SUMMARY_COLUMNS`, `WITH_RUN`, `WITH_SHOW` in `src/episode/queries.ts`) instead of writing
+   them again.
 2. **Shape**: an exported interface for the row, then
 
    ```ts
@@ -37,8 +38,9 @@ one.
    cached list per show when the page sorts and pages it in many ways (see `showEpisodeList`).
 5. **Test it** in `queries.db.test.ts` beside the query, inside
    `describe.skipIf(skipWithoutDatabase)`, against the sample data (`sample-show`, built by
-   `site/fixtures/build.py`): exact rows, order, and the edge cases (not analysed,
-   incomplete, guest mixes, missing artwork). If the sample data lacks a case, add it there.
+   `site/fixtures/build.py`; `src/testing/sample.ts` looks up its ids): exact rows, order,
+   and the edge cases (not analysed, incomplete, guest mixes, missing artwork). If the
+   sample data lacks a case, add it there.
 6. **Page text** from the result goes through `messages/en.json`; the interface-text lint
    rule rejects literal words in JSX.
 7. **Check**: `pnpm check` for the query and its test; `scripts/check.sh site` when a page

@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { CountryFilterForm, namedCountries } from "@/countries/country-filter";
+import { parseCountries } from "@/countries/filter";
 import { DrillList } from "@/drill/drill-list";
 import { artistRow, songRow } from "@/list/rows";
-import { parseCountries, type SearchParams } from "@/list/table";
 import { nameKey } from "@/search/fold";
 import { type Matches, searchArtists, searchCountries, searchSongs } from "@/search/queries";
 import { MAX_QUERY } from "@/search/search";
 import { SectionHeading } from "@/shared/section-heading";
+import type { SearchParams } from "@/shared/urls";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations();

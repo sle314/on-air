@@ -1,8 +1,8 @@
 import { artistSongs, getArtist } from "@/artist/queries";
 import type { ChildRequest } from "@/drill/child-request";
 import { getEpisode, tracklist } from "@/episode/queries";
-import { approximateTime } from "@/i18n/format";
-import { airingRow, type ListRow, type RowMessage, songRow, type Translate } from "@/list/rows";
+import type { Translate } from "@/i18n/index";
+import { airingRow, type ListRow, type RowMessage, songRow, tracklistRow } from "@/list/rows";
 import { getShowById } from "@/show/queries";
 import { getSong, songEpisodes } from "@/song/queries";
 import { keptSongs } from "@/stats/song-filter";
@@ -25,17 +25,13 @@ export async function childrenOf(
   request: ChildRequest,
   t: Translate<ChildMessage>,
 ): Promise<Children | null> {
-  const { id, scope = {} } = request;
+  const { id, scope } = request;
   const { show } = scope;
   if (show !== undefined && !(await getShowById(show))) return null;
   switch (request.kind) {
     case "artist": {
       if (!(await getArtist(id))) return null;
-      const songs = keptSongs(await artistSongs(id, scope), {
-        genres: scope.genres ?? [],
-        releasedFrom: scope.releasedFrom ?? null,
-        releasedTo: scope.releasedTo ?? null,
-      });
+      const songs = keptSongs(await artistSongs(id, scope), scope);
       return { rows: songs.map((song) => songRow(song, t, { show, scope })) };
     }
     case "song": {
@@ -51,14 +47,7 @@ export async function childrenOf(
       if (!episode?.analysed) return null;
       const songs = await tracklist(id);
       return {
-        rows: songs.map((song) =>
-          songRow(song, t, {
-            show,
-            scope,
-            at: t("song.appearsAt", { time: approximateTime(song.startS) }),
-            key: `${song.startS}-${song.trackId}`,
-          }),
-        ),
+        rows: songs.map((song) => tracklistRow(song, t, { show, scope })),
         note: episode.incomplete ? t("episode.incompleteBody") : undefined,
         empty: songs.length === 0 ? t("episode.noSongs") : undefined,
       };

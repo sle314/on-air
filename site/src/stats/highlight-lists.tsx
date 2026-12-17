@@ -5,7 +5,7 @@ import { airDate } from "@/i18n/format";
 import { Details } from "@/shared/details";
 import { artistPath, episodePath, songPath } from "@/shared/urls";
 import type { AiredEpisode } from "@/stats/aired-in";
-import type { ShowSong } from "@/stats/queries";
+import type { SongStat } from "@/stats/queries";
 
 export type HighlightText = Awaited<ReturnType<typeof getTranslations<"highlights">>>;
 
@@ -52,14 +52,14 @@ export function Entry({ name, value, opens }: { name: ReactNode; value: string; 
 }
 
 /** A ranked list of songs, each named with its artists, beside the value `value` gives. */
-export function SongEntries<T extends { song: ShowSong }>({
+export function SongEntries<T extends { song: SongStat }>({
   found,
   value,
   opens,
 }: {
   found: T[];
   value: (entry: T) => string;
-  opens?: (song: ShowSong) => Opened;
+  opens?: (song: SongStat) => Opened;
 }) {
   return (
     <Ranked>
@@ -75,7 +75,7 @@ export function SongEntries<T extends { song: ShowSong }>({
   );
 }
 
-export function SongName({ song }: { song: ShowSong }) {
+export function SongName({ song }: { song: SongStat }) {
   return (
     <span className="block">
       <Link href={songPath(song.slug)}>{song.title}</Link>
@@ -100,7 +100,7 @@ export function SongPlays({
   plays,
   byline = false,
 }: {
-  songs: ShowSong[];
+  songs: SongStat[];
   plays: (count: number) => string;
   byline?: boolean;
 }) {

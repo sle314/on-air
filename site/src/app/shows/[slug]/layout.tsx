@@ -1,5 +1,5 @@
 import { type ReactNode, Suspense } from "react";
-import { showParams } from "@/show/queries";
+import { showParams } from "@/routes/params";
 import { ShowHeader, ShowHeaderLoading } from "@/show/show-header";
 
 interface Props {

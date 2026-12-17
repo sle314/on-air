@@ -7,8 +7,8 @@ import {
   type CountryText,
   countrySummary,
 } from "@/countries/country-filter";
+import type { CountryFilter } from "@/countries/filter";
 import { airDate } from "@/i18n/format";
-import type { CountryFilter } from "@/list/table";
 import { ChoiceList } from "@/shared/choice-list";
 import { ClearLink } from "@/shared/clear-link";
 import { Dropdown } from "@/shared/dropdown";

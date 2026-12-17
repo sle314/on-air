@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { parseChildRequest, scopeSearch } from "@/drill/child-request";
+import { ANY_SONG } from "@/db/scope";
+import { childrenUrl, parseChildRequest } from "@/drill/child-request";
 
 const childrenOf = vi.hoisted(() => vi.fn());
 vi.mock("@/drill/children", () => ({ childrenOf }));
@@ -16,11 +17,15 @@ describe("parseChildRequest", () => {
   const search = (text = "") => new URLSearchParams(text);
 
   it("reads a kind, an id and an optional scope", () => {
-    expect(parseChildRequest("artist", "12", search())).toEqual({ kind: "artist", id: 12 });
+    expect(parseChildRequest("artist", "12", search())).toEqual({
+      kind: "artist",
+      id: 12,
+      scope: ANY_SONG,
+    });
     expect(parseChildRequest("episode", "7", search("show=3"))).toEqual({
       kind: "episode",
       id: 7,
-      scope: { show: 3 },
+      scope: { show: 3, ...ANY_SONG },
     });
     expect(
       parseChildRequest(
@@ -37,16 +42,27 @@ describe("parseChildRequest", () => {
         episodes: [4, 9],
         genres: ["Rock"],
         releasedFrom: 1970,
+        releasedTo: null,
       },
     });
   });
 
   it("writes a scope back as the address it is read from", () => {
-    const scope = { show: 3, to: "2026-06-30", episodes: [4], genres: ["Rock"], releasedTo: 1989 };
-    const written = scopeSearch(scope);
-    expect(written).toBe("show=3&to=2026-06-30&e=4&genre=Rock&rto=1989");
-    expect(parseChildRequest("song", "1", search(written))?.scope).toEqual(scope);
-    expect(scopeSearch(undefined)).toBe("");
+    const scope = {
+      show: 3,
+      to: "2026-06-30",
+      episodes: [4],
+      genres: ["Rock"],
+      releasedFrom: null,
+      releasedTo: 1989,
+    };
+    const url = new URL(childrenUrl({ kind: "song", id: 1, scope }), "http://localhost");
+    expect(url.pathname + url.search).toBe(
+      "/api/children/song/1?show=3&to=2026-06-30&e=4&genre=Rock&rto=1989",
+    );
+    expect(parseChildRequest("song", "1", url.searchParams)?.scope).toEqual(scope);
+    expect(childrenUrl({ kind: "song", id: 1 })).toBe("/api/children/song/1");
+    expect(childrenUrl({ kind: "song", id: 1, scope: ANY_SONG })).toBe("/api/children/song/1");
   });
 
   it("refuses anything else", () => {
@@ -75,7 +91,7 @@ describe("GET /api/children", () => {
     expect(response.headers.get("cache-control")).toBe("public, max-age=60");
     expect(await response.json()).toEqual({ rows: [], empty: "episode.noSongs" });
     expect(childrenOf).toHaveBeenCalledWith(
-      { kind: "episode", id: 7, scope: { show: 3 } },
+      { kind: "episode", id: 7, scope: { show: 3, ...ANY_SONG } },
       expect.any(Function),
     );
   });

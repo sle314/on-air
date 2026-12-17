@@ -2,21 +2,17 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { namedCountries } from "@/countries/country-filter";
+import { OverviewList, OverviewListLoading } from "@/drill/overview-list";
 import { anyOfList } from "@/i18n/format";
-import { OverviewList, OverviewListLoading } from "@/list/overview-list";
 import { artistRow, songRow } from "@/list/rows";
-import {
-  ARTIST_TABLE,
-  countriesIn,
-  keptByCountry,
-  type SearchParams,
-  SONG_TABLE,
-} from "@/list/table";
+import { countriesIn, keptByCountry } from "@/list/table";
 import { FilterBar } from "@/shared/filter-bar";
 import { SectionHeading } from "@/shared/section-heading";
 import { TabLinks } from "@/shared/tab-links";
 import { Input } from "@/shared/ui/input";
+import type { SearchParams } from "@/shared/urls";
 import { listShows } from "@/show/queries";
+import { ARTIST_TABLE, SONG_TABLE } from "@/show/table-specs";
 import { airedIn } from "@/stats/aired-in";
 import { HighlightsTab } from "@/stats/highlights-tab";
 import {

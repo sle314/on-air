@@ -1,14 +1,17 @@
-import { type SQL, sql } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 import { cacheLoadedData } from "@/db/cache";
 import { rows } from "@/db/client";
-import { inScope, type StatsScope } from "@/db/scope";
+import type { StatsScope } from "@/db/scope";
 import {
   ARTIST_COUNTRIES,
   ARTIST_IMAGE,
+  type ArtistSummary,
   airDate,
   COUNTRIES,
   creditedArtists,
   FIRST_RELEASED,
+  inList,
+  inScope,
   SONG_COLUMNS,
   type SongSummary,
 } from "@/db/sql";
@@ -16,7 +19,7 @@ import { type EpisodeSummary, SUMMARY_COLUMNS, WITH_RUN } from "@/episode/querie
 
 export type { StatsScope };
 
-export interface ShowSong extends SongSummary {
+export interface SongStat extends SongSummary {
   recording: string;
   /** ISO codes of the countries it comes from, former states such as "YU" last. */
   countries: string[];
@@ -30,27 +33,30 @@ export interface ShowSong extends SongSummary {
   label: string | null;
 }
 
-export interface ShowArtist {
-  id: number;
-  name: string;
-  nameKey: string;
-  slug: string;
+export interface ArtistStat extends ArtistSummary {
   /** ISO codes of the countries it belongs to, former states such as "YU" last. */
   countries: string[];
-  plays: number;
-  songs: number;
   lastAired: string;
-  imageUrl: string | null;
 }
+
+/** Each airing `a` with its episode `e`, for keeping to a scope with `inScope`. */
+const FROM_AIRINGS = sql`from airings a join episodes e on e.id = a.episode_id`;
+
+/** Each song once per episode of the scope it aired in. */
+const airedOnce = (scope: StatsScope) => sql`aired as (
+    select distinct a.episode_id, a.recording
+    ${FROM_AIRINGS}
+    where ${inScope(scope)}
+)`;
 
 // Every row of a scope at once, cached per scope, so sorting, filtering and paging never
 // query again.
 
 /** Every song aired in a scope, with its plays, episodes and last airing there. */
-export async function songStats(scope: StatsScope): Promise<ShowSong[]> {
+export async function songStats(scope: StatsScope): Promise<SongStat[]> {
   "use cache";
   cacheLoadedData();
-  return rows<ShowSong>(sql`
+  return rows<SongStat>(sql`
     select
         r.recording,
         ${SONG_COLUMNS},
@@ -62,8 +68,7 @@ export async function songStats(scope: StatsScope): Promise<ShowSong[]> {
         count(distinct a.episode_id)::int as episodes,
         min(${airDate("e")})::text as "firstAired",
         max(${airDate("e")})::text as "lastAired"
-    from airings a
-    join episodes e on e.id = a.episode_id
+    ${FROM_AIRINGS}
     join recordings r on r.recording = a.recording
     join tracks display on display.id = r.track_id
     where ${inScope(scope)}
@@ -71,18 +76,17 @@ export async function songStats(scope: StatsScope): Promise<ShowSong[]> {
 }
 
 /** Every artist credited in a scope, with their plays, songs and last airing there. */
-export async function artistStats(scope: StatsScope): Promise<ShowArtist[]> {
+export async function artistStats(scope: StatsScope): Promise<ArtistStat[]> {
   "use cache";
   cacheLoadedData();
-  return rows<ShowArtist>(sql`
+  return rows<ArtistStat>(sql`
     with ${creditedArtists}
     select
         ar.id::int, ar.name, ar.name_key as "nameKey", ar.slug, ${ARTIST_COUNTRIES}, ${ARTIST_IMAGE},
         count(*)::int as plays,
         count(distinct a.recording)::int as songs,
         max(${airDate("e")})::text as "lastAired"
-    from airings a
-    join episodes e on e.id = a.episode_id
+    ${FROM_AIRINGS}
     join credited c on c.recording = a.recording
     join artists ar on ar.id = c.artist_id
     where ${inScope(scope)}
@@ -115,8 +119,7 @@ export async function episodeLinks(scope: StatsScope): Promise<EpisodeLink[]> {
   cacheLoadedData();
   return rows<EpisodeLink>(sql`
     select a.recording, a.episode_id::int as episode, count(*)::int as plays
-    from airings a
-    join episodes e on e.id = a.episode_id
+    ${FROM_AIRINGS}
     where ${inScope(scope)}
     group by a.recording, a.episode_id`);
 }
@@ -133,12 +136,7 @@ export async function playedTogether(scope: StatsScope, limit: number): Promise<
   "use cache";
   cacheLoadedData();
   return rows<SongPair>(sql`
-    with aired as (
-        select distinct a.episode_id, a.recording
-        from airings a
-        join episodes e on e.id = a.episode_id
-        where ${inScope(scope)}
-    )
+    with ${airedOnce(scope)}
     select x.recording as first, y.recording as second, count(*)::int as episodes
     from aired x
     join aired y on y.episode_id = x.episode_id and y.recording > x.recording
@@ -146,15 +144,6 @@ export async function playedTogether(scope: StatsScope, limit: number): Promise<
     having count(*) > 1
     order by episodes desc, first, second
     limit ${limit}`);
-}
-
-/** `column in (...)` for a list that may be empty, which SQL itself refuses. */
-function inList(column: SQL, values: string[]): SQL {
-  if (values.length === 0) return sql`false`;
-  return sql`${column} in (${sql.join(
-    values.map((value) => sql`${value}`),
-    sql`, `,
-  )})`;
 }
 
 /** A song aired near the chosen ones, and in how many episodes, or how many times. */
@@ -173,12 +162,7 @@ export async function airedAlongside(
   "use cache";
   cacheLoadedData();
   return rows<SongCount>(sql`
-    with aired as (
-        select distinct a.episode_id, a.recording
-        from airings a
-        join episodes e on e.id = a.episode_id
-        where ${inScope(scope)}
-    )
+    with ${airedOnce(scope)}
     select recording, count(*)::int as count
     from aired
     where episode_id in (
@@ -202,8 +186,7 @@ export async function airingsByYear(scope: StatsScope, recordings: string[]): Pr
   cacheLoadedData();
   return rows<YearCount>(sql`
     select extract(year from ${airDate("e")})::int as year, count(*)::int as count
-    from airings a
-    join episodes e on e.id = a.episode_id
+    ${FROM_AIRINGS}
     where ${inScope(scope)} and ${inList(sql`a.recording`, recordings)}
     group by 1
     order by 1`);
@@ -228,8 +211,7 @@ export async function neighbours(
             a.recording,
             lag(a.recording) over running as before,
             lead(a.recording) over running as after
-        from airings a
-        join episodes e on e.id = a.episode_id
+        ${FROM_AIRINGS}
         where ${inScope(scope)}
           and a.episode_id in (select episode_id from airings where recording = ${recording})
         window running as (partition by a.episode_id order by a.start_s, a.recording)

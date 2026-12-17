@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import type { SearchParams } from "@/list/table";
+import type { SearchParams } from "@/shared/urls";
 import { StatsPage } from "@/stats/stats-view";
 
 export async function generateMetadata(): Promise<Metadata> {

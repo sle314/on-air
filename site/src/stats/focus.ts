@@ -1,6 +1,6 @@
 import { nameKey } from "@/search/fold";
 import { airingsOf, byPlays } from "@/stats/highlights";
-import type { ShowArtist, ShowSong } from "@/stats/queries";
+import type { ArtistStat, SongStat } from "@/stats/queries";
 
 /** Where an artist or song stands among all of them: 1 for the most played. */
 export interface Standing {
@@ -11,17 +11,17 @@ export interface Standing {
 }
 
 export type Focus =
-  | { kind: "artist"; artist: ShowArtist; songs: ShowSong[]; standing: Standing }
-  | { kind: "song"; song: ShowSong; standing: Standing };
+  | { kind: "artist"; artist: ArtistStat; songs: SongStat[]; standing: Standing }
+  | { kind: "song"; song: SongStat; standing: Standing };
 
 /** How a song is named in the song field: its title, then its credit. */
-export const songLabel = (song: Pick<ShowSong, "title" | "artist">) =>
+export const songLabel = (song: Pick<SongStat, "title" | "artist">) =>
   `${song.title} – ${song.artist}`;
 
 /** What the artist and song fields name, matched as search matches names. */
 export interface Picked {
-  artist: ShowArtist | null;
-  song: ShowSong | null;
+  artist: ArtistStat | null;
+  song: SongStat | null;
   /** The highlights to show: the song's when one is picked, else the artist's. */
   focus: Focus | null;
   /** A field named something that didn't air. */
@@ -31,8 +31,8 @@ export interface Picked {
 export function findPicked(
   artistText: string | null,
   songText: string | null,
-  songs: ShowSong[],
-  artists: ShowArtist[],
+  songs: SongStat[],
+  artists: ArtistStat[],
 ): Picked {
   const airings = airingsOf(songs);
   const songKey = songText ? nameKey(songText) : "";
@@ -63,12 +63,12 @@ export function findPicked(
 }
 
 /** The songs crediting `artist`. */
-export const songsBy = (artist: ShowArtist, songs: ShowSong[]) =>
+export const songsBy = (artist: ArtistStat, songs: SongStat[]) =>
   songs.filter((song) => song.artists.some((credited) => credited.id === artist.id));
 
 /** Each artist's songs, most played first, by artist id: `songsBy` for every artist at once. */
-export function songsByArtist(songs: ShowSong[]): ReadonlyMap<number, ShowSong[]> {
-  const found = new Map<number, ShowSong[]>();
+export function songsByArtist(songs: SongStat[]): ReadonlyMap<number, SongStat[]> {
+  const found = new Map<number, SongStat[]>();
   for (const song of songs.toSorted(byPlays)) {
     for (const artist of song.artists) {
       const theirs = found.get(artist.id) ?? [];

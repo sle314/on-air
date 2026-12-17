@@ -1,5 +1,6 @@
-import { type CountryFilter, parseCountries, type SearchParams } from "@/list/table";
-import type { SongFilter } from "@/stats/song-filter";
+import { type CountryFilter, parseCountries } from "@/countries/filter";
+import type { SongFilter } from "@/db/scope";
+import { type SearchParams, withQuery } from "@/shared/urls";
 
 /** What the stats page counts, and the countries its lists keep, as its address gives them. */
 export interface StatsQuery extends CountryFilter, SongFilter {
@@ -68,24 +69,38 @@ export const STATS_PATHS: Record<StatsTab, string> = {
   highlights: "/stats/highlights",
 };
 
+/** Which episodes and songs count, as the stats page and an opened row's children both name
+ * them: the show by slug on the page, by id for children. */
+export interface ScopeFields extends Partial<SongFilter> {
+  show?: string | number | null;
+  from?: string | null;
+  to?: string | null;
+  episodes?: readonly number[] | null;
+}
+
+/** The address fields naming a scope, leaving out what isn't set. */
+export function scopeParams(scope: ScopeFields): URLSearchParams {
+  const search = new URLSearchParams();
+  if (scope.show) search.set("show", String(scope.show));
+  if (scope.from) search.set("from", scope.from);
+  if (scope.to) search.set("to", scope.to);
+  for (const id of scope.episodes ?? []) search.append("e", String(id));
+  for (const genre of scope.genres ?? []) search.append("genre", genre);
+  if (scope.releasedFrom != null) search.set("rfrom", String(scope.releasedFrom));
+  if (scope.releasedTo != null) search.set("rto", String(scope.releasedTo));
+  return search;
+}
+
 /** A stats tab's address for a query, leaving out what isn't set. */
 export function statsHref(query: Partial<StatsQuery>, tab: StatsTab = "played"): string {
-  const search = new URLSearchParams();
-  if (query.show) search.set("show", query.show);
-  if (query.from) search.set("from", query.from);
-  if (query.to) search.set("to", query.to);
-  for (const id of query.episodes ?? []) search.append("e", String(id));
+  const search = scopeParams(query);
   for (const code of query.countries ?? []) search.append("country", code);
   if (query.except && query.countries?.length) search.set("except", "1");
-  for (const genre of query.genres ?? []) search.append("genre", genre);
-  if (query.releasedFrom != null) search.set("rfrom", String(query.releasedFrom));
-  if (query.releasedTo != null) search.set("rto", String(query.releasedTo));
   if (tab === "highlights") {
     if (query.artist) search.set("artist", query.artist);
     if (query.song) search.set("song", query.song);
   }
-  const text = search.toString();
-  return text ? `${STATS_PATHS[tab]}?${text}` : STATS_PATHS[tab];
+  return withQuery(STATS_PATHS[tab], search);
 }
 
 const focusOf = (raw: SearchParams, name: string) =>

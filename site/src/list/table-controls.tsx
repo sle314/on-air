@@ -1,7 +1,7 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import type { Translate } from "@/list/rows";
+import type { Translate } from "@/i18n/index";
 import { LETTERS, type Letter, pageNumbers } from "@/list/table";
 import { cn } from "@/shared/utils";
 

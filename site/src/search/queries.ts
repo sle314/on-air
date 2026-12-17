@@ -1,21 +1,18 @@
 import { type SQL, sql } from "drizzle-orm";
+import { ANY_COUNTRY, type CountryFilter } from "@/countries/filter";
 import { cacheLoadedData } from "@/db/cache";
 import { rows } from "@/db/client";
-import { ARTIST_IMAGE, creditedArtists, SONG_COLUMNS, type SongSummary } from "@/db/sql";
-import type { CountryFilter } from "@/list/table";
+import {
+  ARTIST_IMAGE,
+  type ArtistSummary,
+  creditedArtists,
+  inList,
+  SONG_COLUMNS,
+  type SongSummary,
+} from "@/db/sql";
 
 export interface SongMatch extends SongSummary {
   plays: number;
-}
-
-export interface ArtistMatch {
-  id: number;
-  name: string;
-  nameKey: string;
-  slug: string;
-  plays: number;
-  songs: number;
-  imageUrl: string | null;
 }
 
 /** The first matches, most played first, and how many there are in all. */
@@ -25,7 +22,6 @@ export interface Matches<T> {
 }
 
 const LIMIT = 20;
-const ANY_COUNTRY: CountryFilter = { countries: [], except: false };
 
 const songMatches = (key: string) => sql`exists (
     select from tracks copy
@@ -33,16 +29,15 @@ const songMatches = (key: string) => sql`exists (
       and strpos(replace(copy.song_key, '|', ' '), ${key}) > 0
 )`;
 
+const artistMatches = (key: string) => sql`strpos(ar.name_key, ${key}) > 0`;
+
 /** Kept by the filter, given whether a row comes from any of its countries; a row from no
  * known country is kept when countries are left out. Filtered here, before the limit, so the
  * first matches are the first of those kept. */
-function keptBy(filter: CountryFilter, comesFrom: (codes: SQL) => SQL): SQL {
+function keptBy(filter: CountryFilter, comesFrom: (countries: string[]) => SQL): SQL {
   if (filter.countries.length === 0) return sql`true`;
-  const codes = sql.join(
-    filter.countries.map((code) => sql`${code}`),
-    sql`, `,
-  );
-  return filter.except ? sql`not coalesce(${comesFrom(codes)}, false)` : comesFrom(codes);
+  const kept = comesFrom(filter.countries);
+  return filter.except ? sql`not coalesce(${kept}, false)` : kept;
 }
 
 // Any visitor can send a new query, so results are kept only briefly.
@@ -62,9 +57,9 @@ export async function searchSongs(
         where ${songMatches(key)}
           and ${keptBy(
             filter,
-            (codes) => sql`exists (
+            (countries) => sql`exists (
                 select from recording_countries rc
-                where rc.recording = r.recording and rc.country in (${codes})
+                where rc.recording = r.recording and ${inList(sql`rc.country`, countries)}
             )`,
           )}
     ),
@@ -92,21 +87,21 @@ export async function searchSongs(
 export async function searchArtists(
   key: string,
   filter: CountryFilter = ANY_COUNTRY,
-): Promise<Matches<ArtistMatch>> {
+): Promise<Matches<ArtistSummary>> {
   "use cache";
   cacheLoadedData("minutes");
-  const found = await rows<ArtistMatch & { total: number }>(sql`
+  const found = await rows<ArtistSummary & { total: number }>(sql`
     with ${creditedArtists},
     candidates as (
         select c.recording, c.artist_id
         from credited c
         join artists ar on ar.id = c.artist_id
-        where strpos(ar.name_key, ${key}) > 0
+        where ${artistMatches(key)}
           and ${keptBy(
             filter,
-            (codes) => sql`exists (
+            (countries) => sql`exists (
                 select from artist_countries ac
-                where ac.artist_id = ar.id and ac.country in (${codes})
+                where ac.artist_id = ar.id and ${inList(sql`ac.country`, countries)}
             )`,
           )}
     )
@@ -116,7 +111,6 @@ export async function searchArtists(
     from airings a
     join candidates c on c.recording = a.recording
     join artists ar on ar.id = c.artist_id
-    -- Restricts the view before the join, which alone would build every airing.
     where a.recording = any(array(select recording from candidates))
     group by ar.id
     order by plays desc, ar.name, ar.id
@@ -136,7 +130,7 @@ export async function searchCountries(key: string): Promise<string[]> {
     union
     select ac.country from artist_countries ac
     join artists ar on ar.id = ac.artist_id
-    where strpos(ar.name_key, ${key}) > 0
+    where ${artistMatches(key)}
       and exists (select from credited c where c.artist_id = ar.id)`);
   return found.map((row) => row.country);
 }

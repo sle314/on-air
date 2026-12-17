@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { CountryFilter } from "@/list/table";
+import type { CountryFilter } from "@/countries/filter";
 import { nameKey } from "@/search/fold";
 import { searchArtists, searchCountries, searchSongs } from "@/search/queries";
 import { skipWithoutDatabase } from "@/testing/db";

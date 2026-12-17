@@ -3,10 +3,11 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { songRow } from "@/list/rows";
-import { type SearchParams, SONG_TABLE } from "@/list/table";
-import { decoded, showSectionPath } from "@/shared/urls";
-import { getShow, showParams } from "@/show/queries";
+import { showParams } from "@/routes/params";
+import { type SearchParams, showSectionPath } from "@/shared/urls";
+import { showFromParams } from "@/show/from-params";
 import { ShowTable, ShowTableLoading } from "@/show/show-table";
+import { SONG_TABLE } from "@/show/table-specs";
 import { songStats } from "@/stats/queries";
 
 interface Props {
@@ -18,12 +19,12 @@ export const generateStaticParams = showParams;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const t = await getTranslations();
-  const show = await getShow(decoded((await params).slug));
+  const show = await showFromParams(params);
   return { title: show ? t("show.songsTitle", { show: show.name }) : t("notFound.title") };
 }
 
 export default async function ShowSongsPage({ params, searchParams }: Props) {
-  const show = await getShow(decoded((await params).slug));
+  const show = await showFromParams(params);
   if (!show) notFound();
   const t = await getTranslations();
   return (

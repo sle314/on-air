@@ -1,5 +1,4 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { getShow } from "@/show/queries";
 import {
   airedAlongside,
   airingsByYear,
@@ -11,6 +10,7 @@ import {
   songStats,
 } from "@/stats/queries";
 import { skipWithoutDatabase } from "@/testing/db";
+import { sampleShowId } from "@/testing/sample";
 
 describe.skipIf(skipWithoutDatabase)("stats for a scope", () => {
   let show = 0;
@@ -18,7 +18,7 @@ describe.skipIf(skipWithoutDatabase)("stats for a scope", () => {
     Object.fromEntries((await songStats(scope)).map((song) => [song.title, song.plays]));
 
   beforeAll(async () => {
-    show = (await getShow("sample-show"))?.id ?? 0;
+    show = await sampleShowId();
   });
 
   it("counts only the analysed episodes aired in a range, newest first", async () => {

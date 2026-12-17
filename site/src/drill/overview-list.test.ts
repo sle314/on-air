@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { overviewHref } from "@/list/overview-list";
+import { overviewHref } from "@/drill/overview-list";
 
 describe("overviewHref", () => {
   it("moves one list and keeps the others' pages", () => {

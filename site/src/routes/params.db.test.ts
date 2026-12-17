@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { artistBySlug, getArtist } from "@/artist/queries";
-import { artistParams, episodeParams, songParams } from "@/db/routes";
 import { getEpisode } from "@/episode/queries";
+import { artistParams, episodeParams, songParams } from "@/routes/params";
 import { parseRef } from "@/shared/urls";
 import { getSong, songBySlug } from "@/song/queries";
 import { skipWithoutDatabase } from "@/testing/db";

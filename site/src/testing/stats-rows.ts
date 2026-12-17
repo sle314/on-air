@@ -1,7 +1,7 @@
-import type { ShowArtist, ShowSong } from "@/stats/queries";
+import type { ArtistStat, SongStat } from "@/stats/queries";
 
 /** A song row of a show's stats, aired once, with `fields` over the defaults. */
-export const showSong = (title: string, fields: Partial<ShowSong> = {}): ShowSong => ({
+export const songStat = (title: string, fields: Partial<SongStat> = {}): SongStat => ({
   recording: title,
   trackId: 1,
   slug: title,
@@ -22,7 +22,7 @@ export const showSong = (title: string, fields: Partial<ShowSong> = {}): ShowSon
 });
 
 /** An artist row of a show's stats, aired once, with `fields` over the defaults. */
-export const showArtist = (name: string, fields: Partial<ShowArtist> = {}): ShowArtist => ({
+export const artistStat = (name: string, fields: Partial<ArtistStat> = {}): ArtistStat => ({
   id: 1,
   name,
   nameKey: name,

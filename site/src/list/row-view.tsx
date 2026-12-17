@@ -7,7 +7,6 @@ import { Badge } from "@/shared/ui/badge";
 import { cn } from "@/shared/utils";
 
 /** One row's content. Plain markup with no messages, so server pages and client lists share it. */
-/** `rankDigits`: the longest rank in the list, so every row's number takes the same width. */
 export function RowView({
   row,
   rank,
@@ -15,6 +14,7 @@ export function RowView({
 }: {
   row: ListRow;
   rank?: number;
+  /** Digits in the list's longest rank, so every row's number takes the same width. */
   rankDigits?: number;
 }) {
   return (

@@ -1,17 +1,13 @@
 import { getTranslations } from "next-intl/server";
 import { CountryFilterForm, namedCountries } from "@/countries/country-filter";
+import { parseCountries } from "@/countries/filter";
 import { DrillList } from "@/drill/drill-list";
 import type { ListRow } from "@/list/rows";
-import {
-  parseCountries,
-  parseTable,
-  type SearchParams,
-  type TableSpec,
-  tablePage,
-} from "@/list/table";
+import { parseTable, type TableSpec, tablePage } from "@/list/table";
 import { Pagination } from "@/list/table-controls";
 import { LoadingPage } from "@/loading/loading-page";
 import { SkeletonGrid } from "@/loading/skeleton-grid";
+import { type SearchParams, withQuery } from "@/shared/urls";
 
 export const OVERVIEW_SIZE = 10;
 
@@ -74,8 +70,7 @@ export function overviewHref(base: string, raw: SearchParams, param: string, pag
     for (const each of [value].flat()) if (each !== undefined) query.append(name, each);
   }
   if (page > 1) query.set(param, String(page));
-  const search = query.toString();
-  return search ? `${base}?${search}` : base;
+  return withQuery(base, query);
 }
 
 /** The country filter for an overview's lists; picking countries starts each list over. */

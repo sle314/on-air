@@ -1,17 +1,25 @@
 import { sql } from "drizzle-orm";
 import { cacheLoadedData } from "@/db/cache";
 import { rows } from "@/db/client";
-import { inScope, type StatsScope } from "@/db/scope";
+import type { StatsScope } from "@/db/scope";
 import {
   artistsOf,
   COUNTRIES,
   type CreditedArtist,
   FIRST_RELEASED,
+  inScope,
   SONG_COLUMNS,
   SONG_SLUG,
   type SongSummary,
 } from "@/db/sql";
-import { type EpisodeSummary, SUMMARY_COLUMNS, WITH_RUN } from "@/episode/queries";
+import {
+  type EpisodeShow,
+  type EpisodeSummary,
+  SHOW_COLUMNS,
+  SUMMARY_COLUMNS,
+  WITH_RUN,
+  WITH_SHOW,
+} from "@/episode/queries";
 
 export interface Song {
   recording: string;
@@ -56,6 +64,16 @@ export async function songBySlug(slug: string): Promise<number | undefined> {
   return found?.trackId;
 }
 
+/** The addresses of the songs that have aired: the ones with a page. */
+export async function airedSongSlugs(): Promise<string[]> {
+  "use cache";
+  cacheLoadedData();
+  const songs = await rows<{ slug: string }>(sql`
+    select s.slug from recording_slugs s
+    where exists (select from airings a where a.recording = s.recording)`);
+  return songs.map((song) => song.slug);
+}
+
 export async function songArtists(recording: string): Promise<CreditedArtist[]> {
   "use cache";
   cacheLoadedData();
@@ -65,11 +83,9 @@ export async function songArtists(recording: string): Promise<CreditedArtist[]> 
   return found?.artists ?? [];
 }
 
-export interface SongEpisode extends EpisodeSummary {
+export interface SongEpisode extends EpisodeSummary, EpisodeShow {
   plays: number;
   firstS: number;
-  showSlug: string | null;
-  showName: string | null;
 }
 
 /** The episodes of `scope` a recording aired in, newest first, with how often it aired in
@@ -82,11 +98,10 @@ export async function songEpisodes(
   cacheLoadedData();
   return rows<SongEpisode>(sql`
     select
-        ${SUMMARY_COLUMNS}, count(*)::int as plays, min(a.start_s) as "firstS",
-        s.slug as "showSlug", s.name as "showName"
+        ${SUMMARY_COLUMNS}, count(*)::int as plays, min(a.start_s) as "firstS", ${SHOW_COLUMNS}
     ${WITH_RUN}
     join airings a on a.episode_id = e.id
-    left join shows s on s.id = e.show_id
+    ${WITH_SHOW}
     where a.recording = ${recording} and ${inScope(scope)}
     group by e.id, r.episode_id, r.failed, s.slug, s.name
     order by "airDate" desc, e.id desc`);

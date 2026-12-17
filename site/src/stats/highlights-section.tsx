@@ -29,7 +29,7 @@ import {
   typicalYear,
 } from "@/stats/highlights";
 import { percentOf } from "@/stats/percent";
-import type { ShowArtist, ShowSong, SongPair } from "@/stats/queries";
+import type { ArtistStat, SongPair, SongStat } from "@/stats/queries";
 
 /** How many songs a decade's bar lists. */
 const DECADE_SONGS = 10;
@@ -42,10 +42,10 @@ export async function Highlights({
   episodes,
   aired,
 }: {
-  songs: ShowSong[];
+  songs: SongStat[];
   /** The songs `artists` were counted from, which their panels list. */
-  artistSongs: ShowSong[];
-  artists: ShowArtist[];
+  artistSongs: SongStat[];
+  artists: ArtistStat[];
   together: SongPair[];
   episodes: number;
   aired: AiredIn;
@@ -71,7 +71,7 @@ export async function Highlights({
   const labels = shares(songs, (song) => [song.label]);
   const byArtist = songsByArtist(artistSongs);
   const plays = (count: number) => tu("plays", { count });
-  const songsOf = (artist: ShowArtist) => ({
+  const songsOf = (artist: ArtistStat) => ({
     title: t("panel.songsBy", { name: artist.name }),
     content: <SongPlays songs={byArtist.get(artist.id) ?? []} plays={plays} />,
   });

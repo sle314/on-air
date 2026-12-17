@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { type ReactNode, useCallback, useEffect, useRef, useTransition } from "react";
+import { withQuery } from "@/shared/urls";
 import { cn } from "@/shared/utils";
 
 /** A date field passes through years such as 0002 while one is typed; earlier than this is
@@ -48,7 +49,7 @@ export function FilterBar({
       const query = queryOf(drop);
       if (query === applied.current) return;
       applied.current = query;
-      startTransition(() => router.push(query ? `${action}?${query}` : action, { scroll: false }));
+      startTransition(() => router.push(withQuery(action, query), { scroll: false }));
     },
     [action, queryOf, router],
   );

@@ -4,10 +4,10 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { Fragment } from "react";
 import { Artwork } from "@/artwork/artwork";
-import { songParams } from "@/db/routes";
+import { localCountryName } from "@/countries/country-filter";
 import { DrillList } from "@/drill/drill-list";
-import { countryName } from "@/i18n/format";
 import { airingRow, artistLinks, songRow } from "@/list/rows";
+import { songParams } from "@/routes/params";
 import { JsonLd } from "@/seo/json-ld";
 import { fromSlug } from "@/shared/ref";
 import { SectionHeading } from "@/shared/section-heading";
@@ -39,7 +39,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function SongPage({ params }: Props) {
   const song = await fromSlug(params, songBySlug, getSong);
   if (!song) notFound();
-  const t = await getTranslations();
+  const [t, tc] = await Promise.all([getTranslations(), getTranslations("countries")]);
   const [artists, episodes, versions] = await Promise.all([
     songArtists(song.recording),
     songEpisodes(song.recording),
@@ -48,7 +48,7 @@ export default async function SongPage({ params }: Props) {
   const plays = episodes.reduce((sum, episode) => sum + episode.plays, 0);
   const allVersions = versions.reduce((sum, version) => sum + version.plays, plays);
   const origin = [
-    ...song.countries.map((code) => countryName(code, (former) => t(`countries.former.${former}`))),
+    ...song.countries.map((code) => localCountryName(code, tc)),
     ...(song.firstReleased
       ? [t("song.firstReleased", { year: song.firstReleased.slice(0, 4) })]
       : []),

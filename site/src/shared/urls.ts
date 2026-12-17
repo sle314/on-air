@@ -14,6 +14,15 @@ export const episodePath = (id: number, airDate: string) =>
 export const songPath = (slug: string) => `/songs/${encodeURIComponent(slug)}`;
 export const artistPath = (slug: string) => `/artists/${encodeURIComponent(slug)}`;
 
+/** A page's search parameters, as Next.js gives them. */
+export type SearchParams = Record<string, string | string[] | undefined>;
+
+/** `base` with a query string, and bare when the query is empty. */
+export function withQuery(base: string, query: URLSearchParams | string): string {
+  const search = query.toString();
+  return search ? `${base}?${search}` : base;
+}
+
 export interface Ref {
   id: number;
   slug: string;

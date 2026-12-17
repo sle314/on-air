@@ -3,13 +3,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { Artwork } from "@/artwork/artwork";
-import { episodeParams } from "@/db/routes";
 import { DrillList } from "@/drill/drill-list";
 import { episodeMetadata } from "@/episode/episode-seo";
 import { EpisodeStatus } from "@/episode/episode-status";
 import { getEpisode, tracklist } from "@/episode/queries";
-import { airDate, approximateTime, duration } from "@/i18n/format";
-import { songRow } from "@/list/rows";
+import { airDate, duration } from "@/i18n/format";
+import { tracklistRow } from "@/list/rows";
+import { episodeParams } from "@/routes/params";
 import { fromRef } from "@/shared/ref";
 import { SectionHeading } from "@/shared/section-heading";
 import { hostName, showPath, webUrl } from "@/shared/urls";
@@ -89,12 +89,7 @@ export default async function EpisodePage({ params }: Props) {
               <DrillList
                 above={["episode"]}
                 numbered={false}
-                rows={songs.map((song) =>
-                  songRow(song, t, {
-                    at: t("song.appearsAt", { time: approximateTime(song.startS) }),
-                    key: `${song.startS}-${song.trackId}`,
-                  }),
-                )}
+                rows={songs.map((song) => tracklistRow(song, t))}
               />
             )}
             <p className="mt-3 text-xs text-muted-foreground">{t("episode.approximate")}</p>

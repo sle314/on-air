@@ -1,5 +1,5 @@
-import type { EpisodeSummary } from "@/episode/queries";
-import type { ShowArtist, ShowSong } from "@/stats/queries";
+import { ANY_COUNTRY, type CountryFilter, parseCountries } from "@/countries/filter";
+import { type SearchParams, withQuery } from "@/shared/urls";
 
 /** Rows a page can show; the first is the default. */
 export const PAGE_SIZES = [20, 50, 100] as const;
@@ -21,12 +21,6 @@ export interface TableSpec<Row, Sort extends string> {
   ranks: boolean;
   /** The country codes a row comes from; none for no country filter. */
   countriesOf?: (row: Row) => readonly string[];
-}
-
-/** Rows kept by country: those from any of `countries`, or with `except` those from none. */
-export interface CountryFilter {
-  countries: string[];
-  except: boolean;
 }
 
 export interface TableState<Sort extends string> extends CountryFilter {
@@ -53,23 +47,9 @@ export interface TablePage<Row> {
   empty: boolean;
 }
 
-export type SearchParams = Record<string, string | string[] | undefined>;
-
 export function letterOf(key: string): Letter {
   const first = key.charAt(0);
   return first >= "a" && first <= "z" ? (first as Letter) : "#";
-}
-
-/** Two capital letters: an ISO 3166-1 code, or a former state's such as "YU". */
-const COUNTRY_CODE = /^[A-Z]{2}$/;
-
-/** The country filter an address asks for: `country` repeated, and `except=1` to invert it. */
-export function parseCountries(raw: SearchParams): CountryFilter {
-  const picked = [raw.country]
-    .flat()
-    .filter((code): code is string => code !== undefined && COUNTRY_CODE.test(code));
-  const countries = [...new Set(picked)].sort();
-  return { countries, except: countries.length > 0 && [raw.except].flat()[0] === "1" };
 }
 
 export function parseTable<Row, Sort extends string>(
@@ -86,7 +66,7 @@ export function parseTable<Row, Sort extends string>(
     letter: letter ?? null,
     page: page && /^[1-9]\d{0,5}$/.test(page) ? Number(page) : 1,
     size: size ?? PAGE_SIZES[0],
-    ...(spec.countriesOf ? parseCountries(raw) : { countries: [], except: false }),
+    ...(spec.countriesOf ? parseCountries(raw) : ANY_COUNTRY),
   };
 }
 
@@ -141,13 +121,6 @@ export const isRanking = <Row, Sort extends string>(
   spec: TableSpec<Row, Sort>,
 ) => spec.ranks && state.letter === null && state.sort === defaultSort(spec);
 
-/** The first rows in the table's default order, e.g. a top 10. */
-export const firstRows = <Row, Sort extends string>(
-  rows: Row[],
-  spec: TableSpec<Row, Sort>,
-  count: number,
-) => tablePage(rows, parseTable({}, spec), spec, count).rows;
-
 /** A link to the table with some of its state changed; a new sort, letter, size or country filter
  * starts at page 1, and defaults are left out so each view has one address. */
 export function tableHref<Row, Sort extends string>(
@@ -164,8 +137,7 @@ export function tableHref<Row, Sort extends string>(
   if (next.except && next.countries.length > 0) query.set("except", "1");
   if (next.page > 1) query.set("page", String(next.page));
   if (next.size !== PAGE_SIZES[0]) query.set("size", String(next.size));
-  const search = query.toString();
-  return search ? `${base}?${search}` : base;
+  return withQuery(base, query);
 }
 
 /** Page numbers to offer: the first, the last and the current one's neighbours, with a gap
@@ -181,7 +153,7 @@ export function pageNumbers(page: number, pages: number): (number | "gap")[] {
 
 const defaultSort = <Row, Sort extends string>(spec: TableSpec<Row, Sort>) => spec.sorts[0] as Sort;
 
-const byOrder =
+export const byOrder =
   <Row>(...compares: Compare<Row>[]): Compare<Row> =>
   (a, b) => {
     for (const compare of compares) {
@@ -191,109 +163,31 @@ const byOrder =
     return 0;
   };
 
-const most =
+export const most =
   <Row>(value: (row: Row) => number): Compare<Row> =>
   (a, b) =>
     value(b) - value(a);
 
-const latest =
+export const latest =
   <Row>(day: (row: Row) => string): Compare<Row> =>
   (a, b) =>
     codeUnits(day(b), day(a));
 
-const earliest =
+export const earliest =
   <Row>(day: (row: Row) => string): Compare<Row> =>
   (a, b) =>
     codeUnits(day(a), day(b));
 
-const lowest =
+export const lowest =
   <Row>(id: (row: Row) => number): Compare<Row> =>
   (a, b) =>
     id(a) - id(b);
 
 /** A–Z by folded key, letters first and the `#` bucket after "z", matching the letter bar. */
-const alphabetical =
+export const alphabetical =
   <Row>(key: (row: Row) => string): Compare<Row> =>
   (a, b) =>
     Number(letterOf(key(a)) === "#") - Number(letterOf(key(b)) === "#") ||
     codeUnits(key(a), key(b));
 
 const codeUnits = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
-
-const titleKey = (song: ShowSong) => song.songKey.split("|")[1] ?? "";
-
-/** The artist a song is filed under: the first one its row links, else its credit text. */
-export const songArtistKey = (song: ShowSong) =>
-  song.artists[0]?.nameKey ?? song.songKey.split("|")[0] ?? "";
-
-export const SONG_TABLE: TableSpec<ShowSong, "plays" | "recent" | "title" | "artist"> = {
-  sorts: ["plays", "recent", "title", "artist"],
-  order: {
-    plays: byOrder(
-      most((s) => s.plays),
-      latest((s) => s.lastAired),
-      alphabetical(titleKey),
-      lowest((s) => s.trackId),
-    ),
-    recent: byOrder(
-      latest((s) => s.lastAired),
-      most((s) => s.plays),
-      alphabetical(titleKey),
-      lowest((s) => s.trackId),
-    ),
-    title: byOrder(
-      alphabetical(titleKey),
-      most((s) => s.plays),
-      lowest((s) => s.trackId),
-    ),
-    artist: byOrder(
-      alphabetical(songArtistKey),
-      alphabetical(titleKey),
-      lowest((s) => s.trackId),
-    ),
-  },
-  letterKey: songArtistKey,
-  ranks: true,
-  countriesOf: (song) => song.countries,
-};
-
-export const ARTIST_TABLE: TableSpec<ShowArtist, "plays" | "recent" | "name"> = {
-  sorts: ["plays", "recent", "name"],
-  order: {
-    plays: byOrder(
-      most((a) => a.plays),
-      latest((a) => a.lastAired),
-      alphabetical((a) => a.nameKey),
-      lowest((a) => a.id),
-    ),
-    recent: byOrder(
-      latest((a) => a.lastAired),
-      most((a) => a.plays),
-      alphabetical((a) => a.nameKey),
-      lowest((a) => a.id),
-    ),
-    name: byOrder(
-      alphabetical((a) => a.nameKey),
-      most((a) => a.plays),
-      lowest((a) => a.id),
-    ),
-  },
-  letterKey: (artist) => artist.nameKey,
-  ranks: true,
-  countriesOf: (artist) => artist.countries,
-};
-
-export const EPISODE_TABLE: TableSpec<EpisodeSummary, "newest" | "oldest"> = {
-  sorts: ["newest", "oldest"],
-  order: {
-    newest: byOrder(
-      latest((e) => e.airDate),
-      most((e) => e.id),
-    ),
-    oldest: byOrder(
-      earliest((e) => e.airDate),
-      lowest((e) => e.id),
-    ),
-  },
-  ranks: false,
-};

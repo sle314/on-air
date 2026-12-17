@@ -2,9 +2,9 @@ import { createTranslator, NextIntlClientProvider } from "next-intl";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { artistRow } from "@/list/rows";
-import { ARTIST_TABLE } from "@/list/table";
-import type { ShowArtist } from "@/stats/queries";
-import { showArtist } from "@/testing/stats-rows";
+import { ARTIST_TABLE } from "@/show/table-specs";
+import type { ArtistStat } from "@/stats/queries";
+import { artistStat } from "@/testing/stats-rows";
 import messages from "../../messages/en.json";
 
 vi.mock("next-intl/server", () => ({
@@ -15,8 +15,8 @@ vi.mock("next-intl/server", () => ({
 const { ShowTable } = await import("@/show/show-table");
 const t = createTranslator({ locale: "en", messages });
 
-const artists: ShowArtist[] = Array.from({ length: 120 }, (_, index) =>
-  showArtist(`Artist ${index + 1}`, {
+const artists: ArtistStat[] = Array.from({ length: 120 }, (_, index) =>
+  artistStat(`Artist ${index + 1}`, {
     id: index + 1,
     nameKey: `artist ${index + 1}`,
     slug: `artist-${index + 1}`,
@@ -93,7 +93,7 @@ describe("ShowTable", () => {
     const html = renderToStaticMarkup(
       await ShowTable({
         searchParams: Promise.resolve({}),
-        rows: Promise.resolve([] as ShowArtist[]),
+        rows: Promise.resolve([] as ArtistStat[]),
         spec: ARTIST_TABLE,
         sortLabels: { plays: "", recent: "", name: "" },
         letterLabel: "",

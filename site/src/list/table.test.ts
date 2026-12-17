@@ -1,17 +1,15 @@
 import { describe, expect, it } from "vitest";
 import {
-  ARTIST_TABLE,
-  EPISODE_TABLE,
   isRanking,
   letterOf,
   pageNumbers,
   parseTable,
-  SONG_TABLE,
   type TableState,
   tableHref,
   tablePage,
 } from "@/list/table";
-import type { ShowArtist, ShowSong } from "@/stats/queries";
+import { ARTIST_TABLE, EPISODE_TABLE, SONG_TABLE } from "@/show/table-specs";
+import type { ArtistStat, SongStat } from "@/stats/queries";
 
 const artist = (
   id: number,
@@ -19,7 +17,7 @@ const artist = (
   plays = 1,
   lastAired = "2026-01-01",
   country: string | null = null,
-): ShowArtist => ({
+): ArtistStat => ({
   id,
   name: nameKey,
   nameKey,
@@ -38,7 +36,7 @@ const song = (
   plays = 1,
   lastAired = "2026-01-01",
   countries: string[] = [],
-): ShowSong => ({
+): SongStat => ({
   trackId,
   recording: songKey,
   slug: songKey,
@@ -75,7 +73,7 @@ const state = <Sort extends string>(
   ...change,
 });
 
-const ids = (rows: ShowArtist[]) => rows.map((row) => row.id);
+const ids = (rows: ArtistStat[]) => rows.map((row) => row.id);
 
 describe("letterOf", () => {
   it("files a–z under their letter and everything else under #", () => {

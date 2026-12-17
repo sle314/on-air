@@ -1,9 +1,17 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { showEpisodeList } from "@/episode/queries";
-import { EPISODE_TABLE, firstRows, SONG_TABLE } from "@/list/table";
+import { parseTable, type TableSpec, tablePage } from "@/list/table";
 import { getShow, listShows, type ShowSummary } from "@/show/queries";
+import { EPISODE_TABLE, SONG_TABLE } from "@/show/table-specs";
 import { artistStats, songStats } from "@/stats/queries";
 import { skipWithoutDatabase } from "@/testing/db";
+
+/** The first rows in the table's default order, e.g. a top 10. */
+const firstRows = <Row, Sort extends string>(
+  rows: Row[],
+  spec: TableSpec<Row, Sort>,
+  count: number,
+) => tablePage(rows, parseTable({}, spec), spec, count).rows;
 
 describe.skipIf(skipWithoutDatabase)("shows and their statistics", () => {
   let show: ShowSummary | undefined;

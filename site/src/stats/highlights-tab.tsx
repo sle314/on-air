@@ -2,7 +2,7 @@ import type { AiredIn } from "@/stats/aired-in";
 import { findPicked } from "@/stats/focus";
 import { FocusField, FocusHighlights } from "@/stats/focus-section";
 import { Highlights } from "@/stats/highlights-section";
-import type { ShowArtist, ShowSong, SongPair, StatsScope } from "@/stats/queries";
+import type { ArtistStat, SongPair, SongStat, StatsScope } from "@/stats/queries";
 import type { StatsQuery } from "@/stats/stats-query";
 
 /** The highlights of every song counted, or of one artist or song once picked. */
@@ -18,11 +18,11 @@ export function HighlightsTab({
 }: {
   query: StatsQuery;
   scope: StatsScope;
-  songs: ShowSong[];
+  songs: SongStat[];
   /** The songs artists are counted from: a country filter keeps artists by their own
    * country, so their songs from elsewhere still count for them. */
-  artistSongs: ShowSong[];
-  artists: ShowArtist[];
+  artistSongs: SongStat[];
+  artists: ArtistStat[];
   together: SongPair[];
   episodes: number;
   aired: AiredIn;

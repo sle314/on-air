@@ -1,7 +1,8 @@
-import type { CreditedArtist, SongSummary } from "@/db/sql";
-import type { ChildScope } from "@/drill/child-request";
-import type { EpisodeSummary } from "@/episode/queries";
+import { ANY_SONG, type ChildScope } from "@/db/scope";
+import type { ArtistSummary, CreditedArtist, SongSummary } from "@/db/sql";
+import type { EpisodeShow, EpisodeSummary } from "@/episode/queries";
 import { airDate, approximateTime } from "@/i18n/format";
+import type { Translate } from "@/i18n/index";
 import { artistPath, episodePath, hostName, showPath, songPath, webUrl } from "@/shared/urls";
 
 export type NodeKind = "artist" | "song" | "episode";
@@ -35,7 +36,7 @@ export interface ListRow {
   node?: { kind: NodeKind; id: number; scope?: ChildScope };
 }
 
-type RowMessage =
+export type RowMessage =
   | "units.plays"
   | "units.songs"
   | "show.lastAired"
@@ -46,13 +47,7 @@ type RowMessage =
   | "episode.listen"
   | "episode.listenTo";
 
-/** Any translator that knows the given messages, so builders never depend on next-intl. */
-export type Translate<Key extends string = RowMessage> = (
-  key: Key,
-  values?: Record<string, string | number>,
-) => string;
-
-export type { RowMessage };
+type RowText = Translate<RowMessage>;
 
 export interface RowOptions {
   /** The show a list is kept to, whose rows then needn't name it. */
@@ -69,7 +64,7 @@ export interface RowOptions {
 
 export function songRow(
   song: SongSummary & { plays?: number; lastAired?: string },
-  t: Translate,
+  t: RowText,
   options: RowOptions = {},
 ): ListRow {
   const linked = artistLinks(song.artists);
@@ -89,23 +84,25 @@ export function songRow(
   };
 }
 
+/** A song of an episode's tracklist, with where in the episode it plays. */
+export function tracklistRow(
+  song: SongSummary & { startS: number },
+  t: RowText,
+  options: RowOptions = {},
+): ListRow {
+  return songRow(song, t, {
+    ...options,
+    at: t("song.appearsAt", { time: approximateTime(song.startS) }),
+    key: `${song.startS}-${song.trackId}`,
+  });
+}
+
 export const artistLinks = (artists: CreditedArtist[]) =>
   artists.map((artist) => ({ href: artistPath(artist.slug), name: artist.name }));
 
-export interface ArtistSummary {
-  id: number;
-  name: string;
-  nameKey: string;
-  slug: string;
-  plays: number;
-  songs: number;
-  lastAired?: string;
-  imageUrl: string | null;
-}
-
 export function artistRow(
   artist: ArtistSummary,
-  t: Translate,
+  t: RowText,
   options: Pick<RowOptions, "show"> = {},
 ): ListRow {
   return {
@@ -123,16 +120,14 @@ export function artistRow(
   };
 }
 
-export interface EpisodeRowInput extends EpisodeSummary {
+export interface EpisodeRowInput extends EpisodeSummary, Partial<EpisodeShow> {
   plays?: number;
-  showSlug?: string | null;
-  showName?: string | null;
 }
 
 /** Titled by its air date (an episode's own title is often just the show's name). */
 export function episodeRow(
   episode: EpisodeRowInput,
-  t: Translate,
+  t: RowText,
   options: RowOptions = {},
 ): ListRow {
   const date = airDate(episode.airDate);
@@ -176,7 +171,7 @@ export function episodeRow(
  * only when more than once: a song is expected to play once per episode. */
 export function airingRow(
   episode: EpisodeRowInput & { plays: number; firstS: number },
-  t: Translate,
+  t: RowText,
   options: RowOptions = {},
 ): ListRow {
   return episodeRow({ ...episode, plays: episode.plays > 1 ? episode.plays : undefined }, t, {
@@ -231,4 +226,4 @@ export function joined(...parts: (string | undefined)[]): string | undefined {
 }
 
 const scopeOf = ({ scope, show }: RowOptions): ChildScope | undefined =>
-  scope ?? (show === undefined ? undefined : { show });
+  scope ?? (show === undefined ? undefined : { show, ...ANY_SONG });

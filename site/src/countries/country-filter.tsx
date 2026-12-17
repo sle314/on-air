@@ -1,16 +1,16 @@
 import Form from "next/form";
-import { allOfList, anyOfList, countryName } from "@/i18n/format";
+import type { CountryFilter } from "@/countries/filter";
+import { allOfList, anyOfList, countryName, type FormerState } from "@/i18n/format";
+import type { Translate } from "@/i18n/index";
 import { locale } from "@/i18n/index";
-import type { Translate } from "@/list/rows";
-import type { CountryFilter } from "@/list/table";
 import { ChoiceList } from "@/shared/choice-list";
 import { ClearLink } from "@/shared/clear-link";
 import { Button } from "@/shared/ui/button";
+import { withQuery } from "@/shared/urls";
 
 /** The country messages the filter needs, from the `countries` namespace. */
 export type CountryText = Translate<
-  | "former.YU"
-  | "former.XC"
+  | `former.${FormerState}`
   | "any"
   | "only"
   | "except"
@@ -29,10 +29,14 @@ export interface Country {
 
 const collator = new Intl.Collator(locale);
 
+/** A country's name, a former state's from the `countries` messages. */
+export const localCountryName = (code: string, t: Translate<`former.${FormerState}`>) =>
+  countryName(code, (former) => t(`former.${former}`));
+
 /** Country codes with their names, sorted by name. */
 export function namedCountries(codes: Iterable<string>, t: CountryText): Country[] {
   return [...new Set(codes)]
-    .map((code) => ({ code, name: countryName(code, (former) => t(`former.${former}`)) }))
+    .map((code) => ({ code, name: localCountryName(code, t) }))
     .sort((a, b) => collator.compare(a.name, b.name));
 }
 
@@ -144,12 +148,7 @@ export function CountryFilterForm({
           </Button>
         </Form>
       </details>
-      <ClearCountries href={withQuery(action, keep)} filter={filter} t={t} />
+      <ClearCountries href={withQuery(action, new URLSearchParams(keep))} filter={filter} t={t} />
     </div>
   );
-}
-
-function withQuery(action: string, keep: Record<string, string>): string {
-  const query = new URLSearchParams(keep).toString();
-  return query ? `${action}?${query}` : action;
 }

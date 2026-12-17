@@ -11,21 +11,21 @@ import {
   totals,
   typicalYear,
 } from "@/stats/highlights";
-import type { ShowArtist, ShowSong } from "@/stats/queries";
-import { showArtist, showSong } from "@/testing/stats-rows";
+import type { ArtistStat, SongStat } from "@/stats/queries";
+import { artistStat, songStat } from "@/testing/stats-rows";
 
-const artist = (name: string, plays: number, songs: number): ShowArtist =>
-  showArtist(name, { id: plays * 100 + songs, plays, songs });
+const artist = (name: string, plays: number, songs: number): ArtistStat =>
+  artistStat(name, { id: plays * 100 + songs, plays, songs });
 
 const names = (found: { name: string }[]) => found.map((entry) => entry.name);
-const titles = (found: ShowSong[]) => found.map((entry) => entry.title);
+const titles = (found: SongStat[]) => found.map((entry) => entry.title);
 
 describe("highlights", () => {
   it("count airings, songs, artists, those aired once, countries and release years", () => {
     const songs = [
-      showSong("a", { plays: 3, countries: ["HR", "YU"], firstReleased: "1984-05-01" }),
-      showSong("b", { countries: ["HR"], firstReleased: "2001" }),
-      showSong("c"),
+      songStat("a", { plays: 3, countries: ["HR", "YU"], firstReleased: "1984-05-01" }),
+      songStat("b", { countries: ["HR"], firstReleased: "2001" }),
+      songStat("c"),
     ];
     expect(totals(songs, [artist("x", 4, 2), artist("y", 1, 1)])).toEqual({
       airings: 5,
@@ -36,7 +36,7 @@ describe("highlights", () => {
       countries: 2,
       released: { first: 1984, last: 2001 },
     });
-    expect(totals([showSong("d")], []).released).toBeNull();
+    expect(totals([songStat("d")], []).released).toBeNull();
   });
 
   it("find favourites by plays per song, only once they have a few plays", () => {
@@ -57,19 +57,19 @@ describe("highlights", () => {
 
   it("find songs back after the longest stretch, never ones aired on one day", () => {
     const songs = [
-      showSong("Short", { firstAired: "2026-05-01", lastAired: "2026-06-01" }),
-      showSong("Long", { firstAired: "2026-01-01", lastAired: "2026-12-01" }),
-      showSong("Once", { plays: 2 }),
+      songStat("Short", { firstAired: "2026-05-01", lastAired: "2026-06-01" }),
+      songStat("Long", { firstAired: "2026-01-01", lastAired: "2026-12-01" }),
+      songStat("Once", { plays: 2 }),
     ];
     expect(titles(evergreens(songs))).toEqual(["Long", "Short"]);
   });
 
   it("count airings by decade with empty decades between, and the typical year", () => {
     const songs = [
-      showSong("a", { firstReleased: "1965-03", plays: 2 }),
-      showSong("b", { firstReleased: "1987" }),
-      showSong("c", { firstReleased: "1989-01-01" }),
-      showSong("d"),
+      songStat("a", { firstReleased: "1965-03", plays: 2 }),
+      songStat("b", { firstReleased: "1987" }),
+      songStat("c", { firstReleased: "1989-01-01" }),
+      songStat("d"),
     ];
     expect(decades(songs)).toEqual([
       { start: 1960, plays: 2 },
@@ -81,14 +81,14 @@ describe("highlights", () => {
     expect(titles(decadeSongs(songs, 1980, 10))).toEqual(["b", "c"]);
     expect(titles(decadeSongs(songs, 1980, 1))).toEqual(["b"]);
     expect(decadeSongs(songs, 1970, 10)).toEqual([]);
-    expect(decades([showSong("e")])).toEqual([]);
+    expect(decades([songStat("e")])).toEqual([]);
     expect(typicalYear([])).toBeNull();
   });
 
   it("give shares of all airings, a song counting once for each of its values", () => {
     const songs = [
-      showSong("a", { plays: 3, countries: ["RS", "YU"] }),
-      showSong("b", { countries: ["GB"] }),
+      songStat("a", { plays: 3, countries: ["RS", "YU"] }),
+      songStat("b", { countries: ["GB"] }),
     ];
     expect(shares(songs, (found) => found.countries)).toEqual([
       { name: "RS", plays: 3, share: 0.75 },
@@ -99,7 +99,7 @@ describe("highlights", () => {
   });
 
   it("keep pairs only when both songs are counted", () => {
-    const songs = [showSong("a"), showSong("b")];
+    const songs = [songStat("a"), songStat("b")];
     const found = [
       { first: "a", second: "gone", episodes: 3 },
       { first: "a", second: "b", episodes: 2 },
