@@ -5,7 +5,7 @@ import { namedCountries } from "@/countries/country-filter";
 import { OverviewList, OverviewListLoading } from "@/drill/overview-list";
 import { anyOfList } from "@/i18n/format";
 import { artistRow, songRow } from "@/list/rows";
-import { countriesIn, keptByCountry } from "@/list/table";
+import { countriesIn } from "@/list/table";
 import { FilterBar } from "@/shared/filter-bar";
 import { SectionHeading } from "@/shared/section-heading";
 import { TabLinks } from "@/shared/tab-links";
@@ -14,10 +14,11 @@ import type { SearchParams } from "@/shared/urls";
 import { listShows } from "@/show/queries";
 import { ARTIST_TABLE, SONG_TABLE } from "@/show/table-specs";
 import { airedIn } from "@/stats/aired-in";
-import { countedScope } from "@/stats/counted-scope";
+import { highlightsInput } from "@/stats/highlights-input";
 import { HighlightsTab } from "@/stats/highlights-tab";
-import { artistStats, episodeLinks, playedTogether, songStats } from "@/stats/queries";
-import { artistsOfSongs, filtersSongs, genresOf, keptSongs } from "@/stats/song-filter";
+import { episodeLinks, playedTogether } from "@/stats/queries";
+import { genresOf } from "@/stats/song-filter";
+import { loadScope, loadStats } from "@/stats/stats-data";
 import {
   CountryPicker,
   EpisodePicker,
@@ -30,7 +31,6 @@ import {
   parseStatsQuery,
   STATS_PATHS,
   STATS_TABS,
-  type StatsQuery,
   type StatsTab,
   statsHref,
 } from "@/stats/stats-query";
@@ -93,16 +93,14 @@ async function StatsView({ searchParams, tab }: Props) {
       </div>
     );
   }
-  const { query, inRange, counted } = await loadScope(show.id, parsed);
-  const [scopeSongs, scopeArtists, together, links] = await Promise.all([
-    songStats(counted),
-    artistStats(counted),
+  const scope = await loadScope(show.id, parsed);
+  const { query, inRange, counted } = scope;
+  const [data, together, links] = await Promise.all([
+    loadStats(scope),
     tab === "highlights" ? playedTogether(counted, PAIRS_ASKED) : [],
     tab === "highlights" ? episodeLinks(counted) : [],
   ]);
-  const countedEpisodes = query.episodes?.length ?? inRange.length;
-  const songs = keptSongs(scopeSongs, query);
-  const artists = filtersSongs(query) ? artistsOfSongs(songs, scopeArtists) : scopeArtists;
+  const { countedEpisodes, scopeSongs, songs, artists } = data;
   const rowOptions = {
     show: show.id,
     scope: {
@@ -293,9 +291,7 @@ async function StatsView({ searchParams, tab }: Props) {
             <HighlightsTab
               query={query}
               scope={counted}
-              songs={keptByCountry(songs, query, SONG_TABLE)}
-              artistSongs={songs}
-              artists={keptByCountry(artists, query, ARTIST_TABLE)}
+              input={highlightsInput(data)}
               together={together}
               episodes={countedEpisodes}
               aired={airedIn(links, inRange)}
@@ -332,14 +328,4 @@ async function StatsView({ searchParams, tab }: Props) {
       </FilterBar>
     </div>
   );
-}
-
-async function loadScope(show: number, query: StatsQuery) {
-  const { inRange, episodes, counted } = await countedScope(
-    show,
-    query.from ?? undefined,
-    query.to ?? undefined,
-    query.episodes,
-  );
-  return { query: { ...query, episodes }, inRange, counted };
 }
