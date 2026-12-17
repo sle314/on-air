@@ -2,25 +2,29 @@ import { createTranslator } from "next-intl";
 import { beforeAll, describe, expect, it } from "vitest";
 import { ANY_SONG } from "@/db/scope";
 import { childrenOf } from "@/drill/children";
-import { showEpisodeList } from "@/episode/queries";
 import { getShowById } from "@/show/queries";
 import { skipWithoutDatabase } from "@/testing/db";
-import { sampleArtistIds, sampleShowId, sampleTrackIds } from "@/testing/sample";
+import {
+  notLoaded,
+  sampleArtistIds,
+  sampleEpisodeIds,
+  sampleShowId,
+  sampleTrackIds,
+} from "@/testing/sample";
 import messages from "../../messages/en.json";
 
 const t = createTranslator({ locale: "en", messages });
 
 describe.skipIf(skipWithoutDatabase)("children of a row", () => {
   let showId = 0;
-  const episodeIds = new Map<string, number>();
-  let artistIds = new Map<string, number>();
-  let trackIds = new Map<string, number[]>();
+  let episodeId = notLoaded<number>();
+  let artistId = notLoaded<number>();
+  let trackIds = notLoaded<number[]>();
 
   beforeAll(async () => {
     showId = await sampleShowId();
-    for (const episode of await showEpisodeList(showId))
-      episodeIds.set(episode.airDate, episode.id);
-    artistIds = await sampleArtistIds();
+    episodeId = await sampleEpisodeIds(showId);
+    artistId = await sampleArtistIds();
     trackIds = await sampleTrackIds((track) => `${track.artist} / ${track.title}`);
   });
 
@@ -33,7 +37,7 @@ describe.skipIf(skipWithoutDatabase)("children of a row", () => {
   });
 
   it("opens an artist to their songs, counting only the show's plays when scoped", async () => {
-    const aretha = artistIds.get("Aretha Franklin") ?? 0;
+    const aretha = artistId("aretha-franklin");
     const everywhere = await open("artist", aretha);
     expect(everywhere?.rows.map((row) => [row.title, row.count])).toEqual([
       ["Somebody To Love", "2 plays"],
@@ -54,7 +58,7 @@ describe.skipIf(skipWithoutDatabase)("children of a row", () => {
   });
 
   it("opens a song to the episodes it aired in, keeping to the show when scoped", async () => {
-    const cover = trackIds.get("Aretha Franklin / Somebody To Love")?.[0] ?? 0;
+    const [cover = 0] = trackIds("Aretha Franklin / Somebody To Love");
     const everywhere = await open("song", cover);
     expect(everywhere?.rows.map((row) => row.title)).toEqual(["Jan 20, 2026", "Dec 5, 2025"]);
     expect(everywhere?.rows[0]).toMatchObject({
@@ -73,7 +77,7 @@ describe.skipIf(skipWithoutDatabase)("children of a row", () => {
   });
 
   it("opens an episode to its songs in airing order, noting missing clips", async () => {
-    const incomplete = await open("episode", episodeIds.get("2026-01-09") ?? 0, showId);
+    const incomplete = await open("episode", episodeId("2026-01-09"), showId);
     expect(incomplete?.rows.map((row) => [row.at, row.title])).toEqual([
       ["appears at ≈\u00a05:00", "Somebody To Love (Live)"],
       ["appears at ≈\u00a020:00", "Кукавица"],
@@ -88,7 +92,7 @@ describe.skipIf(skipWithoutDatabase)("children of a row", () => {
       image: expect.stringMatching(/^https:/),
       artists: [{ href: expect.stringMatching(/^\/artists\//), name: "Цеца" }],
     });
-    const twice = await open("episode", episodeIds.get("2025-12-05") ?? 0);
+    const twice = await open("episode", episodeId("2025-12-05"));
     const keys = twice?.rows.map((row) => row.key) ?? [];
     expect(new Set(keys).size).toBe(keys.length);
     expect(twice?.note).toBeUndefined();
@@ -99,18 +103,21 @@ describe.skipIf(skipWithoutDatabase)("children of a row", () => {
     expect(await open("artist", 999_999)).toBeNull();
     expect(await open("song", 999_999)).toBeNull();
     expect(await open("episode", 999_999)).toBeNull();
-    expect(await open("episode", episodeIds.get("2026-01-16") ?? 0)).toBeNull();
-    expect(await open("artist", artistIds.get("Queen") ?? 0, 999_999)).toBeNull();
+    expect(await open("episode", episodeId("2026-01-16"))).toBeNull();
+    expect(await open("artist", artistId("queen"), 999_999)).toBeNull();
   });
 
   it("keeps an artist's songs to the scope's dates and genres, and passes the scope on", async () => {
-    const queen = artistIds.get("Queen") ?? 0;
+    const queen = artistId("queen");
+    const titles = (found: Awaited<ReturnType<typeof childrenOf>>) =>
+      found?.rows.map((row) => row.title);
     const all = await open("artist", queen, showId);
+    expect(titles(all)).toEqual(["Somebody To Love", "Somebody To Love (Live)"]);
     const rock = await childrenOf(
       { kind: "artist", id: queen, scope: { show: showId, ...ANY_SONG, genres: ["Rock"] } },
       t,
     );
-    expect(rock?.rows.map((row) => row.title)).toEqual(all?.rows.map((row) => row.title));
+    expect(titles(rock)).toEqual(titles(all));
     expect(rock?.rows[0]?.node?.scope).toEqual({ show: showId, ...ANY_SONG, genres: ["Rock"] });
     const jazz = await childrenOf(
       { kind: "artist", id: queen, scope: { show: showId, ...ANY_SONG, genres: ["Jazz"] } },
@@ -122,5 +129,16 @@ describe.skipIf(skipWithoutDatabase)("children of a row", () => {
       t,
     );
     expect(late?.rows).toEqual([]);
+    // The live take has no known release year, so any year range leaves it out.
+    const released = await childrenOf(
+      { kind: "artist", id: queen, scope: { show: showId, ...ANY_SONG, releasedFrom: 1976 } },
+      t,
+    );
+    expect(titles(released)).toEqual(["Somebody To Love"]);
+    const tooEarly = await childrenOf(
+      { kind: "artist", id: queen, scope: { show: showId, ...ANY_SONG, releasedTo: 1975 } },
+      t,
+    );
+    expect(tooEarly?.rows).toEqual([]);
   });
 });

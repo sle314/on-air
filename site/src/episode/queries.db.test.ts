@@ -27,11 +27,20 @@ describe.skipIf(skipWithoutDatabase)("episodes", () => {
     expect(episodes.every((e) => e.url.startsWith("https://www.mixcloud.com/"))).toBe(true);
   });
 
-  it("lists the incomplete episodes with where their unchecked clips start", async () => {
+  it("lists the incomplete episodes newest first, guest mixes without a show among them", async () => {
     expect(await incompleteEpisodes()).toEqual([
+      expect.objectContaining({
+        title: "Sample Show - guest-mix",
+        airDate: "2026-01-20",
+        showSlug: null,
+        showName: null,
+        failed: 1,
+        failedAt: [300],
+      }),
       expect.objectContaining({
         airDate: "2026-01-09",
         showSlug: "sample-show",
+        showName: "Sample Show",
         failed: 3,
         failedAt: [540, 1980, 2040],
       }),

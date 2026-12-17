@@ -3,6 +3,10 @@
     "id": "mb-queen",
     "country": "GB"
   },
+  "mb-queen-au": {
+    "id": "mb-queen-au",
+    "country": "AU"
+  },
   "mb-kb": {
     "id": "mb-kb",
     "country": "US"

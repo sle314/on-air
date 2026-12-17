@@ -1,0 +1,75 @@
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { skipWithoutDatabase } from "@/testing/db";
+import {
+  type Lookup,
+  notLoaded,
+  sampleEpisodeIds,
+  sampleGuestMixId,
+  sampleShowId,
+} from "@/testing/sample";
+
+/** The sitemap as built with `SITE_URL` set to `siteUrl`, which is read as the site loads. */
+async function sitemapFor(siteUrl: string) {
+  vi.stubEnv("SITE_URL", siteUrl);
+  vi.resetModules();
+  const { default: sitemap } = await import("@/app/sitemap");
+  return (await sitemap()).map((entry) => entry.url);
+}
+
+describe.skipIf(skipWithoutDatabase)("sitemap", () => {
+  let episodeId: Lookup<number> = notLoaded();
+  let guestMix = 0;
+
+  beforeAll(async () => {
+    episodeId = await sampleEpisodeIds(await sampleShowId());
+    guestMix = await sampleGuestMixId();
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("lists every page by its full address, non-Latin slugs percent-encoded", async () => {
+    const site = "https://radio.example";
+    const episodes = [
+      "2025-11-07",
+      "2025-12-05",
+      "2026-01-09",
+      "2026-01-16",
+      "2026-02-06",
+      "2026-02-13",
+    ].map((day) => `${site}/episodes/${episodeId(day)}-${day}`);
+    expect((await sitemapFor(`${site}/`)).toSorted()).toEqual(
+      [
+        `${site}/`,
+        `${site}/stats`,
+        `${site}/shows/empty-show`,
+        `${site}/shows/sample-show`,
+        ...episodes,
+        `${site}/episodes/${guestMix}-2026-01-20`,
+        `${site}/songs/aretha-franklin-somebody-to-love`,
+        `${site}/songs/djordje-balasevic-ne-lomite-mi-bagrenje`,
+        `${site}/songs/khruangbin-leon-bridges-texas-sun`,
+        `${site}/songs/me-and-giuliani-down-by-the-school-yard`,
+        `${site}/songs/nick-cave-the-bad-seeds-red-right-hand`,
+        `${site}/songs/queen-crown-jewels`,
+        `${site}/songs/queen-somebody-to-love`,
+        `${site}/songs/queen-somebody-to-love-live`,
+        `${site}/songs/%D1%86%D0%B5%D1%86%D0%B0-%D0%BA%D1%83%D0%BA%D0%B0%D0%B2%D0%B8%D1%86%D0%B0`,
+        `${site}/artists/aretha-franklin`,
+        `${site}/artists/artist`,
+        `${site}/artists/djordje-balasevic`,
+        `${site}/artists/khruangbin`,
+        `${site}/artists/leon-bridges`,
+        `${site}/artists/nick-cave-the-bad-seeds`,
+        `${site}/artists/queen`,
+        `${site}/artists/queen-2`,
+        `${site}/artists/%D1%86%D0%B5%D1%86%D0%B0`,
+      ].toSorted(),
+    );
+  });
+
+  it("is empty until the site knows its own address", async () => {
+    expect(await sitemapFor("")).toEqual([]);
+  });
+});

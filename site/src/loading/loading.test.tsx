@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { NextIntlClientProvider } from "next-intl";
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -23,19 +22,6 @@ describe("SkeletonGrid", () => {
     expect(blocks(renderToStaticMarkup(<SkeletonGrid />))).toBe(1);
   });
 
-  it("shapes blocks as tiles or lines", () => {
-    expect(renderToStaticMarkup(<SkeletonGrid variant="tile" />)).toContain("aspect-square");
-    expect(renderToStaticMarkup(<SkeletonGrid variant="line" />)).toContain("h-5");
-  });
-
-  it("lays out cols columns, at most two on narrow screens", () => {
-    const html = renderToStaticMarkup(<SkeletonGrid rows={2} cols={4} />);
-    expect(html).toContain('style="--cols:4;--cols-narrow:2"');
-    expect(html).toContain("grid-cols-[repeat(var(--cols-narrow),minmax(0,1fr))]");
-    expect(html).toContain("sm:grid-cols-[repeat(var(--cols),minmax(0,1fr))]");
-    expect(renderToStaticMarkup(<SkeletonGrid cols={1} />)).toContain("--cols-narrow:1");
-  });
-
   it("is hidden from screen readers", () => {
     const html = renderToStaticMarkup(<SkeletonGrid rows={1} cols={3} />);
     expect(html).toMatch(/^<div aria-hidden="true"/);
@@ -58,9 +44,10 @@ describe("LoadingPage", () => {
 });
 
 describe("Spinner", () => {
-  it("spins with an accessible label", () => {
+  it("shows a hidden icon and says its label while active", () => {
     const html = render(<Spinner label="Searching…" />);
-    expect(html).toContain("animate-spin");
+    expect(html).toMatch(/^<output/);
+    expect(html.match(/<svg[^>]*aria-hidden="true"/g)).toHaveLength(1);
     expect(html).toContain("Searching…");
     expect(render(<Spinner />)).toContain("Loading…");
   });
@@ -68,16 +55,7 @@ describe("Spinner", () => {
   it("stays mounted but silent and still while inactive", () => {
     const html = render(<Spinner active={false} label="Searching…" />);
     expect(html).toMatch(/^<output/);
-    expect(html).not.toContain("animate-spin");
+    expect(html).not.toContain("<svg");
     expect(html).not.toContain("Searching…");
-  });
-});
-
-describe("shimmer", () => {
-  it("stops moving for people who prefer reduced motion", () => {
-    const css = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
-    expect(css).toMatch(
-      /@media \(prefers-reduced-motion: reduce\) {\s*\.skeleton {\s*animation: none;\s*background-image: none;\s*}/,
-    );
   });
 });

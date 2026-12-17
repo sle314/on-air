@@ -2,16 +2,15 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { getSong, songArtists, songEpisodes, songVersions } from "@/song/queries";
 import { songStats } from "@/stats/queries";
 import { skipWithoutDatabase } from "@/testing/db";
-import { sampleShowId, sampleTrackIds } from "@/testing/sample";
+import { notLoaded, sampleShowId, sampleTrackIds } from "@/testing/sample";
 
 describe.skipIf(skipWithoutDatabase)("songs", () => {
   let show = 0;
-  let trackIds = new Map<string, number[]>();
-  const tracks = (title: string) => trackIds.get(title) ?? [];
+  let tracks = notLoaded<number[]>();
 
   beforeAll(async () => {
     show = await sampleShowId();
-    trackIds = await sampleTrackIds();
+    tracks = await sampleTrackIds();
   });
 
   it("opens the same song from any copy of a recording", async () => {
@@ -68,6 +67,13 @@ describe.skipIf(skipWithoutDatabase)("songs", () => {
     const texasSun = (await songStats({ show })).find((s) => s.title === "Texas Sun");
     expect(texasSun?.artists.map((a) => a.name)).toEqual(["Khruangbin", "Leon Bridges"]);
     expect(texasSun).toMatchObject({ plays: 2, coverUrl: expect.stringMatching(/^https:/) });
+  });
+
+  it("gives a song no cover when no copy of it has one", async () => {
+    const [giuliani] = tracks("Me and Giuliani Down by the School Yard");
+    expect((await getSong(giuliani ?? 0))?.coverUrl).toBeNull();
+    const row = (await songStats({ show })).find((s) => s.artist === "!!!");
+    expect(row?.coverUrl).toBeNull();
   });
 
   it("gives a song its countries, former states last, and its earliest release", async () => {

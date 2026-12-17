@@ -68,6 +68,24 @@ describe("parseStatsQuery", () => {
     });
   });
 
+  it("caps what an address can ask for, never failing on it", () => {
+    const ids = Array.from({ length: 600 }, (_, index) => String(600 - index));
+    expect(parseStatsQuery({ e: ids }).episodes).toEqual(
+      Array.from({ length: 500 }, (_, index) => 101 + index),
+    );
+    expect(parseStatsQuery({ e: ["9007199254740993", "9007199254740991"] }).episodes).toEqual([
+      Number.MAX_SAFE_INTEGER,
+    ]);
+    const long = parseStatsQuery({ artist: "a".repeat(300), song: `${"b".repeat(250)} – x` });
+    expect(long.artist).toBe("a".repeat(200));
+    expect(long.song).toBe("b".repeat(200));
+    const genres = Array.from({ length: 150 }, (_, index) => `g${String(149 - index)}`);
+    const kept = parseStatsQuery({ genre: genres }).genres;
+    expect(kept).toHaveLength(100);
+    expect(kept).toEqual(genres.slice(0, 100).toSorted());
+    expect(parseStatsQuery({ genre: [`${"c".repeat(300)}`] }).genres).toEqual(["c".repeat(200)]);
+  });
+
   it("swaps a range given backwards", () => {
     expect(parseStatsQuery({ from: "2026-06-30", to: "2026-01-01" })).toMatchObject({
       from: "2026-01-01",

@@ -10,15 +10,23 @@ import {
   songStats,
 } from "@/stats/queries";
 import { skipWithoutDatabase } from "@/testing/db";
-import { sampleShowId } from "@/testing/sample";
+import { notLoaded, sampleEpisodeIds, sampleGuestMixId, sampleShowId } from "@/testing/sample";
 
 describe.skipIf(skipWithoutDatabase)("stats for a scope", () => {
   let show = 0;
+  let episodeId = notLoaded<number>();
   const plays = async (scope: Parameters<typeof songStats>[0]) =>
     Object.fromEntries((await songStats(scope)).map((song) => [song.title, song.plays]));
+  /** The recording of the song with this "Artist / Title". */
+  const recordingOf = async (song: string) => {
+    const found = (await songStats({ show })).find((s) => `${s.artist} / ${s.title}` === song);
+    if (!found) throw new Error(`no song "${song}" on the sample show`);
+    return found.recording;
+  };
 
   beforeAll(async () => {
     show = await sampleShowId();
+    episodeId = await sampleEpisodeIds(show);
   });
 
   it("counts only the analysed episodes aired in a range, newest first", async () => {
@@ -28,7 +36,14 @@ describe.skipIf(skipWithoutDatabase)("stats for a scope", () => {
       "2026-02-06",
       "2026-01-09",
     ]);
-    expect(await plays(range)).toMatchObject({ "Red Right Hand": 1 });
+    expect(await plays(range)).toEqual({
+      "Red Right Hand": 1,
+      "Somebody To Love": 1,
+      "Somebody To Love (Live)": 1,
+      Кукавица: 2,
+      "Me and Giuliani Down by the School Yard": 1,
+      "Ne lomite mi bagrenje": 1,
+    });
   });
 
   it("counts every show, and guest mixes, when no show is given", async () => {
@@ -55,6 +70,8 @@ describe.skipIf(skipWithoutDatabase)("stats for a scope", () => {
     );
     // Without a photo, the cover of the first of its songs that has one.
     expect(photo("Queen")).toBe("https://is1-ssl.mzstatic.com/image/thumb/sample/q1/400x400cc.jpg");
+    // With neither, nothing: the page draws a placeholder.
+    expect(photo("!!!")).toBeNull();
   });
 
   it("counts only picked episodes, and nothing when none is picked", async () => {
@@ -65,6 +82,18 @@ describe.skipIf(skipWithoutDatabase)("stats for a scope", () => {
       "Кукавица",
     ]);
     expect(await artistStats({ episodes: [] })).toEqual([]);
+  });
+
+  it("counts nothing for picks the rest of the scope leaves out", async () => {
+    const outsideRange = { show, from: "2026-01-01", episodes: [episodeId("2025-11-07")] };
+    expect(await songStats(outsideRange)).toEqual([]);
+    expect(await scopeEpisodes(outsideRange)).toEqual([]);
+    const guestMix = { show, episodes: [await sampleGuestMixId()] };
+    expect(await songStats(guestMix)).toEqual([]);
+    expect(await scopeEpisodes(guestMix)).toEqual([]);
+    const notAnalysed = { show, episodes: [episodeId("2026-01-16")] };
+    expect(await songStats(notAnalysed)).toEqual([]);
+    expect(await scopeEpisodes(notAnalysed)).toEqual([]);
   });
 
   it("dates each song's first and last airing and first release", async () => {
@@ -80,20 +109,15 @@ describe.skipIf(skipWithoutDatabase)("stats for a scope", () => {
   });
 
   it("pairs songs aired together in more than one episode, most often first", async () => {
-    const songs = await songStats({ show });
-    const titles = new Map(songs.map((song) => [song.recording, song.title]));
-    const pairs = await playedTogether({ show }, 10);
-    expect(pairs.length).toBeGreaterThan(0);
-    for (const pair of pairs) {
-      expect(pair.episodes).toBeGreaterThan(1);
-      expect(pair.first < pair.second).toBe(true);
-    }
-    expect(pairs.map((pair) => pair.episodes)).toEqual(
-      pairs.map((pair) => pair.episodes).toSorted((a, b) => b - a),
-    );
-    expect(pairs.flatMap((pair) => [titles.get(pair.first), titles.get(pair.second)])).toContain(
-      "Red Right Hand",
-    );
+    // Кукавица aired with both in one episode only, which doesn't make a pair.
+    expect(await playedTogether({ show }, 10)).toEqual([
+      {
+        first: await recordingOf("Queen / Somebody To Love"),
+        second: await recordingOf("Nick Cave & The Bad Seeds / Red Right Hand"),
+        episodes: 2,
+      },
+    ]);
+    expect(await playedTogether({ show }, 0)).toEqual([]);
     expect(await playedTogether({ show, episodes: [] }, 10)).toEqual([]);
   });
 
@@ -121,9 +145,23 @@ describe.skipIf(skipWithoutDatabase)("stats for a scope", () => {
       ["Somebody To Love – Queen", 2],
     ]);
     expect(await airedAlongside({ show }, [], 10)).toEqual([]);
-    const links = (await episodeLinks({ show })).filter((link) => link.recording === hand);
-    expect(links.reduce((sum, link) => sum + link.plays, 0)).toBe(3);
-    expect(new Set(links.map((link) => link.episode)).size).toBe(links.length);
+    const limited = await neighbours({ show }, hand, 1);
+    expect(name(limited.before)).toEqual([["Somebody To Love – Queen", 2]]);
+    expect(name(limited.after)).toHaveLength(1);
+    const links = (await episodeLinks({ show }))
+      .filter((link) => link.recording === hand)
+      .toSorted((a, b) => a.episode - b.episode);
+    expect(links).toEqual(
+      ["2025-11-07", "2025-12-05", "2026-02-13"].map((day) => ({
+        recording: hand,
+        episode: episodeId(day),
+        plays: 1,
+      })),
+    );
+    const texasSun = await recordingOf("Khruangbin & Leon Bridges / Texas Sun");
+    expect((await episodeLinks({ show })).filter((link) => link.recording === texasSun)).toEqual([
+      { recording: texasSun, episode: episodeId("2025-12-05"), plays: 2 },
+    ]);
     expect(await airingsByYear({ show }, [])).toEqual([]);
   });
 });

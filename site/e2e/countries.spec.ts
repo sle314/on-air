@@ -12,7 +12,8 @@ test("the songs tab keeps the songs from a former state", async ({ page }) => {
   await page.getByRole("link", { name: "Clear countries" }).click();
   await expect(page).toHaveURL(/\/songs\?sort=title$/);
   await expect(page.getByText("From any country")).toBeVisible();
-  await expect(rows).not.toHaveCount(1);
+  await expect(rows).toHaveCount(8);
+  await expect(page.getByRole("main").getByRole("link", { name: "Red Right Hand" })).toBeVisible();
 });
 
 test("the artists tab leaves out the chosen countries", async ({ page }) => {

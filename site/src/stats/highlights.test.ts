@@ -5,6 +5,7 @@ import {
   decades,
   evergreens,
   favourites,
+  LISTED,
   oldest,
   pairs,
   shares,
@@ -62,6 +63,15 @@ describe("highlights", () => {
       songStat("Once", { plays: 2 }),
     ];
     expect(titles(evergreens(songs))).toEqual(["Long", "Short"]);
+    const sameStretch = { firstAired: "2026-01-01", lastAired: "2026-02-01" };
+    expect(
+      titles(
+        evergreens([
+          songStat("Fewer", { ...sameStretch, plays: 2 }),
+          songStat("More", { ...sameStretch, plays: 5 }),
+        ]),
+      ),
+    ).toEqual(["More", "Fewer"]);
   });
 
   it("count airings by decade with empty decades between, and the typical year", () => {
@@ -80,6 +90,12 @@ describe("highlights", () => {
     expect(titles(oldest(songs))).toEqual(["a", "b", "c"]);
     expect(titles(decadeSongs(songs, 1980, 10))).toEqual(["b", "c"]);
     expect(titles(decadeSongs(songs, 1980, 1))).toEqual(["b"]);
+    const edges = [
+      songStat("1979", { firstReleased: "1979" }),
+      songStat("1990", { firstReleased: "1990-01-01" }),
+    ];
+    expect(decadeSongs(edges, 1980, 10)).toEqual([]);
+    expect(titles(decadeSongs(edges, 1990, 10))).toEqual(["1990"]);
     expect(decadeSongs(songs, 1970, 10)).toEqual([]);
     expect(decades([songStat("e")])).toEqual([]);
     expect(typicalYear([])).toBeNull();
@@ -107,5 +123,13 @@ describe("highlights", () => {
     expect(pairs(found, songs).map(([a, b, count]) => [a.title, b.title, count])).toEqual([
       ["a", "b", 2],
     ]);
+  });
+
+  it("list at most a scrolling box's worth of pairs", () => {
+    const many = Array.from({ length: LISTED + 5 }, (_, index) => songStat(`s${index}`));
+    const found = many.slice(1).map((song) => ({ first: "s0", second: song.title, episodes: 2 }));
+    const kept = pairs(found, many);
+    expect(kept).toHaveLength(LISTED);
+    expect(kept.at(-1)?.[1].title).toBe(`s${LISTED}`);
   });
 });

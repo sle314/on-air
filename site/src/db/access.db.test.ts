@@ -10,7 +10,7 @@ describe.skipIf(skipWithoutDatabase)("read-only database access", () => {
 
   it("reads the sample data as the site's login", async () => {
     const counts = await Promise.all([db.$count(shows), db.$count(episodes), db.$count(plays)]);
-    expect(counts).toEqual([1, 7, 15]);
+    expect(counts).toEqual([2, 7, 16]);
   });
 
   it("refuses writes", async () => {
@@ -33,8 +33,8 @@ describe.skipIf(skipWithoutDatabase)("read-only database access", () => {
   it("reads both views with typed columns", async () => {
     const shown = await db.select().from(recordings);
     const heard = await db.select().from(airings);
-    expect(shown).toHaveLength(8);
-    expect(heard).toHaveLength(14);
+    expect(shown).toHaveLength(9);
+    expect(heard).toHaveLength(15);
     expect(heard[0]).toEqual({
       episodeId: expect.any(Number),
       recording: expect.any(String),

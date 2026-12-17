@@ -37,7 +37,9 @@ export function FilterBar({
     const search = new URLSearchParams();
     if (!form.current) return "";
     for (const [name, value] of new FormData(form.current)) {
-      if (typeof value === "string" && value !== "" && !drop.includes(name)) {
+      const field = form.current.elements.namedItem(name);
+      const half = field instanceof HTMLInputElement && !whole(field);
+      if (typeof value === "string" && value !== "" && !drop.includes(name) && !half) {
         search.append(name, value);
       }
     }
@@ -65,18 +67,13 @@ export function FilterBar({
       const field = event.target;
       if (field instanceof HTMLSelectElement) {
         apply(clearsOnChange[field.name] ?? []);
-      } else if (field instanceof HTMLInputElement && field.type === "date") {
-        const year = Number.parseInt(field.value.slice(0, 4), 10);
-        if (field.value === "" || year >= FIRST_YEAR) apply();
-      } else if (field instanceof HTMLInputElement && field.type === "number") {
-        if (field.value === "" || field.value.length === 4) apply();
+      } else if (field instanceof HTMLInputElement && typed(field) && whole(field)) {
+        apply();
       }
     };
     const left = (event: FocusEvent) => {
       const field = event.target;
-      if (field instanceof HTMLInputElement && (field.type === "date" || field.type === "number")) {
-        apply();
-      }
+      if (field instanceof HTMLInputElement && typed(field) && whole(field)) apply();
     };
     const toggled = (event: Event) => {
       if (event.target instanceof HTMLDetailsElement && !event.target.open) apply();
@@ -112,4 +109,15 @@ export function FilterBar({
       )}
     </>
   );
+}
+
+const typed = (field: HTMLInputElement) => field.type === "date" || field.type === "number";
+
+/** Whether a typed field holds a value worth applying: empty, or a date or year typed out to
+ * its full year, not one still being typed. */
+function whole(field: HTMLInputElement): boolean {
+  if (field.value === "") return true;
+  if (field.type === "date") return Number.parseInt(field.value.slice(0, 4), 10) >= FIRST_YEAR;
+  if (field.type === "number") return field.value.length === 4;
+  return true;
 }

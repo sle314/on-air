@@ -14,6 +14,19 @@ test("the home page lists shows and opens one", async ({ page }) => {
   await expect(artists.getByRole("link", { name: "Leon Bridges" })).toBeVisible();
 });
 
+test("a show with nothing listed yet says so", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("main").getByRole("link")).toHaveText([/Empty Show/, /Sample Show/]);
+  await page.getByRole("link", { name: /Empty Show/ }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Empty Show" })).toBeVisible();
+  await expect(page).toHaveURL(/\/shows\/empty-show$/);
+  await expect(
+    page.getByRole("paragraph").filter({ hasText: /^0 of 0 episodes analysed$/ }),
+  ).toBeVisible();
+  await expect(page.getByText("No episode of this show has been analysed yet.")).toBeVisible();
+  await expect(page.getByText("No episodes listed yet.")).toBeVisible();
+});
+
 test("song rows show their artwork and link each credited artist", async ({ page }) => {
   // The fixtures' cover addresses are made up; serve one so the image stays on the page.
   await page.route("https://is1-ssl.mzstatic.com/**", (route) =>
@@ -35,16 +48,20 @@ test("an unknown show is not found", async ({ page }) => {
 });
 
 test("the theme toggle cycles system, light and dark", async ({ page }) => {
-  await page.emulateMedia({ colorScheme: "light" });
+  // A dark system, so choosing light has something to undo.
+  await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/");
   const html = page.locator("html");
   const toggle = page.getByRole("button", { name: /Change theme/ });
   await expect(toggle).toHaveAccessibleName("Change theme: System theme");
+  await expect(html).toHaveClass(/dark/);
   await toggle.click();
   await expect(toggle).toHaveAccessibleName("Change theme: Light theme");
   await expect(html).not.toHaveClass(/dark/);
   await toggle.click();
+  await expect(toggle).toHaveAccessibleName("Change theme: Dark theme");
   await expect(html).toHaveClass(/dark/);
+  await page.emulateMedia({ colorScheme: "light" });
   await page.reload();
   await expect(html).toHaveClass(/dark/);
 });

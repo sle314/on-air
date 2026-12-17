@@ -1,0 +1,5 @@
+slug = "empty-show"
+name = "Empty Show"
+source = "mixcloud"
+account = "empty"
+description = "A show with nothing listed yet, used by the site's tests."

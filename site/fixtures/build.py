@@ -28,7 +28,9 @@ SHOW = "sample-show"
 COVER = "https://is1-ssl.mzstatic.com/image/thumb/sample/{}/400x400cc.jpg"
 
 
-def episode(slug: str, aired: date | None, published: str) -> Episode:
+def episode(
+    slug: str, aired: date | None, published: str, *, artwork: bool = True
+) -> Episode:
     return Episode(
         source="mixcloud",
         external_id=f"/sample/{slug}/",
@@ -37,16 +39,20 @@ def episode(slug: str, aired: date | None, published: str) -> Episode:
         published_at=datetime.fromisoformat(published).astimezone(UTC),
         duration_s=7200,
         aired_on=aired,
-        image_url=f"https://thumbnailer.mixcloud.com/unsafe/600x600/sample/{slug}.jpg",
+        image_url=f"https://thumbnailer.mixcloud.com/unsafe/600x600/sample/{slug}.jpg"
+        if artwork
+        else None,
     )
 
 
-def track(key: str, artist: str, title: str, **details: str) -> Track:
+def track(
+    key: str, artist: str, title: str, *, cover: bool = True, **details: str
+) -> Track:
     return Track(
         key=f"shazam:{key}",
         artist=artist,
         title=title,
-        cover_url=COVER.format(key),
+        cover_url=COVER.format(key) if cover else None,
         **details,
     )
 
@@ -79,8 +85,13 @@ RED_RIGHT_HAND = track(
     label="Mute",
 )
 CECA = track("cc", "Цеца", "Кукавица", isrc="RSA010600001", apple_artist_id="40981218")
+# Without a cover, and its artist without a photo, so pages fall back to placeholders.
 BANGS = track(
-    "bg", "!!!", "Me and Giuliani Down by the School Yard", apple_artist_id="1112"
+    "bg",
+    "!!!",
+    "Me and Giuliani Down by the School Yard",
+    cover=False,
+    apple_artist_id="1112",
 )
 BALASEVIC = track(
     "db",
@@ -90,8 +101,15 @@ BALASEVIC = track(
     apple_artist_id="2104",
 )
 
+# Another band of the same name, told apart by MusicBrainz; aired only in the guest mix, so
+# the show's stats don't change.
+NAMESAKE = track(
+    "qn", "Queen", "Crown Jewels", isrc="AUQ000000001", apple_artist_id="9000001"
+)
+
 ARTISTS = {
     "3296287": "Queen",
+    "9000001": "Queen",
     "197": "Aretha Franklin",
     "1046467": "Khruangbin",
     "1225433": "Nick Cave & The Bad Seeds",
@@ -110,7 +128,8 @@ SECOND_2025 = episode("05122025", date(2025, 12, 5), "2025-12-05T12:00:00Z")
 INCOMPLETE = episode("09012026", date(2026, 1, 9), "2026-01-09T12:00:00Z")
 LISTED_ONLY = episode("16012026", date(2026, 1, 16), "2026-01-16T12:00:00Z")
 UNDATED = episode("special", None, "2026-02-06T23:30:00Z")
-LATEST = episode("13022026", date(2026, 2, 13), "2026-02-13T12:00:00Z")
+# Without artwork, so a show's picture falls back to an earlier episode's.
+LATEST = episode("13022026", date(2026, 2, 13), "2026-02-13T12:00:00Z", artwork=False)
 UNLISTED = episode("guest-mix", None, "2026-01-20T12:00:00Z")
 
 # Each run's plays, and where the clips that couldn't be checked start.
@@ -138,7 +157,7 @@ RUNS: dict[Episode, tuple[list[TrackPlay], tuple[float, ...]]] = {
         [at(SOMEBODY, 60, 252), at(RED_RIGHT_HAND, 1200, 1392), at(CECA, 3000, 3192)],
         (),
     ),
-    UNLISTED: ([at(COVER_VERSION, 0, 192)], ()),
+    UNLISTED: ([at(COVER_VERSION, 0, 192), at(NAMESAKE, 600, 792)], (300.0,)),
 }
 
 
@@ -162,9 +181,11 @@ MB_RECORDINGS_BY_ISRC = {
     "RSA010600001": [mb_recording("mb-cc", "2006", ("mb-ceca", "Ceca"))],
     "YUA018500001": [mb_recording("mb-db", "1985", ("mb-db", "Đorđe Balašević"))],
     "GBUM70000001": [],
+    "AUQ000000001": [mb_recording("mb-qn", "2001", ("mb-queen-au", "Queen"))],
 }
 MB_ARTISTS_BY_ID = {
     "mb-queen": {"id": "mb-queen", "country": "GB"},
+    "mb-queen-au": {"id": "mb-queen-au", "country": "AU"},
     "mb-kb": {"id": "mb-kb", "country": "US"},
     "mb-lb": {"id": "mb-lb", "country": "US"},
     "mb-ceca": {"id": "mb-ceca", "country": "RS"},

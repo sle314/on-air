@@ -43,6 +43,16 @@ describe("findPicked", () => {
     });
   });
 
+  it("ranks a tie alike, after only those played more", () => {
+    const haustor = artist(3, "Haustor", "haustor", 3);
+    const tied = [...songs, song("Moja prva ljubav", haustor, 3)];
+    const ranked = (name: string) =>
+      findPicked(name, null, tied, [...artists, haustor]).focus?.standing;
+    expect(ranked("Haustor")).toEqual({ rank: 2, of: 3, share: 3 / 11 });
+    expect(ranked("Ekatarina Velika")).toEqual({ rank: 2, of: 3, share: 3 / 11 });
+    expect(ranked("Azra")).toEqual({ rank: 1, of: 3, share: 5 / 11 });
+  });
+
   it("finds nothing for empty fields, and says which name didn't air", () => {
     expect(findPicked(null, null, songs, artists)).toMatchObject({
       focus: null,

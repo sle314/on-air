@@ -47,6 +47,7 @@ function keptBy(filter: CountryFilter, comesFrom: (countries: string[]) => SQL):
 export async function searchSongs(
   key: string,
   filter: CountryFilter = ANY_COUNTRY,
+  limit = LIMIT,
 ): Promise<Matches<SongMatch>> {
   "use cache";
   cacheLoadedData("minutes");
@@ -73,7 +74,7 @@ export async function searchSongs(
         select m.*, r.track_id, r.title, r.artist
         from matched m join recordings r on r.recording = m.recording
         order by m.plays desc, r.title, r.artist, r.track_id
-        limit ${LIMIT}
+        limit ${limit}
     )
     select ${SONG_COLUMNS}, shown.plays, shown.total
     from shown
@@ -87,6 +88,7 @@ export async function searchSongs(
 export async function searchArtists(
   key: string,
   filter: CountryFilter = ANY_COUNTRY,
+  limit = LIMIT,
 ): Promise<Matches<ArtistSummary>> {
   "use cache";
   cacheLoadedData("minutes");
@@ -114,7 +116,7 @@ export async function searchArtists(
     where a.recording = any(array(select recording from candidates))
     group by ar.id
     order by plays desc, ar.name, ar.id
-    limit ${LIMIT}`);
+    limit ${limit}`);
   return matches(found);
 }
 

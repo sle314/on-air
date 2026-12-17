@@ -15,7 +15,7 @@ describe.skipIf(skipWithoutDatabase)("search", () => {
     expect(await songs("BALASEVIC")).toEqual(["Đorđe Balašević / Ne lomite mi bagrenje"]);
     expect(await songs("djordje")).toEqual(["Đorđe Balašević / Ne lomite mi bagrenje"]);
     expect(await songs("кукавица")).toEqual(["Цеца / Кукавица"]);
-    expect(await songs("giuliani down")).toHaveLength(1);
+    expect(await songs("giuliani down")).toEqual(["!!! / Me and Giuliani Down by the School Yard"]);
   });
 
   it("matches across artist and title, most played first", async () => {
@@ -38,10 +38,23 @@ describe.skipIf(skipWithoutDatabase)("search", () => {
     const found = await searchSongs(nameKey("somebody to love"));
     expect(found.total).toBe(3);
     expect(found.rows[0]?.artists.map((a) => a.name)).toEqual(["Aretha Franklin"]);
-    expect((await searchArtists(nameKey("queen"))).rows).toEqual([
-      expect.objectContaining({ name: "Queen", plays: 3, songs: 2 }),
-    ]);
+    expect(await searchArtists(nameKey("queen"))).toEqual({
+      rows: [
+        expect.objectContaining({ name: "Queen", slug: "queen", plays: 3, songs: 2 }),
+        expect.objectContaining({ name: "Queen", slug: "queen-2", plays: 1, songs: 1 }),
+      ],
+      total: 2,
+    });
     expect(await searchSongs(nameKey("nothing like this"))).toEqual({ rows: [], total: 0 });
+  });
+
+  it("counts every match, beyond the ones it shows", async () => {
+    const songsShown = await searchSongs(nameKey("somebody to love"), ANY, 2);
+    expect(songsShown.rows.map((song) => song.artist)).toEqual(["Aretha Franklin", "Queen"]);
+    expect(songsShown.total).toBe(3);
+    const artistsShown = await searchArtists(nameKey("queen"), ANY, 1);
+    expect(artistsShown.rows.map((artist) => artist.slug)).toEqual(["queen"]);
+    expect(artistsShown.total).toBe(2);
   });
 
   it("finds only artists the site credits", async () => {
@@ -65,6 +78,9 @@ describe.skipIf(skipWithoutDatabase)("search", () => {
       "Leon Bridges",
     ]);
     expect(await artists("leon", { countries: ["US"], except: true })).toEqual([]);
+    // A former state counts as one of an artist's countries, kept or left out.
+    expect(await artists("o", { countries: ["YU"], except: false })).toEqual(["Đorđe Balašević"]);
+    expect(await artists("o", { countries: ["YU"], except: true })).toEqual(["Leon Bridges"]);
     const counted = await searchSongs(nameKey("somebody to love"), {
       countries: ["GB"],
       except: false,
@@ -75,6 +91,7 @@ describe.skipIf(skipWithoutDatabase)("search", () => {
   it("offers the countries the matches come from", async () => {
     expect((await searchCountries(nameKey("balasevic"))).sort()).toEqual(["RS", "YU"]);
     expect((await searchCountries(nameKey("somebody to love"))).sort()).toEqual(["GB"]);
+    expect((await searchCountries(nameKey("queen"))).sort()).toEqual(["AU", "GB"]);
   });
 
   it("treats an underscore as a letter, not a wildcard", async () => {

@@ -66,5 +66,20 @@
       ]
     }
   ],
-  "GBUM70000001": []
+  "GBUM70000001": [],
+  "AUQ000000001": [
+    {
+      "id": "mb-qn",
+      "first-release-date": "2001",
+      "artist-credit": [
+        {
+          "name": "Queen",
+          "artist": {
+            "id": "mb-queen-au",
+            "name": "Queen"
+          }
+        }
+      ]
+    }
+  ]
 }
