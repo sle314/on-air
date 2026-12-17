@@ -68,15 +68,17 @@ export function FocusPicker({
   const songCredits = (label: string | null) =>
     songs.find((option) => option.label === label)?.artists ?? [];
 
-  const chooseArtist = (value: string) => {
+  const chooseArtist = (value: string, picked: boolean) => {
     setTyped((now) => ({ ...now, artist: value }));
+    if (!picked) return;
     const found = artists.find((name) => nameKey(name) === nameKey(value));
     if (!found || found === artist) return;
     const keepSong = songCredits(song).some((name) => nameKey(name) === nameKey(found));
     open({ artist: found, song: keepSong ? song : null });
   };
-  const chooseSong = (value: string) => {
+  const chooseSong = (value: string, picked: boolean) => {
     setTyped((now) => ({ ...now, song: value }));
+    if (!picked) return;
     const found = offeredSongs.find((option) => nameKey(option.label) === nameKey(value));
     if (!found || found.label === song) return;
     open({ artist: found.artists[0] ?? artist, song: found.label });
@@ -148,7 +150,8 @@ function Field({
   placeholder: string;
   value: string;
   options: string[];
-  onChange: (value: string) => void;
+  /** `picked` when the value came whole, from the list or a paste, not a typed letter. */
+  onChange: (value: string, picked: boolean) => void;
   onEnter: () => void;
   clear: string;
   onClear: () => void;
@@ -164,7 +167,15 @@ function Field({
           id={id}
           list={`${id}-options`}
           value={value}
-          onChange={(event) => onChange(event.target.value)}
+          onChange={(event) => {
+            const input = event.nativeEvent;
+            // Typed letters and deletions are InputEvents; a list pick isn't one in Firefox
+            // and is replacement text in Chrome, so anything else came whole.
+            const typed =
+              input instanceof InputEvent &&
+              (input.inputType.startsWith("insertText") || input.inputType.startsWith("delete"));
+            onChange(event.target.value, !typed);
+          }}
           onKeyDown={(event) => {
             if (event.key === "Enter") onEnter();
           }}

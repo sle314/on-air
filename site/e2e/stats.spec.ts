@@ -1,5 +1,14 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Locator, test } from "@playwright/test";
+
 import { section } from "./sections";
+
+/** Sets a field as picking from its list does: the whole value at once, in a plain input event. */
+async function pickFromList(field: Locator, value: string) {
+  await field.evaluate((input: HTMLInputElement, picked) => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(input, picked);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  }, value);
+}
 
 test("stats count a show's episodes in a date range, then picked ones", async ({ page }) => {
   await page.goto("/shows/sample-show");
@@ -77,14 +86,18 @@ test("an artist's or song's page opens its own highlights", async ({ page }) => 
     highlights.getByRole("heading", { name: "Nick Cave & The Bad Seeds" }),
   ).toBeVisible();
 
-  await artist.fill("Queen");
+  await artist.pressSequentially("Queen");
+  await page.waitForTimeout(500);
+  await expect(page).toHaveURL(/artist=Nick/);
+  await artist.fill("");
+  await pickFromList(artist, "Queen");
   await expect(page).toHaveURL(/artist=Queen$/);
   await expect(highlights.getByRole("heading", { name: "Queen" })).toBeVisible();
   const songs = highlights.locator("div.rounded-lg", { hasText: "Most played songs" });
   await expect(songs.getByRole("listitem")).toHaveCount(2);
   await expect(page.locator("#stats-song-options option")).toHaveCount(2);
 
-  await song.fill("Somebody To Love (Live) – Queen");
+  await pickFromList(song, "Somebody To Love (Live) – Queen");
   await expect(page).toHaveURL(/song=Somebody/);
   await expect(artist).toHaveValue("Queen");
   await page.getByRole("button", { name: "Clear artist" }).click();

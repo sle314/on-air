@@ -91,7 +91,7 @@ export async function StatsView({ searchParams, tab }: Props) {
     searchParams,
     listShows(),
   ]);
-  const query = parseStatsQuery(raw);
+  let query = parseStatsQuery(raw);
   const show = shows.find((known) => known.slug === query.show);
   if (!show) {
     return (
@@ -109,24 +109,35 @@ export async function StatsView({ searchParams, tab }: Props) {
     );
   }
   const range = { show: show.id, from: query.from ?? undefined, to: query.to ?? undefined };
+  const inRange = await scopeEpisodes(range);
+  // Picks left outside a range changed since are dropped, so what's counted and what the
+  // picker says agree; with none left, the whole range counts.
+  const inRangeIds = new Set(inRange.map((episode) => episode.id));
+  const stillPicked = query.episodes?.filter((id) => inRangeIds.has(id)) ?? [];
+  query = { ...query, episodes: stillPicked.length > 0 ? stillPicked : null };
   const counted = query.episodes ? { ...range, episodes: query.episodes } : range;
-  const [inRange, scopeSongs, scopeArtists, together, links] = await Promise.all([
-    scopeEpisodes(range),
+  const [scopeSongs, scopeArtists, together, links] = await Promise.all([
     songStats(counted),
     artistStats(counted),
     tab === "highlights" ? playedTogether(counted, PAIRS_ASKED) : [],
     tab === "highlights" ? episodeLinks(counted) : [],
   ]);
-  const countedEpisodes = query.episodes
-    ? inRange.filter((episode) => query.episodes?.includes(episode.id)).length
-    : inRange.length;
+  const countedEpisodes = query.episodes?.length ?? inRange.length;
   const songs = keptSongs(scopeSongs, query);
   const artists = filtersSongs(query) ? artistsOfSongs(songs, scopeArtists) : scopeArtists;
-  const rowOptions = { show: show.id };
+  const rowOptions = {
+    show: show.id,
+    scope: {
+      ...counted,
+      genres: query.genres,
+      releasedFrom: query.releasedFrom,
+      releasedTo: query.releasedTo,
+    },
+  };
   const genresNamed = (picked: string[]) =>
     picked.length <= 2 ? anyOfList(picked) : t("stats.genresPicked", { count: picked.length });
   const countries = namedCountries(
-    [...countriesIn(songs, SONG_TABLE), ...countriesIn(artists, ARTIST_TABLE)],
+    [...countriesIn(songs, SONG_TABLE), ...countriesIn(artists, ARTIST_TABLE), ...query.countries],
     tc,
   );
   return (
@@ -136,6 +147,13 @@ export async function StatsView({ searchParams, tab }: Props) {
         className="space-y-3"
         filters={
           <div className="flex flex-wrap items-end gap-3">
+            {/* The picked artist and song live outside this form, so they ride along here. */}
+            {tab === "highlights" && query.artist && (
+              <input type="hidden" name="artist" value={query.artist} />
+            )}
+            {tab === "highlights" && query.song && (
+              <input type="hidden" name="song" value={query.song} />
+            )}
             <Field id="stats-show" label={t("stats.show")}>
               <ShowSelect shows={shows} picked={show.slug} placeholder={t("stats.selectShow")} />
             </Field>
@@ -144,6 +162,7 @@ export async function StatsView({ searchParams, tab }: Props) {
                 id="stats-from"
                 type="date"
                 name="from"
+                key={query.from}
                 defaultValue={query.from ?? ""}
                 className="w-36"
               />
@@ -153,6 +172,7 @@ export async function StatsView({ searchParams, tab }: Props) {
                 id="stats-to"
                 type="date"
                 name="to"
+                key={query.to}
                 defaultValue={query.to ?? ""}
                 className="w-36"
               />
@@ -308,13 +328,13 @@ function HighlightsTab({
   episodes: number;
   aired: AiredIn;
 }) {
-  const picked = findPicked(query.artist, query.song, songs, artists);
+  const picked = findPicked(query.artist, query.song, artistSongs, artists);
   const { focus } = picked;
   return (
     <div className="space-y-6">
       <FocusField query={query} songs={songs} artists={artists} picked={picked} />
       {focus ? (
-        <FocusHighlights focus={focus} scope={scope} songs={songs} aired={aired} />
+        <FocusHighlights focus={focus} scope={scope} songs={artistSongs} aired={aired} />
       ) : (
         <Highlights
           songs={songs}
@@ -381,6 +401,7 @@ function YearInput({
 }) {
   return (
     <Input
+      key={value}
       type="number"
       name={name}
       inputMode="numeric"
@@ -406,7 +427,9 @@ function ShowSelect({
 }) {
   return (
     <div className="relative">
+      {/* Keyed by the show, so Back to another show resets what it says. */}
       <select
+        key={picked}
         id="stats-show"
         name="show"
         required

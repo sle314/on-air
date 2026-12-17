@@ -26,7 +26,8 @@ const values = (raw: SearchParams, name: string) =>
   [raw[name]].flat().filter((value): value is string => value !== undefined && value !== "");
 
 function day(value: string | undefined): string | null {
-  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+  // Year 0000 is a valid JS date but Postgres refuses it.
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value) || value.startsWith("0000")) return null;
   const date = new Date(`${value}T00:00:00Z`);
   return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value) ? value : null;
 }
