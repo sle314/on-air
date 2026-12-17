@@ -264,3 +264,29 @@ All interface text lives in `messages/en.json` as ICU messages read through next
 language means adding a file with the same keys and choosing the locale in `src/i18n/request.ts`.
 The theme follows the system, with a toggle in the header.
 
+
+## Hosting
+
+The site runs on Vercel's free Hobby plan (personal, non-commercial use) and reads a free Neon
+Postgres; the pipeline stays on your own computer and loads into Neon. Pages stay cached until a
+load refreshes them, so most visits never reach the database, and Neon's compute sleeps when
+idle; the first uncached request after a sleep (a search, say) waits about half a second for it.
+
+Use Neon's **direct** address everywhere, the one without `-pooler` in its host: `load` holds a
+database lock for its whole session, and the site sets a read-only, time-limited session as it
+connects, neither of which survives the pooled address.
+
+1. **Neon:** create a project in Frankfurt (AWS `eu-central-1`, next to the site's `fra1` in
+   `site/vercel.json`) and copy the owner's direct address.
+2. **Load:** copy `pipeline/.env.hosted.example` to `pipeline/.env.hosted`, fill in that
+   address, and run `uv run --env-file .env.hosted audio-scraper load` from `pipeline/`. It
+   migrates the empty database and loads everything; plain `load` keeps going to the local one.
+3. **The site's login:** copy `site/.env.hosted.example` to `site/.env.hosted`, choose a long
+   password for the site's login, and run `pnpm db:reader:hosted` from `site/`.
+4. **Vercel:** import the repository with `site` as its root directory and these environment
+   variables: `DATABASE_URL` (the site's login from step 3), `SITE_URL` (its public address),
+   `REFRESH_TOKEN` (the value in `pipeline/.env.hosted`) and `ENABLE_EXPERIMENTAL_COREPACK=1`,
+   so the build uses the pnpm that `package.json` names. The build reads the database, so it
+   needs them too.
+5. **Refreshing:** set `AUDIO_SCRAPER_SITE_URL` in `pipeline/.env.hosted` to the site's address;
+   from then on each hosted load refreshes the site.

@@ -5,9 +5,11 @@
       "Read(**/.env)",
       "Read(**/.env.local)",
       "Read(**/.env.admin)",
+      "Read(**/.env.hosted)",
       "Edit(**/.env)",
       "Edit(**/.env.local)",
       "Edit(**/.env.admin)",
+      "Edit(**/.env.hosted)",
       "Bash(git push)",
       "Bash(git push *)"
     ]
