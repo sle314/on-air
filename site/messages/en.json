@@ -163,7 +163,14 @@
     "anyGenre": "Any genre",
     "genresPicked": "{count, plural, one {# genre} other {# genres}}",
     "findGenre": "Find a genre",
-    "clearGenres": "Clear genres",
+    "clear": {
+      "from": "Clear the start date",
+      "to": "Clear the end date",
+      "episodes": "Count every episode",
+      "countries": "Clear countries",
+      "genres": "Clear genres",
+      "released": "Clear release years"
+    },
     "releasedFrom": "From",
     "releasedTo": "To",
     "releasedFromLabel": "Released from",

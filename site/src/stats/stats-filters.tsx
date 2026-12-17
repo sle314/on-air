@@ -1,7 +1,7 @@
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, X } from "lucide-react";
+import Link from "next/link";
 import type { ReactNode } from "react";
 import {
-  ClearCountries,
   type Country,
   CountryFields,
   type CountryText,
@@ -10,31 +10,47 @@ import {
 import type { CountryFilter } from "@/countries/filter";
 import { airDate } from "@/i18n/format";
 import { ChoiceList } from "@/shared/choice-list";
-import { ClearLink } from "@/shared/clear-link";
 import { Dropdown } from "@/shared/dropdown";
 import { Input } from "@/shared/ui/input";
 import type { ScopeEpisode } from "@/stats/queries";
 
-/** A filter with its name above it; without `id` the name is plain text, for a dropdown that
- * names what it holds on its own button. */
+/** A filter with its name above it, and beside the name a way to drop it once it is set;
+ * without `id` the name is plain text, for a dropdown that names what it holds on its own
+ * button. */
 export function FilterField({
   id,
   label,
+  clear,
   children,
 }: {
   id?: string;
   label: string;
+  /** The page without this filter, and what dropping it is called; left out while unset. */
+  clear?: { href: string; label: string };
   children: ReactNode;
 }) {
   return (
     <div className="flex flex-col gap-1 text-sm">
-      {id ? (
-        <label htmlFor={id} className="text-muted-foreground">
-          {label}
-        </label>
-      ) : (
-        <span className="text-muted-foreground">{label}</span>
-      )}
+      <span className="flex items-center justify-between gap-2">
+        {id ? (
+          <label htmlFor={id} className="text-muted-foreground">
+            {label}
+          </label>
+        ) : (
+          <span className="text-muted-foreground">{label}</span>
+        )}
+        {clear && (
+          <Link
+            href={clear.href}
+            scroll={false}
+            aria-label={clear.label}
+            title={clear.label}
+            className="-my-1 rounded-sm p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+          >
+            <X aria-hidden className="size-3.5" />
+          </Link>
+        )}
+      </span>
       {children}
     </div>
   );
@@ -120,13 +136,13 @@ export function GenrePicker({
   picked: string[];
   summary: string;
   search: string;
-  clear: { href: string; text: string };
+  clear: { href: string; label: string };
 }) {
   if (options.length === 0 && picked.length === 0) return null;
   // Ticked ones first, so they can be seen and unticked without searching a long list.
   const offered = [...picked, ...options.filter((option) => !picked.includes(option))];
   return (
-    <FilterField label={label}>
+    <FilterField label={label} clear={picked.length > 0 ? clear : undefined}>
       <Dropdown summary={summary}>
         <ChoiceList
           name="genre"
@@ -134,11 +150,6 @@ export function GenrePicker({
           picked={picked}
           search={search}
         />
-        {picked.length > 0 && (
-          <ClearLink href={clear.href} className="mt-2">
-            {clear.text}
-          </ClearLink>
-        )}
       </Dropdown>
     </FilterField>
   );
@@ -147,19 +158,15 @@ export function GenrePicker({
 export function CountryPicker({
   filter,
   offered,
-  clear,
   t,
 }: {
   filter: CountryFilter;
   offered: Country[];
-  /** The page without a country filter. */
-  clear: string;
   t: CountryText;
 }) {
   return (
     <Dropdown summary={countrySummary(filter, t)}>
       <CountryFields offered={offered} filter={filter} t={t} />
-      <ClearCountries href={clear} filter={filter} t={t} />
     </Dropdown>
   );
 }

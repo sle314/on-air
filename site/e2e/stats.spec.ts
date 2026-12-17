@@ -439,3 +439,23 @@ test("stats keep only the picked genres, counting artists from those songs", asy
   await expect(highlights.getByRole("link", { name: "Кукавица" })).toHaveCount(0);
   await expect(highlights.getByRole("link", { name: /^Somebody To Love/ }).first()).toBeVisible();
 });
+
+test("each filter clears on its own, and offers to only while set", async ({ page }) => {
+  await page.goto("/stats?show=sample-show&from=2026-01-10&genre=Rock&rfrom=1970");
+  const clear = (name: string) => page.getByRole("link", { name, exact: true });
+  await expect(clear("Clear the end date")).toHaveCount(0);
+  await expect(clear("Count every episode")).toHaveCount(0);
+
+  await clear("Clear the start date").click();
+  await expect(page).toHaveURL(/\?show=sample-show&genre=Rock&rfrom=1970$/);
+  await expect(page.getByLabel("From", { exact: true })).toHaveValue("");
+  await expect(clear("Clear the start date")).toHaveCount(0);
+
+  await clear("Clear genres").click();
+  await expect(page).toHaveURL(/\?show=sample-show&rfrom=1970$/);
+
+  await clear("Clear release years").click();
+  await expect(page).toHaveURL(/\/stats\?show=sample-show$/);
+  await expect(page.getByLabel("Released from")).toHaveValue("");
+  await expect(page.getByText("Counted from 5 analysed episodes")).toBeVisible();
+});

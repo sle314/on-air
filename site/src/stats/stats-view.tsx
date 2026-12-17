@@ -139,7 +139,15 @@ export async function StatsView({ searchParams, tab }: Props) {
             <FilterField id="stats-show" label={t("stats.show")}>
               <ShowSelect shows={shows} picked={show.slug} placeholder={t("stats.selectShow")} />
             </FilterField>
-            <FilterField id="stats-from" label={t("stats.from")}>
+            <FilterField
+              id="stats-from"
+              label={t("stats.from")}
+              clear={
+                query.from
+                  ? { href: statsHref({ ...query, from: null }, tab), label: t("stats.clear.from") }
+                  : undefined
+              }
+            >
               <Input
                 id="stats-from"
                 type="date"
@@ -149,7 +157,15 @@ export async function StatsView({ searchParams, tab }: Props) {
                 className="w-36"
               />
             </FilterField>
-            <FilterField id="stats-to" label={t("stats.to")}>
+            <FilterField
+              id="stats-to"
+              label={t("stats.to")}
+              clear={
+                query.to
+                  ? { href: statsHref({ ...query, to: null }, tab), label: t("stats.clear.to") }
+                  : undefined
+              }
+            >
               <Input
                 id="stats-to"
                 type="date"
@@ -160,7 +176,17 @@ export async function StatsView({ searchParams, tab }: Props) {
               />
             </FilterField>
             {inRange.length > 0 && (
-              <FilterField label={t("stats.episodes")}>
+              <FilterField
+                label={t("stats.episodes")}
+                clear={
+                  query.episodes
+                    ? {
+                        href: statsHref({ ...query, episodes: null }, tab),
+                        label: t("stats.clear.episodes"),
+                      }
+                    : undefined
+                }
+              >
                 <EpisodePicker
                   picked={query.episodes}
                   episodes={inRange}
@@ -173,13 +199,18 @@ export async function StatsView({ searchParams, tab }: Props) {
               </FilterField>
             )}
             {(countries.length > 0 || query.countries.length > 0) && (
-              <FilterField label={t("stats.countries")}>
-                <CountryPicker
-                  filter={query}
-                  offered={countries}
-                  clear={statsHref({ ...query, countries: [], except: false }, tab)}
-                  t={tc}
-                />
+              <FilterField
+                label={t("stats.countries")}
+                clear={
+                  query.countries.length > 0
+                    ? {
+                        href: statsHref({ ...query, countries: [], except: false }, tab),
+                        label: t("stats.clear.countries"),
+                      }
+                    : undefined
+                }
+              >
+                <CountryPicker filter={query} offered={countries} t={tc} />
               </FilterField>
             )}
             <GenrePicker
@@ -196,10 +227,20 @@ export async function StatsView({ searchParams, tab }: Props) {
               search={t("stats.findGenre")}
               clear={{
                 href: statsHref({ ...query, genres: [] }, tab),
-                text: t("stats.clearGenres"),
+                label: t("stats.clear.genres"),
               }}
             />
-            <FilterField label={t("stats.released")}>
+            <FilterField
+              label={t("stats.released")}
+              clear={
+                query.releasedFrom !== null || query.releasedTo !== null
+                  ? {
+                      href: statsHref({ ...query, releasedFrom: null, releasedTo: null }, tab),
+                      label: t("stats.clear.released"),
+                    }
+                  : undefined
+              }
+            >
               <span className="flex gap-1.5">
                 <YearInput
                   name="rfrom"
