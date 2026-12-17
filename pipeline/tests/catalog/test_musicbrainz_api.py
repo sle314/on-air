@@ -1,9 +1,13 @@
+from pathlib import Path
+
 import httpx
 import pytest
 import respx
 
-from audio_scraper.catalog.musicbrainz_api import API, MusicBrainz
+from audio_scraper.catalog.musicbrainz_api import API, MAX_ATTEMPTS, MusicBrainz
 from audio_scraper.domain.models import Track
+from audio_scraper.services.musicbrainz import MusicBrainzFacts
+from audio_scraper.storage import MB_RECORDINGS, JsonStore
 from audio_scraper.throttle import Throttle
 from tests.factories import ISRC, musicbrainz_found, musicbrainz_recording
 
@@ -57,3 +61,44 @@ async def test_an_unknown_artist_is_none_and_lasting_refusals_raise() -> None:
         assert await musicbrainz.artist("gone") is None
         with pytest.raises(httpx.HTTPStatusError):
             await musicbrainz.area("busy")
+
+
+@respx.mock
+async def test_an_answer_that_is_not_json_is_skipped_and_asked_again_next_load(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    route = respx.get(f"{API}/isrc/{ISRC}").respond(200, text="<html>Bad gateway</html>")
+    respx.get(f"{API}/recording").respond(json={"recordings": []})
+    store = JsonStore(tmp_path)
+    song = Track(key="k", artist="EKV", title="Song", isrc=ISRC)
+    async with httpx.AsyncClient() as http:
+        facts = MusicBrainzFacts(store, MusicBrainz(http, Throttle(0)))
+        assert await facts.song_facts([song]) == {}
+        assert store.read(MB_RECORDINGS) is None
+        assert "musicbrainz_lookup_skipped" in [r.message for r in caplog.records]
+        route.respond(json={"recordings": []})
+        await facts.song_facts([song])
+    assert store.read(MB_RECORDINGS) == {ISRC: []}
+
+
+@respx.mock
+async def test_a_lasting_busy_answer_is_asked_six_times_waiting_at_most_a_minute(
+    real_retries: list[float],
+) -> None:
+    route = respx.get(f"{API}/area/busy").respond(503, headers={"Retry-After": "600"})
+    async with httpx.AsyncClient() as http:
+        with pytest.raises(httpx.HTTPStatusError):
+            await MusicBrainz(http, Throttle(0)).area("busy")
+    assert route.call_count == MAX_ATTEMPTS == 6
+    assert real_retries == [60.0] * 5
+
+
+@respx.mock
+async def test_a_busy_answer_without_a_wait_backs_off_longer_each_time(
+    real_retries: list[float],
+) -> None:
+    respx.get(f"{API}/area/busy").respond(503)
+    async with httpx.AsyncClient() as http:
+        with pytest.raises(httpx.HTTPStatusError):
+            await MusicBrainz(http, Throttle(0)).area("busy")
+    assert real_retries == [1.0, 2.0, 4.0, 8.0, 16.0]

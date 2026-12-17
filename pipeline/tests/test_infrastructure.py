@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 from shazamio_core import Recognizer
 
-from audio_scraper.audio import ffmpeg
+from audio_scraper.audio import ffmpeg, schedule
 from audio_scraper.audio.ffmpeg import FFmpegError, extract_clip, probe_duration
 from audio_scraper.audio.schedule import ClipSchedule
 from audio_scraper.config import Settings
@@ -17,6 +17,24 @@ from tests.conftest import TONE_SECONDS
 def test_clip_schedule_covers_audio_without_overrun() -> None:
     assert ClipSchedule.spanning(100, 30, 12).offsets == (0, 30, 60)
     assert ClipSchedule.spanning(5, 30, 12).offsets == (0,)
+
+
+def test_a_clip_ending_exactly_at_the_end_is_scheduled() -> None:
+    assert ClipSchedule.spanning(72, 30, 12).offsets == (0, 30, 60)
+    assert ClipSchedule.spanning(71.9, 30, 12).offsets == (0, 30)
+
+
+async def test_the_schedule_spans_the_file_or_else_the_listed_length(
+    audio_file: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    params = AnalysisParams(step_s=30, clip_s=12)
+    assert (await ClipSchedule.for_audio(audio_file, 1000, params)).offsets == (0, 30, 60)
+
+    async def unknown_duration(_path: Path) -> None:
+        return None
+
+    monkeypatch.setattr(schedule, "probe_duration", unknown_duration)
+    assert (await ClipSchedule.for_audio(audio_file, 72, params)).offsets == (0, 30, 60)
 
 
 async def test_ffmpeg_probes_and_cuts_wav_clips(audio_file: Path) -> None:
@@ -73,3 +91,11 @@ async def test_links_go_to_the_most_specific_source(settings: Settings, audio_fi
             )
         ]
     assert chosen == ["mixcloud", "ytdlp", "local"]
+
+
+def test_settings_in_tests_ignore_a_env_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (tmp_path / ".env").write_text("AUDIO_SCRAPER_DATA_DIR=/real/data\n")
+    monkeypatch.chdir(tmp_path)
+    assert Settings().data_dir == Path("data")

@@ -1,4 +1,5 @@
 import psycopg
+import pytest
 from tests.factories import listed, released, rows, write_run
 
 from audio_scraper.config import Settings
@@ -107,12 +108,13 @@ def test_a_song_overlapping_a_copy_does_not_split_it(
     assert [key for key, *_ in airings(conn, settings, plays)] == ["a1", "b1"]
 
 
+@pytest.mark.parametrize(("next_start_s", "expected"), [(288, ["a1"]), (289, ["a1", "a2"])])
 def test_copies_further_apart_than_one_play_bridges_are_two_airings(
-    conn: psycopg.Connection, settings: Settings
+    conn: psycopg.Connection, settings: Settings, next_start_s: float, expected: list[str]
 ) -> None:
-    bridged = 60 * (3 + 1) - 12
-    plays = [heard("a1", 0, 60), heard("a2", 60 + bridged + 1, 400)]
-    assert [key for key, *_ in airings(conn, settings, plays)] == ["a1", "a2"]
+    """With the default params, three missed 60 s steps bridge 228 s past a play's end."""
+    plays = [heard("a1", 0, 60), heard("a2", next_start_s, next_start_s + 60)]
+    assert [key for key, *_ in airings(conn, settings, plays)] == expected
 
 
 def test_the_gap_follows_the_run_params(conn: psycopg.Connection, settings: Settings) -> None:

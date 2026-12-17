@@ -11,6 +11,7 @@ from tests.factories import (
     EKV,
     IMAGE,
     ISRC,
+    dump,
     listed,
     play,
     reference,
@@ -76,7 +77,9 @@ def test_load_is_idempotent_and_keeps_listed_air_dates(
     JsonStore(settings.listings_dir / SLUG).write(EPISODES, episodes)
     write_run(settings, episodes[1], [play("a", 0), play("b", 150)])
     first = load_all(conn, settings)
+    loaded = dump(conn)
     again = load_all(conn, settings)
+    assert dump(conn) == loaded
     assert first.model_copy(update={"changes": again.changes}) == again
     assert again.changes.nothing
     assert (first.shows, first.episodes, first.analysed, first.plays) == (1, 2, 1, 2)
@@ -119,6 +122,7 @@ def test_the_load_command_lists_changes_and_says_when_nothing_is_new(settings: S
     episodes = [listed(day) for day in range(1, 13)]
     JsonStore(settings.listings_dir / SLUG).write(EPISODES, episodes)
     first = CliRunner().invoke(app, ["load", "--offline"], terminal_width=200)
+    assert first.exit_code == 0, first.output
     assert "Newly listed: 12" in first.output
     assert "and 2 more; --all lists them" in first.output
     assert "2026-12-12" in first.output
@@ -126,10 +130,12 @@ def test_the_load_command_lists_changes_and_says_when_nothing_is_new(settings: S
 
     write_run(settings, episodes[0], [play("a", 0)])
     second = CliRunner().invoke(app, ["load", "--offline", "--all"], terminal_width=200)
+    assert second.exit_code == 0, second.output
     assert "Newly analysed: 1" in second.output
     assert "2026-12-01" in second.output
 
     third = CliRunner().invoke(app, ["load", "--offline"])
+    assert third.exit_code == 0, third.output
     assert "Nothing new since the last load." in third.output
 
 
@@ -161,13 +167,14 @@ def test_unfinished_runs_and_unlisted_episodes(
 
 
 def test_a_run_without_its_episode_is_skipped_not_counted(
-    conn: psycopg.Connection, settings: Settings
+    conn: psycopg.Connection, settings: Settings, caplog: pytest.LogCaptureFixture
 ) -> None:
     write_run(settings, listed(11), [play("a", 0)])
     write_run(settings, listed(18), [play("b", 0)])
     (episode_dir(settings.runs_dir, listed(18)) / EPISODE.filename).unlink()
     summary = load_all(conn, settings)
     assert (summary.analysed, summary.plays, summary.skipped) == (1, 1, 1)
+    assert [r.message for r in caplog.records if r.levelname == "WARNING"] == ["run_incomplete"]
 
 
 @pytest.mark.usefixtures("load_env")
@@ -193,7 +200,7 @@ def test_a_run_without_evaluation_clears_the_old_scores(
 
 
 def test_damaged_files_are_skipped_and_keep_what_they_loaded_before(
-    conn: psycopg.Connection, settings: Settings
+    conn: psycopg.Connection, settings: Settings, caplog: pytest.LogCaptureFixture
 ) -> None:
     found = listed(11)
     JsonStore(settings.listings_dir / SLUG).write(EPISODES, [found])
@@ -204,6 +211,8 @@ def test_damaged_files_are_skipped_and_keep_what_they_loaded_before(
     (settings.listings_dir / SLUG / EPISODES.filename).write_text("[{")
     summary = load_all(conn, settings)
     assert (summary.plays, summary.skipped) == (0, 2)
+    warned = [r.message for r in caplog.records if r.levelname == "WARNING"]
+    assert warned == ["listing_unreadable", "run_unreadable"]
     assert rows(conn, "select count(*) from plays") == [(2,)]
     assert rows(conn, "select count(*) from episodes where show_id is null") == [(0,)]
 
@@ -392,16 +401,21 @@ def test_artwork_descriptions_and_read_only_access(
 
 
 class NoFacts:
+    def __init__(self) -> None:
+        self.songs: list[Track] = []
+        self.names: list[str] = []
+        self.pictured: list[ArtistFacts] = []
+
     async def song_facts(self, tracks: Iterable[Track]) -> dict[str, SongFacts]:
-        assert all(track.genre == "Jazz" for track in tracks)
+        self.songs.extend(tracks)
         return {}
 
     async def artist_facts(self, names: Iterable[str]) -> dict[str, ArtistFacts]:
-        assert list(names) == ["Named"]
+        self.names.extend(names)
         return {}
 
     async def artist_images(self, artists: Iterable[ArtistFacts]) -> dict[str, ArtistImage]:
-        assert list(artists) == []
+        self.pictured.extend(artists)
         return {}
 
 
@@ -411,6 +425,7 @@ def test_load_command_fetches_missing_details_first(
 ) -> None:
     write_run(settings, listed(11), [released("shazam:1", "Artist", "Song", apple_artist_id="9")])
     found = released("shazam:1", "Artist", "Song", genre="Jazz").track
+    asked = NoFacts()
 
     @asynccontextmanager
     async def fake_catalog(
@@ -419,12 +434,14 @@ def test_load_command_fetches_missing_details_first(
         # The schema is already migrated while details are fetched, which can take long.
         with psycopg.connect(database_url) as conn:
             assert rows(conn, "select to_regclass('recording_countries') is not null") == [(True,)]
-        sources = FactSources(songs=NoFacts(), artists=NoFacts(), images=NoFacts())
+        sources = FactSources(songs=asked, artists=asked, images=asked)
         yield FakeDetails({"shazam:1": found}), FakeArtists({"9": "Named"}), sources
 
     monkeypatch.setattr(catalog_service, "open_catalog", fake_catalog)
     result = CliRunner().invoke(app, ["load"])
     assert result.exit_code == 0, result.output
+    assert [(song.key, song.genre) for song in asked.songs] == [("shazam:1", "Jazz")]
+    assert (asked.names, asked.pictured) == (["Named"], [])
     with psycopg.connect(database_url) as conn:
         assert rows(conn, "select genre from tracks") == [("Jazz",)]
         assert rows(conn, "select name from artists") == [("Named",)]
@@ -465,7 +482,9 @@ def test_facts_give_artists_their_state_and_photo_and_songs_their_countries(
         images={"wikidata:Q1": IMAGE},
     )
     load_all(conn, settings, facts=facts)
+    loaded = dump(conn)
     again = load_all(conn, settings, facts=facts)
+    assert dump(conn) == loaded
     assert again.changes.nothing
     # Idem's guest on the record isn't credited here, so only Idem counts.
     assert rows(conn, "select name, country from artists order by name") == [
@@ -606,7 +625,7 @@ def test_artists_get_former_states_they_began_or_released_songs_in(
 
 
 def test_a_run_the_database_rejects_is_skipped_and_the_rest_lands(
-    conn: psycopg.Connection, settings: Settings
+    conn: psycopg.Connection, settings: Settings, caplog: pytest.LogCaptureFixture
 ) -> None:
     rejected, later = listed(11), listed(4)
     JsonStore(settings.listings_dir / SLUG).write(EPISODES, [rejected, later])
@@ -614,6 +633,7 @@ def test_a_run_the_database_rejects_is_skipped_and_the_rest_lands(
     write_run(settings, later, [play("a")])
     summary = load_all(conn, settings)
     assert (summary.plays, summary.skipped) == (1, 1)
+    assert [r.message for r in caplog.records if r.levelname == "WARNING"] == ["run_load_failed"]
     assert rows(conn, "select t.key from plays p join tracks t on t.id = p.track_id") == [("a",)]
     assert rows(conn, "select count(*) from analysis_runs") == [(1,)]
 
@@ -640,15 +660,27 @@ def test_any_other_database_error_rolls_back_the_whole_load(
     write_run(settings, found, [play("a")])
     conn.execute("set lock_timeout = '200ms'")
     with psycopg.connect(database_url) as other, other.transaction():
-        other.execute("lock table plays in access exclusive mode")
+        # Only a run's own savepoint writes credits, so the load fails after writing others.
+        other.execute("lock table track_artists in access exclusive mode")
         with pytest.raises(psycopg.errors.LockNotAvailable):
             load_all(conn, settings)
+    assert rows(conn, "select count(*) from shows") == [(0,)]
     assert rows(conn, "select count(*) from episodes") == [(0,)]
+    assert rows(conn, "select count(*) from tracks") == [(0,)]
 
 
 def test_loads_take_turns(conn: psycopg.Connection, database_url: str) -> None:
     with psycopg.connect(database_url, autocommit=True) as other, exclusive_load(conn):
         assert rows(other, f"select pg_try_advisory_lock({LOAD_LOCK})") == [(False,)]
+    with psycopg.connect(database_url, autocommit=True) as other:
+        assert rows(other, f"select pg_try_advisory_lock({LOAD_LOCK})") == [(True,)]
+
+
+def test_the_load_lock_is_released_when_a_load_fails(
+    conn: psycopg.Connection, database_url: str
+) -> None:
+    with pytest.raises(RuntimeError), exclusive_load(conn):
+        raise RuntimeError
     with psycopg.connect(database_url, autocommit=True) as other:
         assert rows(other, f"select pg_try_advisory_lock({LOAD_LOCK})") == [(True,)]
 
@@ -677,11 +709,53 @@ def test_a_rejected_run_keeps_what_earlier_runs_scanned(
     assert rows(conn, "select genre from tracks") == [("Rock",)]
 
 
+def test_a_rejected_run_that_added_details_leaves_them_for_later_runs_to_add(
+    conn: psycopg.Connection, settings: Settings
+) -> None:
+    write_run(settings, listed(11), [play("a")])
+    rock = released("a", "Artist", "Song a", genre="Rock")
+    write_run(settings, listed(18), [rock, play("bad", 120, title="Null \x00 byte")])
+    write_run(settings, listed(4), [rock])
+    summary = load_all(conn, settings)
+    assert summary.skipped == 1
+    assert rows(conn, "select key, genre from tracks") == [("a", "Rock")]
+
+
+def test_a_name_only_credit_stays_apart_from_two_identified_namesakes(
+    conn: psycopg.Connection, settings: Settings
+) -> None:
+    write_run(
+        settings,
+        listed(11),
+        [
+            released("a", "Bob Marley", "Redemption Song", apple_artist_id="1"),
+            released("b", "Bob Marley", "Stand-Up", apple_artist_id="2"),
+            released("c", "Bob Marley", "Unknown"),
+        ],
+    )
+    names = {"1": "Bob Marley", "2": "Bob Marley"}
+
+    def by(mbid: str) -> SongFacts:
+        return SongFacts(artists=(ArtistFacts(name="Bob Marley", ids={"musicbrainz": mbid}),))
+
+    facts = KnownFacts(songs={"a": by("reggae"), "b": by("comedian")})
+    for _ in range(2):
+        load_all(conn, settings, Catalog(artist_names=names), facts)
+        credited = rows(
+            conn,
+            "select string_agg(t.key, ',' order by t.key),"
+            " (select count(*) from artist_external_ids x where x.artist_id = a.id)"
+            " from artists a join track_artists c on c.artist_id = a.id"
+            " join tracks t on t.id = c.track_id group by a.id order by 1",
+        )
+        assert credited == [("a", 2), ("b", 2), ("c", 0)]
+
+
 @pytest.mark.usefixtures("load_env")
 def test_the_load_command_fails_when_files_are_skipped(settings: Settings) -> None:
     write_run(settings, listed(11), [play("bad", title="Null \x00 byte")])
     result = CliRunner().invoke(app, ["load", "--offline"])
-    assert result.exit_code == 1
+    assert result.exit_code == 1, result.output
     assert "Skipped 1 damaged or rejected files" in result.output
 
 
@@ -692,9 +766,24 @@ def test_the_load_command_fails_when_the_site_cannot_be_refreshed(monkeypatch) -
     monkeypatch.setenv("AUDIO_SCRAPER_SITE_URL", "https://site.example")
     monkeypatch.setenv("AUDIO_SCRAPER_SITE_REFRESH_TOKEN", "secret")
     result = CliRunner().invoke(app, ["load", "--offline"])
-    assert result.exit_code == 1
+    assert result.exit_code == 1, result.output
     assert "Loaded 1 shows" in result.output
     assert "Could not refresh the site" in result.output
+
+
+def test_a_failed_migration_keeps_the_earlier_ones_and_is_tried_again(
+    database_url: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (tmp_path / "0001_first.sql").write_text("create table first (id int);")
+    (tmp_path / "0002_broken.sql").write_text("create table second (id int); select 1 / 0;")
+    monkeypatch.setattr("audio_scraper.db.migrate.MIGRATIONS", tmp_path)
+    with psycopg.connect(database_url, autocommit=True) as conn:
+        with pytest.raises(psycopg.errors.DivisionByZero):
+            migrate(conn)
+        assert rows(conn, "select name from schema_migrations") == [("0001_first.sql",)]
+        assert rows(conn, "select to_regclass('second') is null") == [(True,)]
+        (tmp_path / "0002_broken.sql").write_text("create table second (id int);")
+        assert migrate(conn) == ["0002_broken.sql"]
 
 
 def apply_migrations_before(conn: psycopg.Connection, name: str) -> None:

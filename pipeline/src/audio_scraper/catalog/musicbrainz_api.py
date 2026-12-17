@@ -5,7 +5,7 @@ import stamina
 
 from audio_scraper.answers import Record
 from audio_scraper.domain.models import Track
-from audio_scraper.http import named_client_headers, retry_after_s
+from audio_scraper.http import json_of, named_client_headers, retry_after_s
 from audio_scraper.throttle import Throttle
 
 LOG = logging.getLogger(__name__)
@@ -65,7 +65,7 @@ class MusicBrainz:
         if response.status_code == httpx.codes.NOT_FOUND:
             return None
         response.raise_for_status()
-        answer = response.json()
+        answer = json_of(response)
         return answer if isinstance(answer, dict) else None
 
     @stamina.retry(

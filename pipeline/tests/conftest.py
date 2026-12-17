@@ -1,4 +1,6 @@
+import asyncio
 import subprocess
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
@@ -21,6 +23,19 @@ SONG_SECONDS = 50
 @pytest.fixture(autouse=True)
 def _no_retry_backoff() -> None:
     stamina.set_testing(True, attempts=3)
+
+
+@pytest.fixture
+def real_retries(monkeypatch: pytest.MonkeyPatch) -> Iterator[list[float]]:
+    """Retries as configured in the code, with the waits recorded instead of slept."""
+    slept: list[float] = []
+
+    async def sleep(delay_s: float) -> None:
+        slept.append(delay_s)
+
+    monkeypatch.setattr(asyncio, "sleep", sleep)
+    with stamina.set_testing(False):
+        yield slept
 
 
 @pytest.fixture(scope="session")
@@ -57,8 +72,14 @@ def music_file(tmp_path_factory: pytest.TempPathFactory) -> Path:
 
 
 @pytest.fixture(autouse=True)
+def no_env_file(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Settings would otherwise read a developer's real .env from the working directory."""
+    monkeypatch.setattr(Settings, "model_config", {**Settings.model_config, "env_file": None})
+
+
+@pytest.fixture(autouse=True)
 def no_site_to_refresh(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A developer's .env may name a real site, which no test may refresh."""
+    """A developer's environment may name a real site, which no test may refresh."""
     monkeypatch.setenv("AUDIO_SCRAPER_SITE_URL", "")
     monkeypatch.setenv("AUDIO_SCRAPER_SITE_REFRESH_TOKEN", "")
 

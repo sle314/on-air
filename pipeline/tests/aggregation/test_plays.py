@@ -1,3 +1,5 @@
+import pytest
+
 from audio_scraper.aggregation.plays import aggregate
 from audio_scraper.domain.models import ClipStatus
 from audio_scraper.params import AggregationParams
@@ -98,3 +100,17 @@ def test_inferred_clips_do_not_count_as_hits() -> None:
         for clip in sequence[1:3]
     ]
     assert [(p.track.key, p.hits) for p in aggregate(sequence, PARAMS)] == [("x", 2)]
+
+
+@pytest.mark.parametrize(
+    ("sequence", "expected"),
+    [
+        (("a", None, None, "a"), [("a", 2)]),
+        (("a", None, None, None, "a"), []),
+    ],
+)
+def test_two_hits_are_a_play_when_they_match_at_least_half_the_clips_they_span(
+    sequence: tuple[str | None, ...], expected: list[tuple[str, int]]
+) -> None:
+    params = AggregationParams(min_hits=2, max_gap=3, min_density=0.5)
+    assert plays(*sequence, params=params) == expected

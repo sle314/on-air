@@ -3,6 +3,7 @@ import hashlib
 import hmac
 import logging
 import time
+from collections.abc import Callable
 
 import httpx
 from pydantic import BaseModel, Field, SecretStr, TypeAdapter
@@ -113,11 +114,14 @@ class ACRCloudRecognizer:
         credentials: Credentials,
         throttle: Throttle,
         budget: RequestBudget,
+        *,
+        clock: Callable[[], float] = time.time,
     ) -> None:
         self._http = http
         self._credentials = credentials
         self._throttle = throttle
         self._budget = budget
+        self._clock = clock
 
     async def recognize(self, audio: bytes, /) -> Match | None:
         self._budget.spend()
@@ -160,7 +164,7 @@ class ACRCloudRecognizer:
         return Match(track=_track(best), skew=0, song_offset_s=offset, recognized_by=self.name)
 
     def _signed_fields(self, size: int) -> dict[str, str]:
-        timestamp = str(int(time.time()))
+        timestamp = str(int(self._clock()))
         access_key = self._credentials.access_key.get_secret_value()
         signed = f"POST\n{IDENTIFY_PATH}\n{access_key}\naudio\n1\n{timestamp}"
         digest = hmac.new(

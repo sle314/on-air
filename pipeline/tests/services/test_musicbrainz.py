@@ -4,8 +4,9 @@ from pydantic import JsonValue
 
 from audio_scraper.answers import Record
 from audio_scraper.catalog.facts import ArtistFacts, SongFacts
-from audio_scraper.catalog.musicbrainz import MusicBrainzData
+from audio_scraper.catalog.musicbrainz import Area, MusicBrainzData, Recording
 from audio_scraper.domain.models import Track
+from audio_scraper.domain.text import name_key
 from audio_scraper.services.musicbrainz import MusicBrainzFacts, read_musicbrainz
 from audio_scraper.storage import JsonStore
 from tests.factories import EKV, ISRC, musicbrainz_found, musicbrainz_recording
@@ -157,9 +158,10 @@ async def test_a_song_unknown_by_isrc_is_found_by_exactly_its_artist_and_title(t
 
 
 @pytest.mark.parametrize(
-    ("found", "taken"),
+    ("name", "found", "taken"),
     [
         (
+            "Bob Marley",
             [
                 musicbrainz_found("reggae", "Bob Marley", 100),
                 musicbrainz_found("comedian", "Bob Marley", 87),
@@ -167,23 +169,37 @@ async def test_a_song_unknown_by_isrc_is_found_by_exactly_its_artist_and_title(t
             "reggae",
         ),
         (
+            "Bob Marley",
             [
                 musicbrainz_found("band", "Bob Marley & The Wailers", 100),
                 musicbrainz_found("solo", "Bob Marley", 80),
             ],
             "solo",
         ),
-        ([musicbrainz_found("one", "Pips", 83), musicbrainz_found("two", "Pips", 83)], None),
-        ([musicbrainz_found("tribute", "Not Bob Marley", 100)], None),
-        ([], None),
+        (
+            "PIPS",
+            [musicbrainz_found("one", "Pips", 83), musicbrainz_found("two", "Pips", 83)],
+            None,
+        ),
+        (
+            "PIPS",
+            [musicbrainz_found("one", "Pips", 93), musicbrainz_found("two", "Pips", 83)],
+            "one",
+        ),
+        (
+            "PIPS",
+            [musicbrainz_found("one", "Pips", 92), musicbrainz_found("two", "Pips", 83)],
+            None,
+        ),
+        ("Bob Marley", [musicbrainz_found("tribute", "Not Bob Marley", 100)], None),
+        ("Bob Marley", [], None),
     ],
 )
 def test_an_artist_is_taken_by_name_only_when_it_surely_is_that_one(
-    found: list[Record], taken: str | None
+    name: str, found: list[Record], taken: str | None
 ) -> None:
-    data = MusicBrainzData(artist_searches={"bob marley": found, "pips": found})
-    assert data.artist_named("Bob Marley") == taken
-    assert data.artist_named("PIPS") == (taken if found and found[0]["name"] == "Pips" else None)
+    data = MusicBrainzData(artist_searches={name_key(name): found})
+    assert data.artist_named(name) == taken
 
 
 async def test_artists_no_song_ties_are_found_by_name_with_when_their_band_formed(tmp_path) -> None:
@@ -300,3 +316,51 @@ async def test_a_failed_area_stops_the_climb_until_the_next_load(tmp_path) -> No
     assert await MusicBrainzFacts(store, FakeMusicBrainz()).song_facts([song(ISRC)]) == {
         f"k{ISRC}": EKV_FACTS
     }
+
+
+def test_an_isrc_takes_a_dated_recording_over_an_undated_one() -> None:
+    undated = musicbrainz_recording("undated")
+    undated.pop("first-release-date")
+    data = MusicBrainzData(
+        recordings={ISRC: [undated, musicbrainz_recording("dated", released="2006")]}
+    )
+    found = data.recording(song(ISRC))
+    assert found is not None
+    assert found.id == "dated"
+
+
+JOINT = Recording.model_validate(
+    {
+        "id": "r",
+        "title": "Song",
+        "artist-credit": [
+            {"name": "Mac Miller", "joinphrase": " & ", "artist": {"id": "m", "name": "x"}},
+            {"name": "Empire of the Sun", "artist": {"id": "e", "name": "y"}},
+        ],
+    }
+)
+
+
+@pytest.mark.parametrize("artist", ["Mac Miller & Empire of the Sun", "Empire of the Sun"])
+def test_a_song_credited_jointly_is_found_under_the_whole_credit_or_one_artist(
+    artist: str,
+) -> None:
+    assert JOINT.is_song(Track(key="k", artist=artist, title="Song (Live)"))
+
+
+def test_a_jointly_credited_song_is_not_found_under_the_names_joined_otherwise() -> None:
+    assert not JOINT.is_song(
+        Track(key="k", artist="Mac Miller and Empire of the Sun", title="Song")
+    )
+
+
+def test_an_area_with_only_an_ended_link_climbs_to_what_once_contained_it() -> None:
+    town: Record = {
+        "id": "town",
+        "type": "City",
+        "relations": [
+            {"type": "part of", "direction": "backward", "ended": True, "area": {"id": "yu"}},
+            {"type": "part of", "direction": "forward", "area": {"id": "suburb"}},
+        ],
+    }
+    assert Area.model_validate(town).parent == "yu"

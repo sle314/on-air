@@ -21,6 +21,12 @@ from audio_scraper.catalog.countries import release_day, song_countries
         ({"RS"}, None, {"RS": False}),
         # Out four days after Croatia's independence.
         ({"HR"}, release_day("1991-06-28"), {"HR": False}),
+        # Croatia declared independence on 25 June 1991, Serbia and Montenegro replaced the
+        # Yugoslav federation on 4 February 2003.
+        ({"HR"}, date(1991, 6, 24), {"HR": False, "YU": True}),
+        ({"HR"}, date(1991, 6, 25), {"HR": False}),
+        ({"RS"}, date(2003, 2, 3), {"RS": False, "YU": True}),
+        ({"RS"}, date(2003, 2, 4), {"RS": False}),
     ],
 )
 def test_a_song_gets_a_former_state_only_when_released_inside_it(

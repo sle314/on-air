@@ -4,6 +4,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 import pytest
+import respx
 from typer.testing import CliRunner
 
 from audio_scraper.cli import analyze as analyze_cli
@@ -11,9 +12,13 @@ from audio_scraper.cli import app, runtime
 from audio_scraper.cli.logs import ExtraFormatter
 from audio_scraper.config import Settings
 from audio_scraper.context import Context
+from audio_scraper.domain.models import ClipResult, Match
+from audio_scraper.params import AnalysisParams
 from audio_scraper.recognition.base import RecognizerUnavailableError
+from audio_scraper.runs import RunRecord
+from audio_scraper.storage import CLIPS, EPISODE, PLAYS, RUN, JsonStore, episode_dir
 from tests.conftest import make_context
-from tests.factories import episode
+from tests.factories import episode, play, track
 from tests.fakes import FakeRecognizer, FakeSource
 
 pytestmark = pytest.mark.usefixtures("fake_source_audio")
@@ -81,11 +86,29 @@ def test_backfill_analyses_newest_first_and_summarises(fake_runtime: Settings) -
     assert (fake_runtime.listings_dir / "glazbeni-kurikulum" / "episodes.json").exists()
 
 
-def test_index_reports_recordings_it_added() -> None:
-    assert runner.invoke(app, ["analyze", "fake://no-reference", "--step", "20"]).exit_code == 0
+def test_index_reports_recordings_it_added(
+    fake_runtime: Settings, monkeypatch: pytest.MonkeyPatch, music_file: Path
+) -> None:
+    """A run analysed before the index existed: two songs, each matched on two clips."""
+    monkeypatch.setattr(FakeSource, "audio_file", music_file)
+    scanned = episode().model_copy(update={"url": "fake://before-the-index"})
+    store = JsonStore(episode_dir(fake_runtime.runs_dir, scanned))
+    store.write(EPISODE, scanned)
+    store.write(
+        CLIPS,
+        [
+            ClipResult(offset_s=offset, length_s=12, match=Match(track=track(key), skew=0))
+            for offset, key in ((0, "a"), (20, "a"), (60, "b"), (80, "b"))
+        ],
+    )
+    store.write(PLAYS, [play("a", 0).model_copy(update={"end_s": 32}), play("b", 60)])
+    store.write(RUN, RunRecord(params=AnalysisParams(step_s=20), clips=4, failed=0))
     result = runner.invoke(app, ["index"])
     assert result.exit_code == 0, result.output
-    assert "Indexed 0 new recordings." in result.output
+    assert "Indexed 2 new recordings." in result.output
+    again = runner.invoke(app, ["index"])
+    assert again.exit_code == 0, again.output
+    assert "Indexed 0 new recordings." in again.output
 
 
 def test_listing_is_kept_under_the_show_slug(
@@ -104,3 +127,35 @@ def test_listing_is_kept_under_the_show_slug(
 def test_log_lines_show_their_data() -> None:
     record = logging.makeLogRecord({"msg": "backfill_episode_skipped", "url": "fake://18"})
     assert ExtraFormatter().format(record) == "backfill_episode_skipped url=fake://18"
+
+
+ACRCLOUD = "AUDIO_SCRAPER_ACRCLOUD__"
+
+
+def test_compare_needs_acrcloud_credentials(monkeypatch: pytest.MonkeyPatch) -> None:
+    for name in ("HOST", "ACCESS_KEY", "SECRET"):
+        monkeypatch.delenv(ACRCLOUD + name, raising=False)
+    result = runner.invoke(app, ["compare", "fake://18"])
+    assert result.exit_code == 1, result.output
+    assert f"Set {ACRCLOUD}HOST" in result.output
+
+
+@respx.mock
+def test_compare_reports_an_unanalysed_episode_and_compares_the_rest(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    analysed = runner.invoke(app, ["analyze", "fake://18", "--step", "20"])
+    assert analysed.exit_code == 0, analysed.output
+    identify = respx.post("https://acr.example/v1/identify").respond(
+        json={"status": {"code": 1001}}
+    )
+    for name, value in (("HOST", "acr.example"), ("ACCESS_KEY", "key"), ("SECRET", "secret")):
+        monkeypatch.setenv(ACRCLOUD + name, value)
+    monkeypatch.setenv("AUDIO_SCRAPER_ACRCLOUD_INTERVAL_S", "0")
+    result = runner.invoke(app, ["compare", "fake://04", "fake://18", "--gaps"], terminal_width=200)
+    assert result.exit_code == 0, result.output
+    assert "GLAZBENI KURIKULUM - 04.12.2026. hasn't been analysed yet" in result.output
+    assert "GLAZBENI KURIKULUM - 18.12.2026.: asked ACRCloud" in result.output
+    assert "Artist - Song b" in result.output
+    assert "requests sent so far: 1 of 900" in result.output
+    assert identify.call_count == 1

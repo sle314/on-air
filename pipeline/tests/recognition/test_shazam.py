@@ -65,7 +65,15 @@ def test_parse_answer_tolerates_missing_extras() -> None:
 
 def test_parse_answer_without_match_is_none() -> None:
     assert parse_answer({"matches": [], "tagid": "x"}) is None
-    assert parse_answer({"matches": MATCHES}) is None
+
+
+@pytest.mark.parametrize("track", [None, {}])
+def test_matches_without_a_track_are_not_taken_for_no_match(track: JsonValue) -> None:
+    answer: JsonValue = (
+        {"matches": MATCHES} if track is None else {"matches": MATCHES, "track": track}
+    )
+    with pytest.raises(UnexpectedAnswerError):
+        parse_answer(answer)
 
 
 def test_parse_answer_rejects_an_error_body() -> None:
@@ -120,7 +128,7 @@ async def test_error_bodies_fail_without_backoff_retries() -> None:
 async def test_rate_limits_slow_the_pace_and_successes_ease_it() -> None:
     throttle = Throttle(0, max_interval_s=0.01)
     await ShazamRecognizer(FakeShazam(ANSWER, failures=2), throttle).recognize(b"wav")
-    assert 0 < throttle.interval_s <= 0.01
+    assert throttle.interval_s == pytest.approx(0.01 * 0.9)
 
 
 def test_parse_answer_rejects_a_track_without_a_title() -> None:

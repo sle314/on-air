@@ -1,6 +1,3 @@
-import base64
-import hashlib
-import hmac
 from pathlib import Path
 
 import httpx
@@ -41,9 +38,17 @@ MATCHED = {
 }
 
 
-def recognizer(tmp_path: Path, limit: int = 10) -> ACRCloudRecognizer:
+def recognizer(
+    tmp_path: Path, limit: int = 10, throttle: Throttle | None = None
+) -> ACRCloudRecognizer:
     budget = RequestBudget(JsonStore(tmp_path), limit)
-    return ACRCloudRecognizer(httpx.AsyncClient(), CREDENTIALS, Throttle(0), budget)
+    return ACRCloudRecognizer(
+        httpx.AsyncClient(),
+        CREDENTIALS,
+        throttle or Throttle(0),
+        budget,
+        clock=lambda: 1765000000.7,
+    )
 
 
 @respx.mock
@@ -64,16 +69,38 @@ async def test_a_match_becomes_a_track_and_the_request_is_signed(tmp_path: Path)
     assert (match.song_offset_s, match.recognized_by) == (61.5, "acrcloud")
     body = route.calls.last.request.content
     assert b'name="sample"' in body
-    timestamp = body.split(b'name="timestamp"\r\n\r\n')[1].split(b"\r\n")[0].decode()
-    signed = f"POST\n/v1/identify\nkey\naudio\n1\n{timestamp}".encode()
-    expected = base64.b64encode(hmac.new(b"secret", signed, hashlib.sha1).digest())
-    assert b'name="signature"\r\n\r\n' + expected in body
+    assert b'name="timestamp"\r\n\r\n1765000000\r\n' in body
+    assert b'name="signature"\r\n\r\nvUuqH04CHKM4JHWR3SkDnba5nlg=\r\n' in body
+
+
+@pytest.mark.parametrize("code", [1001, 2004])
+@respx.mock
+async def test_no_result_or_no_fingerprint_is_no_match(tmp_path: Path, code: int) -> None:
+    respx.post(URL).respond(json={"status": {"code": code, "msg": "No result"}})
+    assert await recognizer(tmp_path).recognize(b"clip") is None
 
 
 @respx.mock
-async def test_no_result_is_no_match(tmp_path: Path) -> None:
-    respx.post(URL).respond(json={"status": {"code": 1001, "msg": "No result"}})
-    assert await recognizer(tmp_path).recognize(b"clip") is None
+async def test_a_single_isrc_is_taken_as_it_is(tmp_path: Path) -> None:
+    music = {"acrid": "abc", "title": "Song", "external_ids": {"isrc": "YUA018500002"}}
+    respx.post(URL).respond(json={"status": {"code": 0}, "metadata": {"music": [music]}})
+    match = await recognizer(tmp_path).recognize(b"clip")
+    assert match is not None
+    assert match.track.isrc == "YUA018500002"
+
+
+@respx.mock
+async def test_success_without_any_music_fails_the_clip(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    respx.post(URL).respond(json={"status": {"code": 0}, "metadata": {"music": []}})
+    with pytest.raises(RecognitionError):
+        await recognizer(tmp_path).recognize(b"clip")
+    assert [r.message for r in caplog.records] == ["acrcloud_refused"]
+
+
+async def no_sleep(_delay_s: float) -> None:
+    pass
 
 
 @respx.mock
@@ -85,13 +112,17 @@ async def test_a_spent_account_stops_the_scan_and_errors_fail_the_clip(tmp_path:
             httpx.Response(500),
         ]
     )
-    acrcloud = recognizer(tmp_path)
+    throttle = Throttle(0, clock=lambda: 0, sleep=no_sleep)
+    acrcloud = recognizer(tmp_path, throttle=throttle)
     with pytest.raises(RecognizerUnavailableError):
         await acrcloud.recognize(b"clip")
+    assert throttle.interval_s == 0
     with pytest.raises(RecognitionError):
         await acrcloud.recognize(b"clip")
+    assert throttle.interval_s == 2.0
     with pytest.raises(RecognitionError):
         await acrcloud.recognize(b"clip")
+    assert throttle.interval_s == 2.0
 
 
 @respx.mock

@@ -117,7 +117,7 @@ async def test_a_rerun_without_reference_drops_the_old_evaluation(settings: Sett
 
 
 async def test_a_failure_to_index_keeps_the_scan(
-    settings: Settings, monkeypatch: pytest.MonkeyPatch
+    settings: Settings, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
     async def broken(*_: object) -> int:
         message = "decode failed"
@@ -126,15 +126,23 @@ async def test_a_failure_to_index_keeps_the_scan(
     monkeypatch.setattr(analyze_module, "learn", broken)
     result, _ = await run(settings, FakeRecognizer(SCAN_ANSWERS))
     assert JsonStore(episode_dir(settings.runs_dir, result.episode)).read(RUN) is not None
+    assert [r.message for r in caplog.records if r.levelname == "WARNING"] == [
+        "index_learning_skipped"
+    ]
 
 
-async def test_a_damaged_clip_cache_means_a_rescan(settings: Settings) -> None:
+async def test_a_damaged_clip_cache_means_a_rescan(
+    settings: Settings, caplog: pytest.LogCaptureFixture
+) -> None:
     first, _ = await run(settings, FakeRecognizer(SCAN_ANSWERS))
     (episode_dir(settings.runs_dir, first.episode) / CLIPS.filename).write_text("[{")
     again = FakeRecognizer(SCAN_ANSWERS)
     result, _ = await run(settings, again)
     assert again.calls == 5
     assert len(result.plays) == 2
+    assert [r.message for r in caplog.records if r.levelname == "WARNING"] == [
+        "clip_cache_unreadable"
+    ]
 
 
 class DroppedRecording:

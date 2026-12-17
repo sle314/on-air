@@ -110,7 +110,9 @@ async def test_index_deletes_only_audio_it_downloaded(settings: Settings, music_
     assert not downloaded.exists()
 
 
-async def test_index_skips_an_episode_it_cannot_fetch(settings: Settings, music_file: Path) -> None:
+async def test_index_skips_an_episode_it_cannot_fetch(
+    settings: Settings, music_file: Path, caplog: pytest.LogCaptureFixture
+) -> None:
     await _analyse_both_with_shazam_only(settings)
 
     async def audio(_source: FakeSource, episode: Episode, _target: Path) -> Path:
@@ -119,6 +121,9 @@ async def test_index_skips_an_episode_it_cannot_fetch(settings: Settings, music_
         return music_file
 
     assert await _forget_and_relearn(settings, audio) == 2
+    assert [r.message for r in caplog.records if r.levelname == "WARNING"] == [
+        "index_episode_skipped"
+    ]
 
 
 def test_a_song_the_index_answered_is_not_learned_again(tmp_path: Path) -> None:
@@ -218,7 +223,9 @@ def test_one_song_cannot_block_another_at_the_same_time() -> None:
     assert origin_of(FIRST, 120, "shazam:a") != origin_of(FIRST, 120, "shazam:b")
 
 
-async def test_index_skips_a_run_it_cannot_read(settings: Settings) -> None:
+async def test_index_skips_a_run_it_cannot_read(
+    settings: Settings, caplog: pytest.LogCaptureFixture
+) -> None:
     await _analyse_both_with_shazam_only(settings)
     for indexed in settings.index_dir.glob("*"):
         indexed.unlink()
@@ -226,6 +233,9 @@ async def test_index_skips_a_run_it_cannot_read(settings: Settings) -> None:
     damaged.write_text("[{")
     fresh = make_context(settings, FakeSource([FIRST, SECOND]), FakeRecognizer([]))
     assert await learn_from_runs(fresh) == 2
+    assert [r.message for r in caplog.records if r.levelname == "WARNING"] == [
+        "index_run_unreadable"
+    ]
 
 
 def _index_answered(offset: float, key: str, origin: str) -> ClipResult:

@@ -1,4 +1,5 @@
 import asyncio
+import math
 import time
 from collections.abc import Awaitable, Callable
 
@@ -10,17 +11,27 @@ class Throttle:
     """Spaces out calls, backing off when told the service refused us and easing back on
     success, so a long run settles at the fastest pace the service tolerates."""
 
-    def __init__(self, interval_s: float, max_interval_s: float = 60.0) -> None:
+    def __init__(
+        self,
+        interval_s: float,
+        max_interval_s: float = 60.0,
+        *,
+        clock: Callable[[], float] = time.monotonic,
+        sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
+    ) -> None:
         self._base_s = interval_s
         self._max_s = max(interval_s, max_interval_s)
         self.interval_s = interval_s
-        self._next_at = 0.0
+        self._last_at = -math.inf
+        self._clock = clock
+        self._sleep = sleep
 
     async def wait(self) -> None:
-        delay = self._next_at - time.monotonic()
+        # Measured with the pace as it is now, so a refusal slows the very next call.
+        delay = self._last_at + self.interval_s - self._clock()
         if delay > 0:
-            await asyncio.sleep(delay)
-        self._next_at = time.monotonic() + self.interval_s
+            await self._sleep(delay)
+        self._last_at = self._clock()
 
     def slow_down(self) -> None:
         self.interval_s = min(self._max_s, max(self.interval_s, 1.0) * SLOWDOWN)

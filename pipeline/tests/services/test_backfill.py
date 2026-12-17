@@ -72,6 +72,12 @@ def test_newest_first_orders_by_air_date() -> None:
     assert [e.url for e in newest_first(EPISODES)] == ["fake://18", "fake://11", "fake://4"]
 
 
+def test_newest_first_dates_an_undated_episode_by_its_upload() -> None:
+    undated = episode(published="2026-12-15T12:00:00Z").model_copy(update={"url": "fake://15"})
+    found = newest_first([*EPISODES, undated])
+    assert [e.url for e in found] == ["fake://18", "fake://15", "fake://11", "fake://4"]
+
+
 async def test_backfill_goes_newest_first_and_deletes_audio(settings: Settings) -> None:
     results, recorder = await run(settings, ["a", "a", None, "b", "b"] * 3)
     assert recorder.episodes == ["fake://18 1/3", "fake://11 2/3", "fake://4 3/3"]
@@ -113,7 +119,10 @@ async def test_backfill_stops_when_the_recognizer_is_down(settings: Settings) ->
 
 
 async def test_an_unreachable_episode_is_skipped(
-    settings: Settings, monkeypatch: pytest.MonkeyPatch, audio_file: Path
+    settings: Settings,
+    monkeypatch: pytest.MonkeyPatch,
+    audio_file: Path,
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
     async def audio(_source: FakeSource, episode: Episode, _target: Path) -> Path:
         if episode.url == "fake://18":
@@ -124,6 +133,10 @@ async def test_an_unreachable_episode_is_skipped(
     results, recorder = await run(settings, ["a"] * CLIPS_PER_EPISODE * 2)
     assert len(recorder.episodes) == 3
     assert [result.episode.url for result in results] == ["fake://11", "fake://4"]
+    warned = [
+        (r.message, r.__dict__.get("url")) for r in caplog.records if r.levelname == "WARNING"
+    ]
+    assert warned == [("backfill_episode_skipped", "fake://18")]
 
 
 async def test_an_episode_no_source_can_open_is_skipped(settings: Settings) -> None:
@@ -137,8 +150,11 @@ async def test_an_episode_no_source_can_open_is_skipped(settings: Settings) -> N
     assert [result.episode.url for result in results] == ["fake://11", "fake://4"]
 
 
-async def test_an_episode_with_an_unreadable_record_is_redone(settings: Settings) -> None:
+async def test_an_episode_with_an_unreadable_record_is_redone(
+    settings: Settings, caplog: pytest.LogCaptureFixture
+) -> None:
     (result,), _ = await run(settings, ["a"] * CLIPS_PER_EPISODE, limit=1)
     (episode_dir(settings.runs_dir, result.episode) / RUN.filename).write_text("{")
     _, recorder = await run(settings, ["a"] * CLIPS_PER_EPISODE, limit=1)
     assert recorder.episodes == ["fake://18 1/1"]
+    assert [r.message for r in caplog.records if r.levelname == "WARNING"] == ["run_unreadable"]

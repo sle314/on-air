@@ -7,6 +7,7 @@ from tests.conftest import SONG_SECONDS
 from tests.factories import track
 
 from audio_scraper.fingerprint.index import SETTLED_FILE, FingerprintIndex, IndexEntry
+from audio_scraper.fingerprint.landmarks import FFT_SIZE, HOP, KEEP_ONE_IN, landmarks
 
 MIN_SCORE = 20
 
@@ -77,8 +78,11 @@ def test_picks_the_right_recording_among_several(
 @pytest.mark.usefixtures("index")
 def test_empty_index_and_silence_give_nothing(tmp_path: Path, samples: np.ndarray) -> None:
     assert FingerprintIndex(tmp_path / "empty", MIN_SCORE).identify(seconds(samples, 0, 12)) is None
-    silence = np.zeros(10, dtype=np.float32)
+    silence = np.zeros(16_000 * 12, dtype=np.float32)
+    assert len(landmarks(silence)) == 0
     assert FingerprintIndex.load(tmp_path, MIN_SCORE).identify(silence) is None
+    too_short = np.ones(FFT_SIZE - 1, dtype=np.float32)
+    assert FingerprintIndex.load(tmp_path, MIN_SCORE).identify(too_short) is None
 
 
 def test_an_unreadable_entry_is_skipped(tmp_path: Path, samples: np.ndarray) -> None:
@@ -117,7 +121,10 @@ def test_audio_with_nothing_to_fingerprint_is_not_added(tmp_path: Path) -> None:
 
 
 def test_a_failed_save_while_forgetting_keeps_the_index_consistent(
-    tmp_path: Path, samples: np.ndarray, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path,
+    samples: np.ndarray,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
     index = FingerprintIndex(tmp_path, MIN_SCORE)
     index.add(entry("a"), seconds(samples, 0, SONG_SECONDS))
@@ -128,6 +135,9 @@ def test_a_failed_save_while_forgetting_keeps_the_index_consistent(
 
     monkeypatch.setattr(index, "settle", full_disk)
     index.forget("ep@0")
+    assert [r.message for r in caplog.records] == ["index_forget_unsaved"]
+    assert (len(index), index.holds("a"), index.holds("b")) == (1, False, True)
+    assert index.identify(seconds(samples, 5, 17)) is None
     found = index.identify(seconds(samples, SONG_SECONDS + 5, SONG_SECONDS + 17))
     assert found is not None
     assert found.track.key == "b"
@@ -148,3 +158,31 @@ def test_a_dropped_recording_left_on_disk_is_not_loaded(
     reloaded = FingerprintIndex.load(tmp_path, MIN_SCORE)
     assert len(reloaded) == 0
     assert reloaded.settled("ep@0")
+
+
+def test_recognises_a_quieter_noisier_copy(index: FingerprintIndex, samples: np.ndarray) -> None:
+    clip = seconds(samples, 17.3, 29.3)
+    hiss = np.random.default_rng(7).standard_normal(len(clip)).astype(np.float32)
+    quieter = 0.3 * clip + 0.03 * float(np.std(clip)) * hiss
+    found = index.identify(quieter.astype(np.float32))
+    assert found is not None
+    assert found.track.key == "a"
+
+
+def test_recognises_a_clip_starting_between_two_analysis_frames(
+    index: FingerprintIndex, samples: np.ndarray
+) -> None:
+    half_hop_s = HOP / 2 / 16_000
+    found = index.identify(seconds(samples, 17.3 + half_hop_s, 29.3 + half_hop_s))
+    assert found is not None
+    assert found.track.key == "a"
+
+
+def test_landmarks_keep_the_same_quarter_of_hashes_every_time(samples: np.ndarray) -> None:
+    clip = seconds(samples, 0, 12)
+    first, again = landmarks(clip), landmarks(clip)
+    assert len(first) > 0
+    assert np.array_equal(first.hashes, again.hashes)
+    assert np.array_equal(first.times, again.times)
+    assert not np.any(first.hashes % KEEP_ONE_IN)
+    assert np.all(np.diff(first.times) >= 0)

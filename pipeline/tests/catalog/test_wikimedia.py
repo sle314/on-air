@@ -1,8 +1,10 @@
 from collections.abc import Sequence
 
 import httpx
+import pytest
 import respx
 
+from audio_scraper.catalog import wikimedia
 from audio_scraper.catalog.facts import ArtistFacts
 from audio_scraper.catalog.wikimedia import (
     COMMONS_API,
@@ -11,7 +13,7 @@ from audio_scraper.catalog.wikimedia import (
     Wikimedia,
     WikimediaImages,
 )
-from audio_scraper.storage import JsonStore
+from audio_scraper.storage import WIKIDATA_PORTRAITS, JsonStore
 from audio_scraper.throttle import Throttle
 from tests.factories import IMAGE
 
@@ -145,3 +147,55 @@ async def test_a_refusal_in_a_normal_reply_is_not_saved_as_no_photo(tmp_path) ->
         assert throttle.interval_s > 0
         assert await images.artist_images([artist("Q1")]) == {"wikidata:Q1": IMAGE}
     assert commons.call_count == 2
+
+
+async def test_a_failed_portraits_query_is_not_saved_and_is_asked_again(
+    tmp_path, caplog: pytest.LogCaptureFixture
+) -> None:
+    class Refusing(FakeWikimedia):
+        async def portraits(self, items: Sequence[str]) -> dict[str, str | None]:
+            raise httpx.ConnectError(", ".join(items))
+
+    store = JsonStore(tmp_path)
+    assert await WikimediaImages(store, Refusing()).artist_images([artist("Q1")]) == {}
+    assert store.read(WIKIDATA_PORTRAITS) is None
+    assert [r.message for r in caplog.records] == ["wikimedia_lookup_skipped"]
+    lookups = FakeWikimedia()
+    images = await WikimediaImages(store, lookups).artist_images([artist("Q1")])
+    assert (images, lookups.asked) == ({"wikidata:Q1": IMAGE}, [["Q1"], [FILE]])
+
+
+async def test_items_and_files_are_asked_about_in_batches(
+    tmp_path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(wikimedia, "ITEMS_PER_QUERY", 2)
+    monkeypatch.setattr(wikimedia, "FILES_PER_QUERY", 2)
+
+    class EveryonePictured(FakeWikimedia):
+        async def portraits(self, items: Sequence[str]) -> dict[str, str | None]:
+            self.asked.append(list(items))
+            return {item: f"{item}.jpg" for item in items}
+
+    lookups = EveryonePictured()
+    artists = [artist(f"Q{n}") for n in range(1, 6)]
+    images = await WikimediaImages(JsonStore(tmp_path), lookups).artist_images(artists)
+    assert len(images) == 5
+    assert lookups.asked == [
+        ["Q1", "Q2"],
+        ["Q3", "Q4"],
+        ["Q5"],
+        ["Q1.jpg", "Q2.jpg"],
+        ["Q3.jpg", "Q4.jpg"],
+        ["Q5.jpg"],
+    ]
+
+
+@respx.mock
+@pytest.mark.parametrize(("status", "interval_s"), [(429, 2.0), (500, 0)])
+async def test_only_a_rate_limit_slows_the_pace(status: int, interval_s: float) -> None:
+    respx.get(WIKIDATA_SPARQL).respond(status)
+    throttle = Throttle(0)
+    async with httpx.AsyncClient() as http:
+        with pytest.raises(httpx.HTTPStatusError):
+            await Wikimedia(http, throttle).portraits(["Q1"])
+    assert throttle.interval_s == interval_s

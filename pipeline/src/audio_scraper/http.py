@@ -56,7 +56,17 @@ async def request_json(
 ) -> JsonValue:
     response = await client.request(method, url, **options)
     response.raise_for_status()
-    return response.json()
+    return json_of(response)
+
+
+def json_of(response: httpx.Response) -> JsonValue:
+    """A body that isn't JSON, such as a proxy's error page, fails like any bad answer, so
+    callers that skip failed requests skip this one too."""
+    try:
+        return response.json()
+    except ValueError as error:
+        message = "the answer is not JSON"
+        raise httpx.DecodingError(message, request=response.request) from error
 
 
 def post(url: str, *, headers: Mapping[str, str]) -> httpx.Response:

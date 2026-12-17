@@ -79,3 +79,18 @@ def test_a_show_day_in_the_title_cannot_be_after_the_upload() -> None:
 def test_without_a_weekday_a_future_title_date_is_ignored() -> None:
     assert resolve_air_date("Mix 07.03.2026.", date(2026, 3, 1), None) == date(2026, 3, 1)
     assert resolve_air_date("Mix 02.03.2026.", date(2026, 3, 1), None) == date(2026, 3, 2)
+
+
+@pytest.mark.parametrize(
+    ("weekday", "title", "published_on", "expected"),
+    [
+        (None, "Show 01.03.2025", date(2025, 5, 30), date(2025, 3, 1)),
+        (None, "Show 01.03.2025", date(2025, 5, 31), date(2025, 5, 31)),
+        (FRIDAY, "Show 11.09.2026", date(2026, 12, 10), date(2026, 9, 11)),
+        (FRIDAY, "Show 11.09.2026", date(2026, 12, 11), date(2026, 12, 11)),
+    ],
+)
+def test_a_title_date_is_trusted_up_to_90_days_before_the_upload(
+    weekday: int | None, title: str, published_on: date, expected: date
+) -> None:
+    assert resolve_air_date(title, published_on, weekday) == expected

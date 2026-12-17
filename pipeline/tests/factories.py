@@ -2,6 +2,7 @@ from datetime import UTC, date, datetime
 from typing import LiteralString
 
 import psycopg
+from psycopg import sql
 from pydantic import JsonValue
 
 from audio_scraper.answers import Record
@@ -134,6 +135,33 @@ def write_run(
 
 def rows(conn: psycopg.Connection, query: LiteralString) -> list[tuple[object, ...]]:
     return conn.execute(query).fetchall()
+
+
+# Plays are deleted and inserted again on every load, so only their ids may change.
+_RENUMBERED = {"plays": "id"}
+
+
+def dump(conn: psycopg.Connection) -> dict[str, list[tuple[object, ...]]]:
+    """Every row of every table, in a fixed order."""
+    tables = conn.execute(
+        "select table_name from information_schema.tables"
+        " where table_schema = 'public' and table_type = 'BASE TABLE' order by 1"
+    ).fetchall()
+    dumped = {}
+    for (table,) in tables:
+        columns = [
+            column
+            for (column,) in conn.execute(
+                "select column_name from information_schema.columns"
+                " where table_schema = 'public' and table_name = %s order by ordinal_position",
+                (table,),
+            ).fetchall()
+            if _RENUMBERED.get(table) != column
+        ]
+        names = sql.SQL(", ").join(map(sql.Identifier, columns))
+        query = sql.SQL("select {c} from {t} order by {c}").format(c=names, t=sql.Identifier(table))
+        dumped[table] = conn.execute(query).fetchall()
+    return dumped
 
 
 def released(key: str, artist: str, title: str, **fields: object) -> TrackPlay:

@@ -2,6 +2,8 @@ import calendar
 from datetime import date
 from pathlib import Path
 
+import pytest
+
 from audio_scraper.config import Settings
 from audio_scraper.domain.shows import Show, TitleRule
 from audio_scraper.services.episodes import listed_episodes, missing_air_dates, show_episodes
@@ -47,10 +49,31 @@ def test_missing_air_dates_needs_weekday_and_episodes() -> None:
     )
 
 
-async def test_a_damaged_listing_is_fetched_again(settings: Settings, tmp_path: Path) -> None:
+async def test_the_saved_listing_is_used_until_a_refresh(
+    settings: Settings, tmp_path: Path
+) -> None:
     listing = JsonStore(tmp_path / "listing")
-    context = make_context(settings, FakeSource(EPISODES), FakeRecognizer([]))
-    first = await listed_episodes(context, SHOW, listing, refresh=False)
-    assert await listed_episodes(context, SHOW, listing, refresh=False) == first
-    (listing.root / EPISODES_FILE.filename).write_text("[{")
-    assert await listed_episodes(context, SHOW, listing, refresh=False) == first
+    first = await listed_episodes(
+        make_context(settings, FakeSource(EPISODES), FakeRecognizer([])),
+        SHOW,
+        listing,
+        refresh=False,
+    )
+    assert len(first) == 2
+    newer = make_context(settings, FakeSource(EPISODES[:1]), FakeRecognizer([]))
+    assert await listed_episodes(newer, SHOW, listing, refresh=False) == first
+    refreshed = await listed_episodes(newer, SHOW, listing, refresh=True)
+    assert [e.aired_on for e in refreshed] == [date(2026, 12, 18)]
+    assert listing.read(EPISODES_FILE) == refreshed
+
+
+async def test_a_damaged_listing_is_fetched_again(
+    settings: Settings, tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    listing = JsonStore(tmp_path / "listing")
+    listing.write_text(EPISODES_FILE.filename, "[{")
+    context = make_context(settings, FakeSource(EPISODES[:1]), FakeRecognizer([]))
+    found = await listed_episodes(context, SHOW, listing, refresh=False)
+    assert [e.aired_on for e in found] == [date(2026, 12, 18)]
+    assert listing.read(EPISODES_FILE) == found
+    assert [r.message for r in caplog.records] == ["listing_unreadable"]

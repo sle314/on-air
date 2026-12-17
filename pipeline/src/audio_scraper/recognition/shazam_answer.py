@@ -69,9 +69,9 @@ def parse_answer(answer: Answer) -> Match | None:
     if not isinstance(answer, dict) or "matches" not in answer:
         raise UnexpectedAnswerError(answer)
     track, matches = answer.get("track"), answer.get("matches")
-    if not track or not matches:
+    if not matches:
         return None
-    if not isinstance(matches, list):
+    if not isinstance(matches, list) or not track:
         raise UnexpectedAnswerError(answer)
     try:
         return _to_match(_Track.model_validate(track), _Best.model_validate(matches[0]))
