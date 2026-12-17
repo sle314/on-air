@@ -8,7 +8,7 @@ const notFound = () => new Response(null, { status: 404 });
  * Function, so several rows can load at once. */
 export async function GET(request: Request, context: RouteContext<"/api/children/[kind]/[id]">) {
   const { kind, id } = await context.params;
-  const parsed = parseChildRequest(kind, id, new URL(request.url).searchParams.get("show"));
+  const parsed = parseChildRequest(kind, id, new URL(request.url).searchParams);
   if (!parsed) return notFound();
   const children = await childrenOf(parsed, await getTranslations());
   if (!children) return notFound();

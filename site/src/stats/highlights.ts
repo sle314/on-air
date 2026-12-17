@@ -155,7 +155,7 @@ export function pairs(found: SongPair[], songs: ShowSong[]): [ShowSong, ShowSong
     .slice(0, LISTED);
 }
 
-export function releaseYear(song: ShowSong): number | null {
+export function releaseYear(song: Pick<ShowSong, "firstReleased">): number | null {
   const year = Number.parseInt(song.firstReleased?.slice(0, 4) ?? "", 10);
   return Number.isNaN(year) ? null : year;
 }

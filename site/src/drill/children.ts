@@ -5,6 +5,7 @@ import { approximateTime } from "@/i18n/format";
 import { airingRow, type ListRow, type RowMessage, songRow, type Translate } from "@/list/rows";
 import { getShowById } from "@/show/queries";
 import { getSong, songEpisodes } from "@/song/queries";
+import { keptSongs } from "@/stats/song-filter";
 
 /** What an opened row shows: its children, all text formatted for the client to draw. */
 export interface Children {
@@ -24,21 +25,25 @@ export async function childrenOf(
   request: ChildRequest,
   t: Translate<ChildMessage>,
 ): Promise<Children | null> {
-  const { id, show } = request;
+  const { id, scope = {} } = request;
+  const { show } = scope;
   if (show !== undefined && !(await getShowById(show))) return null;
-  const scope = show ?? null;
   switch (request.kind) {
     case "artist": {
       if (!(await getArtist(id))) return null;
-      const songs = await artistSongs(id, scope);
-      return { rows: songs.map((song) => songRow(song, t, { show })) };
+      const songs = keptSongs(await artistSongs(id, scope), {
+        genres: scope.genres ?? [],
+        releasedFrom: scope.releasedFrom ?? null,
+        releasedTo: scope.releasedTo ?? null,
+      });
+      return { rows: songs.map((song) => songRow(song, t, { show, scope })) };
     }
     case "song": {
       const song = await getSong(id);
       if (!song) return null;
       const episodes = await songEpisodes(song.recording, scope);
       return {
-        rows: episodes.map((episode) => airingRow(episode, t, { show })),
+        rows: episodes.map((episode) => airingRow(episode, t, { show, scope })),
       };
     }
     case "episode": {
@@ -49,6 +54,7 @@ export async function childrenOf(
         rows: songs.map((song) =>
           songRow(song, t, {
             show,
+            scope,
             at: t("song.appearsAt", { time: approximateTime(song.startS) }),
             key: `${song.startS}-${song.trackId}`,
           }),

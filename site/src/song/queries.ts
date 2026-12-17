@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import { cacheLoadedData } from "@/db/cache";
 import { rows } from "@/db/client";
+import { inScope, type StatsScope } from "@/db/scope";
 import {
   artistsOf,
   COUNTRIES,
@@ -71,11 +72,11 @@ export interface SongEpisode extends EpisodeSummary {
   showName: string | null;
 }
 
-/** The episodes a recording aired in, newest first, with how often it aired in each; only
- * one show's when `showId` is given. */
+/** The episodes of `scope` a recording aired in, newest first, with how often it aired in
+ * each. */
 export async function songEpisodes(
   recording: string,
-  showId: number | null = null,
+  scope: StatsScope = {},
 ): Promise<SongEpisode[]> {
   "use cache";
   cacheLoadedData();
@@ -86,8 +87,7 @@ export async function songEpisodes(
     ${WITH_RUN}
     join airings a on a.episode_id = e.id
     left join shows s on s.id = e.show_id
-    where a.recording = ${recording}
-      and (${showId}::bigint is null or e.show_id = ${showId})
+    where a.recording = ${recording} and ${inScope(scope)}
     group by e.id, r.episode_id, r.failed, s.slug, s.name
     order by "airDate" desc, e.id desc`);
 }

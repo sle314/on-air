@@ -74,7 +74,7 @@ describe.skipIf(skipWithoutDatabase)("songs and artists", () => {
     const everywhere = await songEpisodes(aretha?.recording ?? "");
     expect(everywhere.map((e) => e.showSlug)).toEqual([null, "sample-show"]);
     const show = await getShow("sample-show");
-    const onShow = await songEpisodes(aretha?.recording ?? "", show?.id ?? 0);
+    const onShow = await songEpisodes(aretha?.recording ?? "", { show: show?.id ?? 0 });
     expect(onShow.map((e) => e.showSlug)).toEqual(["sample-show"]);
   });
 

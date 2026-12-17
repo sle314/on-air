@@ -1,4 +1,5 @@
 import type { CreditedArtist, SongSummary } from "@/db/sql";
+import type { ChildScope } from "@/drill/child-request";
 import type { EpisodeSummary } from "@/episode/queries";
 import { airDate, approximateTime } from "@/i18n/format";
 import { artistPath, episodePath, hostName, showPath, songPath, webUrl } from "@/shared/urls";
@@ -30,8 +31,8 @@ export interface ListRow {
   portrait?: boolean;
   badge?: { text: string; variant: "outline" | "secondary" };
   listen?: { href: string; text: string; label: string };
-  /** What the row opens to; `show` keeps its children to one show. */
-  node?: { kind: NodeKind; id: number; show?: number };
+  /** What the row opens to; `scope` keeps its children to what the row was counted over. */
+  node?: { kind: NodeKind; id: number; scope?: ChildScope };
 }
 
 type RowMessage =
@@ -54,8 +55,11 @@ export type Translate<Key extends string = RowMessage> = (
 export type { RowMessage };
 
 export interface RowOptions {
-  /** Keep what the row opens to within this show. */
+  /** The show a list is kept to, whose rows then needn't name it. */
   show?: number;
+  /** What the row was counted over, to keep what it opens to the same; the show alone when
+   * not given. */
+  scope?: ChildScope;
   /** The show a list belongs to, whose name its episode titles needn't repeat. */
   showName?: string;
   at?: string;
@@ -81,7 +85,7 @@ export function songRow(
     ),
     count: song.plays === undefined ? undefined : t("units.plays", { count: song.plays }),
     image: song.coverUrl,
-    node: { kind: "song", id: song.trackId, show: options.show },
+    node: { kind: "song", id: song.trackId, scope: scopeOf(options) },
   };
 }
 
@@ -115,7 +119,7 @@ export function artistRow(
       artist.lastAired ? t("show.lastAired", { date: airDate(artist.lastAired) }) : undefined,
     ),
     count: t("units.plays", { count: artist.plays }),
-    node: { kind: "artist", id: artist.id, show: options.show },
+    node: { kind: "artist", id: artist.id, scope: scopeOf(options) },
   };
 }
 
@@ -162,7 +166,9 @@ export function episodeRow(
           label: t("episode.listenTo", { date, host: hostName(listen) }),
         }
       : undefined,
-    node: episode.analysed ? { kind: "episode", id: episode.id, show: options.show } : undefined,
+    node: episode.analysed
+      ? { kind: "episode", id: episode.id, scope: scopeOf(options) }
+      : undefined,
   };
 }
 
@@ -223,3 +229,6 @@ export function joined(...parts: (string | undefined)[]): string | undefined {
   const present = parts.filter(Boolean);
   return present.length > 0 ? present.join(" · ") : undefined;
 }
+
+const scopeOf = ({ scope, show }: RowOptions): ChildScope | undefined =>
+  scope ?? (show === undefined ? undefined : { show });

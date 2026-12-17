@@ -3,6 +3,7 @@
 import { ChevronRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useId, useRef, useState } from "react";
+import { scopeSearch } from "@/drill/child-request";
 import type { Children } from "@/drill/children";
 import { RowView } from "@/list/row-view";
 import { type ListRow, type NodeKind, opensUnder } from "@/list/rows";
@@ -232,5 +233,6 @@ function Failed({ onRetry, takeFocus }: { onRetry: () => void; takeFocus: boolea
 
 function childrenUrl(node: NonNullable<ListRow["node"]>): string {
   const path = `/api/children/${node.kind}/${node.id}`;
-  return node.show === undefined ? path : `${path}?show=${node.show}`;
+  const search = scopeSearch(node.scope);
+  return search ? `${path}?${search}` : path;
 }

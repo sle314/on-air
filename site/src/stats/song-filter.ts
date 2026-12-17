@@ -13,7 +13,10 @@ export const filtersSongs = (filter: SongFilter) =>
   filter.genres.length > 0 || filter.releasedFrom !== null || filter.releasedTo !== null;
 
 /** The songs a filter keeps; a song with no known year is left out once years are set. */
-export function keptSongs(songs: ShowSong[], filter: SongFilter): ShowSong[] {
+export function keptSongs<Song extends Pick<ShowSong, "genre" | "firstReleased">>(
+  songs: Song[],
+  filter: SongFilter,
+): Song[] {
   if (!filtersSongs(filter)) return songs;
   const genres = new Set(filter.genres);
   return songs.filter((song) => {

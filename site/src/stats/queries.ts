@@ -1,6 +1,7 @@
 import { type SQL, sql } from "drizzle-orm";
 import { cacheLoadedData } from "@/db/cache";
 import { rows } from "@/db/client";
+import { inScope, type StatsScope } from "@/db/scope";
 import {
   ARTIST_COUNTRIES,
   ARTIST_IMAGE,
@@ -12,6 +13,8 @@ import {
   type SongSummary,
 } from "@/db/sql";
 import { type EpisodeSummary, SUMMARY_COLUMNS, WITH_RUN } from "@/episode/queries";
+
+export type { StatsScope };
 
 export interface ShowSong extends SongSummary {
   recording: string;
@@ -38,31 +41,6 @@ export interface ShowArtist {
   songs: number;
   lastAired: string;
   imageUrl: string | null;
-}
-
-/** Which episodes stats count: any mix of one show, an air date range and picked episodes. */
-export interface StatsScope {
-  show?: number;
-  /** First and last air day counted, as "2026-01-31". */
-  from?: string;
-  to?: string;
-  episodes?: number[];
-}
-
-function inScope({ show, from, to, episodes }: StatsScope): SQL {
-  const conditions = [
-    show === undefined ? undefined : sql`e.show_id = ${show}`,
-    from === undefined ? undefined : sql`${airDate("e")} >= ${from}::date`,
-    to === undefined ? undefined : sql`${airDate("e")} <= ${to}::date`,
-    episodes === undefined
-      ? undefined
-      : // Id 0 never exists; it keeps the list valid SQL when nothing is picked.
-        sql`e.id in (${sql.join(
-          [0, ...episodes].map((id) => sql`${id}`),
-          sql`, `,
-        )})`,
-  ].filter((condition) => condition !== undefined);
-  return conditions.length > 0 ? sql.join(conditions, sql` and `) : sql`true`;
 }
 
 // Every row of a scope at once, cached per scope, so sorting, filtering and paging never
@@ -257,14 +235,15 @@ export async function neighbours(
         join episodes e on e.id = a.episode_id
         where ${inScope(scope)}
           and a.episode_id in (select episode_id from airings where recording = ${recording})
-        window running as (partition by a.episode_id order by a.start_s)
+        window running as (partition by a.episode_id order by a.start_s, a.recording)
     )
     select 'before' as side, before as recording, count(*)::int as count
-    from ordered where recording = ${recording} and before is not null
+    -- A song aired twice in a row would otherwise be its own neighbour.
+    from ordered where recording = ${recording} and before <> ${recording}
     group by before
     union all
     select 'after', after, count(*)::int
-    from ordered where recording = ${recording} and after is not null
+    from ordered where recording = ${recording} and after <> ${recording}
     group by after
     order by count desc, recording`);
   const side = (name: "before" | "after") =>

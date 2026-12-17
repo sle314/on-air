@@ -36,7 +36,7 @@ describe.skipIf(skipWithoutDatabase)("children of a row", () => {
   });
 
   const open = (kind: "artist" | "song" | "episode", id: number, show?: number) =>
-    childrenOf({ kind, id, show }, t);
+    childrenOf(show === undefined ? { kind, id } : { kind, id, scope: { show } }, t);
 
   it("finds a show by its id", async () => {
     expect((await getShowById(showId))?.slug).toBe("sample-show");
@@ -53,7 +53,11 @@ describe.skipIf(skipWithoutDatabase)("children of a row", () => {
     expect(onShow?.rows.map((row) => [row.title, row.count])).toEqual([
       ["Somebody To Love", "1 play"],
     ]);
-    expect(onShow?.rows[0]?.node).toEqual({ kind: "song", id: expect.any(Number), show: showId });
+    expect(onShow?.rows[0]?.node).toEqual({
+      kind: "song",
+      id: expect.any(Number),
+      scope: { show: showId },
+    });
     expect(onShow?.rows[0]?.image).toMatch(/^https:/);
     expect(onShow?.rows[0]?.artists).toEqual([
       { href: "/artists/aretha-franklin", name: "Aretha Franklin" },
@@ -75,7 +79,7 @@ describe.skipIf(skipWithoutDatabase)("children of a row", () => {
     expect(onShow?.rows[0]?.node).toEqual({
       kind: "episode",
       id: expect.any(Number),
-      show: showId,
+      scope: { show: showId },
     });
   });
 
@@ -89,7 +93,7 @@ describe.skipIf(skipWithoutDatabase)("children of a row", () => {
     expect(incomplete?.rows[1]?.node).toEqual({
       kind: "song",
       id: expect.any(Number),
-      show: showId,
+      scope: { show: showId },
     });
     expect(incomplete?.rows[1]).toMatchObject({
       image: expect.stringMatching(/^https:/),
@@ -108,5 +112,26 @@ describe.skipIf(skipWithoutDatabase)("children of a row", () => {
     expect(await open("episode", 999_999)).toBeNull();
     expect(await open("episode", episodeIds.get("2026-01-16") ?? 0)).toBeNull();
     expect(await open("artist", artistIds.get("Queen") ?? 0, 999_999)).toBeNull();
+  });
+
+  it("keeps an artist's songs to the scope's dates and genres, and passes the scope on", async () => {
+    const queen = artistIds.get("Queen") ?? 0;
+    const all = await open("artist", queen, showId);
+    const rock = await childrenOf(
+      { kind: "artist", id: queen, scope: { show: showId, genres: ["Rock"] } },
+      t,
+    );
+    expect(rock?.rows.map((row) => row.title)).toEqual(all?.rows.map((row) => row.title));
+    expect(rock?.rows[0]?.node?.scope).toEqual({ show: showId, genres: ["Rock"] });
+    const jazz = await childrenOf(
+      { kind: "artist", id: queen, scope: { show: showId, genres: ["Jazz"] } },
+      t,
+    );
+    expect(jazz?.rows).toEqual([]);
+    const late = await childrenOf(
+      { kind: "artist", id: queen, scope: { show: showId, from: "2099-01-01" } },
+      t,
+    );
+    expect(late?.rows).toEqual([]);
   });
 });

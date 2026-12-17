@@ -1,11 +1,13 @@
 import { sql } from "drizzle-orm";
 import { cacheLoadedData } from "@/db/cache";
 import { rows } from "@/db/client";
+import { inScope, type StatsScope } from "@/db/scope";
 import {
   ARTIST_COUNTRIES,
   ARTIST_SONG_COVER,
   airDate,
   creditsOf,
+  FIRST_RELEASED,
   ONLY_CREDITED_AIRINGS,
   SONG_COLUMNS,
   type SongSummary,
@@ -82,19 +84,21 @@ export async function getArtist(id: number): Promise<Artist | undefined> {
 export interface ArtistSong extends SongSummary {
   plays: number;
   lastAired: string;
+  /** The earliest known release: "1985", "1985-05" or "1985-05-12". */
+  firstReleased: string | null;
+  genre: string | null;
 }
 
-/** An artist's songs, most played first; only one show's when `showId` is given. */
-export async function artistSongs(
-  artistId: number,
-  showId: number | null = null,
-): Promise<ArtistSong[]> {
+/** An artist's songs, most played first, counted over the episodes of `scope`. */
+export async function artistSongs(artistId: number, scope: StatsScope = {}): Promise<ArtistSong[]> {
   "use cache";
   cacheLoadedData();
   return rows<ArtistSong>(sql`
     with ${creditsOf(artistId)}
     select
         ${SONG_COLUMNS},
+        ${FIRST_RELEASED},
+        display.genre,
         count(*)::int as plays,
         max(${airDate("e")})::text as "lastAired"
     from credited c
@@ -103,7 +107,7 @@ export async function artistSongs(
     join airings a on a.recording = c.recording
     join episodes e on e.id = a.episode_id
     where c.artist_id = ${artistId} and ${ONLY_CREDITED_AIRINGS}
-      and (${showId}::bigint is null or e.show_id = ${showId})
-    group by r.recording, r.track_id, r.title, r.artist, display.song_key, r.cover_url
+      and ${inScope(scope)}
+    group by r.recording, r.track_id, r.title, r.artist, display.song_key, r.cover_url, display.genre
     order by plays desc, "lastAired" desc, r.title, r.track_id`);
 }
