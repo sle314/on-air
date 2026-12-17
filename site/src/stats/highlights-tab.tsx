@@ -1,7 +1,8 @@
-import type { AiredIn } from "@/stats/aired-in";
 import { FocusField, FocusHighlights } from "@/stats/focus-section";
 import type { HighlightsInput } from "@/stats/highlights-input";
 import { Highlights } from "@/stats/highlights-section";
+import { panelBase } from "@/stats/panel-request";
+import { PanelScope } from "@/stats/panel-scope";
 import type { SongPair, StatsScope } from "@/stats/queries";
 import type { StatsQuery } from "@/stats/stats-query";
 
@@ -12,32 +13,27 @@ export function HighlightsTab({
   input,
   together,
   episodes,
-  aired,
 }: {
   query: StatsQuery;
   scope: StatsScope;
   input: HighlightsInput;
   together: SongPair[];
   episodes: number;
-  aired: AiredIn;
 }) {
   const { songs, artistSongs, artists, picked } = input;
   const { focus } = picked;
+  const base = panelBase(query);
   return (
     <div className="space-y-6">
       <FocusField query={query} songs={songs} artists={artists} picked={picked} />
-      {focus ? (
-        <FocusHighlights focus={focus} scope={scope} songs={artistSongs} aired={aired} />
-      ) : (
-        <Highlights
-          songs={songs}
-          artistSongs={artistSongs}
-          artists={artists}
-          together={together}
-          episodes={episodes}
-          aired={aired}
-        />
-      )}
+      {/* Keyed so a filter change, a client navigation, drops rows loaded for the old filters. */}
+      <PanelScope key={base} base={base}>
+        {focus ? (
+          <FocusHighlights focus={focus} scope={scope} songs={artistSongs} />
+        ) : (
+          <Highlights songs={songs} artists={artists} together={together} episodes={episodes} />
+        )}
+      </PanelScope>
     </div>
   );
 }

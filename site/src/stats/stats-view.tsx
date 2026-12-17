@@ -13,10 +13,9 @@ import { Input } from "@/shared/ui/input";
 import type { SearchParams } from "@/shared/urls";
 import { listShows } from "@/show/queries";
 import { ARTIST_TABLE, SONG_TABLE } from "@/show/table-specs";
-import { airedIn } from "@/stats/aired-in";
 import { highlightsInput } from "@/stats/highlights-input";
 import { HighlightsTab } from "@/stats/highlights-tab";
-import { episodeLinks, playedTogether } from "@/stats/queries";
+import { playedTogether } from "@/stats/queries";
 import { genresOf } from "@/stats/song-filter";
 import { loadScope, loadStats } from "@/stats/stats-data";
 import {
@@ -95,10 +94,9 @@ async function StatsView({ searchParams, tab }: Props) {
   }
   const scope = await loadScope(show.id, parsed);
   const { query, inRange, counted } = scope;
-  const [data, together, links] = await Promise.all([
+  const [data, together] = await Promise.all([
     loadStats(scope),
     tab === "highlights" ? playedTogether(counted, PAIRS_ASKED) : [],
-    tab === "highlights" ? episodeLinks(counted) : [],
   ]);
   const { countedEpisodes, scopeSongs, songs, artists } = data;
   const rowOptions = {
@@ -294,7 +292,6 @@ async function StatsView({ searchParams, tab }: Props) {
               input={highlightsInput(data)}
               together={together}
               episodes={countedEpisodes}
-              aired={airedIn(links, inRange)}
             />
           ) : (
             <div className="grid grid-cols-1 gap-10 md:grid-cols-2">

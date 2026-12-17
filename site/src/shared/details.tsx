@@ -11,6 +11,7 @@ export function Details({
   children,
   className,
   label,
+  onOpenChange,
 }: {
   trigger: ReactNode;
   title: string;
@@ -18,9 +19,10 @@ export function Details({
   className?: string;
   /** Names the trigger for screen readers when its own text doesn't, as a bar's doesn't. */
   label?: string;
+  onOpenChange?: (open: boolean) => void;
 }) {
   return (
-    <Popover.Root>
+    <Popover.Root onOpenChange={onOpenChange}>
       <Popover.Trigger
         openOnHover
         delay={150}

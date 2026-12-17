@@ -1,25 +1,13 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import type { ReactNode } from "react";
 import { countryName } from "@/i18n/format";
 import { artistPath } from "@/shared/urls";
-import { type AiredIn, sharedEpisodes } from "@/stats/aired-in";
-import { songsByArtist } from "@/stats/focus";
 import { DecadesCard, EvergreensCard } from "@/stats/highlight-cards";
 import { Shares } from "@/stats/highlight-charts";
 import { Card, Glance } from "@/stats/highlight-layout";
-import {
-  Entry,
-  EpisodeDates,
-  Ranked,
-  SongEntries,
-  SongName,
-  SongPlays,
-} from "@/stats/highlight-lists";
+import { Entry, type Opened, Ranked, SongEntries, SongName } from "@/stats/highlight-lists";
 import {
   catalogues,
-  DECADE_SONGS,
-  decadeSongs,
   decades,
   evergreens,
   favourites,
@@ -35,19 +23,14 @@ import type { ArtistStat, SongPair, SongStat } from "@/stats/queries";
 
 export async function Highlights({
   songs,
-  artistSongs,
   artists,
   together,
   episodes,
-  aired,
 }: {
   songs: SongStat[];
-  /** The songs `artists` were counted from, which their panels list. */
-  artistSongs: SongStat[];
   artists: ArtistStat[];
   together: SongPair[];
   episodes: number;
-  aired: AiredIn;
 }) {
   const [t, tf, tu, tc] = await Promise.all([
     getTranslations("highlights"),
@@ -68,31 +51,18 @@ export async function Highlights({
   );
   const genres = shares(songs, (song) => [song.genre]);
   const labels = shares(songs, (song) => [song.label]);
-  const byArtist = songsByArtist(artistSongs);
   const plays = (count: number) => tu("plays", { count });
-  // One panel per artist, reused by every card that lists them, so the page sends it once.
-  const panels = new Map<number, { title: string; content: ReactNode }>();
-  const songsOf = (artist: ArtistStat) => {
-    const made = panels.get(artist.id) ?? {
-      title: t("panel.songsBy", { name: artist.name }),
-      content: <SongPlays songs={byArtist.get(artist.id) ?? []} plays={plays} />,
-    };
-    panels.set(artist.id, made);
-    return made;
-  };
+  const songsOf = (artist: ArtistStat): Opened => ({
+    title: t("panel.songsBy", { name: artist.name }),
+    subject: { panel: "artist", id: artist.id },
+  });
   return (
     <section aria-label={t("label")} className="space-y-4">
       <Glance
         title={t("glance")}
         beside={
           byDecade.length > 0 && (
-            <DecadesCard
-              found={byDecade}
-              songsIn={(start) => decadeSongs(songs, start, DECADE_SONGS)}
-              plays={plays}
-              byline
-              t={t}
-            >
+            <DecadesCard found={byDecade} t={t}>
               {year !== null && (
                 <p className="text-muted-foreground">{t("typicalYear", { year: String(year) })}</p>
               )}
@@ -183,9 +153,7 @@ export async function Highlights({
             />
           </Card>
         )}
-        {lasting.length > 0 && (
-          <EvergreensCard songs={lasting} aired={aired} plays={plays} dated t={t} />
-        )}
+        {lasting.length > 0 && <EvergreensCard songs={lasting} plays={plays} dated t={t} />}
         {paired.length > 0 && (
           <Card title={t("together")} note={t("togetherNote")}>
             <Ranked>
@@ -201,13 +169,7 @@ export async function Highlights({
                   value={t("inEpisodes", { count })}
                   opens={{
                     title: t("panel.episodesWithBoth"),
-                    content: (
-                      <EpisodeDates
-                        episodes={sharedEpisodes(aired, first.recording, [second.recording])}
-                        withPlays={false}
-                        t={t}
-                      />
-                    ),
+                    subject: { panel: "pair", rec: first.recording, with: second.recording },
                   }}
                 />
               ))}

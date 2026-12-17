@@ -1,7 +1,7 @@
-import { Details } from "@/shared/details";
 import { cn } from "@/shared/utils";
 import { Entry, type HighlightText, type Opened, Ranked } from "@/stats/highlight-lists";
 import type { Decade, Share } from "@/stats/highlights";
+import { PanelDetails } from "@/stats/panel-details";
 import { percentOf } from "@/stats/percent";
 
 /** The largest shares get a colour of their own; the rest are counted together as others. */
@@ -103,15 +103,14 @@ export function Bars({ bars, column, t }: { bars: Bar[]; column: string; t: High
           );
           const className = "group flex h-full min-w-0 flex-1 flex-col";
           return bar.opens && bar.value > 0 ? (
-            <Details
+            <PanelDetails
               key={bar.key}
               trigger={drawn}
               title={bar.opens.title}
+              subject={bar.opens.subject}
               label={bar.title}
               className={className}
-            >
-              {bar.opens.content}
-            </Details>
+            />
           ) : (
             <div key={bar.key} className={className} title={bar.title} aria-hidden>
               {drawn}

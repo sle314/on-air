@@ -1,10 +1,9 @@
 import Link from "next/link";
 import type { getTranslations } from "next-intl/server";
 import { Fragment, type ReactNode } from "react";
-import { airDate } from "@/i18n/format";
-import { Details } from "@/shared/details";
-import { artistPath, episodePath, songPath } from "@/shared/urls";
-import type { AiredEpisode } from "@/stats/aired-in";
+import { artistPath, songPath } from "@/shared/urls";
+import { PanelDetails } from "@/stats/panel-details";
+import type { PanelSubject } from "@/stats/panel-request";
 import type { SongStat } from "@/stats/queries";
 
 export type HighlightText = Awaited<ReturnType<typeof getTranslations<"highlights">>>;
@@ -28,10 +27,10 @@ export function Ranked({ children }: { children: ReactNode[] }) {
   );
 }
 
-/** What a count in a list opens: a title for its panel and what goes in it. */
+/** What a count in a list opens: a title for its panel and what the panel lists. */
 export interface Opened {
   title: string;
-  content: ReactNode;
+  subject: PanelSubject;
 }
 
 export function Entry({ name, value, opens }: { name: ReactNode; value: string; opens?: Opened }) {
@@ -40,9 +39,7 @@ export function Entry({ name, value, opens }: { name: ReactNode; value: string; 
       <span className="min-w-0 [&_a]:hover:underline">{name}</span>
       <span className="shrink-0 text-right text-muted-foreground tabular-nums">
         {opens ? (
-          <Details trigger={value} title={opens.title}>
-            {opens.content}
-          </Details>
+          <PanelDetails trigger={value} title={opens.title} subject={opens.subject} />
         ) : (
           value
         )}
@@ -91,71 +88,5 @@ export function SongName({ song }: { song: SongStat }) {
             ))}
       </span>
     </span>
-  );
-}
-
-/** Songs with how often each aired, for a panel; `byline` adds each song's artist. */
-export function SongPlays({
-  songs,
-  plays,
-  byline = false,
-}: {
-  songs: SongStat[];
-  plays: (count: number) => string;
-  byline?: boolean;
-}) {
-  return (
-    <ol className="space-y-1">
-      {songs.map((song) => (
-        <li key={song.recording} className="flex items-baseline justify-between gap-3">
-          <span className="min-w-0">
-            <Link href={songPath(song.slug)} className="hover:underline">
-              {song.title}
-            </Link>
-            {byline && (
-              <span className="text-muted-foreground">
-                {" · "}
-                {song.artist}
-              </span>
-            )}
-          </span>
-          <span className="shrink-0 text-muted-foreground tabular-nums">{plays(song.plays)}</span>
-        </li>
-      ))}
-    </ol>
-  );
-}
-
-/** Episodes by air date, newest first, each marked with how often the song aired in it when more
- * than once. Their titles stay on hover: in one show's stats they mostly repeat its name. */
-export function EpisodeDates({
-  episodes,
-  withPlays = true,
-  t,
-}: {
-  episodes: AiredEpisode[];
-  /** False for episodes shared by several songs, where one song's plays would mislead. */
-  withPlays?: boolean;
-  t: HighlightText;
-}) {
-  return (
-    <ol className="space-y-1">
-      {episodes.map((episode) => (
-        <li key={episode.id} className="flex items-baseline justify-between gap-3">
-          <Link
-            href={episodePath(episode.id, episode.airDate)}
-            title={episode.title}
-            className="tabular-nums hover:underline"
-          >
-            {airDate(episode.airDate)}
-          </Link>
-          {withPlays && episode.plays > 1 && (
-            <span className="shrink-0 text-muted-foreground tabular-nums">
-              {t("panel.times", { count: episode.plays })}
-            </span>
-          )}
-        </li>
-      ))}
-    </ol>
   );
 }

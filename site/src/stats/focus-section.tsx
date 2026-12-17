@@ -3,14 +3,13 @@ import { getTranslations } from "next-intl/server";
 import { airDate } from "@/i18n/format";
 import { nameKey } from "@/search/fold";
 import { artistPath } from "@/shared/urls";
-import { type AiredIn, sharedEpisodes } from "@/stats/aired-in";
 import { type Focus, type Picked, songLabel } from "@/stats/focus";
 import { FocusPicker } from "@/stats/focus-picker";
-import { DecadesCard, EvergreensCard, episodesPanel } from "@/stats/highlight-cards";
+import { DecadesCard, EvergreensCard, songPanel } from "@/stats/highlight-cards";
 import { type Bar, Bars } from "@/stats/highlight-charts";
 import { Card, Glance } from "@/stats/highlight-layout";
-import { EpisodeDates, SongEntries, SongName } from "@/stats/highlight-lists";
-import { airingsOf, decadeSongs, decades, evergreens, LISTED, yearSpan } from "@/stats/highlights";
+import { SongEntries, SongName } from "@/stats/highlight-lists";
+import { airingsOf, decades, evergreens, LISTED, yearSpan } from "@/stats/highlights";
 import { percentOf } from "@/stats/percent";
 import {
   type ArtistStat,
@@ -91,12 +90,10 @@ export async function FocusHighlights({
   focus,
   scope,
   songs,
-  aired,
 }: {
   focus: Focus;
   scope: StatsScope;
   songs: SongStat[];
-  aired: AiredIn;
 }) {
   const [t, tf, tg, tu] = await Promise.all([
     getTranslations("highlights"),
@@ -129,7 +126,6 @@ export async function FocusHighlights({
   const released = yearSpan(own);
   const plays = airingsOf(own);
   const playCount = (count: number) => tu("plays", { count });
-  const episodesOf = (song: SongStat) => episodesPanel(song, aired, t);
   const focusName = focus.kind === "artist" ? focus.artist.name : focus.song.title;
   return (
     <section aria-label={t("label")} className="space-y-4">
@@ -152,17 +148,7 @@ export async function FocusHighlights({
                 </Card>,
               ]
             : []),
-          ...(byDecade.length > 0
-            ? [
-                <DecadesCard
-                  key="decades"
-                  found={byDecade}
-                  songsIn={(start) => decadeSongs(own, start, own.length)}
-                  plays={playCount}
-                  t={t}
-                />,
-              ]
-            : []),
+          ...(byDecade.length > 0 ? [<DecadesCard key="decades" found={byDecade} t={t} />] : []),
         ]}
         figures={[
           { label: tg("plays"), value: tg("number", { value: plays }) },
@@ -202,13 +188,11 @@ export async function FocusHighlights({
             <SongEntries
               found={focus.songs.map((song) => ({ song }))}
               value={({ song }) => playCount(song.plays)}
-              opens={episodesOf}
+              opens={(song) => songPanel(song, t)}
             />
           </Card>
         )}
-        {lasting.length > 0 && (
-          <EvergreensCard songs={lasting} aired={aired} plays={playCount} t={t} />
-        )}
+        {lasting.length > 0 && <EvergreensCard songs={lasting} plays={playCount} t={t} />}
         {around && around.before.length > 0 && (
           <Card title={tf("before")}>
             <SongEntries
@@ -232,13 +216,7 @@ export async function FocusHighlights({
               value={({ count }) => t("inEpisodes", { count })}
               opens={(song) => ({
                 title: t("panel.episodesAlongside", { name: focusName }),
-                content: (
-                  <EpisodeDates
-                    episodes={sharedEpisodes(aired, song.recording, recordings)}
-                    withPlays={false}
-                    t={t}
-                  />
-                ),
+                subject: { panel: "alongside", rec: song.recording },
               })}
             />
           </Card>

@@ -1,39 +1,24 @@
 import type { ReactNode } from "react";
 import { airDate } from "@/i18n/format";
-import type { AiredIn } from "@/stats/aired-in";
 import { Bars, decadeBars } from "@/stats/highlight-charts";
 import { Card } from "@/stats/highlight-layout";
-import {
-  Entry,
-  EpisodeDates,
-  type HighlightText,
-  type Opened,
-  Ranked,
-  SongName,
-  SongPlays,
-} from "@/stats/highlight-lists";
+import { Entry, type HighlightText, type Opened, Ranked, SongName } from "@/stats/highlight-lists";
 import type { Decade } from "@/stats/highlights";
 import type { SongStat } from "@/stats/queries";
 
 /** The panel a song's count opens: the episodes it aired in. */
-export const episodesPanel = (song: SongStat, aired: AiredIn, t: HighlightText): Opened => ({
+export const songPanel = (song: SongStat, t: HighlightText): Opened => ({
   title: t("panel.episodesWith", { name: song.title }),
-  content: <EpisodeDates episodes={aired.get(song.recording) ?? []} t={t} />,
+  subject: { panel: "song", rec: song.recording },
 });
 
-/** Airings by decade, each bar opening the songs `songsIn` gives for it. */
+/** Airings by decade, each bar opening the most played songs from it. */
 export function DecadesCard({
   found,
-  songsIn,
-  plays,
-  byline = false,
   t,
   children,
 }: {
   found: Decade[];
-  songsIn: (start: number) => SongStat[];
-  plays: (count: number) => string;
-  byline?: boolean;
   t: HighlightText;
   children?: ReactNode;
 }) {
@@ -42,7 +27,7 @@ export function DecadesCard({
       <Bars
         bars={decadeBars(found, t, (decade) => ({
           title: t("panel.decadeSongs", { start: String(decade.start) }),
-          content: <SongPlays songs={songsIn(decade.start)} plays={plays} byline={byline} />,
+          subject: { panel: "decade", start: decade.start },
         }))}
         column={t("decadeColumn")}
         t={t}
@@ -55,13 +40,11 @@ export function DecadesCard({
 /** Songs back after the longest time; `dated` adds each one's first and last airing. */
 export function EvergreensCard({
   songs,
-  aired,
   plays,
   dated = false,
   t,
 }: {
   songs: SongStat[];
-  aired: AiredIn;
   plays: (count: number) => string;
   dated?: boolean;
   t: HighlightText;
@@ -85,7 +68,7 @@ export function EvergreensCard({
               )
             }
             value={plays(song.plays)}
-            opens={episodesPanel(song, aired, t)}
+            opens={songPanel(song, t)}
           />
         ))}
       </Ranked>

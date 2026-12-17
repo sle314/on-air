@@ -1,4 +1,4 @@
-import { expect, type Locator, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, type Route, test } from "@playwright/test";
 
 import { section } from "./sections";
 
@@ -470,6 +470,174 @@ test("highlight panels list what their count counts", async ({ page }) => {
     /^Somebody To Love\s*2 plays$/,
     /^Somebody To Love \(Live\)\s*1 play$/,
   ]);
+});
+
+/** Counts the highlights popovers' requests, holding each until `release` before answering it. */
+async function holdPanelRequests(page: Page, answer = (route: Route) => route.continue()) {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  let requests = 0;
+  await page.route("**/api/highlights/**", async (route) => {
+    requests += 1;
+    await held;
+    await answer(route);
+  });
+  return { release, requests: () => requests };
+}
+
+const pairCount = (page: Page) =>
+  section(page.getByRole("region", { name: "Highlights" }), "Played together").getByRole("button", {
+    name: "in 2 episodes",
+  });
+
+test("the highlights page sends no popover's list until it opens", async ({ request }) => {
+  const body = await (await request.get("/stats/highlights?show=sample-show")).text();
+  expect(body).toContain("Played together");
+  expect(body).not.toContain("/episodes/");
+  const picked = await (
+    await request.get("/stats/highlights?show=sample-show&artist=Queen")
+  ).text();
+  expect(picked).toContain("Most played songs");
+  expect(picked).not.toContain("/episodes/");
+});
+
+test("every kind of popover says when its list couldn't be loaded", async ({ page }) => {
+  await page.route("**/api/highlights/**", (route) => route.abort());
+  await page.goto("/stats/highlights?show=sample-show");
+  const highlights = page.getByRole("region", { name: "Highlights" });
+  for (const [open, title] of [
+    [pairCount(page), "Episodes with both"],
+    [highlights.getByRole("button", { name: "1980s: 1 airing" }), "Most played from the 1980s"],
+    [
+      section(highlights, "Deepest catalogues")
+        .getByRole("listitem")
+        .filter({ hasText: "Queen" })
+        .getByRole("button", { name: "2 songs" }),
+      "Songs by Queen",
+    ],
+  ] as const) {
+    await open.click();
+    const panel = page.getByRole("dialog", { name: title });
+    await expect(panel.getByText("This couldn’t be loaded.")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(panel).toBeHidden();
+  }
+});
+
+test("a popover whose list failed loads it on Try again", async ({ page }) => {
+  let requests = 0;
+  await page.route("**/api/highlights/**", (route) =>
+    ++requests === 1 ? route.fulfill({ status: 500 }) : route.continue(),
+  );
+  await page.goto("/stats/highlights?show=sample-show");
+  await pairCount(page).click();
+  const both = page.getByRole("dialog", { name: "Episodes with both" });
+  await expect(both.getByText("This couldn’t be loaded.")).toBeVisible();
+  await both.getByRole("button", { name: "Try again" }).click();
+  await expect(both.getByRole("listitem")).toHaveText(["Feb 13, 2026", "Nov 7, 2025"]);
+  await page.keyboard.press("Escape");
+  await page.mouse.move(0, 0);
+  await expect(both).toBeHidden();
+  await pairCount(page).click();
+  await expect(both.getByRole("listitem")).toHaveText(["Feb 13, 2026", "Nov 7, 2025"]);
+  expect(requests).toBe(2);
+});
+
+test("a popover shows it is loading, and asks for its list once", async ({ page }) => {
+  const { release, requests } = await holdPanelRequests(page);
+  await page.goto("/stats/highlights?show=sample-show");
+  await pairCount(page).click();
+  const both = page.getByRole("dialog", { name: "Episodes with both" });
+  await expect(both.locator('[aria-busy="true"]')).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.mouse.move(0, 0);
+  await expect(both).toBeHidden();
+  await pairCount(page).click();
+  await expect(both.locator('[aria-busy="true"]')).toBeVisible();
+  release();
+  await expect(both.getByRole("listitem")).toHaveText(["Feb 13, 2026", "Nov 7, 2025"]);
+  await expect(both.locator('[aria-busy="true"]')).toHaveCount(0);
+  expect(requests()).toBe(1);
+});
+
+test("a popover opened from the keyboard reaches its list once loaded", async ({ page }) => {
+  const { release } = await holdPanelRequests(page);
+  await page.goto("/stats/highlights?show=sample-show");
+  await pairCount(page).focus();
+  await page.keyboard.press("Enter");
+  const both = page.getByRole("dialog", { name: "Episodes with both" });
+  await expect(both).toBeFocused();
+  release();
+  await expect(both.getByRole("listitem")).toHaveCount(2);
+  await page.keyboard.press("Tab");
+  await expect(both.getByRole("link", { name: "Feb 13, 2026" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(pairCount(page)).toBeFocused();
+});
+
+test("a popover that fails moves focus to Try again only if focus was in it", async ({ page }) => {
+  const { release, requests } = await holdPanelRequests(page, (route) => route.abort());
+  await page.goto("/stats/highlights?show=sample-show");
+  await pairCount(page).focus();
+  await page.keyboard.press("Enter");
+  const both = page.getByRole("dialog", { name: "Episodes with both" });
+  const tryAgain = both.getByRole("button", { name: "Try again" });
+  await expect(both).toBeFocused();
+  release();
+  await expect(tryAgain).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect.poll(requests).toBe(2);
+  await expect(tryAgain).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(pairCount(page)).toBeFocused();
+  await pairCount(page).hover();
+  await expect(tryAgain).toBeVisible();
+  await expect(pairCount(page)).toBeFocused();
+});
+
+test("a popover lists the current filters' rows after a filter changes", async ({ page }) => {
+  await page.goto("/stats/highlights?show=sample-show&from=2026-01-01");
+  const highlights = page.getByRole("region", { name: "Highlights" });
+  const queen = section(highlights, "Deepest catalogues")
+    .getByRole("listitem")
+    .filter({ hasText: "Queen" })
+    .getByRole("button", { name: "2 songs" });
+  const panel = page.getByRole("dialog", { name: "Songs by Queen" });
+  await queen.click();
+  await expect(panel.getByRole("listitem").first()).toHaveText(/^Somebody To Love\s*1 play$/);
+  await page.keyboard.press("Escape");
+  await page.getByRole("link", { name: "Clear the start date" }).click();
+  await expect(page).toHaveURL(/\/stats\/highlights\?show=sample-show$/);
+  await queen.click();
+  await expect(panel.getByRole("listitem").first()).toHaveText(/^Somebody To Love\s*2 plays$/);
+});
+
+test("a song's count opens the episodes it aired in", async ({ page }) => {
+  await page.goto("/stats/highlights?show=sample-show&artist=Queen");
+  const highlights = page.getByRole("region", { name: "Highlights" });
+  await section(highlights, "Most played songs")
+    .getByRole("listitem")
+    .filter({ hasText: "Somebody To Love" })
+    .filter({ hasNotText: "Live" })
+    .getByRole("button")
+    .click();
+  const panel = page.getByRole("dialog", { name: "Episodes with Somebody To Love" });
+  await expect(panel.getByRole("listitem")).toHaveText(["Feb 13, 2026", "Nov 7, 2025"]);
+});
+
+test("a picked song's popovers list the episodes it shares", async ({ page }) => {
+  await page.goto("/stats/highlights?show=sample-show&song=Red%20Right%20Hand");
+  const highlights = page.getByRole("region", { name: "Highlights" });
+  await section(highlights, "Aired alongside")
+    .getByRole("listitem")
+    .filter({ hasText: "Queen" })
+    .filter({ hasNotText: "Live" })
+    .getByRole("button", { name: "in 2 episodes" })
+    .click();
+  const both = page.getByRole("dialog", { name: "Episodes with both it and Red Right Hand" });
+  await expect(both.getByRole("listitem")).toHaveText(["Feb 13, 2026", "Nov 7, 2025"]);
 });
 
 test("stats keep only the picked genres, counting artists from those songs", async ({ page }) => {
