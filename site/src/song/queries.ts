@@ -3,6 +3,7 @@ import { cacheLoadedData } from "@/db/cache";
 import { rows } from "@/db/client";
 import type { StatsScope } from "@/db/scope";
 import {
+  airingsPerRecording,
   artistsOf,
   COUNTRIES,
   type CreditedArtist,
@@ -74,6 +75,19 @@ export async function airedSongSlugs(): Promise<string[]> {
   const songs = await rows<{ slug: string }>(sql`
     select s.slug from recording_slugs s
     where exists (select from airings a where a.recording = s.recording)`);
+  return songs.map((song) => song.slug);
+}
+
+/** The addresses of the `limit` most aired songs, ties in address order. */
+export async function mostAiredSongSlugs(limit: number): Promise<string[]> {
+  "use cache";
+  cacheLoadedData();
+  const songs = await rows<{ slug: string }>(sql`
+    with ${airingsPerRecording}
+    select s.slug from recording_slugs s
+    join airings_per_recording a on a.recording = s.recording
+    order by a.airings desc, s.slug
+    limit ${limit}`);
   return songs.map((song) => song.slug);
 }
 

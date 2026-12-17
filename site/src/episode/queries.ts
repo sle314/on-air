@@ -50,6 +50,18 @@ export async function episodeAddresses(): Promise<{ id: number; airDate: string 
     select e.id::int, ${airDate("e")}::text as "airDate" from episodes e`);
 }
 
+/** The addresses of the `limit` newest episodes. */
+export async function newestEpisodeAddresses(
+  limit: number,
+): Promise<{ id: number; airDate: string }[]> {
+  "use cache";
+  cacheLoadedData();
+  return rows<{ id: number; airDate: string }>(sql`
+    select e.id::int, ${airDate("e")}::text as "airDate" from episodes e
+    order by ${airDate("e")} desc, e.id desc
+    limit ${limit}`);
+}
+
 export interface Episode extends EpisodeSummary, EpisodeShow {
   clips: number | null;
   failed: number | null;

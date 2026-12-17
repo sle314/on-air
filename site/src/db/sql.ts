@@ -45,6 +45,10 @@ export function inScope({ show, from, to, episodes }: StatsScope): SQL {
 
 export const creditedArtists = creditsOf(null);
 
+/** How often each recording aired, as `airings`. */
+export const airingsPerRecording = sql`
+airings_per_recording as (select recording, count(*) as airings from airings group by recording)`;
+
 /** The artists each recording credits, with their first credit position; only the given
  * artist's recordings when one is given. */
 export function creditsOf(artistId: number | null) {

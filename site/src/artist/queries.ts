@@ -6,6 +6,7 @@ import {
   ARTIST_COUNTRIES,
   ARTIST_SONG_COVER,
   airDate,
+  airingsPerRecording,
   creditedArtists,
   creditsOf,
   FIRST_RELEASED,
@@ -62,6 +63,22 @@ export async function creditedArtistSlugs(): Promise<string[]> {
     from artists ar
     join credited c on c.artist_id = ar.id
     where exists (select from airings a where a.recording = c.recording)`);
+  return artists.map((artist) => artist.slug);
+}
+
+/** The addresses of the `limit` most aired artists, ties in address order. */
+export async function mostAiredArtistSlugs(limit: number): Promise<string[]> {
+  "use cache";
+  cacheLoadedData();
+  const artists = await rows<{ slug: string }>(sql`
+    with ${creditedArtists}, ${airingsPerRecording}
+    select ar.slug
+    from artists ar
+    join credited c on c.artist_id = ar.id
+    join airings_per_recording a on a.recording = c.recording
+    group by ar.id
+    order by sum(a.airings) desc, ar.slug
+    limit ${limit}`);
   return artists.map((artist) => artist.slug);
 }
 

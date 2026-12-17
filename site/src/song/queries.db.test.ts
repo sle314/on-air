@@ -1,5 +1,12 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { getSong, songArtists, songEpisodes, songVersions } from "@/song/queries";
+import {
+  airedSongSlugs,
+  getSong,
+  mostAiredSongSlugs,
+  songArtists,
+  songEpisodes,
+  songVersions,
+} from "@/song/queries";
 import { songStats } from "@/stats/queries";
 import { skipWithoutDatabase } from "@/testing/db";
 import { notLoaded, sampleShowId, sampleTrackIds } from "@/testing/sample";
@@ -87,5 +94,14 @@ describe.skipIf(skipWithoutDatabase)("songs", () => {
       (found) => found?.artist === "Queen",
     );
     expect(queen).toMatchObject({ countries: ["GB"], firstReleased: "1976-11-12" });
+  });
+
+  it("lists the most aired songs first, ties by address", async () => {
+    expect(await mostAiredSongSlugs(3)).toEqual([
+      "nick-cave-the-bad-seeds-red-right-hand",
+      "aretha-franklin-somebody-to-love",
+      "khruangbin-leon-bridges-texas-sun",
+    ]);
+    expect((await mostAiredSongSlugs(100)).toSorted()).toEqual((await airedSongSlugs()).toSorted());
   });
 });

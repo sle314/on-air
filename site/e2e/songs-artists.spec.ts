@@ -24,6 +24,21 @@ test("a non-Latin artist URL opens as linked", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1, name: "Цеца" })).toBeVisible();
 });
 
+test("pages the build left out still open", async ({ page }) => {
+  await page.goto("/shows/sample-show/episodes");
+  const oldest = await page.locator('main a[href$="-2025-11-07"]').first().getAttribute("href");
+  if (!oldest) throw new Error("the oldest episode has no link");
+  const pages = [
+    { path: "/songs/queen-crown-jewels", title: "Crown Jewels" },
+    { path: "/artists/%D1%86%D0%B5%D1%86%D0%B0", title: "Цеца" },
+    { path: oldest, title: "Sample Show - 07112025" },
+  ];
+  for (const { path, title } of pages) {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
+  }
+});
+
 test("addresses that name nothing are not found", async ({ page }) => {
   for (const path of ["/songs/no-such-song", "/artists/no-such-artist", "/episodes/0-x"]) {
     await page.goto(path);

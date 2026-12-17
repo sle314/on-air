@@ -1,8 +1,10 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import {
   type EpisodeSummary,
+  episodeAddresses,
   getEpisode,
   incompleteEpisodes,
+  newestEpisodeAddresses,
   showEpisodeList,
   tracklist,
 } from "@/episode/queries";
@@ -76,5 +78,17 @@ describe.skipIf(skipWithoutDatabase)("episodes", () => {
 
   it("has no songs for an episode not analysed", async () => {
     expect(await tracklist(aired("2026-01-16"))).toEqual([]);
+  });
+
+  it("lists a few episodes newest first, an undated one by the day it was published", async () => {
+    expect((await newestEpisodeAddresses(3)).map((e) => e.airDate)).toEqual([
+      "2026-02-13",
+      "2026-02-06",
+      "2026-01-20",
+    ]);
+    const all = await newestEpisodeAddresses(100);
+    expect(all.toSorted((a, b) => a.id - b.id)).toEqual(
+      (await episodeAddresses()).toSorted((a, b) => a.id - b.id),
+    );
   });
 });

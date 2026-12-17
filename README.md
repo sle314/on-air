@@ -233,9 +233,10 @@ defaults to the password `audio_scraper_site`. If you chose another password, ex
 
 Statistics count airings (see above), so a song heard twice back to back counts once. Episodes
 still waiting for analysis, or with clips that failed, are shown as such and counted as far as
-they go. Show, episode, song and artist pages are built ahead for every address the database
-holds (`src/routes/params.ts`); stats and search depend on the address's query, so they render
-on request from cached queries. Every query's result stays cached until `load` refreshes the
+they go. Every show's pages are built ahead, and of the episode, song and artist pages the five
+newest episodes and five most aired songs and artists (`src/routes/params.ts`); the rest render
+on their first visit. Stats and search depend on the address's query, so they render on request
+from cached queries. Every query's result stays cached until `load` refreshes the
 site (search results only for minutes): give the site a `REFRESH_TOKEN` and the pipeline the
 same value in `AUDIO_SCRAPER_SITE_REFRESH_TOKEN`, with the site's address in
 `AUDIO_SCRAPER_SITE_URL`. `load` sends the token only over https or to localhost, and refuses

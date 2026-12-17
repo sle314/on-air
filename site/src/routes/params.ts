@@ -1,8 +1,8 @@
-import { creditedArtistSlugs } from "@/artist/queries";
-import { episodeAddresses } from "@/episode/queries";
+import { mostAiredArtistSlugs } from "@/artist/queries";
+import { newestEpisodeAddresses } from "@/episode/queries";
 import { episodeRef } from "@/shared/urls";
 import { listShows } from "@/show/queries";
-import { airedSongSlugs } from "@/song/queries";
+import { mostAiredSongSlugs } from "@/song/queries";
 
 interface RefParams {
   ref: string;
@@ -15,8 +15,12 @@ const orPlaceholder = <Params>(params: Params[], placeholder: Params) =>
 
 const NO_REF: RefParams = { ref: "0" };
 
+/** How many of each kind of detail page the build renders; the rest render on first visit
+ * and are cached from then on, which keeps the build short as the archive grows. */
+const PRERENDERED = 5;
+
 export async function episodeParams(): Promise<RefParams[]> {
-  const episodes = await episodeAddresses();
+  const episodes = await newestEpisodeAddresses(PRERENDERED);
   return orPlaceholder(
     episodes.map((episode) => ({ ref: episodeRef(episode.id, episode.airDate) })),
     NO_REF,
@@ -25,14 +29,14 @@ export async function episodeParams(): Promise<RefParams[]> {
 
 export async function songParams(): Promise<RefParams[]> {
   return orPlaceholder(
-    (await airedSongSlugs()).map((ref) => ({ ref })),
+    (await mostAiredSongSlugs(PRERENDERED)).map((ref) => ({ ref })),
     NO_REF,
   );
 }
 
 export async function artistParams(): Promise<RefParams[]> {
   return orPlaceholder(
-    (await creditedArtistSlugs()).map((ref) => ({ ref })),
+    (await mostAiredArtistSlugs(PRERENDERED)).map((ref) => ({ ref })),
     NO_REF,
   );
 }

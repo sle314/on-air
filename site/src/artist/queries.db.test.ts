@@ -1,5 +1,11 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { artistBySlug, artistSongs, getArtist } from "@/artist/queries";
+import {
+  artistBySlug,
+  artistSongs,
+  creditedArtistSlugs,
+  getArtist,
+  mostAiredArtistSlugs,
+} from "@/artist/queries";
 import { artistStats } from "@/stats/queries";
 import { skipWithoutDatabase } from "@/testing/db";
 import { notLoaded, sampleArtistIds, sampleShowId } from "@/testing/sample";
@@ -90,5 +96,16 @@ describe.skipIf(skipWithoutDatabase)("artists", () => {
     expect((await artistSongs(artistId("queen-2"))).map((song) => song.title)).toEqual([
       "Crown Jewels",
     ]);
+  });
+
+  it("lists the most aired artists first, ties by address", async () => {
+    expect(await mostAiredArtistSlugs(3)).toEqual([
+      "nick-cave-the-bad-seeds",
+      "queen",
+      "aretha-franklin",
+    ]);
+    expect((await mostAiredArtistSlugs(100)).toSorted()).toEqual(
+      (await creditedArtistSlugs()).toSorted(),
+    );
   });
 });
