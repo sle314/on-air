@@ -46,6 +46,8 @@ class LoadSummary(Model):
     plays: int
     skipped: int
     changes: LoadChanges
+    # Songs whose artists stayed as loaded because their artist names are unknown this time.
+    kept_credits: int = 0
 
 
 def load_all(
@@ -90,6 +92,7 @@ def load_all(
         plays=sum(plays for plays in loaded if plays is not None),
         skipped=damaged_listings + loaded.count(None),
         changes=changes(before, after),
+        kept_credits=len(tracks.kept_credits),
     )
 
 

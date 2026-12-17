@@ -115,7 +115,9 @@ async def test_a_refused_batch_keeps_what_came_before_and_is_asked_again(tmp_pat
             raise httpx.ConnectError(", ".join(names))
 
     store = JsonStore(tmp_path)
-    assert await WikimediaImages(store, Refusing()).artist_images([artist("Q1")]) == {}
+    refused = WikimediaImages(store, Refusing())
+    assert await refused.artist_images([artist("Q1")]) == {}
+    assert refused.skipped == 1
     lookups = FakeWikimedia()
     images = await WikimediaImages(store, lookups).artist_images([artist("Q1")])
     assert (images, lookups.asked) == ({"wikidata:Q1": IMAGE}, [[FILE]])

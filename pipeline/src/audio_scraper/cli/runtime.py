@@ -27,5 +27,9 @@ def run[T](settings: Settings, work: Callable[[Context], Awaitable[T]]) -> T:
     try:
         return asyncio.run(main())
     except RecognizerUnavailableError as error:
-        console.print(f"{error} keeps failing; progress is saved, so run this again later.")
+        console.print(outage_message(error))
         raise typer.Exit(1) from error
+
+
+def outage_message(error: RecognizerUnavailableError) -> str:
+    return f"{error} keeps failing; progress is saved, so run this again later."

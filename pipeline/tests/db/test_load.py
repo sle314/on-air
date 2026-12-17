@@ -1,4 +1,4 @@
-from collections.abc import AsyncGenerator, Iterable
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from datetime import date
 from pathlib import Path
@@ -19,12 +19,11 @@ from tests.factories import (
     rows,
     write_run,
 )
-from tests.fakes import FakeArtists, FakeDetails
+from tests.fakes import FakeArtists, FakeDetails, NoFacts
 from typer.testing import CliRunner
 
 from audio_scraper.catalog.facts import (
     ArtistFacts,
-    ArtistImage,
     FactSources,
     KnownFacts,
     SongFacts,
@@ -35,10 +34,10 @@ from audio_scraper.config import Settings
 from audio_scraper.db.load import load_all
 from audio_scraper.db.lock import LOAD_LOCK, exclusive_load
 from audio_scraper.db.migrate import MIGRATIONS, migrate
-from audio_scraper.domain.models import Track
 from audio_scraper.evaluation.score import evaluate
 from audio_scraper.services import catalog as catalog_service
 from audio_scraper.storage import (
+    ARTIST_NAMES,
     EPISODE,
     EPISODES,
     EVALUATION,
@@ -408,25 +407,6 @@ def test_artwork_descriptions_and_read_only_access(
     assert readable == [(True, False, True)]
 
 
-class NoFacts:
-    def __init__(self) -> None:
-        self.songs: list[Track] = []
-        self.names: list[str] = []
-        self.pictured: list[ArtistFacts] = []
-
-    async def song_facts(self, tracks: Iterable[Track]) -> dict[str, SongFacts]:
-        self.songs.extend(tracks)
-        return {}
-
-    async def artist_facts(self, names: Iterable[str]) -> dict[str, ArtistFacts]:
-        self.names.extend(names)
-        return {}
-
-    async def artist_images(self, artists: Iterable[ArtistFacts]) -> dict[str, ArtistImage]:
-        self.pictured.extend(artists)
-        return {}
-
-
 @pytest.mark.usefixtures("load_env")
 def test_load_command_fetches_missing_details_first(
     database_url: str, settings: Settings, monkeypatch
@@ -439,9 +419,11 @@ def test_load_command_fetches_missing_details_first(
     async def fake_catalog(
         _: Settings, _store: JsonStore
     ) -> AsyncGenerator[tuple[FakeDetails, FakeArtists, FactSources]]:
-        # The schema is already migrated while details are fetched, which can take long.
+        # The schema is migrated, and the load lock free, while details are fetched.
         with psycopg.connect(database_url) as conn:
             assert rows(conn, "select to_regclass('recording_countries') is not null") == [(True,)]
+            assert rows(conn, f"select pg_try_advisory_lock({LOAD_LOCK})") == [(True,)]
+            conn.execute(f"select pg_advisory_unlock({LOAD_LOCK})")
         sources = FactSources(songs=asked, artists=asked, images=asked)
         yield FakeDetails({"shazam:1": found}), FakeArtists({"9": "Named"}), sources
 
@@ -866,3 +848,58 @@ def test_tracks_saved_without_keys_get_them_played_or_not(
         ]
         validated = "select convalidated from pg_constraint where conname = 'tracks_keys_set'"
         assert rows(conn, validated) == [(True,)]
+
+
+CREDITED = """
+    select a.name, c.position from track_artists c join artists a on a.id = c.artist_id
+    order by c.position"""
+
+
+def credited_with_names(conn: psycopg.Connection, settings: Settings) -> None:
+    duet = released("shazam:1", "Azra & Guest", "Balkan", apple_artist_id="1", genre="Rock")
+    write_run(
+        settings,
+        listed(11),
+        [
+            duet.model_copy(
+                update={"track": duet.track.model_copy(update={"cover_url": "https://img"})}
+            )
+        ],
+    )
+    load_all(conn, settings, Catalog(artist_names={"1": "Azra"}))
+    assert rows(conn, CREDITED) == [("Azra", 0), ("Guest", 1)]
+
+
+@pytest.mark.usefixtures("load_env")
+def test_artists_stay_as_loaded_when_the_saved_names_are_damaged(
+    conn: psycopg.Connection, settings: Settings
+) -> None:
+    credited_with_names(conn, settings)
+    names = settings.catalog_dir / ARTIST_NAMES.filename
+    names.parent.mkdir(parents=True)
+    names.write_text("{")
+    result = CliRunner().invoke(app, ["load", "--offline"])
+    assert result.exit_code == 1, result.output
+    assert "Kept the artists of 1 songs as they were" in " ".join(result.output.split())
+    assert rows(conn, CREDITED) == [("Azra", 0), ("Guest", 1)]
+
+
+@pytest.mark.usefixtures("load_env")
+def test_artists_stay_as_loaded_when_their_names_cannot_be_fetched(
+    conn: psycopg.Connection, settings: Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    credited_with_names(conn, settings)
+
+    @asynccontextmanager
+    async def apple_down(
+        _: Settings, _store: JsonStore
+    ) -> AsyncGenerator[tuple[FakeDetails, FakeArtists, FactSources]]:
+        facts = NoFacts()
+        sources = FactSources(songs=facts, artists=facts, images=facts)
+        yield FakeDetails({}), FakeArtists({}, down=True), sources
+
+    monkeypatch.setattr(catalog_service, "open_catalog", apple_down)
+    result = CliRunner().invoke(app, ["load"])
+    assert result.exit_code == 0, result.output
+    assert "Kept the artists of 1 songs as they were" in " ".join(result.output.split())
+    assert rows(conn, CREDITED) == [("Azra", 0), ("Guest", 1)]

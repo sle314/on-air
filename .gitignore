@@ -7,3 +7,6 @@ __pycache__/
 .coverage
 pipeline/data/
 .claude/settings.local.json
+
+# Held while a load fetches song details, so two loads never fetch at once.
+.fetch.lock

@@ -65,7 +65,8 @@ async def run(
     context = make_context(settings, FakeSource(EPISODES), FakeRecognizer(answers))
     recorder = Recorder()
     chosen = BackfillOptions(params=PARAMS, limit=limit, keep_audio=keep_audio)
-    return await backfill(context, EPISODES, chosen, recorder), recorder
+    done = await backfill(context, EPISODES, chosen, recorder)
+    return done, recorder
 
 
 def test_newest_first_orders_by_air_date() -> None:
@@ -79,7 +80,8 @@ def test_newest_first_dates_an_undated_episode_by_its_upload() -> None:
 
 
 async def test_backfill_goes_newest_first_and_deletes_audio(settings: Settings) -> None:
-    results, recorder = await run(settings, ["a", "a", None, "b", "b"] * 3)
+    done, recorder = await run(settings, ["a", "a", None, "b", "b"] * 3)
+    results = done.finished
     assert recorder.episodes == ["fake://18 1/3", "fake://11 2/3", "fake://4 3/3"]
     assert all(not result.audio.exists() for result in results)
     assert all(len(result.plays) == 2 for result in results)
@@ -93,14 +95,16 @@ async def test_backfill_skips_finished_episodes_and_honours_limit(settings: Sett
 
 
 async def test_episode_with_failed_clips_keeps_audio_and_is_redone(settings: Settings) -> None:
-    (result,), _ = await run(settings, ["a", FAIL, "a", "b", "b"], limit=1)
+    done, _ = await run(settings, ["a", FAIL, "a", "b", "b"], limit=1)
+    (result,) = done.finished
     assert result.audio.exists()
     _, recorder = await run(settings, [None], limit=1)
     assert recorder.episodes == ["fake://18 1/1"]
 
 
 async def test_keep_audio_keeps_it(settings: Settings) -> None:
-    (result,), _ = await run(settings, ["a"] * CLIPS_PER_EPISODE, limit=1, keep_audio=True)
+    done, _ = await run(settings, ["a"] * CLIPS_PER_EPISODE, limit=1, keep_audio=True)
+    (result,) = done.finished
     assert result.audio.exists()
 
 
@@ -114,8 +118,16 @@ async def test_changed_settings_redo_an_episode(settings: Settings) -> None:
 
 
 async def test_backfill_stops_when_the_recognizer_is_down(settings: Settings) -> None:
-    with pytest.raises(RecognizerUnavailableError):
-        await run(settings, [FAIL] * 3)
+    done, recorder = await run(settings, [FAIL] * 3)
+    assert isinstance(done.outage, RecognizerUnavailableError)
+    assert (done.finished, recorder.episodes) == ([], ["fake://18 1/3"])
+
+
+async def test_an_outage_keeps_the_episodes_finished_before_it(settings: Settings) -> None:
+    done, recorder = await run(settings, ["a"] * CLIPS_PER_EPISODE + [FAIL] * 3)
+    assert [result.episode.url for result in done.finished] == ["fake://18"]
+    assert isinstance(done.outage, RecognizerUnavailableError)
+    assert recorder.episodes == ["fake://18 1/3", "fake://11 2/3"]
 
 
 async def test_an_unreachable_episode_is_skipped(
@@ -130,9 +142,11 @@ async def test_an_unreachable_episode_is_skipped(
         return audio_file
 
     monkeypatch.setattr(FakeSource, "audio", audio)
-    results, recorder = await run(settings, ["a"] * CLIPS_PER_EPISODE * 2)
+    done, recorder = await run(settings, ["a"] * CLIPS_PER_EPISODE * 2)
     assert len(recorder.episodes) == 3
-    assert [result.episode.url for result in results] == ["fake://11", "fake://4"]
+    assert [result.episode.url for result in done.finished] == ["fake://11", "fake://4"]
+    assert [skipped.episode.url for skipped in done.skipped] == ["fake://18"]
+    assert done.skipped[0].reason == "fake://18"
     warned = [
         (r.message, r.__dict__.get("url")) for r in caplog.records if r.levelname == "WARNING"
     ]
@@ -144,16 +158,18 @@ async def test_an_episode_no_source_can_open_is_skipped(settings: Settings) -> N
     context = make_context(
         settings, FakeSource(EPISODES), FakeRecognizer(["a"] * CLIPS_PER_EPISODE * 2)
     )
-    results = await backfill(
+    done = await backfill(
         context, [EPISODES[0], moved, EPISODES[2]], BackfillOptions(params=PARAMS), Recorder()
     )
-    assert [result.episode.url for result in results] == ["fake://11", "fake://4"]
+    assert [result.episode.url for result in done.finished] == ["fake://11", "fake://4"]
+    assert [skipped.episode.url for skipped in done.skipped] == ["/no/longer/here.mp3"]
 
 
 async def test_an_episode_with_an_unreadable_record_is_redone(
     settings: Settings, caplog: pytest.LogCaptureFixture
 ) -> None:
-    (result,), _ = await run(settings, ["a"] * CLIPS_PER_EPISODE, limit=1)
+    done, _ = await run(settings, ["a"] * CLIPS_PER_EPISODE, limit=1)
+    (result,) = done.finished
     (episode_dir(settings.runs_dir, result.episode) / RUN.filename).write_text("{")
     _, recorder = await run(settings, ["a"] * CLIPS_PER_EPISODE, limit=1)
     assert recorder.episodes == ["fake://18 1/1"]
@@ -167,8 +183,9 @@ async def test_an_episode_whose_id_names_no_safe_folder_is_never_analysed(
     context = make_context(
         settings, FakeSource(EPISODES), FakeRecognizer(["a"] * CLIPS_PER_EPISODE * 2)
     )
-    results = await backfill(
+    done = await backfill(
         context, [EPISODES[0], unsafe, EPISODES[2]], BackfillOptions(params=PARAMS), Recorder()
     )
-    assert [result.episode.url for result in results] == ["fake://11", "fake://4"]
+    assert [result.episode.url for result in done.finished] == ["fake://11", "fake://4"]
+    assert [skipped.episode.external_id for skipped in done.skipped] == ["%2E%2E"]
     assert "episode_id_unsafe" in [r.message for r in caplog.records]

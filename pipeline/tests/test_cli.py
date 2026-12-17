@@ -3,19 +3,22 @@ from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from pathlib import Path
 
+import httpx
 import pytest
 import respx
 from typer.testing import CliRunner
+from yt_dlp.utils import DownloadError
 
 from audio_scraper.cli import analyze as analyze_cli
 from audio_scraper.cli import app, runtime
 from audio_scraper.cli.logs import ExtraFormatter
 from audio_scraper.config import Settings
 from audio_scraper.context import Context
-from audio_scraper.domain.models import ClipResult, Match
+from audio_scraper.domain.models import ClipResult, Episode, Match
 from audio_scraper.params import AnalysisParams
 from audio_scraper.recognition.base import RecognizerUnavailableError
 from audio_scraper.runs import RunRecord
+from audio_scraper.services import backfill as backfill_service
 from audio_scraper.storage import CLIPS, EPISODE, PLAYS, RUN, JsonStore, episode_dir
 from tests.conftest import make_context
 from tests.factories import episode, play, track
@@ -86,6 +89,40 @@ def test_backfill_analyses_newest_first_and_summarises(fake_runtime: Settings) -
     assert (fake_runtime.listings_dir / "glazbeni-kurikulum" / "episodes.json").exists()
 
 
+UNAVAILABLE = "video unavailable"
+
+
+def test_backfill_lists_skipped_episodes_and_fails(monkeypatch: pytest.MonkeyPatch) -> None:
+    analyse = FakeSource.audio
+
+    async def audio(source: FakeSource, found: Episode, target: Path) -> Path:
+        if found.url == "fake://18":
+            raise DownloadError(UNAVAILABLE)
+        return await analyse(source, found, target)
+
+    monkeypatch.setattr(FakeSource, "audio", audio)
+    result = runner.invoke(app, ["backfill", "glazbeni-kurikulum", "--keep-audio"])
+    assert result.exit_code == 1, result.output
+    said = " ".join(result.output.split())
+    assert "1 episodes analysed" in said
+    assert "Skipped 1 episodes" in said
+    assert "GLAZBENI KURIKULUM - 18.12.2026.: video unavailable" in said
+
+
+def test_backfill_shows_what_finished_before_a_recognizer_outage(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    async def outage(*_args: object) -> None:
+        raise RecognizerUnavailableError(FakeRecognizer.name)
+
+    monkeypatch.setattr(backfill_service, "analyze_episode", outage)
+    result = runner.invoke(app, ["backfill", "glazbeni-kurikulum"])
+    assert result.exit_code == 1, result.output
+    said = " ".join(result.output.split())
+    assert "0 episodes analysed" in said
+    assert "progress is saved" in said
+
+
 def test_index_reports_recordings_it_added(
     fake_runtime: Settings, monkeypatch: pytest.MonkeyPatch, music_file: Path
 ) -> None:
@@ -140,22 +177,73 @@ def test_compare_needs_acrcloud_credentials(monkeypatch: pytest.MonkeyPatch) -> 
     assert f"Set {ACRCLOUD}HOST" in result.output
 
 
+def analysed_for_acrcloud(monkeypatch: pytest.MonkeyPatch, *urls: str) -> respx.Route:
+    for url in urls:
+        analysed = runner.invoke(app, ["analyze", url, "--step", "20"])
+        assert analysed.exit_code == 0, analysed.output
+    for name, value in (("HOST", "acr.example"), ("ACCESS_KEY", "key"), ("SECRET", "secret")):
+        monkeypatch.setenv(ACRCLOUD + name, value)
+    monkeypatch.setenv("AUDIO_SCRAPER_ACRCLOUD_INTERVAL_S", "0")
+    return respx.post("https://acr.example/v1/identify").respond(json={"status": {"code": 1001}})
+
+
 @respx.mock
 def test_compare_reports_an_unanalysed_episode_and_compares_the_rest(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    analysed = runner.invoke(app, ["analyze", "fake://18", "--step", "20"])
-    assert analysed.exit_code == 0, analysed.output
-    identify = respx.post("https://acr.example/v1/identify").respond(
-        json={"status": {"code": 1001}}
-    )
-    for name, value in (("HOST", "acr.example"), ("ACCESS_KEY", "key"), ("SECRET", "secret")):
-        monkeypatch.setenv(ACRCLOUD + name, value)
-    monkeypatch.setenv("AUDIO_SCRAPER_ACRCLOUD_INTERVAL_S", "0")
+    identify = analysed_for_acrcloud(monkeypatch, "fake://18")
     result = runner.invoke(app, ["compare", "fake://04", "fake://18", "--gaps"], terminal_width=200)
-    assert result.exit_code == 0, result.output
+    assert result.exit_code == 1, result.output
+    assert "Skipped 1 of 2 episodes" in result.output
     assert "GLAZBENI KURIKULUM - 04.12.2026. hasn't been analysed yet" in result.output
     assert "GLAZBENI KURIKULUM - 18.12.2026.: asked ACRCloud" in result.output
     assert "Artist - Song b" in result.output
     assert "requests sent so far: 1 of 900" in result.output
     assert identify.call_count == 1
+
+
+@respx.mock
+def test_compare_skips_an_unreadable_episode_and_compares_the_rest(
+    monkeypatch: pytest.MonkeyPatch, fake_runtime: Settings
+) -> None:
+    analysed_for_acrcloud(monkeypatch, "fake://04", "fake://18")
+    damaged = SHOW_EPISODES[0].model_copy(update={"url": "fake://04"})
+    (episode_dir(fake_runtime.runs_dir, damaged) / RUN.filename).write_text("{")
+    result = runner.invoke(app, ["compare", "fake://04", "fake://18", "--gaps"], terminal_width=200)
+    assert result.exit_code == 1, result.output
+    assert "Skipped fake://04" in result.output
+    assert "GLAZBENI KURIKULUM - 18.12.2026.: asked ACRCloud" in result.output
+    assert "Skipped 1 of 2 episodes" in result.output
+
+
+@respx.mock
+def test_compare_stops_when_the_budget_is_spent_and_shows_what_finished(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    identify = analysed_for_acrcloud(monkeypatch, "fake://04", "fake://18")
+    monkeypatch.setenv("AUDIO_SCRAPER_ACRCLOUD_BUDGET", "1")
+    result = runner.invoke(app, ["compare", "fake://18", "fake://04", "--gaps"], terminal_width=200)
+    assert result.exit_code == 1, result.output
+    assert "GLAZBENI KURIKULUM - 18.12.2026.: asked ACRCloud" in result.output
+    said = " ".join(result.output.split())
+    assert "running again won't help" in said
+    assert "run this again later" not in said
+    assert "Skipped 1 of 2 episodes" in result.output
+    assert identify.call_count == 1
+
+
+@respx.mock
+def test_compare_stops_when_acrcloud_refuses_and_shows_what_finished(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    identify = analysed_for_acrcloud(monkeypatch, "fake://04", "fake://18")
+    identify.side_effect = [
+        httpx.Response(200, json={"status": {"code": 1001}}),
+        httpx.Response(200, json={"status": {"code": 3003, "msg": "limit exceeded"}}),
+    ]
+    result = runner.invoke(app, ["compare", "fake://18", "fake://04", "--gaps"], terminal_width=200)
+    assert result.exit_code == 1, result.output
+    said = " ".join(result.output.split())
+    assert "GLAZBENI KURIKULUM - 18.12.2026.: asked ACRCloud" in said
+    assert "acrcloud keeps failing; progress is saved" in said
+    assert "Skipped 1 of 2 episodes" in said

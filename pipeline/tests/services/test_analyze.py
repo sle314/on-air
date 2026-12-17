@@ -135,13 +135,16 @@ async def test_a_damaged_clip_cache_means_a_rescan(
     settings: Settings, caplog: pytest.LogCaptureFixture
 ) -> None:
     first, _ = await run(settings, FakeRecognizer(SCAN_ANSWERS))
-    (episode_dir(settings.runs_dir, first.episode) / CLIPS.filename).write_text("[{")
+    run_dir = episode_dir(settings.runs_dir, first.episode)
+    (run_dir / CLIPS.filename).write_text("[{")
     again = FakeRecognizer(SCAN_ANSWERS)
     result, _ = await run(settings, again)
     assert again.calls == 5
     assert len(result.plays) == 2
+    assert [kept.read_text() for kept in run_dir.glob(f"{CLIPS.filename}.*.damaged")] == ["[{"]
     assert [r.message for r in caplog.records if r.levelname == "WARNING"] == [
-        "clip_cache_unreadable"
+        "cache_file_damaged",
+        "cache_file_set_aside",
     ]
 
 

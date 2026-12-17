@@ -1,16 +1,17 @@
 from typing import Annotated
 
 import typer
+from rich.markup import escape
 from rich.progress import Progress
 from rich.table import Table
 
-from audio_scraper.cli.runtime import console, run
+from audio_scraper.cli.runtime import console, outage_message, run
 from audio_scraper.config import Settings
 from audio_scraper.context import Context
 from audio_scraper.domain.models import Episode
 from audio_scraper.domain.shows import Show
 from audio_scraper.services.analyze import Analysis
-from audio_scraper.services.backfill import BackfillOptions
+from audio_scraper.services.backfill import Backfilled, BackfillOptions
 from audio_scraper.services.backfill import backfill as backfill_show
 from audio_scraper.services.episodes import listed_episodes
 from audio_scraper.storage import JsonStore
@@ -30,12 +31,21 @@ def backfill_command(
     options = BackfillOptions(params=settings.analysis, limit=limit, keep_audio=keep_audio)
     with Progress(console=console, transient=True) as bar:
 
-        async def work(context: Context) -> list[Analysis]:
+        async def work(context: Context) -> Backfilled:
             episodes = await listed_episodes(context, show, listing, refresh=refresh)
             return await backfill_show(context, episodes, options, _Bars(bar))
 
-        results = run(settings, work)
-    console.print(_summary(show, results))
+        done = run(settings, work)
+    console.print(_summary(show, done.finished))
+    if done.skipped:
+        console.print(f"[red]Skipped {len(done.skipped)} episodes:[/red]")
+        for skipped in done.skipped:
+            aired = skipped.episode.aired_on or skipped.episode.published_at.date()
+            console.print(escape(f"  {aired} {skipped.episode.title}: {skipped.reason}"))
+    if done.outage:
+        console.print(f"[red]{escape(outage_message(done.outage))}[/red]")
+    if done.skipped or done.outage:
+        raise typer.Exit(1)
 
 
 class _Bars:

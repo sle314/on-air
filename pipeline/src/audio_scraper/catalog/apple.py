@@ -1,4 +1,4 @@
-from collections.abc import Sequence
+from collections.abc import AsyncIterator, Sequence
 from itertools import batched
 
 import httpx
@@ -29,15 +29,19 @@ class AppleArtists:
         self._http = http
         self._throttle = throttle
 
-    async def names(self, ids: Sequence[str]) -> dict[str, str]:
-        names: dict[str, str] = {}
+    async def name_batches(
+        self, ids: Sequence[str]
+    ) -> AsyncIterator[tuple[Sequence[str], dict[str, str]]]:
+        """Each batch of ids asked, with the names found for them, as each answer comes."""
         for batch in batched(ids, BATCH, strict=False):
             answer = await paced_request_json(
                 self._throttle, self._http, "GET", LOOKUP_URL, params={"id": ",".join(batch)}
             )
-            names.update(
-                (str(found.artist_id), found.artist_name)
-                for found in _Lookup.model_validate(answer).results or []
-                if found.wrapper_type == "artist" and found.artist_name and found.artist_id
+            yield (
+                batch,
+                {
+                    str(found.artist_id): found.artist_name
+                    for found in _Lookup.model_validate(answer).results or []
+                    if found.wrapper_type == "artist" and found.artist_name and found.artist_id
+                },
             )
-        return names

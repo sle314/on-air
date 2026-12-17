@@ -57,12 +57,16 @@ class KnownFacts:
 
 
 class SongFactsSource(Protocol):
+    skipped: int
+
     async def song_facts(self, tracks: Iterable[Track]) -> dict[str, SongFacts]:
         """What is known about each song, by track key."""
         ...
 
 
 class ArtistFactsSource(Protocol):
+    skipped: int
+
     async def artist_facts(self, names: Iterable[str]) -> dict[str, ArtistFacts]:
         """What is known about artists by name alone, by folded name; only a name that
         surely means one artist is answered."""
@@ -70,6 +74,8 @@ class ArtistFactsSource(Protocol):
 
 
 class ArtistImageSource(Protocol):
+    skipped: int
+
     async def artist_images(self, artists: Iterable[ArtistFacts]) -> dict[str, ArtistImage]:
         """A photo for each artist that has one, by one of its ids as "service:id"."""
         ...
@@ -100,6 +106,12 @@ async def gather_facts(
 
 @dataclass(frozen=True, slots=True)
 class FactSources:
+    """Each source counts in skipped the lookups that failed, to be asked again next time."""
+
     songs: SongFactsSource
     artists: ArtistFactsSource
     images: ArtistImageSource
+
+    @property
+    def complete(self) -> bool:
+        return not (self.songs.skipped or self.artists.skipped or self.images.skipped)

@@ -44,7 +44,7 @@ async def compare_episode(
     schedule = await ClipSchedule.for_audio(audio, episode.duration_s, params)
     offsets = [o for o in schedule.offsets if not gaps_only or not _covered(o, params.clip_s, ours)]
     store = JsonStore(episode_dir(settings.compare_dir / recognizer.name, episode))
-    with ClipCache(store, store.read(CLIPS) or []) as cache:
+    with ClipCache(store, store.read_cache(CLIPS) or []) as cache:
         cached = cache.of_length(params.clip_s)
         lookup = ClipLookup(audio, params.clip_s, recognizer, cached)
         asked = 0

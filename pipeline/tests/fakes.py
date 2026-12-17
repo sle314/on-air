@@ -1,8 +1,10 @@
-from collections.abc import AsyncIterator, Sequence
+from collections.abc import AsyncIterator, Iterable, Sequence
+from itertools import batched
 from pathlib import Path
 
 import httpx
 
+from audio_scraper.catalog.facts import ArtistFacts, ArtistImage, SongFacts
 from audio_scraper.catalog.shazam import TrackDetailsError
 from audio_scraper.domain.models import Episode, Match, ReferenceTrack, Track
 from audio_scraper.recognition.base import RecognitionError
@@ -107,13 +109,48 @@ class FakeDetails:
 
 
 class FakeArtists:
-    def __init__(self, names: dict[str, str], *, down: bool = False) -> None:
+    def __init__(
+        self,
+        names: dict[str, str],
+        *,
+        down: bool = False,
+        batch: int = 100,
+        asked_before_failing: int | None = None,
+    ) -> None:
         self.names_by_id = names
         self.down = down
+        self.batch = batch
+        self.asked_before_failing = asked_before_failing
         self.asked: list[Sequence[str]] = []
 
-    async def names(self, ids: Sequence[str]) -> dict[str, str]:
-        self.asked.append(ids)
-        if self.down:
-            raise httpx.ConnectError(str(ids))
-        return {i: n for i, n in self.names_by_id.items() if i in ids}
+    async def name_batches(
+        self, ids: Sequence[str]
+    ) -> AsyncIterator[tuple[Sequence[str], dict[str, str]]]:
+        for batch in batched(ids, self.batch, strict=False):
+            self.asked.append(batch)
+            if self.down or self.asked_before_failing == len(self.asked) - 1:
+                raise httpx.ConnectError(str(batch))
+            yield batch, {i: n for i, n in self.names_by_id.items() if i in batch}
+
+
+class NoFacts:
+    """Fact sources that know nothing, recording what they were asked about, and count as
+    many failed lookups as told."""
+
+    def __init__(self, *, skipped: int = 0) -> None:
+        self.skipped = skipped
+        self.songs: list[Track] = []
+        self.names: list[str] = []
+        self.pictured: list[ArtistFacts] = []
+
+    async def song_facts(self, tracks: Iterable[Track]) -> dict[str, SongFacts]:
+        self.songs.extend(tracks)
+        return {}
+
+    async def artist_facts(self, names: Iterable[str]) -> dict[str, ArtistFacts]:
+        self.names.extend(names)
+        return {}
+
+    async def artist_images(self, artists: Iterable[ArtistFacts]) -> dict[str, ArtistImage]:
+        self.pictured.extend(artists)
+        return {}

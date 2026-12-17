@@ -1,5 +1,4 @@
 import base64
-import fcntl
 import hashlib
 import hmac
 import logging
@@ -12,6 +11,7 @@ from pydantic import BaseModel, Field, SecretStr, TypeAdapter
 from audio_scraper.answers import Lenient
 from audio_scraper.domain.models import Match, Track
 from audio_scraper.http import is_rate_limited
+from audio_scraper.locks import file_lock
 from audio_scraper.recognition.base import RecognitionError, RecognizerUnavailableError
 from audio_scraper.storage import Artifact, JsonStore
 from audio_scraper.throttle import Throttle
@@ -62,10 +62,7 @@ class RequestBudget:
 
     def spend(self) -> None:
         # Locked so two runs at once cannot both read the same count and overdraw the budget.
-        lock_path = self._store.root / f"{REQUESTS_SENT.filename}.lock"
-        lock_path.parent.mkdir(parents=True, exist_ok=True)
-        with lock_path.open("a") as lock:
-            fcntl.flock(lock, fcntl.LOCK_EX)
+        with file_lock(self._store.root / f"{REQUESTS_SENT.filename}.lock"):
             used = self.used
             if used >= self.limit:
                 raise BudgetSpentError(self.limit)

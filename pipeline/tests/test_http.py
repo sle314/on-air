@@ -3,7 +3,8 @@ import pytest
 import respx
 from pydantic import JsonValue
 
-from audio_scraper.http import is_retryable, request_json, retry_after_s
+from audio_scraper.http import is_retryable, paced_request_json, retry_after_s
+from audio_scraper.throttle import Throttle
 
 
 def test_rate_limit_waits_as_long_as_retry_after_asks() -> None:
@@ -26,7 +27,7 @@ URL = "https://api.example/answer"
 
 async def ask() -> JsonValue:
     async with httpx.AsyncClient() as http:
-        return await request_json(http, "GET", URL)
+        return await paced_request_json(Throttle(0, max_interval_s=0), http, "GET", URL)
 
 
 @respx.mock

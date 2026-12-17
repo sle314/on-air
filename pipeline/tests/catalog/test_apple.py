@@ -30,7 +30,8 @@ async def test_names_are_looked_up_in_batches(monkeypatch) -> None:
         ]
     )
     async with httpx.AsyncClient() as http:
-        assert await AppleArtists(http, UNTHROTTLED).names(["1", "2", "3"]) == {"1": "One"}
+        found = [batch async for batch in AppleArtists(http, UNTHROTTLED).name_batches("123")]
+    assert found == [(("1", "2"), {"1": "One"}), (("3",), {})]
     assert [call.request.url.params["id"] for call in route.calls] == ["1,2", "3"]
 
 
@@ -42,7 +43,7 @@ async def test_an_answer_that_is_not_json_skips_the_names_until_the_next_load(
     store = JsonStore(tmp_path)
     tracks = [track("shazam:1").model_copy(update={"apple_artist_id": "9"})]
     async with httpx.AsyncClient() as http:
-        catalog = await refresh_catalog(
+        catalog, _ = await refresh_catalog(
             store, tracks, FakeDetails({}), AppleArtists(http, UNTHROTTLED)
         )
     assert dict(catalog.artist_names) == {}
@@ -63,5 +64,5 @@ async def test_batches_are_spaced_out_and_a_refusal_slows_them(monkeypatch) -> N
     )
     clock = FakeClock()
     async with httpx.AsyncClient() as http:
-        await AppleArtists(http, clock.throttle(3.0)).names(["1", "2"])
+        _ = [batch async for batch in AppleArtists(http, clock.throttle(3.0)).name_batches("12")]
     assert clock.slept == [3.0, 6.0]

@@ -113,10 +113,14 @@ async def test_remembers_what_musicbrainz_doesnt_know(tmp_path) -> None:
 async def test_a_failed_lookup_is_asked_again_next_time(tmp_path) -> None:
     store = JsonStore(tmp_path)
     failing = FakeMusicBrainz(failing={EKV})
-    found = await MusicBrainzFacts(store, failing).song_facts([song(ISRC)])
+    skipping = MusicBrainzFacts(store, failing)
+    found = await skipping.song_facts([song(ISRC)])
     assert found[f"k{ISRC}"].artists[0].country is None
+    assert skipping.skipped == 1
     lookups = FakeMusicBrainz()
-    found = await MusicBrainzFacts(store, lookups).song_facts([song(ISRC)])
+    complete = MusicBrainzFacts(store, lookups)
+    found = await complete.song_facts([song(ISRC)])
+    assert complete.skipped == 0
     assert lookups.asked == [EKV, "belgrade", "serbia"]
     assert found == {f"k{ISRC}": EKV_FACTS}
 
@@ -312,8 +316,9 @@ async def test_an_isrc_is_asked_in_its_plain_form_and_a_broken_one_is_searched(t
 async def test_a_failed_area_stops_the_climb_until_the_next_load(tmp_path) -> None:
     store = JsonStore(tmp_path)
     failing = FakeMusicBrainz(failing={"belgrade"})
-    found = await MusicBrainzFacts(store, failing).song_facts([song(ISRC)])
-    assert failing.asked == [ISRC, EKV, "belgrade"]
+    skipping = MusicBrainzFacts(store, failing)
+    found = await skipping.song_facts([song(ISRC)])
+    assert (failing.asked, skipping.skipped) == ([ISRC, EKV, "belgrade"], 1)
     assert found[f"k{ISRC}"].artists[0].country is None
     assert await MusicBrainzFacts(store, FakeMusicBrainz()).song_facts([song(ISRC)]) == {
         f"k{ISRC}": EKV_FACTS
@@ -416,3 +421,9 @@ async def test_an_interrupted_run_keeps_what_it_was_told(tmp_path) -> None:
     with pytest.raises(KeyboardInterrupt):
         await MusicBrainzFacts(store, Interrupted()).song_facts(map(song, isrcs))
     assert read_musicbrainz(store).recordings.keys() == set(isrcs[:2])
+
+
+async def test_a_failed_search_by_name_counts_as_skipped(tmp_path) -> None:
+    facts = MusicBrainzFacts(JsonStore(tmp_path), FakeMusicBrainz(failing={"name:Azra"}))
+    assert await facts.artist_facts(["Azra"]) == {}
+    assert facts.skipped == 1

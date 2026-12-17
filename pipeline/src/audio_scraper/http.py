@@ -71,7 +71,6 @@ async def _request_json_once(
 retry_requests = stamina.retry(
     on=is_retryable, attempts=5, wait_initial=1.0, wait_max=60.0, timeout=300.0
 )
-request_json = retry_requests(_request_json_once)
 
 
 @retry_requests

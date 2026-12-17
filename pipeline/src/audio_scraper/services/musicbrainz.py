@@ -40,65 +40,70 @@ class MusicBrainzFacts:
     def __init__(self, store: JsonStore, lookups: MusicBrainzLookups | None) -> None:
         self._store = store
         self._lookups = lookups
+        self.skipped = 0
 
     async def song_facts(self, tracks: Iterable[Track]) -> dict[str, SongFacts]:
         songs = list(tracks)
         data = read_musicbrainz(self._store)
-        if self._lookups:
-            await _refresh(self._store, songs, self._lookups, data)
+        if self._lookups and not await _refresh(self._store, songs, self._lookups, data):
+            self.skipped += 1
         return {track.key: facts for track in songs if (facts := data.song_facts(track))}
 
     async def artist_facts(self, names: Iterable[str]) -> dict[str, ArtistFacts]:
         wanted = {name_key(name): name for name in names if name_key(name)}
         data = read_musicbrainz(self._store)
-        if self._lookups:
-            await _refresh_names(self._store, wanted, self._lookups, data)
+        if self._lookups and not await _refresh_names(self._store, wanted, self._lookups, data):
+            self.skipped += 1
         return {key: facts for key, name in wanted.items() if (facts := data.artist_facts(name))}
 
 
 async def _refresh_names(
     store: JsonStore, wanted: dict[str, str], lookups: MusicBrainzLookups, data: MusicBrainzData
-) -> None:
+) -> bool:
+    """False when any request failed."""
     unasked = sorted(wanted.keys() - data.artist_searches.keys())
     asks = ((key, partial(lookups.find_artist, wanted[key])) for key in unasked)
-    await _ask_each(
+    searched = await _ask_each(
         partial(store.write, MB_ARTIST_SEARCHES), data.artist_searches, "artist_search", asks
     )
     found = {mbid for name in wanted.values() if (mbid := data.artist_named(name))}
-    await _ask_artists(store, found, lookups, data)
+    return await _ask_artists(store, found, lookups, data) and searched
 
 
 async def _refresh(
     store: JsonStore, tracks: list[Track], lookups: MusicBrainzLookups, data: MusicBrainzData
-) -> None:
+) -> bool:
     """Asks about each ISRC, then searches by artist and title for songs MusicBrainz doesn't
     know by one, then asks about the artists credited on what it found, then about the areas
     that lead to a state for artists filed under one that's gone. A failed request is
-    skipped and asked again on the next load."""
+    skipped and asked again on the next load; False when any was."""
     isrcs = sorted({isrc for track in tracks if (isrc := isrc_of(track))} - data.recordings.keys())
     asks = ((isrc, partial(lookups.recordings, isrc)) for isrc in isrcs)
-    await _ask_each(partial(store.write, MB_RECORDINGS), data.recordings, "recording", asks)
+    complete = await _ask_each(
+        partial(store.write, MB_RECORDINGS), data.recordings, "recording", asks
+    )
     searched: dict[str, Track] = {
         search_key(track): track for track in tracks if data.needs_search(track)
     }
     asks = ((key, partial(lookups.search, track)) for key, track in sorted(searched.items()))
-    await _ask_each(partial(store.write, MB_SEARCHES), data.searches, "search", asks)
+    complete &= await _ask_each(partial(store.write, MB_SEARCHES), data.searches, "search", asks)
     credited = {
         credit.artist.id
         for track in tracks
         if (recording := data.recording(track))
         for credit in recording.credits
     }
-    await _ask_artists(store, credited, lookups, data)
+    return await _ask_artists(store, credited, lookups, data) and complete
 
 
 async def _ask_artists(
     store: JsonStore, credited: set[str], lookups: MusicBrainzLookups, data: MusicBrainzData
-) -> None:
-    """Asks about each artist, then about the areas that lead to its state today."""
+) -> bool:
+    """Asks about each artist, then about the areas that lead to its state today. False when
+    any request failed."""
     mbids = sorted(mbid for mbid in credited if _needs_asking(data, mbid))
     asks = ((mbid, partial(lookups.artist, mbid)) for mbid in mbids)
-    await _ask_each(partial(store.write, MB_ARTISTS), data.artists, "artist", asks)
+    complete = await _ask_each(partial(store.write, MB_ARTISTS), data.artists, "artist", asks)
     # Each round climbs one level, from a town up to the state it lies in.
     while missing := sorted({area for mbid in credited for area in data.areas_to_ask(mbid)}):
         asks = ((area_id, partial(lookups.area, area_id)) for area_id in missing)
@@ -106,7 +111,8 @@ async def _ask_artists(
             partial(store.write, MB_AREAS), data.areas, "area", asks, stop_at_failure=True
         ):
             # A failed area stays missing, so another round would ask for it forever.
-            return
+            return False
+    return complete
 
 
 async def _ask_each[T](

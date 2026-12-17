@@ -154,6 +154,7 @@ class WikimediaImages:
     def __init__(self, store: JsonStore, lookups: WikimediaLookups | None) -> None:
         self._store = store
         self._lookups = lookups
+        self.skipped = 0
 
     async def artist_images(self, artists: Iterable[ArtistFacts]) -> dict[str, ArtistImage]:
         portraits, files = self._read()
@@ -188,6 +189,7 @@ class WikimediaImages:
                     autosave.changed()
         except httpx.HTTPError:
             LOG.warning("wikimedia_lookup_skipped", exc_info=True)
+            self.skipped += 1
 
     def _read(self) -> tuple[dict[str, str | None], dict[str, Record | None]]:
         """Each file is read on its own, so a damaged one costs only its own answers."""

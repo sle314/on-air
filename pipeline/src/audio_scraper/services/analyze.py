@@ -33,7 +33,6 @@ from audio_scraper.storage import (
     PLAYS,
     RUN,
     JsonStore,
-    UnreadableArtifactError,
     episode_dir,
 )
 
@@ -139,8 +138,4 @@ async def _recognize(
 
 def _cached_clips(store: JsonStore) -> list[ClipResult]:
     """A damaged cache costs a rescan, not the episode."""
-    try:
-        return store.read(CLIPS) or []
-    except UnreadableArtifactError:
-        LOG.warning("clip_cache_unreadable", extra={"path": str(store.root)}, exc_info=True)
-        return []
+    return store.read_cache(CLIPS) or []

@@ -1,6 +1,10 @@
+from pathlib import Path
+
 import pytest
 
-from audio_scraper.throttle import Throttle
+from audio_scraper.config import Settings
+from audio_scraper.context import shazam_throttle
+from audio_scraper.throttle import SharedPace, Throttle
 from tests.fakes import FakeClock
 
 
@@ -77,3 +81,41 @@ async def test_a_failure_that_is_no_refusal_keeps_the_pace() -> None:
     with pytest.raises(KeyError):
         await paced.paced(fail, refused=lambda error: isinstance(error, ValueError))
     assert paced.interval_s == 1
+
+
+def sharing(path: Path, clock: FakeClock, interval_s: float = 2) -> Throttle:
+    """A throttle as another process would hold it, keeping the pace in the same file."""
+    pace = SharedPace(path, clock=clock)
+    return Throttle(interval_s, clock=clock, sleep=clock.sleep, shared=pace)
+
+
+async def test_processes_sharing_a_pace_take_turns(tmp_path: Path) -> None:
+    clock = FakeClock()
+    recognition, details = sharing(tmp_path / "shazam", clock), sharing(tmp_path / "shazam", clock)
+    for _ in range(2):
+        await recognition.wait()
+        await details.wait()
+    assert clock.slept == [2, 2, 2]
+
+
+async def test_a_slowed_process_spaces_out_the_others_too(tmp_path: Path) -> None:
+    clock = FakeClock()
+    refused, other = sharing(tmp_path / "shazam", clock), sharing(tmp_path / "shazam", clock)
+    refused.slow_down()
+    await refused.wait()
+    await other.wait()
+    assert clock.slept == [4]
+
+
+@pytest.mark.parametrize("saved", ["", "soon", "inf", "1e300"])
+async def test_a_garbled_or_far_off_pace_never_stalls_for_long(tmp_path: Path, saved: str) -> None:
+    clock = FakeClock()
+    (tmp_path / "shazam").write_text(saved)
+    await sharing(tmp_path / "shazam", clock).wait()
+    assert clock.slept in ([], [60])
+
+
+async def test_recognition_and_song_details_keep_one_shazam_pace(settings: Settings) -> None:
+    quick = settings.model_copy(update={"recognizer_interval_s": 0})
+    await shazam_throttle(quick).wait()
+    assert (settings.pace_dir / "shazam").exists()

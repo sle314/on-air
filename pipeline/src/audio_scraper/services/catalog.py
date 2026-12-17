@@ -1,8 +1,8 @@
 import logging
-from collections.abc import Iterable, Sequence
+from collections.abc import AsyncIterator, Iterable, Sequence
 from dataclasses import replace
 from functools import partial
-from typing import Protocol
+from typing import NamedTuple, Protocol
 
 import httpx
 
@@ -16,6 +16,7 @@ from audio_scraper.recognition.shazam_answer import SHAZAM_KEY
 from audio_scraper.storage import (
     ARTIST_NAMES,
     PLAYS,
+    SETTLED_DAMAGE,
     TRACK_DETAILS,
     Autosave,
     JsonStore,
@@ -31,7 +32,15 @@ class TrackDetails(Protocol):
 
 
 class ArtistDirectory(Protocol):
-    async def names(self, ids: Sequence[str]) -> dict[str, str]: ...
+    def name_batches(
+        self, ids: Sequence[str]
+    ) -> AsyncIterator[tuple[Sequence[str], dict[str, str]]]: ...
+
+
+class Refreshed(NamedTuple):
+    catalog: Catalog
+    # Nothing failed to fetch; a failed fetch is tried again on the next load.
+    complete: bool
 
 
 def played_tracks(settings: Settings) -> list[Track]:
@@ -56,18 +65,19 @@ def lacks_details(track: Track) -> bool:
 
 async def refresh_catalog(
     store: JsonStore, tracks: Iterable[Track], details: TrackDetails, artists: ArtistDirectory
-) -> Catalog:
+) -> Refreshed:
     """Fetches what the catalog lacks; a failed fetch is skipped and tried on the next load."""
-    catalog = read_catalog(store)
     tracks = list(tracks)
-    catalog = await _fetch_details(store, catalog, tracks, details)
-    return await _fetch_artist_names(store, catalog, tracks, artists)
+    catalog, details_complete = await _fetch_details(store, read_catalog(store), tracks, details)
+    catalog, names_complete = await _fetch_artist_names(store, catalog, tracks, artists)
+    return Refreshed(catalog, details_complete and names_complete)
 
 
 async def _fetch_details(
     store: JsonStore, catalog: Catalog, tracks: Sequence[Track], details: TrackDetails
-) -> Catalog:
+) -> Refreshed:
     fetched = dict(catalog.details)
+    complete = True
     with Autosave(partial(store.write, TRACK_DETAILS, fetched)) as autosave:
         for track in tracks:
             if track.key in fetched or not lacks_details(track):
@@ -76,47 +86,78 @@ async def _fetch_details(
                 found = await details.track(track.key)
             except TrackDetailsError:
                 LOG.warning("track_details_skipped", extra={"key": track.key}, exc_info=True)
+                complete = False
                 continue
             # Kept even when nothing new came back, so the song is asked about once.
             fetched[track.key] = found or track
             autosave.changed()
             LOG.info("track_details_fetched", extra={"key": track.key})
-    return replace(catalog, details=fetched)
+    return Refreshed(replace(catalog, details=fetched), complete)
 
 
 async def _fetch_artist_names(
     store: JsonStore, catalog: Catalog, tracks: Sequence[Track], artists: ArtistDirectory
-) -> Catalog:
+) -> Refreshed:
+    """Names are saved batch by batch, so a failure costs only the batches not yet asked."""
     ids = {track.apple_artist_id for track in map(catalog.track, tracks) if track.apple_artist_id}
     unknown = sorted(ids - catalog.artist_names.keys())
-    if not unknown:
-        return catalog
-    try:
-        found = await artists.names(unknown)
-    except httpx.HTTPError:
-        LOG.warning("artist_names_skipped", extra={"count": len(unknown)}, exc_info=True)
-        return catalog
-    names = {**catalog.artist_names, **{artist: found.get(artist) for artist in unknown}}
-    store.write(ARTIST_NAMES, names)
-    return replace(catalog, artist_names=names)
+    names = dict(catalog.artist_names)
+    complete = True
+    with Autosave(partial(store.write, ARTIST_NAMES, names)) as autosave:
+        try:
+            async for asked, found in artists.name_batches(unknown):
+                names.update((artist, found.get(artist)) for artist in asked)
+                autosave.changed()
+        except httpx.HTTPError:
+            left = len(set(unknown) - names.keys())
+            LOG.warning("artist_names_skipped", extra={"count": left}, exc_info=True)
+            complete = False
+    return Refreshed(replace(catalog, artist_names=names), complete)
 
 
 async def catalog_and_facts(
     settings: Settings, store: JsonStore, *, offline: bool
 ) -> tuple[Catalog, KnownFacts | None]:
-    """The catalog and outside facts for every played song. Offline, only what was fetched
-    before, and no facts when any saved answers are damaged: facts drawn from part of them
-    would clear the rest from the database. Otherwise what is missing is fetched first."""
+    """The catalog and outside facts for every played song; online, what is missing is
+    fetched first. No facts while saved answers are damaged and not all asked again: facts
+    drawn from part of them would clear the rest from the database."""
     if offline:
         catalog = read_catalog(store)
         tracks = map(catalog.track, played_tracks(settings))
         facts = await gather_facts(tracks, catalog.credits, fact_sources(store, None))
-        if store.damaged:
-            LOG.warning("facts_kept_as_loaded", extra={"damaged": sorted(store.damaged)})
-            return catalog, None
+        complete = False
+    else:
+        async with open_catalog(settings, store) as (details, artists, sources):
+            played = played_tracks(settings)
+            catalog, refreshed = await refresh_catalog(store, played, details, artists)
+            facts = await gather_facts(map(catalog.track, played), catalog.credits, sources)
+        complete = refreshed and sources.complete
+    if complete:
+        _settle_damage(store)
         return catalog, facts
-    async with open_catalog(settings, store) as (details, artists, sources):
-        played = played_tracks(settings)
-        catalog = await refresh_catalog(store, played, details, artists)
-        facts = await gather_facts(map(catalog.track, played), catalog.credits, sources)
+    if damaged := _unsettled_damage(store):
+        LOG.warning("facts_kept_as_loaded", extra={"damaged": damaged})
+        return catalog, None
     return catalog, facts
+
+
+def _settle_damage(store: JsonStore) -> None:
+    """Every answer once in a set-aside file has been asked for again."""
+    set_aside, settled = _set_aside(store), store.read_cache(SETTLED_DAMAGE)
+    if set_aside != set(settled or []) or SETTLED_DAMAGE.filename in store.damaged:
+        store.write(SETTLED_DAMAGE, sorted(set_aside))
+
+
+def _unsettled_damage(store: JsonStore) -> list[str]:
+    """Files damaged now, and set-aside ones no complete fetch has followed since."""
+    settled = set(store.read_cache(SETTLED_DAMAGE) or [])
+    return sorted(store.damaged | (_set_aside(store) - settled))
+
+
+def _set_aside(store: JsonStore) -> set[str]:
+    # Damaged copies of the settled list itself held no answers.
+    return {
+        path.relative_to(store.root).as_posix()
+        for path in store.root.rglob("*.damaged")
+        if not path.name.startswith(SETTLED_DAMAGE.filename)
+    }

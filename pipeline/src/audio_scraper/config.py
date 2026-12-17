@@ -54,6 +54,10 @@ class Settings(BaseSettings):
         return self.data_dir / "compare"
 
     @property
+    def pace_dir(self) -> Path:
+        return self.data_dir / "pace"
+
+    @property
     def listings_dir(self) -> Path:
         return self.data_dir / "shows"
 

@@ -49,6 +49,8 @@ MB_ARTIST_SEARCHES = Artifact(
     "musicbrainz/artist-searches.json", TypeAdapter(dict[str, list[dict[str, JsonValue]]])
 )
 MB_AREAS = Artifact("musicbrainz/areas.json", TypeAdapter(dict[str, dict[str, JsonValue] | None]))
+# Set-aside answer files a complete online fetch has followed; any other keeps facts as loaded.
+SETTLED_DAMAGE = Artifact("damaged-settled.json", TypeAdapter(list[str]))
 
 
 class UnreadableArtifactError(ValueError):

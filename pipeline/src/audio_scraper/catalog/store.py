@@ -18,6 +18,11 @@ class Catalog:
         fresh = self.details.get(track.key)
         return fill_missing(track, fresh) if fresh else track
 
+    def names_known(self, track: Track) -> bool:
+        """False when the track's Apple artist was never answered for, or its answer was lost:
+        its credits would then be guessed from the whole credit line."""
+        return track.apple_artist_id is None or track.apple_artist_id in self.artist_names
+
     def credits(self, track: Track) -> list[Credit]:
         primary = self.artist_names.get(track.apple_artist_id) if track.apple_artist_id else None
         return credited(track, primary)

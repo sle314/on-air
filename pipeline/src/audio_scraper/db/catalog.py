@@ -66,6 +66,8 @@ class TrackWriter:
         self._catalog = catalog
         self._written: dict[str, tuple[int, Track]] = {}
         self._before: dict[str, tuple[int, Track] | None] = {}
+        # Songs whose credits stayed as loaded, their artist names being unknown this time.
+        self.kept_credits: set[str] = set()
 
     def id_of(self, scanned: Track) -> int:
         if written := self._written.get(scanned.key):
@@ -78,7 +80,10 @@ class TrackWriter:
         track_id = upsert(self._conn, TRACKS, track_row(track))
         for provider, kind, external_id in track_ids(track):
             self._conn.execute(UPSERT_TRACK_ID, (track_id, provider, kind, external_id))
-        self._credit(track_id, artists)
+        if self._catalog.names_known(track) or not self._credited(track_id):
+            self._credit(track_id, artists)
+        else:
+            self.kept_credits.add(track.key)
         self._before.setdefault(track.key, self._written.get(track.key))
         self._written[track.key] = (track_id, scanned)
         return track_id
@@ -94,6 +99,12 @@ class TrackWriter:
             else:
                 self._written[key] = before
         self._before = {}
+
+    def _credited(self, track_id: int) -> bool:
+        found = self._conn.execute(
+            "select exists (select from track_artists where track_id = %s)", (track_id,)
+        ).fetchone()
+        return bool(found and found[0])
 
     def _credit(self, track_id: int, artists: list[Credit]) -> None:
         self._conn.execute("delete from track_artists where track_id = %s", (track_id,))

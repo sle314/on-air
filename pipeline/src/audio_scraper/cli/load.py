@@ -1,4 +1,6 @@
 import asyncio
+from collections.abc import Generator
+from contextlib import contextmanager
 from typing import Annotated
 
 import psycopg
@@ -11,11 +13,14 @@ from audio_scraper.db.changes import EpisodeChange, LoadChanges
 from audio_scraper.db.load import load_all
 from audio_scraper.db.lock import exclusive_load
 from audio_scraper.db.migrate import migrate
+from audio_scraper.locks import file_lock
 from audio_scraper.services.catalog import catalog_and_facts
 from audio_scraper.services.site import refresh_site
 from audio_scraper.storage import JsonStore
 
 SHOWN = 10
+# Two loads at once would ask every service twice and overwrite each other's answers.
+FETCH_LOCK = ".fetch.lock"
 
 
 def load_command(
@@ -33,14 +38,14 @@ def load_command(
     configure_logging()
     settings = Settings()
     store = JsonStore(settings.catalog_dir)
-    with (
-        psycopg.connect(settings.database_url.get_secret_value(), autocommit=True) as conn,
-        exclusive_load(conn),
-    ):
-        # Migrated before the fetching, which can take many minutes, so a site already
-        # expecting the new schema never meets the old one meanwhile.
+    # Migrated before the fetching, which can take many minutes, so a site already expecting
+    # the new schema never meets the old one meanwhile.
+    with _load_connection(settings) as conn:
         applied = migrate(conn)
+    # No connection is held while fetching, so a slow fetch never holds the load lock either.
+    with file_lock(settings.catalog_dir / FETCH_LOCK):
         catalog, facts = asyncio.run(catalog_and_facts(settings, store, offline=offline))
+    with _load_connection(settings) as conn:
         summary = load_all(conn, settings, catalog, facts, keep_facts=facts is None)
     if applied:
         console.print(f"Applied migrations: {', '.join(applied)}")
@@ -57,7 +62,13 @@ def load_command(
     if facts is None:
         console.print(
             "[red]Kept song and artist facts as they were: some saved answers are damaged;"
-            " the log says which. A load without --offline asks for them again.[/red]"
+            " the log says which. They stay as they were until a load without --offline"
+            " fetches everything it asks for.[/red]"
+        )
+    if summary.kept_credits:
+        console.print(
+            f"[red]Kept the artists of {summary.kept_credits} songs as they were: their"
+            " artist names are unknown this time. A load without --offline asks again.[/red]"
         )
     if summary.skipped:
         console.print(
@@ -65,6 +76,15 @@ def load_command(
         )
     if summary.skipped or facts is None or refreshed is False:
         raise typer.Exit(1)
+
+
+@contextmanager
+def _load_connection(settings: Settings) -> Generator[psycopg.Connection]:
+    with (
+        psycopg.connect(settings.database_url.get_secret_value(), autocommit=True) as conn,
+        exclusive_load(conn),
+    ):
+        yield conn
 
 
 def _print_changes(changes: LoadChanges, *, every: bool) -> None:

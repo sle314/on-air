@@ -24,7 +24,7 @@ from audio_scraper.sources.mixcloud.source import MixcloudSource
 from audio_scraper.sources.registry import SourceRegistry
 from audio_scraper.sources.ytdlp.source import YtDlpSource
 from audio_scraper.storage import JsonStore
-from audio_scraper.throttle import Throttle
+from audio_scraper.throttle import SharedPace, Throttle
 
 
 @dataclass(frozen=True, slots=True)
@@ -53,10 +53,16 @@ async def open_catalog(
 ) -> AsyncGenerator[tuple[ShazamDetails, AppleArtists, FactSources]]:
     async with _clients() as (http, shazam):
         yield (
-            ShazamDetails(shazam, Throttle(settings.recognizer_interval_s)),
+            ShazamDetails(shazam, shazam_throttle(settings)),
             AppleArtists(http, Throttle(APPLE_INTERVAL_S)),
             fact_sources(store, http),
         )
+
+
+def shazam_throttle(settings: Settings) -> Throttle:
+    """Shared by recognition and song details, which a backfill and a load may run at once."""
+    pace = SharedPace(settings.pace_dir / "shazam")
+    return Throttle(settings.recognizer_interval_s, shared=pace)
 
 
 WIKIMEDIA_INTERVAL_S = 1.0
@@ -87,7 +93,7 @@ def fact_sources(store: JsonStore, http: httpx.AsyncClient | None) -> FactSource
 async def open_context(settings: Settings) -> AsyncGenerator[Context]:
     index = FingerprintIndex.load(settings.index_dir, settings.index_min_score)
     async with _clients() as (http, shazam):
-        remote = ShazamRecognizer(shazam, Throttle(settings.recognizer_interval_s))
+        remote = ShazamRecognizer(shazam, shazam_throttle(settings))
         yield Context(
             settings=settings,
             # The first source that handles a link wins, so the specific ones come first.
