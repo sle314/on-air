@@ -114,9 +114,8 @@ function DrillRow({
   const item = useRef<HTMLLIElement>(null);
   const t = useTranslations("drill");
   const node = row.node && opensUnder(row.node.kind, above) ? row.node : undefined;
+  // No abort on unmount: leaving a page runs its cleanups but keeps it, hidden, to show on return.
   const request = useRef<AbortController | null>(null);
-
-  useEffect(() => () => request.current?.abort(), []);
 
   const fetchChildren = async () => {
     if (!node) return;

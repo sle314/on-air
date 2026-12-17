@@ -73,6 +73,26 @@ test("a row that fails to load offers to try again from the keyboard", async ({ 
   await expect(disclosure).toBeFocused();
 });
 
+test("a row left while loading shows its rows on coming back", async ({ page }) => {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/api/children/**", async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto("/shows/sample-show");
+  const top = section(page, "Most played songs");
+  await top.getByRole("button", { name: "What’s under Red Right Hand" }).click();
+  await expect(top.locator('[aria-busy="true"]')).toBeVisible();
+  await page.getByRole("navigation").getByRole("link", { name: "Stats" }).click();
+  await expect(page).toHaveURL(/\/stats/);
+  release();
+  await page.goBack();
+  await expect(top.getByRole("link", { name: "Nov 7, 2025", exact: true })).toBeVisible();
+});
+
 test("an incomplete episode links to the list of unchecked audio", async ({ page }) => {
   await page.goto("/shows/sample-show/episodes");
   await page.getByRole("link", { name: "Jan 9, 2026", exact: true }).first().click();
