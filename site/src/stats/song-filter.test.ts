@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ShowArtist, ShowSong } from "@/stats/queries";
-import { artistsOfSongs, keptSongs, valuesOf } from "@/stats/song-filter";
+import { artistsOfSongs, genresOf, keptSongs } from "@/stats/song-filter";
 
 const song = (title: string, fields: Partial<ShowSong> = {}): ShowSong => ({
   recording: title,
@@ -33,13 +33,13 @@ const artist = (id: number): ShowArtist => ({
   imageUrl: null,
 });
 
-const none = { genres: [], labels: [], releasedFrom: null, releasedTo: null };
+const none = { genres: [], releasedFrom: null, releasedTo: null };
 const titles = (songs: ShowSong[]) => songs.map(({ title }) => title);
 
 describe("keptSongs", () => {
   const songs = [
-    song("rock", { genre: "Rock", label: "EMI", firstReleased: "1975-10" }),
-    song("jazz", { genre: "Jazz", label: "Blue Note", firstReleased: "1959" }),
+    song("rock", { genre: "Rock", firstReleased: "1975-10" }),
+    song("jazz", { genre: "Jazz", firstReleased: "1959" }),
     song("bare"),
   ];
 
@@ -47,14 +47,12 @@ describe("keptSongs", () => {
     expect(keptSongs(songs, none)).toBe(songs);
   });
 
-  it("keeps songs of any named genre and any named label", () => {
+  it("keeps songs of any named genre", () => {
     expect(titles(keptSongs(songs, { ...none, genres: ["Rock", "Jazz"] }))).toEqual([
       "rock",
       "jazz",
     ]);
-    expect(titles(keptSongs(songs, { ...none, genres: ["Rock"], labels: ["Blue Note"] }))).toEqual(
-      [],
-    );
+    expect(titles(keptSongs(songs, { ...none, genres: ["Soul"] }))).toEqual([]);
   });
 
   it("keeps songs released within the years, leaving out those with no year", () => {
@@ -76,18 +74,15 @@ describe("artistsOfSongs", () => {
   });
 });
 
-describe("valuesOf", () => {
-  it("lists a field's values once each, by name", () => {
+describe("genresOf", () => {
+  it("lists the genres once each, by name", () => {
     expect(
-      valuesOf(
-        [
-          song("x", { genre: "Rock" }),
-          song("y", { genre: "Jazz" }),
-          song("z", { genre: "Rock" }),
-          song("w"),
-        ],
-        "genre",
-      ),
+      genresOf([
+        song("x", { genre: "Rock" }),
+        song("y", { genre: "Jazz" }),
+        song("z", { genre: "Rock" }),
+        song("w"),
+      ]),
     ).toEqual(["Jazz", "Rock"]);
   });
 });

@@ -44,7 +44,7 @@ import {
   scopeEpisodes,
   songStats,
 } from "@/stats/queries";
-import { artistsOfSongs, filtersSongs, keptSongs, valuesOf } from "@/stats/song-filter";
+import { artistsOfSongs, filtersSongs, genresOf, keptSongs } from "@/stats/song-filter";
 import {
   parseStatsQuery,
   STATS_PATHS,
@@ -123,8 +123,8 @@ export async function StatsView({ searchParams, tab }: Props) {
   const songs = keptSongs(scopeSongs, query);
   const artists = filtersSongs(query) ? artistsOfSongs(songs, scopeArtists) : scopeArtists;
   const rowOptions = { show: show.id };
-  const named = (picked: string[], kind: "genres" | "labels") =>
-    picked.length <= 2 ? anyOfList(picked) : t(`stats.${kind}Picked`, { count: picked.length });
+  const genresNamed = (picked: string[]) =>
+    picked.length <= 2 ? anyOfList(picked) : t("stats.genresPicked", { count: picked.length });
   const countries = namedCountries(
     [...countriesIn(songs, SONG_TABLE), ...countriesIn(artists, ARTIST_TABLE)],
     tc,
@@ -184,29 +184,15 @@ export async function StatsView({ searchParams, tab }: Props) {
             <NamePicker
               label={t("stats.genres")}
               name="genre"
-              options={valuesOf(scopeSongs, "genre")}
+              options={genresOf(scopeSongs)}
               picked={query.genres}
               summary={(picked) =>
-                picked.length === 0 ? t("stats.anyGenre") : named(picked, "genres")
+                picked.length === 0 ? t("stats.anyGenre") : genresNamed(picked)
               }
               search={t("stats.findGenre")}
               clear={{
                 href: statsHref({ ...query, genres: [] }, tab),
                 text: t("stats.clearGenres"),
-              }}
-            />
-            <NamePicker
-              label={t("stats.labels")}
-              name="label"
-              options={valuesOf(scopeSongs, "label")}
-              picked={query.labels}
-              summary={(picked) =>
-                picked.length === 0 ? t("stats.anyLabel") : named(picked, "labels")
-              }
-              search={t("stats.findLabel")}
-              clear={{
-                href: statsHref({ ...query, labels: [] }, tab),
-                text: t("stats.clearLabels"),
               }}
             />
             <Field label={t("stats.released")}>
@@ -343,7 +329,7 @@ function HighlightsTab({
   );
 }
 
-/** Tick-box choices of a song field in a dropdown, applied as it closes. */
+/** Tick-box choices in a dropdown, applied as it closes. */
 function NamePicker({
   label,
   name,

@@ -1,29 +1,23 @@
 import { releaseYear } from "@/stats/highlights";
 import type { ShowArtist, ShowSong } from "@/stats/queries";
 
-/** What a song must be to count: of one of the genres or labels when any are named, and
- * released within the years when either end is set. */
+/** What a song must be to count: of one of the genres when any are named, and released
+ * within the years when either end is set. */
 export interface SongFilter {
   genres: string[];
-  labels: string[];
   releasedFrom: number | null;
   releasedTo: number | null;
 }
 
 export const filtersSongs = (filter: SongFilter) =>
-  filter.genres.length > 0 ||
-  filter.labels.length > 0 ||
-  filter.releasedFrom !== null ||
-  filter.releasedTo !== null;
+  filter.genres.length > 0 || filter.releasedFrom !== null || filter.releasedTo !== null;
 
 /** The songs a filter keeps; a song with no known year is left out once years are set. */
 export function keptSongs(songs: ShowSong[], filter: SongFilter): ShowSong[] {
   if (!filtersSongs(filter)) return songs;
   const genres = new Set(filter.genres);
-  const labels = new Set(filter.labels);
   return songs.filter((song) => {
     if (genres.size > 0 && !(song.genre !== null && genres.has(song.genre))) return false;
-    if (labels.size > 0 && !(song.label !== null && labels.has(song.label))) return false;
     if (filter.releasedFrom === null && filter.releasedTo === null) return true;
     const year = releaseYear(song);
     return (
@@ -55,12 +49,11 @@ export function artistsOfSongs(songs: ShowSong[], artists: ShowArtist[]): ShowAr
   });
 }
 
-/** The distinct non-empty values of a field across songs, sorted by name. */
-export function valuesOf(songs: ShowSong[], field: "genre" | "label"): string[] {
+/** The genres of the songs, once each, sorted by name. */
+export function genresOf(songs: ShowSong[]): string[] {
   const found = new Set<string>();
-  for (const song of songs) {
-    const value = song[field];
-    if (value) found.add(value);
+  for (const { genre } of songs) {
+    if (genre) found.add(genre);
   }
   return [...found].sort((a, b) => a.localeCompare(b));
 }

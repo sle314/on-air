@@ -19,7 +19,7 @@ const MAX_FOCUS = 200;
 
 export const MAX_PICKED = 500;
 
-/** More genres or labels than anyone ticks; past it the rest are dropped. */
+/** More genres than anyone ticks; past it the rest are dropped. */
 const MAX_NAMED = 100;
 
 const values = (raw: SearchParams, name: string) =>
@@ -53,7 +53,6 @@ export function parseStatsQuery(raw: SearchParams): StatsQuery {
     artist: focusOf(raw, "artist"),
     song: focusOf(raw, "song"),
     genres: named(raw, "genre"),
-    labels: named(raw, "label"),
     releasedFrom,
     releasedTo,
     ...parseCountries(raw),
@@ -78,7 +77,6 @@ export function statsHref(query: Partial<StatsQuery>, tab: StatsTab = "played"):
   for (const code of query.countries ?? []) search.append("country", code);
   if (query.except && query.countries?.length) search.set("except", "1");
   for (const genre of query.genres ?? []) search.append("genre", genre);
-  for (const label of query.labels ?? []) search.append("label", label);
   if (query.releasedFrom != null) search.set("rfrom", String(query.releasedFrom));
   if (query.releasedTo != null) search.set("rto", String(query.releasedTo));
   if (tab === "highlights") {

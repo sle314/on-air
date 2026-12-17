@@ -20,7 +20,6 @@ describe("parseStatsQuery", () => {
       artist: null,
       song: null,
       genres: [],
-      labels: [],
       releasedFrom: null,
       releasedTo: null,
     });
@@ -39,7 +38,6 @@ describe("parseStatsQuery", () => {
       artist: null,
       song: null,
       genres: [],
-      labels: [],
       releasedFrom: null,
       releasedTo: null,
     });
@@ -52,17 +50,15 @@ describe("parseStatsQuery", () => {
     });
   });
 
-  it("reads genres and labels, and release years only when whole", () => {
+  it("reads genres, and release years only when whole", () => {
     expect(
       parseStatsQuery({
         genre: ["Rock", " Jazz ", "Rock", ""],
-        label: "EMI",
         rfrom: "1989",
         rto: "1970",
       }),
     ).toMatchObject({
       genres: ["Jazz", "Rock"],
-      labels: ["EMI"],
       releasedFrom: 1970,
       releasedTo: 1989,
     });
@@ -95,10 +91,10 @@ describe("statsHref", () => {
     expect(statsHref({ countries: [], except: true })).toBe("/stats");
   });
 
-  it("keeps genres, labels and release years", () => {
-    expect(
-      statsHref({ show: "x", genres: ["Jazz"], labels: ["EMI", "Mute"], releasedFrom: 1970 }),
-    ).toBe("/stats?show=x&genre=Jazz&label=EMI&label=Mute&rfrom=1970");
+  it("keeps genres and release years", () => {
+    expect(statsHref({ show: "x", genres: ["Jazz", "Rock"], releasedFrom: 1970 })).toBe(
+      "/stats?show=x&genre=Jazz&genre=Rock&rfrom=1970",
+    );
   });
 
   it("keeps the picked artist and song only on the highlights tab", () => {
@@ -111,7 +107,6 @@ describe("statsHref", () => {
       artist: "Azra",
       song: null,
       genres: [],
-      labels: [],
       releasedFrom: null,
       releasedTo: null,
     });
