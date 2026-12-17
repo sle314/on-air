@@ -285,8 +285,9 @@ connects, neither of which survives the pooled address.
    password for the site's login, and run `pnpm db:reader:hosted` from `site/`.
 4. **Vercel:** import the repository with `site` as its root directory and these environment
    variables: `DATABASE_URL` (the site's login from step 3), `SITE_URL` (its public address),
-   `REFRESH_TOKEN` (the value in `pipeline/.env.hosted`) and `ENABLE_EXPERIMENTAL_COREPACK=1`,
-   so the build uses the pnpm that `package.json` names. The build reads the database, so it
-   needs them too.
+   `REFRESH_TOKEN` (the value in `pipeline/.env.hosted`). The build reads the database, so it
+   needs them too. `site/vercel.json` installs and builds through corepack, which comes with
+   Node 24 (hence `"node": "24.x"`) and uses the pnpm that `package.json` names; Vercel's own
+   detection fell back to an old pnpm that can't read the lockfile.
 5. **Refreshing:** set `AUDIO_SCRAPER_SITE_URL` in `pipeline/.env.hosted` to the site's address;
    from then on each hosted load refreshes the site.
