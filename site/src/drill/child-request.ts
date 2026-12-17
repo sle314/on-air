@@ -1,6 +1,6 @@
 import type { ChildScope } from "@/db/scope";
 import type { ListRow, NodeKind } from "@/list/rows";
-import { parseRef, type SearchParams, withQuery } from "@/shared/urls";
+import { plainId, searchParamsOf, withQuery } from "@/shared/urls";
 import { parseStatsQuery, scopeParams } from "@/stats/stats-query";
 
 export interface ChildRequest {
@@ -36,9 +36,7 @@ export function childrenUrl({ kind, id, scope }: NonNullable<ListRow["node"]>): 
 }
 
 function scopeOf(search: URLSearchParams, show: number | undefined): ChildScope {
-  const raw: SearchParams = {};
-  for (const name of new Set(search.keys())) raw[name] = search.getAll(name);
-  const query = parseStatsQuery(raw);
+  const query = parseStatsQuery(searchParamsOf(search));
   return {
     show,
     from: query.from ?? undefined,
@@ -48,10 +46,4 @@ function scopeOf(search: URLSearchParams, show: number | undefined): ChildScope 
     releasedFrom: query.releasedFrom,
     releasedTo: query.releasedTo,
   };
-}
-
-/** A bare positive id, as in a page address but without its slug. */
-function plainId(text: string): number | null {
-  const ref = parseRef(text);
-  return ref && !ref.slug ? ref.id : null;
 }

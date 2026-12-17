@@ -93,6 +93,11 @@ export function scopeParams(scope: ScopeFields): URLSearchParams {
 
 /** A stats tab's address for a query, leaving out what isn't set. */
 export function statsHref(query: Partial<StatsQuery>, tab: StatsTab = "played"): string {
+  return withQuery(STATS_PATHS[tab], statsParams(query, tab));
+}
+
+/** The address fields of a stats tab's query, leaving out what isn't set. */
+export function statsParams(query: Partial<StatsQuery>, tab: StatsTab): URLSearchParams {
   const search = scopeParams(query);
   for (const code of query.countries ?? []) search.append("country", code);
   if (query.except && query.countries?.length) search.set("except", "1");
@@ -100,7 +105,7 @@ export function statsHref(query: Partial<StatsQuery>, tab: StatsTab = "played"):
     if (query.artist) search.set("artist", query.artist);
     if (query.song) search.set("song", query.song);
   }
-  return withQuery(STATS_PATHS[tab], search);
+  return search;
 }
 
 const focusOf = (raw: SearchParams, name: string) =>

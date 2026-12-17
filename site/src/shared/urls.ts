@@ -17,6 +17,13 @@ export const artistPath = (slug: string) => `/artists/${encodeURIComponent(slug)
 /** A page's search parameters, as Next.js gives them. */
 export type SearchParams = Record<string, string | string[] | undefined>;
 
+/** Search parameters as a page gets them, from those of a request's address. */
+export function searchParamsOf(search: URLSearchParams): SearchParams {
+  const raw: SearchParams = {};
+  for (const name of new Set(search.keys())) raw[name] = search.getAll(name);
+  return raw;
+}
+
 /** `base` with a query string, and bare when the query is empty. */
 export function withQuery(base: string, query: URLSearchParams | string): string {
   const search = query.toString();
@@ -45,6 +52,12 @@ export function decoded(segment: string): string {
 export function parseRef(segment: string): Ref | null {
   const match = REF.exec(decoded(segment));
   return match?.[1] ? { id: Number(match[1]), slug: match[2] ?? "" } : null;
+}
+
+/** A bare positive id, as in a page address but without its slug. */
+export function plainId(text: string): number | null {
+  const ref = parseRef(text);
+  return ref && !ref.slug ? ref.id : null;
 }
 
 /** A link out to where an episode is hosted, only when it is an ordinary web address. */

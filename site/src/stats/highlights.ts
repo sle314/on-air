@@ -3,6 +3,9 @@ import type { ArtistStat, SongPair, SongStat } from "@/stats/queries";
 /** The most entries a highlight lists, all in a box that scrolls. */
 export const LISTED = 100;
 
+/** How many songs a decade's bar lists; a picked artist's bar lists all of theirs. */
+export const DECADE_SONGS = 10;
+
 /** An artist needs this many plays before plays per song says anything about them. */
 const FAVOURITE_PLAYS = 3;
 

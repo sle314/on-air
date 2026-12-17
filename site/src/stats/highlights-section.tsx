@@ -18,6 +18,7 @@ import {
 } from "@/stats/highlight-lists";
 import {
   catalogues,
+  DECADE_SONGS,
   decadeSongs,
   decades,
   evergreens,
@@ -31,9 +32,6 @@ import {
 } from "@/stats/highlights";
 import { percentOf } from "@/stats/percent";
 import type { ArtistStat, SongPair, SongStat } from "@/stats/queries";
-
-/** How many songs a decade's bar lists. */
-const DECADE_SONGS = 10;
 
 export async function Highlights({
   songs,
