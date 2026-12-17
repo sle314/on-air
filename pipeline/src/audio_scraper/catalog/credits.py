@@ -101,8 +101,14 @@ def recording_key(track: Track) -> str:
     """The recording a track is, whichever Shazam entry it was found under. The ISRC names
     it; without one only the exact artist and title do, so that covers, live takes and
     remixes ("Song (Live)", "Song - 2011 Remaster") stay apart."""
+    isrc = isrc_of(track)
+    return f"isrc:{isrc}" if isrc else f"name:{song_key(track)}"
+
+
+def isrc_of(track: Track) -> str | None:
+    """The track's ISRC in its plain form ("USRC17607839"), or None when it isn't one."""
     isrc = _NOT_ISRC.sub("", (track.isrc or "").upper())
-    return f"isrc:{isrc}" if _ISRC.match(isrc) else f"name:{song_key(track)}"
+    return isrc if _ISRC.match(isrc) else None
 
 
 def credited(track: Track, primary_name: str | None) -> list[Credit]:

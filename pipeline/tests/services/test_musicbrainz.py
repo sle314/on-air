@@ -282,3 +282,49 @@ async def test_an_unknown_artist_is_none_and_lasting_refusals_raise() -> None:
         assert await musicbrainz.artist("gone") is None
         with pytest.raises(httpx.HTTPStatusError):
             await musicbrainz.area("busy")
+
+
+@pytest.mark.parametrize("pseudo", ["XE", "XW"])
+def test_europe_and_the_world_are_not_an_artists_state(pseudo: str) -> None:
+    data = MusicBrainzData(
+        artists={
+            "filed": {"id": "filed", "country": pseudo, "area": {"id": "region"}},
+            "started": {"id": "started", "country": pseudo, "begin-area": {"id": "serbia"}},
+        },
+        areas={
+            "region": area("region", "Country", [pseudo]),
+            "serbia": area("serbia", "Country", ["RS"]),
+        },
+    )
+    assert data.state("filed") is None
+    assert data.areas_to_ask("filed") == []
+    assert data.state("started") == "RS"
+
+
+def test_an_area_climbs_to_what_contains_it_today_over_what_once_did() -> None:
+    town: Record = {
+        "id": "town",
+        "type": "City",
+        "relations": [
+            {"type": "part of", "direction": "backward", "ended": True, "area": {"id": "yu"}},
+            {"type": "part of", "direction": "backward", "ended": False, "area": {"id": "rs"}},
+        ],
+    }
+    data = MusicBrainzData(
+        artists={"band": {"id": "band", "country": "YU", "begin-area": {"id": "town"}}},
+        areas={
+            "town": town,
+            "rs": area("rs", "Country", ["RS"]),
+            "yu": area("yu", "Country", ["YU"]),
+        },
+    )
+    assert data.state("band") == "RS"
+
+
+async def test_an_isrc_is_asked_in_its_plain_form_and_a_broken_one_is_searched(tmp_path) -> None:
+    lookups = FakeMusicBrainz()
+    lowercase = Track(key="low", artist="EKV", title="Song", isrc=" yua-01-86-00001 ")
+    broken = Track(key="broken", artist="EKV", title="Other", isrc="not-an-isrc")
+    found = await MusicBrainzFacts(JsonStore(tmp_path), lookups).song_facts([lowercase, broken])
+    assert lookups.asked[:2] == [ISRC, "search:Other"]
+    assert found["low"] == EKV_FACTS

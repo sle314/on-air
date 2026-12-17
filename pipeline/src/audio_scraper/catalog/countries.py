@@ -36,9 +36,9 @@ def release_day(text: str | None) -> date | None:
     """MusicBrainz dates may be only a year or a month: those count from their first day."""
     if not text:
         return None
-    parts = text.split("-")
+    year, month, day = [*text.split("-"), "1", "1"][:3]
     try:
-        return date(int(parts[0]), int(parts[1]) if len(parts) > 1 else 1, 1)
+        return date(int(year), int(month), int(day))
     except ValueError, IndexError:
         return None
 

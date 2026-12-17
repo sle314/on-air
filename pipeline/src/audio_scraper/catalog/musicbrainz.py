@@ -8,7 +8,7 @@ import httpx
 from pydantic import BaseModel, ConfigDict, Field, JsonValue
 
 from audio_scraper.catalog.countries import GONE_STATES
-from audio_scraper.catalog.credits import name_key, plain_title
+from audio_scraper.catalog.credits import isrc_of, name_key, plain_title
 from audio_scraper.catalog.facts import ArtistFacts, SongFacts
 from audio_scraper.domain.models import Track
 from audio_scraper.http import NAMED_USER_AGENT
@@ -24,6 +24,8 @@ SEARCH_LIMIT = 25
 # How far MusicBrainz must rank one artist above another of the same name to take it.
 CLEAR_LEAD = 10
 MAX_PAUSE_S = 60.0
+# MusicBrainz files some artists under Europe or the whole world, which no state is.
+_NOT_STATES = GONE_STATES | {"XE", "XW"}
 
 type Record = dict[str, JsonValue]
 
@@ -107,6 +109,7 @@ class FoundArtist(_Parsed):
 class AreaLink(_Parsed):
     type: str
     direction: str
+    ended: bool = False
     area: AreaRef | None = None
 
 
@@ -118,15 +121,17 @@ class Area(_Parsed):
 
     @property
     def parent(self) -> str | None:
+        """The area containing this one today, else one that once did: a town can keep an
+        ended "part of" link to a state it no longer lies in."""
         # "part of", read backwards, points from this area to the one containing it.
-        return next(
-            (
-                link.area.id
-                for link in self.relations
-                if link.type == "part of" and link.direction == "backward" and link.area
-            ),
-            None,
-        )
+        containing = [
+            link
+            for link in self.relations
+            if link.type == "part of" and link.direction == "backward" and link.area
+        ]
+        current = [link for link in containing if not link.ended]
+        link = next(iter(current or containing), None)
+        return link.area.id if link and link.area else None
 
 
 @dataclass(frozen=True)
@@ -164,16 +169,16 @@ class MusicBrainzData:
     def recording(self, track: Track) -> Recording | None:
         """The earliest released recording the track's ISRC was given to, else the earliest
         found under its artist and title."""
-        if track.isrc and (by_isrc := self.recordings.get(track.isrc)):
+        isrc = isrc_of(track)
+        if isrc and (by_isrc := self.recordings.get(isrc)):
             return _earliest(Recording.model_validate(raw) for raw in by_isrc)
         found = (Recording.model_validate(raw) for raw in self.searches.get(search_key(track), []))
         return _earliest(recording for recording in found if recording.is_song(track))
 
     def needs_search(self, track: Track) -> bool:
         """MusicBrainz doesn't know the ISRC, or there is none, and it wasn't searched yet."""
-        known = bool(track.isrc) and (
-            track.isrc not in self.recordings or bool(self.recordings[track.isrc])
-        )
+        isrc = isrc_of(track)
+        known = isrc is not None and (isrc not in self.recordings or bool(self.recordings[isrc]))
         return not known and search_key(track) not in self.searches
 
     def artist(self, mbid: str) -> Artist | None:
@@ -215,7 +220,7 @@ class MusicBrainzData:
         artist = self.artist(mbid)
         if artist is None:
             return None
-        if artist.country and artist.country not in GONE_STATES:
+        if artist.country and artist.country not in _NOT_STATES:
             return artist.country
         for start in (artist.begin_area, artist.area):
             if start and (state := self._country_of(start.id)):
@@ -225,7 +230,7 @@ class MusicBrainzData:
     def areas_to_ask(self, mbid: str) -> list[str]:
         """The next area to look up on the way to the artist's state today, if any."""
         artist = self.artist(mbid)
-        if artist is None or (artist.country and artist.country not in GONE_STATES):
+        if artist is None or (artist.country and artist.country not in _NOT_STATES):
             return []
         missing: list[str] = []
         for start in (artist.begin_area, artist.area):
@@ -271,7 +276,7 @@ def _phrase(text: str) -> str:
 
 
 def _is_state(area: Area) -> bool:
-    return area.type == "Country" and bool(area.codes) and area.codes[0] not in GONE_STATES
+    return area.type == "Country" and bool(area.codes) and area.codes[0] not in _NOT_STATES
 
 
 class MusicBrainzLookups(Protocol):

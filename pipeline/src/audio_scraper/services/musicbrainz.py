@@ -3,7 +3,7 @@ from collections.abc import Iterable
 
 import httpx
 
-from audio_scraper.catalog.credits import name_key
+from audio_scraper.catalog.credits import isrc_of, name_key
 from audio_scraper.catalog.facts import ArtistFacts, SongFacts
 from audio_scraper.catalog.musicbrainz import MusicBrainzData, MusicBrainzLookups, search_key
 from audio_scraper.domain.models import Track
@@ -83,7 +83,7 @@ async def _refresh(
     know by one, then asks about the artists credited on what it found, then about the areas
     that lead to a state for artists filed under one that's gone. A failed request is
     skipped and asked again on the next load."""
-    isrcs = {track.isrc for track in tracks if track.isrc}
+    isrcs = {isrc for track in tracks if (isrc := isrc_of(track))}
     for isrc in sorted(isrcs - data.recordings.keys()):
         try:
             data.recordings[isrc] = await lookups.recordings(isrc)

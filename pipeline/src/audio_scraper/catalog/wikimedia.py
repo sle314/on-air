@@ -56,6 +56,10 @@ class _FilePage(_Parsed):
     imageinfo: list[_ImageInfo] = Field(default_factory=list)
 
 
+class CommonsRefusedError(httpx.HTTPError):
+    """Commons answered, but with an error (rate limit, lag) instead of the files."""
+
+
 class WikimediaLookups(Protocol):
     async def portraits(self, items: Sequence[str]) -> dict[str, str | None]: ...
     async def files(self, names: Sequence[str]) -> dict[str, Record | None]: ...
@@ -104,7 +108,10 @@ class Wikimedia:
         )
         query = answer.get("query") if isinstance(answer, dict) else None
         if not isinstance(query, dict):
-            return dict.fromkeys(names)
+            # The MediaWiki API reports refusals like "ratelimited" or "maxlag" with a 200.
+            self._throttle.slow_down()
+            error = answer.get("error") if isinstance(answer, dict) else None
+            raise CommonsRefusedError(str(error))
         renamed = {
             entry["from"]: entry["to"]
             for entry in _list(query.get("normalized"))

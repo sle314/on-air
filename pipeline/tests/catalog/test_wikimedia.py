@@ -125,3 +125,32 @@ async def test_a_refused_batch_keeps_what_came_before_and_is_asked_again(tmp_pat
     lookups = FakeWikimedia()
     images = await WikimediaImages(store, lookups).artist_images([artist("Q1")])
     assert (images, lookups.asked) == ({"wikidata:Q1": IMAGE}, [[FILE]])
+
+
+@respx.mock
+async def test_a_refusal_in_a_normal_reply_is_not_saved_as_no_photo(tmp_path) -> None:
+    entity = "http://www.wikidata.org/entity/"
+    path = "http://commons.wikimedia.org/wiki/Special:FilePath/"
+    respx.get(WIKIDATA_SPARQL).respond(
+        json={
+            "results": {
+                "bindings": [
+                    {"item": {"value": f"{entity}Q1"}, "image": {"value": f"{path}{FILE}"}}
+                ]
+            }
+        }
+    )
+    commons = respx.get(COMMONS_API).mock(
+        side_effect=[
+            httpx.Response(200, json={"error": {"code": "ratelimited"}}),
+            httpx.Response(200, json={"query": {"pages": [file_page()]}}),
+        ]
+    )
+    store = JsonStore(tmp_path)
+    throttle = Throttle(0)
+    async with httpx.AsyncClient() as http:
+        images = WikimediaImages(store, Wikimedia(http, throttle))
+        assert await images.artist_images([artist("Q1")]) == {}
+        assert throttle.interval_s > 0
+        assert await images.artist_images([artist("Q1")]) == {"wikidata:Q1": IMAGE}
+    assert commons.call_count == 2

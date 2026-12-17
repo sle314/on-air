@@ -19,6 +19,8 @@ from audio_scraper.catalog.countries import release_day, song_countries
         ({"GB", "RS"}, date(1985, 1, 1), {"GB": False, "RS": False, "YU": True}),
         # Without a first release date, only today's states.
         ({"RS"}, None, {"RS": False}),
+        # Out four days after Croatia's independence.
+        ({"HR"}, release_day("1991-06-28"), {"HR": False}),
     ],
 )
 def test_a_song_gets_a_former_state_only_when_released_inside_it(
@@ -32,7 +34,7 @@ def test_a_song_gets_a_former_state_only_when_released_inside_it(
     [
         ("1986", date(1986, 1, 1)),
         ("1986-05", date(1986, 5, 1)),
-        ("1986-05-20", date(1986, 5, 1)),
+        ("1986-05-20", date(1986, 5, 20)),
         ("", None),
         (None, None),
         ("soon", None),
