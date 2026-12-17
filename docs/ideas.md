@@ -93,6 +93,10 @@ moves to a plan in `docs/tasks/` and is crossed off here.
 
 ## Spotify playlists for episodes — 2026-12-15
 
+- **On hold (2026-12-17):** wait until the site is released and people ask for it. A first
+  version (song links plus a playlist per episode) is on the `spotify` branch, built on
+  `main` as of 2026-12-16; it needs rebasing onto the reviewed pipeline and site first, and
+  has never run against the real Spotify.
 - Make a Spotify playlist of each episode's songs, in the order they were played, and link it
   from the episode page.
 - Matching songs to Spotify: most stored songs already have an ISRC (319 of 334 on
