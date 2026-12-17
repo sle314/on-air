@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronDown } from "lucide-react";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { cn } from "@/shared/utils";
 
 /** Room kept between an open panel and the window's edge. */
@@ -22,18 +22,25 @@ export function Dropdown({
   const details = useRef<HTMLDetailsElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const [shift, setShift] = useState(0);
+  const [open, setOpen] = useState(false);
   // Where the filters wrap decides where a button lands, so the panel moves back on screen
-  // once it opens instead of trusting its side.
-  const placePanel = () => {
+  // once it opens, and again as the window resizes, instead of trusting its side.
+  const placePanel = useCallback(() => {
     const box = panel.current?.getBoundingClientRect();
-    if (!details.current?.open || !box) return setShift(0);
-    const unshifted = box.left - shift;
+    const isOpen = details.current?.open ?? false;
     const width = document.documentElement.clientWidth;
-    const over = unshifted + box.width - (width - EDGE);
-    setShift(
-      over > 0 ? -Math.min(over, unshifted - EDGE) : unshifted < EDGE ? EDGE - unshifted : 0,
-    );
-  };
+    setShift((current) => {
+      if (!isOpen || !box) return 0;
+      const unshifted = box.left - current;
+      const over = unshifted + box.width - (width - EDGE);
+      return over > 0 ? -Math.min(over, unshifted - EDGE) : unshifted < EDGE ? EDGE - unshifted : 0;
+    });
+  }, []);
+  useEffect(() => {
+    if (!open) return;
+    window.addEventListener("resize", placePanel);
+    return () => window.removeEventListener("resize", placePanel);
+  }, [open, placePanel]);
   useEffect(() => {
     const close = (event: Event) => {
       const element = details.current;
@@ -54,7 +61,14 @@ export function Dropdown({
     };
   }, []);
   return (
-    <details ref={details} className="group relative" onToggle={placePanel}>
+    <details
+      ref={details}
+      className="group relative"
+      onToggle={() => {
+        setOpen(details.current?.open ?? false);
+        placePanel();
+      }}
+    >
       <summary className="flex h-8 max-w-64 cursor-pointer list-none items-center gap-1.5 rounded-lg border border-input px-2.5 text-sm [&::-webkit-details-marker]:hidden">
         <span className="truncate">{summary}</span>
         <ChevronDown

@@ -8,12 +8,21 @@ import {
   sampleShowId,
 } from "@/testing/sample";
 
-/** The sitemap as built with `SITE_URL` set to `siteUrl`, which is read as the site loads. */
-async function sitemapFor(siteUrl: string) {
+/** The site as loaded with `SITE_URL` set to `siteUrl`, which is read as the site loads. */
+async function siteAt(siteUrl: string) {
   vi.stubEnv("SITE_URL", siteUrl);
   vi.resetModules();
-  const { default: sitemap } = await import("@/app/sitemap");
-  return (await sitemap()).map((entry) => entry.url);
+  const { default: sitemap, generateSitemaps } = await import("@/app/sitemap");
+  const { default: robots } = await import("@/app/robots");
+  return { sitemap, generateSitemaps, robots };
+}
+
+/** Every address of every part of the sitemap. */
+async function sitemapFor(siteUrl: string) {
+  const { sitemap, generateSitemaps } = await siteAt(siteUrl);
+  const parts = await generateSitemaps();
+  const entries = await Promise.all(parts.map(({ id }) => sitemap({ id: Promise.resolve(id) })));
+  return entries.flat().map((entry) => entry.url);
 }
 
 describe.skipIf(skipWithoutDatabase)("sitemap", () => {
@@ -69,7 +78,21 @@ describe.skipIf(skipWithoutDatabase)("sitemap", () => {
     );
   });
 
+  it("splits by kind of page, and robots.txt names every part", async () => {
+    const { sitemap, generateSitemaps, robots } = await siteAt("https://radio.example");
+    const ids = ["pages-0", "episodes-0", "songs-0", "artists-0"];
+    expect(await generateSitemaps()).toEqual(ids.map((id) => ({ id })));
+    expect((await robots()).sitemap).toEqual(
+      ids.map((id) => `https://radio.example/sitemap/${id}.xml`),
+    );
+    const shows = await sitemap({ id: Promise.resolve("pages-0") });
+    expect(shows.map((entry) => entry.url)).toContain("https://radio.example/shows/sample-show");
+    expect(await sitemap({ id: Promise.resolve("songs-1") })).toEqual([]);
+    expect(await sitemap({ id: Promise.resolve("junk-0") })).toEqual([]);
+  });
+
   it("is empty until the site knows its own address", async () => {
     expect(await sitemapFor("")).toEqual([]);
+    expect((await (await siteAt("")).robots()).sitemap).toBeUndefined();
   });
 });

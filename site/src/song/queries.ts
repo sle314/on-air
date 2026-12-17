@@ -49,7 +49,10 @@ export async function getSong(trackId: number): Promise<Song | undefined> {
     join recordings r on r.recording = copy.recording
     join tracks display on display.id = r.track_id
     where copy.id = ${trackId}
-      and exists (select from airings a where a.recording = r.recording)`);
+      and exists (
+          select from airings a
+          where a.recording = any(array(select c.recording from tracks c where c.id = ${trackId}))
+      )`);
   return song;
 }
 

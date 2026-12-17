@@ -113,15 +113,23 @@ function DrillRow({
   const item = useRef<HTMLLIElement>(null);
   const t = useTranslations("drill");
   const node = row.node && opensUnder(row.node.kind, above) ? row.node : undefined;
+  const request = useRef<AbortController | null>(null);
+
+  useEffect(() => () => request.current?.abort(), []);
 
   const fetchChildren = async () => {
     if (!node) return;
+    request.current?.abort();
+    const controller = new AbortController();
+    request.current = controller;
     setLoad({ state: "loading" });
     try {
-      const response = await fetch(childrenUrl(node));
+      const response = await fetch(childrenUrl(node), { signal: controller.signal });
       if (!response.ok) throw new Error(`children ${response.status}`);
-      setLoad({ state: "done", children: (await response.json()) as Children });
+      const children = (await response.json()) as Children;
+      if (!controller.signal.aborted) setLoad({ state: "done", children });
     } catch {
+      if (controller.signal.aborted) return;
       setLoad({ state: "failed", focus: item.current?.contains(document.activeElement) ?? false });
     }
   };
@@ -134,6 +142,10 @@ function DrillRow({
 
   const toggle = () => {
     setOpen(!open);
+    if (open && load.state === "loading") {
+      request.current?.abort();
+      setLoad({ state: "idle" });
+    }
     if (!open && (load.state === "idle" || load.state === "failed")) void fetchChildren();
   };
 

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { airDate, allOfList } from "@/i18n/format";
 import { absolute, pageMetadata } from "@/seo/metadata";
-import { artistPath, songPath } from "@/shared/urls";
+import { artistPath, imageUrl, songPath } from "@/shared/urls";
 import type { Artist, ArtistSong } from "./queries";
 
 /** How many of the artist's songs its description and structured data name. */
@@ -35,7 +35,7 @@ export function artistJsonLd(artist: Artist, songs: ArtistSong[]) {
     "@type": "MusicGroup",
     name: artist.name,
     url: absolute(artistPath(artist.slug)),
-    image: artist.photo?.url ?? artist.songCover ?? undefined,
+    image: imageUrl(artist.photo?.url ?? artist.songCover) ?? undefined,
     track: songs.slice(0, NAMED_SONGS).map((song) => ({
       "@type": "MusicRecording",
       name: song.title,

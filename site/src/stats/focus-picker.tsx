@@ -2,16 +2,15 @@
 
 import { X } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
-import { nameKey } from "@/search/fold";
+import { useMemo, useState, useTransition } from "react";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 
 export interface SongOption {
   /** "Title – Artist", as the song field shows it. */
   label: string;
-  /** The names of its credited artists, the first one put in the artist field. */
-  artists: string[];
+  /** Its first credited artist, put in the artist field when the song is picked. */
+  artist: string | null;
 }
 
 interface Text {
@@ -31,13 +30,18 @@ export function FocusPicker({
   song,
   artists,
   songs,
+  songArtists,
   href,
   text,
 }: {
   artist: string | null;
   song: string | null;
   artists: string[];
+  /** The songs to offer: only the picked artist's once one is picked. Matched on the server,
+   * where the name folding lives, so the client needs no folding tables. */
   songs: SongOption[];
+  /** The names in `artists` credited on the picked song, so picking one of them keeps it. */
+  songArtists: string[];
   /** The page's address with its filters, without an artist or song. */
   href: string;
   text: Text;
@@ -50,10 +54,7 @@ export function FocusPicker({
     setShown({ artist, song });
     setTyped({ artist: artist ?? "", song: song ?? "" });
   }
-  const artistKey = artist ? nameKey(artist) : "";
-  const offeredSongs = artistKey
-    ? songs.filter((option) => option.artists.some((name) => nameKey(name) === artistKey))
-    : songs;
+  const songLabels = useMemo(() => songs.map((option) => option.label), [songs]);
 
   const open = (picked: { artist?: string | null; song?: string | null }) =>
     startTransition(() => {
@@ -65,23 +66,19 @@ export function FocusPicker({
         scroll: false,
       });
     });
-  const songCredits = (label: string | null) =>
-    songs.find((option) => option.label === label)?.artists ?? [];
-
   const chooseArtist = (value: string, picked: boolean) => {
     setTyped((now) => ({ ...now, artist: value }));
     if (!picked) return;
-    const found = artists.find((name) => nameKey(name) === nameKey(value));
+    const found = named(artists, (name) => name, value);
     if (!found || found === artist) return;
-    const keepSong = songCredits(song).some((name) => nameKey(name) === nameKey(found));
-    open({ artist: found, song: keepSong ? song : null });
+    open({ artist: found, song: songArtists.includes(found) ? song : null });
   };
   const chooseSong = (value: string, picked: boolean) => {
     setTyped((now) => ({ ...now, song: value }));
     if (!picked) return;
-    const found = offeredSongs.find((option) => nameKey(option.label) === nameKey(value));
+    const found = named(songs, (option) => option.label, value);
     if (!found || found.label === song) return;
-    open({ artist: found.artists[0] ?? artist, song: found.label });
+    open({ artist: found.artist ?? artist, song: found.label });
   };
 
   return (
@@ -105,7 +102,7 @@ export function FocusPicker({
         label={text.song}
         placeholder={text.songPlaceholder}
         value={typed.song}
-        options={offeredSongs.map((option) => option.label)}
+        options={songLabels}
         onChange={chooseSong}
         onEnter={() => typed.song.trim() && open({ artist, song: typed.song.trim() })}
         clear={text.clearSong}
@@ -130,6 +127,16 @@ export function FocusPicker({
         </Button>
       )}
     </div>
+  );
+}
+
+/** The option a picked or pasted value names, ignoring case and surrounding space. Enter sends
+ * anything else to the server, which also matches it however it is accented or punctuated. */
+function named<T>(options: T[], nameOf: (option: T) => string, value: string): T | undefined {
+  const wanted = value.trim().toLocaleLowerCase();
+  return (
+    options.find((option) => nameOf(option) === value) ??
+    options.find((option) => nameOf(option).toLocaleLowerCase() === wanted)
   );
 }
 

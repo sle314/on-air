@@ -1,10 +1,12 @@
 import { artistSongs, getArtist } from "@/artist/queries";
+import type { ChildScope } from "@/db/scope";
 import type { ChildRequest } from "@/drill/child-request";
 import { getEpisode, tracklist } from "@/episode/queries";
 import type { Translate } from "@/i18n/index";
 import { airingRow, type ListRow, type RowMessage, songRow, tracklistRow } from "@/list/rows";
 import { getShowById } from "@/show/queries";
 import { getSong, songEpisodes } from "@/song/queries";
+import { countedScope } from "@/stats/counted-scope";
 import { keptSongs } from "@/stats/song-filter";
 
 /** What an opened row shows: its children, all text formatted for the client to draw. */
@@ -25,9 +27,10 @@ export async function childrenOf(
   request: ChildRequest,
   t: Translate<ChildMessage>,
 ): Promise<Children | null> {
-  const { id, scope } = request;
-  const { show } = scope;
+  const { id } = request;
+  const { show } = request.scope;
   if (show !== undefined && !(await getShowById(show))) return null;
+  const scope = await countedChildScope(request.scope);
   switch (request.kind) {
     case "artist": {
       if (!(await getArtist(id))) return null;
@@ -53,4 +56,15 @@ export async function childrenOf(
       };
     }
   }
+}
+
+/** The scope as the stats page counts it, so picked ids that aren't the show's episodes, and
+ * ranges holding the same episodes, can't each make a cache entry of their own. */
+async function countedChildScope(scope: ChildScope): Promise<ChildScope> {
+  const { show, from, to, episodes } = scope;
+  if (show === undefined || (from === undefined && to === undefined && episodes === undefined)) {
+    return scope;
+  }
+  const { counted } = await countedScope(show, from, to, episodes);
+  return { ...scope, from: counted.from, to: counted.to, episodes: counted.episodes };
 }

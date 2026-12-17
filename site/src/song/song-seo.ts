@@ -3,7 +3,7 @@ import { getTranslations } from "next-intl/server";
 import type { CreditedArtist } from "@/db/sql";
 import { airDate } from "@/i18n/format";
 import { absolute, pageMetadata } from "@/seo/metadata";
-import { artistPath, songPath } from "@/shared/urls";
+import { artistPath, imageUrl, songPath } from "@/shared/urls";
 import type { Song, SongEpisode } from "./queries";
 
 export async function songMetadata(song: Song, episodes: SongEpisode[]): Promise<Metadata> {
@@ -34,7 +34,7 @@ export function songJsonLd(song: Song, artists: CreditedArtist[]) {
     "@type": "MusicRecording",
     name: song.title,
     url: absolute(songPath(song.slug)),
-    image: song.coverUrl ?? undefined,
+    image: imageUrl(song.coverUrl) ?? undefined,
     datePublished: song.firstReleased ?? undefined,
     inAlbum: song.album ? { "@type": "MusicAlbum", name: song.album } : undefined,
     byArtist:

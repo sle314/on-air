@@ -22,7 +22,10 @@ export function parseChildRequest(
   const show = search.get("show");
   const showId = show === null ? undefined : plainId(show);
   if (!node || nodeId === null || showId === null) return null;
-  return { kind: node, id: nodeId, scope: scopeOf(search, showId) };
+  const scope = scopeOf(search, showId);
+  // Picked episodes are checked against their show's episodes, so they need one.
+  if (scope.episodes !== undefined && showId === undefined) return null;
+  return { kind: node, id: nodeId, scope };
 }
 
 /** The address `parseChildRequest` reads a row's children request from. */

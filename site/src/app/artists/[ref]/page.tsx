@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { ArtistPhoto } from "@/artist/artist-photo";
+import { ArtistPhoto, photoCredit } from "@/artist/artist-photo";
 import { artistJsonLd, artistMetadata } from "@/artist/artist-seo";
 import { artistBySlug, artistSongs, getArtist } from "@/artist/queries";
 import { Artwork } from "@/artwork/artwork";
@@ -15,7 +15,6 @@ import { JsonLd } from "@/seo/json-ld";
 import { OutLink } from "@/shared/out-link";
 import { fromSlug } from "@/shared/ref";
 import { SectionHeading } from "@/shared/section-heading";
-import { hostName } from "@/shared/urls";
 import { statsHref } from "@/stats/stats-query";
 
 interface Props {
@@ -37,6 +36,7 @@ export default async function ArtistPage({ params }: Props) {
   const [t, tc] = await Promise.all([getTranslations(), getTranslations("countries")]);
   const songs = await artistSongs(artist.id);
   const photo = artist.photo;
+  const credit = photo && photoCredit(photo);
   return (
     <div className="space-y-10">
       <JsonLd data={artistJsonLd(artist, songs)} />
@@ -50,13 +50,13 @@ export default async function ArtistPage({ params }: Props) {
             header
           />
         )}
-        {photo && (
+        {photo && credit && (
           <ArtistPhoto
             photo={photo}
             name={artist.name}
-            credit={t.rich(photo.author ? "artist.photoBy" : "artist.photoFrom", {
+            credit={t.rich(credit.key, {
               author: photo.author ?? "",
-              host: hostName(photo.pageUrl),
+              host: credit.host,
               link: (chunks) => <OutLink href={photo.pageUrl}>{chunks}</OutLink>,
             })}
           />

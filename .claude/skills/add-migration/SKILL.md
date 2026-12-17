@@ -20,7 +20,10 @@ and recorded in `schema_migrations`. The site never defines tables; it pulls the
    `0007_version_key.sql`).
 3. **Grants.** New tables are readable by the site's role through default privileges. A new
    **view** is not: add `grant select on <view> to audio_scraper_reader;` (see
-   `0006_airings.sql`).
+   `0006_airings.sql`). Because of those default privileges every new table is readable by
+   the site's login the moment it is created, so a table holding anything the public site
+   must not read (tokens, personal data, internal notes) needs
+   `revoke select on <table> from audio_scraper_reader;` in the same migration.
 4. **Pipeline code**: update the upserts and loading in `pipeline/src/audio_scraper/db/`
    (`upsert.py`, `load.py`, `rows.py`) and the domain models if the data is new.
 5. **Pipeline tests** in `pipeline/tests/db/test_load.py`: the data lands and reloads

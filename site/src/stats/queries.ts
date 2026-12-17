@@ -39,14 +39,19 @@ export interface ArtistStat extends ArtistSummary {
   lastAired: string;
 }
 
-/** Each airing `a` with its episode `e`, for keeping to a scope with `inScope`. */
-const FROM_AIRINGS = sql`from airings a join episodes e on e.id = a.episode_id`;
+/** Keeps the airings `a` to a scope's episodes. A join on the episode can't reach inside the
+ * view, which would then be built for every play in the database; this filter can. */
+const airingsIn = (scope: StatsScope) =>
+  sql`a.episode_id = any(array(select e.id from episodes e where ${inScope(scope)}))`;
+
+/** Each airing `a` with its episode `e`, for the episode's columns. */
+const WITH_EPISODE = sql`from airings a join episodes e on e.id = a.episode_id`;
 
 /** Each song once per episode of the scope it aired in. */
 const airedOnce = (scope: StatsScope) => sql`aired as (
     select distinct a.episode_id, a.recording
-    ${FROM_AIRINGS}
-    where ${inScope(scope)}
+    from airings a
+    where ${airingsIn(scope)}
 )`;
 
 // Every row of a scope at once, cached per scope, so sorting, filtering and paging never
@@ -68,10 +73,10 @@ export async function songStats(scope: StatsScope): Promise<SongStat[]> {
         count(distinct a.episode_id)::int as episodes,
         min(${airDate("e")})::text as "firstAired",
         max(${airDate("e")})::text as "lastAired"
-    ${FROM_AIRINGS}
+    ${WITH_EPISODE}
     join recordings r on r.recording = a.recording
     join tracks display on display.id = r.track_id
-    where ${inScope(scope)}
+    where ${airingsIn(scope)}
     group by r.recording, r.track_id, r.title, r.artist, r.cover_url, display.id`);
 }
 
@@ -86,10 +91,10 @@ export async function artistStats(scope: StatsScope): Promise<ArtistStat[]> {
         count(*)::int as plays,
         count(distinct a.recording)::int as songs,
         max(${airDate("e")})::text as "lastAired"
-    ${FROM_AIRINGS}
+    ${WITH_EPISODE}
     join credited c on c.recording = a.recording
     join artists ar on ar.id = c.artist_id
-    where ${inScope(scope)}
+    where ${airingsIn(scope)}
     group by ar.id`);
 }
 
@@ -119,8 +124,8 @@ export async function episodeLinks(scope: StatsScope): Promise<EpisodeLink[]> {
   cacheLoadedData();
   return rows<EpisodeLink>(sql`
     select a.recording, a.episode_id::int as episode, count(*)::int as plays
-    ${FROM_AIRINGS}
-    where ${inScope(scope)}
+    from airings a
+    where ${airingsIn(scope)}
     group by a.recording, a.episode_id`);
 }
 
@@ -186,8 +191,8 @@ export async function airingsByYear(scope: StatsScope, recordings: string[]): Pr
   cacheLoadedData();
   return rows<YearCount>(sql`
     select extract(year from ${airDate("e")})::int as year, count(*)::int as count
-    ${FROM_AIRINGS}
-    where ${inScope(scope)} and ${inList(sql`a.recording`, recordings)}
+    ${WITH_EPISODE}
+    where ${airingsIn(scope)} and ${inList(sql`a.recording`, recordings)}
     group by 1
     order by 1`);
 }
@@ -211,9 +216,12 @@ export async function neighbours(
             a.recording,
             lag(a.recording) over running as before,
             lead(a.recording) over running as after
-        ${FROM_AIRINGS}
-        where ${inScope(scope)}
-          and a.episode_id in (select episode_id from airings where recording = ${recording})
+        from airings a
+        where a.episode_id = any(array(
+            select e.id from episodes e
+            where ${inScope(scope)}
+              and e.id in (select episode_id from airings where recording = ${recording})
+        ))
         window running as (partition by a.episode_id order by a.start_s, a.recording)
     )
     select 'before' as side, before as recording, count(*)::int as count

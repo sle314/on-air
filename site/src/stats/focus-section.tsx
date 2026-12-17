@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { airDate } from "@/i18n/format";
+import { nameKey } from "@/search/fold";
 import { artistPath } from "@/shared/urls";
 import { type AiredIn, sharedEpisodes } from "@/stats/aired-in";
 import { type Focus, type Picked, songLabel } from "@/stats/focus";
@@ -37,12 +38,18 @@ export async function FocusField({
 }) {
   const t = await getTranslations("highlights.focus");
   const byName = (a: string, b: string) => a.localeCompare(b);
-  const songOptions = [...new Map(songs.map((song) => [songLabel(song), song])).values()]
-    .map((song) => ({
-      label: songLabel(song),
-      artists: song.artists.map((credited) => credited.name),
-    }))
+  const artist = picked.artist?.name ?? query.artist;
+  const song = picked.song ? songLabel(picked.song) : query.song;
+  const artistKey = artist ? nameKey(artist) : "";
+  const byLabel = new Map(songs.map((each) => [songLabel(each), each]));
+  const songOptions = [...byLabel.entries()]
+    .filter(([, each]) => !artistKey || each.artists.some((one) => one.nameKey === artistKey))
+    .map(([label, each]) => ({ label, artist: each.artists[0]?.name ?? null }))
     .toSorted((a, b) => byName(a.label, b.label));
+  const songKeys = new Set(
+    (song ? byLabel.get(song)?.artists : undefined)?.map((one) => one.nameKey),
+  );
+  const artistNames = [...new Set(artists.map((each) => each.name))].toSorted(byName);
   const missing = [
     ...(picked.unknown.artist && query.artist ? [query.artist] : []),
     ...(picked.unknown.song && query.song ? [query.song] : []),
@@ -50,10 +57,11 @@ export async function FocusField({
   return (
     <div className="space-y-2">
       <FocusPicker
-        artist={picked.artist?.name ?? query.artist}
-        song={picked.song ? songLabel(picked.song) : query.song}
-        artists={[...new Set(artists.map((artist) => artist.name))].toSorted(byName)}
+        artist={artist}
+        song={song}
+        artists={artistNames}
         songs={songOptions}
+        songArtists={artists.filter((each) => songKeys.has(each.nameKey)).map((each) => each.name)}
         href={statsHref({ ...query, artist: null, song: null }, "highlights")}
         text={{
           artist: t("artist"),

@@ -48,3 +48,19 @@ test("robots keep crawlers out of search results and the API", async ({ request 
   expect(robots).toContain("Disallow: /search");
   expect(robots).toContain("Disallow: /api/");
 });
+
+test("pages are sent with headers that keep browsers from guessing or framing them", async ({
+  request,
+}) => {
+  const response = await request.get("/");
+  expect(response.headers()["x-content-type-options"]).toBe("nosniff");
+  expect(response.headers()["x-frame-options"]).toBe("DENY");
+  expect(response.headers()["x-powered-by"]).toBeUndefined();
+});
+
+test("the sitemap is split by kind of page", async ({ request }) => {
+  const response = await request.get("/sitemap/pages-0.xml");
+  expect(response.status()).toBe(200);
+  expect(response.headers()["content-type"]).toContain("xml");
+  expect((await request.get("/sitemap/nothing-0.xml")).status()).toBe(404);
+});

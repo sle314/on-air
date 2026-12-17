@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
+import type { ReactNode } from "react";
 import { countryName } from "@/i18n/format";
 import { artistPath } from "@/shared/urls";
 import { type AiredIn, sharedEpisodes } from "@/stats/aired-in";
@@ -71,10 +72,16 @@ export async function Highlights({
   const labels = shares(songs, (song) => [song.label]);
   const byArtist = songsByArtist(artistSongs);
   const plays = (count: number) => tu("plays", { count });
-  const songsOf = (artist: ArtistStat) => ({
-    title: t("panel.songsBy", { name: artist.name }),
-    content: <SongPlays songs={byArtist.get(artist.id) ?? []} plays={plays} />,
-  });
+  // One panel per artist, reused by every card that lists them, so the page sends it once.
+  const panels = new Map<number, { title: string; content: ReactNode }>();
+  const songsOf = (artist: ArtistStat) => {
+    const made = panels.get(artist.id) ?? {
+      title: t("panel.songsBy", { name: artist.name }),
+      content: <SongPlays songs={byArtist.get(artist.id) ?? []} plays={plays} />,
+    };
+    panels.set(artist.id, made);
+    return made;
+  };
   return (
     <section aria-label={t("label")} className="space-y-4">
       <Glance

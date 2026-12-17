@@ -1,11 +1,11 @@
 import type { MetadataRoute } from "next";
-import { absolute } from "@/seo/metadata";
+import { sitemapUrls } from "@/seo/sitemaps";
 
-export default function robots(): MetadataRoute.Robots {
-  const sitemap = absolute("/sitemap.xml");
+export default async function robots(): Promise<MetadataRoute.Robots> {
+  const sitemap = await sitemapUrls();
   return {
     // Search results and the API are endless variations of pages already listed.
     rules: { userAgent: "*", allow: "/", disallow: ["/api/", "/search"] },
-    ...(sitemap ? { sitemap } : {}),
+    ...(sitemap.length > 0 ? { sitemap } : {}),
   };
 }

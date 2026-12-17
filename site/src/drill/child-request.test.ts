@@ -78,6 +78,7 @@ describe("parseChildRequest", () => {
     ] as const) {
       expect(parseChildRequest(kind, id, search(show === null ? "" : `show=${show}`))).toBeNull();
     }
+    expect(parseChildRequest("song", "1", search("e=4"))).toBeNull();
   });
 });
 

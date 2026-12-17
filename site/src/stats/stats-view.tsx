@@ -14,14 +14,9 @@ import type { SearchParams } from "@/shared/urls";
 import { listShows } from "@/show/queries";
 import { ARTIST_TABLE, SONG_TABLE } from "@/show/table-specs";
 import { airedIn } from "@/stats/aired-in";
+import { countedScope } from "@/stats/counted-scope";
 import { HighlightsTab } from "@/stats/highlights-tab";
-import {
-  artistStats,
-  episodeLinks,
-  playedTogether,
-  scopeEpisodes,
-  songStats,
-} from "@/stats/queries";
+import { artistStats, episodeLinks, playedTogether, songStats } from "@/stats/queries";
 import { artistsOfSongs, filtersSongs, genresOf, keptSongs } from "@/stats/song-filter";
 import {
   CountryPicker,
@@ -331,18 +326,12 @@ export async function StatsView({ searchParams, tab }: Props) {
   );
 }
 
-/** The analysed episodes in the query's range, and the scope its stats count. Picks a since
- * changed range left out are dropped, so what's counted and what the picker says agree; with
- * none left, the whole range counts. */
 async function loadScope(show: number, query: StatsQuery) {
-  const range = { show, from: query.from ?? undefined, to: query.to ?? undefined };
-  const inRange = await scopeEpisodes(range);
-  const inRangeIds = new Set(inRange.map((episode) => episode.id));
-  const stillPicked = query.episodes?.filter((id) => inRangeIds.has(id)) ?? [];
-  const episodes = stillPicked.length > 0 ? stillPicked : null;
-  return {
-    query: { ...query, episodes },
-    inRange,
-    counted: episodes ? { ...range, episodes } : range,
-  };
+  const { inRange, episodes, counted } = await countedScope(
+    show,
+    query.from ?? undefined,
+    query.to ?? undefined,
+    query.episodes,
+  );
+  return { query: { ...query, episodes }, inRange, counted };
 }

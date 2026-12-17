@@ -1,6 +1,6 @@
 import { createTranslator } from "next-intl";
 import { beforeAll, describe, expect, it } from "vitest";
-import { ANY_SONG } from "@/db/scope";
+import { ANY_SONG, type ChildScope } from "@/db/scope";
 import { childrenOf } from "@/drill/children";
 import { getShowById } from "@/show/queries";
 import { skipWithoutDatabase } from "@/testing/db";
@@ -8,6 +8,7 @@ import {
   notLoaded,
   sampleArtistIds,
   sampleEpisodeIds,
+  sampleGuestMixId,
   sampleShowId,
   sampleTrackIds,
 } from "@/testing/sample";
@@ -140,5 +141,24 @@ describe.skipIf(skipWithoutDatabase)("children of a row", () => {
       t,
     );
     expect(tooEarly?.rows).toEqual([]);
+  });
+
+  it("keeps picked episodes to the show's, and a range to the air days in it", async () => {
+    const queen = artistId("queen");
+    const live = episodeId("2026-01-09");
+    const scoped = (scope: Partial<ChildScope>) =>
+      childrenOf({ kind: "artist", id: queen, scope: { show: showId, ...ANY_SONG, ...scope } }, t);
+    const picked = await scoped({ episodes: [live, await sampleGuestMixId(), 999_999] });
+    expect(picked?.rows.map((row) => row.title)).toEqual(["Somebody To Love (Live)"]);
+    expect(picked?.rows[0]?.node?.scope?.episodes).toEqual([live]);
+    const strangers = await scoped({ episodes: [999_999] });
+    expect(strangers?.rows[0]?.node?.scope?.episodes).toBeUndefined();
+    const wide = await scoped({ from: "2000-01-01", to: "2099-12-31" });
+    const range = wide?.rows[0]?.node?.scope;
+    expect(range?.from).not.toBe("2000-01-01");
+    expect(range?.to).not.toBe("2099-12-31");
+    expect(wide?.rows.map((row) => row.title)).toEqual(
+      (await open("artist", queen, showId))?.rows.map((row) => row.title),
+    );
   });
 });

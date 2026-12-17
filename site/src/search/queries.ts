@@ -125,10 +125,13 @@ export async function searchCountries(key: string): Promise<string[]> {
   "use cache";
   cacheLoadedData("minutes");
   const found = await rows<{ country: string }>(sql`
-    with ${creditedArtists}
+    with ${creditedArtists},
+    matched as (select r.recording from recordings r where ${songMatches(key)})
     select rc.country from recording_countries rc
-    join recordings r on r.recording = rc.recording
-    where ${songMatches(key)} and exists (select from airings a where a.recording = r.recording)
+    where rc.recording = any(array(
+        select a.recording from airings a
+        where a.recording = any(array(select recording from matched))
+    ))
     union
     select ac.country from artist_countries ac
     join artists ar on ar.id = ac.artist_id
