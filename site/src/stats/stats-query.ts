@@ -1,7 +1,8 @@
 import { type CountryFilter, parseCountries, type SearchParams } from "@/list/table";
+import type { SongFilter } from "@/stats/song-filter";
 
 /** What the stats page counts, and the countries its lists keep, as its address gives them. */
-export interface StatsQuery extends CountryFilter {
+export interface StatsQuery extends CountryFilter, SongFilter {
   show: string | null;
   from: string | null;
   to: string | null;
@@ -18,6 +19,9 @@ const MAX_FOCUS = 200;
 
 export const MAX_PICKED = 500;
 
+/** More genres or labels than anyone ticks; past it the rest are dropped. */
+const MAX_NAMED = 100;
+
 const values = (raw: SearchParams, name: string) =>
   [raw[name]].flat().filter((value): value is string => value !== undefined && value !== "");
 
@@ -28,6 +32,11 @@ function day(value: string | undefined): string | null {
 }
 
 export function parseStatsQuery(raw: SearchParams): StatsQuery {
+  let releasedFrom = year(values(raw, "rfrom")[0]);
+  let releasedTo = year(values(raw, "rto")[0]);
+  if (releasedFrom !== null && releasedTo !== null && releasedFrom > releasedTo) {
+    [releasedFrom, releasedTo] = [releasedTo, releasedFrom];
+  }
   let from = day(values(raw, "from")[0]);
   let to = day(values(raw, "to")[0]);
   if (from && to && from > to) [from, to] = [to, from];
@@ -43,6 +52,10 @@ export function parseStatsQuery(raw: SearchParams): StatsQuery {
       picked.length > 0 ? [...new Set(picked)].slice(0, MAX_PICKED).sort((a, b) => a - b) : null,
     artist: focusOf(raw, "artist"),
     song: focusOf(raw, "song"),
+    genres: named(raw, "genre"),
+    labels: named(raw, "label"),
+    releasedFrom,
+    releasedTo,
     ...parseCountries(raw),
   };
 }
@@ -64,6 +77,10 @@ export function statsHref(query: Partial<StatsQuery>, tab: StatsTab = "played"):
   for (const id of query.episodes ?? []) search.append("e", String(id));
   for (const code of query.countries ?? []) search.append("country", code);
   if (query.except && query.countries?.length) search.set("except", "1");
+  for (const genre of query.genres ?? []) search.append("genre", genre);
+  for (const label of query.labels ?? []) search.append("label", label);
+  if (query.releasedFrom != null) search.set("rfrom", String(query.releasedFrom));
+  if (query.releasedTo != null) search.set("rto", String(query.releasedTo));
   if (tab === "highlights") {
     if (query.artist) search.set("artist", query.artist);
     if (query.song) search.set("song", query.song);
@@ -74,3 +91,13 @@ export function statsHref(query: Partial<StatsQuery>, tab: StatsTab = "played"):
 
 const focusOf = (raw: SearchParams, name: string) =>
   values(raw, name)[0]?.trim().slice(0, MAX_FOCUS) || null;
+
+const named = (raw: SearchParams, name: string) =>
+  [...new Set(values(raw, name).map((value) => value.trim().slice(0, MAX_FOCUS)))]
+    .filter((value) => value !== "")
+    .slice(0, MAX_NAMED)
+    .sort();
+
+function year(value: string | undefined): number | null {
+  return value && /^\d{4}$/.test(value) ? Number(value) : null;
+}

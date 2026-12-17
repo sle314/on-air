@@ -130,3 +130,16 @@ test("a count in highlights opens the episodes it counts", async ({ page }) => {
   await panel.getByRole("link").first().click();
   await expect(page).toHaveURL(/\/episodes\//);
 });
+
+test("stats keep only the picked genres, counting artists from those songs", async ({ page }) => {
+  await page.goto("/stats/highlights?show=sample-show");
+  const highlights = page.getByRole("region", { name: "Highlights" });
+  await expect(highlights.getByRole("link", { name: "Кукавица" }).first()).toBeVisible();
+  await page.locator("summary:visible", { hasText: "Any genre" }).click();
+  await page.getByRole("checkbox", { name: "Rock", exact: true }).check();
+  await page.keyboard.press("Escape");
+  await expect(page).toHaveURL(/\/stats\/highlights\?show=sample-show&genre=Rock$/);
+  await expect(page.locator("summary:visible", { hasText: "Rock" })).toBeVisible();
+  await expect(highlights.getByRole("link", { name: "Кукавица" })).toHaveCount(0);
+  await expect(highlights.getByRole("link", { name: /^Somebody To Love/ }).first()).toBeVisible();
+});

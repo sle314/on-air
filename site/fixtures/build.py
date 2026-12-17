@@ -51,7 +51,7 @@ def track(key: str, artist: str, title: str, **details: str) -> Track:
     )
 
 
-QUEEN = {"apple_artist_id": "3296287"}
+QUEEN = {"apple_artist_id": "3296287", "genre": "Rock", "label": "EMI"}
 SOMEBODY = track("q1", "Queen", "Somebody To Love", isrc="GBUM71405411", **QUEEN)
 REMASTER = track(
     "q2", "Queen", "Somebody To Love (Remastered 2011)", isrc="GBUM71405411", **QUEEN
@@ -71,7 +71,12 @@ TEXAS_SUN_NAMED = track(
     "kn", "Khruangbin & Leon Bridges", "Texas Sun", isrc="US38W1945606"
 )
 RED_RIGHT_HAND = track(
-    "nc", "Nick Cave & The Bad Seeds", "Red Right Hand", apple_artist_id="1225433"
+    "nc",
+    "Nick Cave & The Bad Seeds",
+    "Red Right Hand",
+    apple_artist_id="1225433",
+    genre="Alternative",
+    label="Mute",
 )
 CECA = track("cc", "Цеца", "Кукавица", isrc="RSA010600001", apple_artist_id="40981218")
 BANGS = track(

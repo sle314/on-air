@@ -1,7 +1,11 @@
 "use client";
 
 import { ChevronDown } from "lucide-react";
-import { type ReactNode, useEffect, useRef } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
+
+/** Room kept between an open panel and the window's edge. */
+const EDGE = 8;
+
 import { cn } from "@/shared/utils";
 
 /** A button that opens a panel below it, closing on a click outside or Escape. Built on
@@ -17,6 +21,20 @@ export function Dropdown({
   align?: "start" | "end";
 }) {
   const details = useRef<HTMLDetailsElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const [shift, setShift] = useState(0);
+  // Where the filters wrap decides where a button lands, so the panel moves back on screen
+  // once it opens instead of trusting its side.
+  const placePanel = () => {
+    const box = panel.current?.getBoundingClientRect();
+    if (!details.current?.open || !box) return setShift(0);
+    const unshifted = box.left - shift;
+    const width = document.documentElement.clientWidth;
+    const over = unshifted + box.width - (width - EDGE);
+    setShift(
+      over > 0 ? -Math.min(over, unshifted - EDGE) : unshifted < EDGE ? EDGE - unshifted : 0,
+    );
+  };
   useEffect(() => {
     const close = (event: Event) => {
       const element = details.current;
@@ -37,7 +55,7 @@ export function Dropdown({
     };
   }, []);
   return (
-    <details ref={details} className="group relative">
+    <details ref={details} className="group relative" onToggle={placePanel}>
       <summary className="flex h-8 max-w-64 cursor-pointer list-none items-center gap-1.5 rounded-lg border border-input px-2.5 text-sm [&::-webkit-details-marker]:hidden">
         <span className="truncate">{summary}</span>
         <ChevronDown
@@ -46,6 +64,8 @@ export function Dropdown({
         />
       </summary>
       <div
+        ref={panel}
+        style={shift ? { transform: `translateX(${shift}px)` } : undefined}
         className={cn(
           "absolute z-30 mt-1 max-h-96 w-[min(36rem,calc(100vw-2rem))] overflow-y-auto rounded-lg border bg-popover p-3 text-popover-foreground shadow-lg",
           align === "end" ? "right-0" : "left-0",

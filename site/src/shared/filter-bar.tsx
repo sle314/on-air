@@ -63,10 +63,15 @@ export function FilterBar({
       } else if (field instanceof HTMLInputElement && field.type === "date") {
         const year = Number.parseInt(field.value.slice(0, 4), 10);
         if (field.value === "" || year >= FIRST_YEAR) apply();
+      } else if (field instanceof HTMLInputElement && field.type === "number") {
+        if (field.value === "" || field.value.length === 4) apply();
       }
     };
     const left = (event: FocusEvent) => {
-      if (event.target instanceof HTMLInputElement && event.target.type === "date") apply();
+      const field = event.target;
+      if (field instanceof HTMLInputElement && (field.type === "date" || field.type === "number")) {
+        apply();
+      }
     };
     const toggled = (event: Event) => {
       if (event.target instanceof HTMLDetailsElement && !event.target.open) apply();

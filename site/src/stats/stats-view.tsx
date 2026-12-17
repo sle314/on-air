@@ -10,7 +10,7 @@ import {
   countrySummary,
   namedCountries,
 } from "@/countries/country-filter";
-import { airDate } from "@/i18n/format";
+import { airDate, anyOfList } from "@/i18n/format";
 import { OverviewList, OverviewListLoading } from "@/list/overview-list";
 import { artistRow, songRow } from "@/list/rows";
 import {
@@ -20,10 +20,12 @@ import {
   type SearchParams,
   SONG_TABLE,
 } from "@/list/table";
+import { ChoiceList } from "@/shared/choice-list";
 import { Dropdown } from "@/shared/dropdown";
 import { FilterBar } from "@/shared/filter-bar";
 import { SectionHeading } from "@/shared/section-heading";
 import { TabLinks } from "@/shared/tab-links";
+import { buttonVariants } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { listShows } from "@/show/queries";
 import { type AiredIn, airedIn } from "@/stats/aired-in";
@@ -42,6 +44,7 @@ import {
   scopeEpisodes,
   songStats,
 } from "@/stats/queries";
+import { artistsOfSongs, filtersSongs, keptSongs, valuesOf } from "@/stats/song-filter";
 import {
   parseStatsQuery,
   STATS_PATHS,
@@ -107,7 +110,7 @@ export async function StatsView({ searchParams, tab }: Props) {
   }
   const range = { show: show.id, from: query.from ?? undefined, to: query.to ?? undefined };
   const counted = query.episodes ? { ...range, episodes: query.episodes } : range;
-  const [inRange, songs, artists, together, links] = await Promise.all([
+  const [inRange, scopeSongs, scopeArtists, together, links] = await Promise.all([
     scopeEpisodes(range),
     songStats(counted),
     artistStats(counted),
@@ -117,7 +120,11 @@ export async function StatsView({ searchParams, tab }: Props) {
   const countedEpisodes = query.episodes
     ? inRange.filter((episode) => query.episodes?.includes(episode.id)).length
     : inRange.length;
+  const songs = keptSongs(scopeSongs, query);
+  const artists = filtersSongs(query) ? artistsOfSongs(songs, scopeArtists) : scopeArtists;
   const rowOptions = { show: show.id };
+  const named = (picked: string[], kind: "genres" | "labels") =>
+    picked.length <= 2 ? anyOfList(picked) : t(`stats.${kind}Picked`, { count: picked.length });
   const countries = namedCountries(
     [...countriesIn(songs, SONG_TABLE), ...countriesIn(artists, ARTIST_TABLE)],
     tc,
@@ -150,16 +157,6 @@ export async function StatsView({ searchParams, tab }: Props) {
                 className="w-36"
               />
             </Field>
-            {(countries.length > 0 || query.countries.length > 0) && (
-              <Field label={t("stats.countries")}>
-                <CountryPicker
-                  query={query}
-                  offered={countries}
-                  clear={statsHref({ ...query, countries: [], except: false }, tab)}
-                  t={tc}
-                />
-              </Field>
-            )}
             {inRange.length > 0 && (
               <Field label={t("stats.episodes")}>
                 <EpisodePicker
@@ -174,6 +171,60 @@ export async function StatsView({ searchParams, tab }: Props) {
                 />
               </Field>
             )}
+            {(countries.length > 0 || query.countries.length > 0) && (
+              <Field label={t("stats.countries")}>
+                <CountryPicker
+                  query={query}
+                  offered={countries}
+                  clear={statsHref({ ...query, countries: [], except: false }, tab)}
+                  t={tc}
+                />
+              </Field>
+            )}
+            <NamePicker
+              label={t("stats.genres")}
+              name="genre"
+              options={valuesOf(scopeSongs, "genre")}
+              picked={query.genres}
+              summary={(picked) =>
+                picked.length === 0 ? t("stats.anyGenre") : named(picked, "genres")
+              }
+              search={t("stats.findGenre")}
+              clear={{
+                href: statsHref({ ...query, genres: [] }, tab),
+                text: t("stats.clearGenres"),
+              }}
+            />
+            <NamePicker
+              label={t("stats.labels")}
+              name="label"
+              options={valuesOf(scopeSongs, "label")}
+              picked={query.labels}
+              summary={(picked) =>
+                picked.length === 0 ? t("stats.anyLabel") : named(picked, "labels")
+              }
+              search={t("stats.findLabel")}
+              clear={{
+                href: statsHref({ ...query, labels: [] }, tab),
+                text: t("stats.clearLabels"),
+              }}
+            />
+            <Field label={t("stats.released")}>
+              <span className="flex gap-1.5">
+                <YearInput
+                  name="rfrom"
+                  value={query.releasedFrom}
+                  placeholder={t("stats.releasedFrom")}
+                  label={t("stats.releasedFromLabel")}
+                />
+                <YearInput
+                  name="rto"
+                  value={query.releasedTo}
+                  placeholder={t("stats.releasedTo")}
+                  label={t("stats.releasedToLabel")}
+                />
+              </span>
+            </Field>
           </div>
         }
       >
@@ -283,6 +334,71 @@ function HighlightsTab({
         />
       )}
     </div>
+  );
+}
+
+/** Tick-box choices of a song field in a dropdown, applied as it closes. */
+function NamePicker({
+  label,
+  name,
+  options,
+  picked,
+  summary,
+  search,
+  clear,
+}: {
+  label: string;
+  name: string;
+  options: string[];
+  picked: string[];
+  summary: (picked: string[]) => string;
+  search: string;
+  clear: { href: string; text: string };
+}) {
+  if (options.length === 0 && picked.length === 0) return null;
+  // Ticked ones first, so they can be seen and unticked without searching a long list.
+  const offered = [...picked, ...options.filter((option) => !picked.includes(option))];
+  return (
+    <Field label={label}>
+      <Dropdown summary={summary(picked)}>
+        <ChoiceList name={name} options={offered} picked={picked} search={search} />
+        {picked.length > 0 && (
+          <Link
+            href={clear.href}
+            className={buttonVariants({ variant: "ghost", size: "sm", className: "mt-2" })}
+          >
+            {clear.text}
+          </Link>
+        )}
+      </Dropdown>
+    </Field>
+  );
+}
+
+/** A year typed in full, applied once it has four digits or is emptied. */
+function YearInput({
+  name,
+  value,
+  placeholder,
+  label,
+}: {
+  name: string;
+  value: number | null;
+  placeholder: string;
+  label: string;
+}) {
+  return (
+    <Input
+      type="number"
+      name={name}
+      inputMode="numeric"
+      min={1000}
+      max={9999}
+      defaultValue={value ?? ""}
+      placeholder={placeholder}
+      aria-label={label}
+      className="w-20"
+    />
   );
 }
 

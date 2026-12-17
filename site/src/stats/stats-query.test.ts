@@ -19,6 +19,10 @@ describe("parseStatsQuery", () => {
       except: false,
       artist: null,
       song: null,
+      genres: [],
+      labels: [],
+      releasedFrom: null,
+      releasedTo: null,
     });
   });
 
@@ -34,6 +38,10 @@ describe("parseStatsQuery", () => {
       except: false,
       artist: null,
       song: null,
+      genres: [],
+      labels: [],
+      releasedFrom: null,
+      releasedTo: null,
     });
   });
 
@@ -41,6 +49,26 @@ describe("parseStatsQuery", () => {
     expect(parseStatsQuery({ country: ["US", "GB", "x"], except: "1" })).toMatchObject({
       countries: ["GB", "US"],
       except: true,
+    });
+  });
+
+  it("reads genres and labels, and release years only when whole", () => {
+    expect(
+      parseStatsQuery({
+        genre: ["Rock", " Jazz ", "Rock", ""],
+        label: "EMI",
+        rfrom: "1989",
+        rto: "1970",
+      }),
+    ).toMatchObject({
+      genres: ["Jazz", "Rock"],
+      labels: ["EMI"],
+      releasedFrom: 1970,
+      releasedTo: 1989,
+    });
+    expect(parseStatsQuery({ rfrom: "198", rto: "soon" })).toMatchObject({
+      releasedFrom: null,
+      releasedTo: null,
     });
   });
 
@@ -67,6 +95,12 @@ describe("statsHref", () => {
     expect(statsHref({ countries: [], except: true })).toBe("/stats");
   });
 
+  it("keeps genres, labels and release years", () => {
+    expect(
+      statsHref({ show: "x", genres: ["Jazz"], labels: ["EMI", "Mute"], releasedFrom: 1970 }),
+    ).toBe("/stats?show=x&genre=Jazz&label=EMI&label=Mute&rfrom=1970");
+  });
+
   it("keeps the picked artist and song only on the highlights tab", () => {
     const query = { show: "x", artist: "Azra", song: "Balkan – Azra" };
     expect(statsHref(query, "highlights")).toBe(
@@ -76,6 +110,10 @@ describe("statsHref", () => {
     expect(parseStatsQuery({ artist: "  Azra ", song: "  " })).toMatchObject({
       artist: "Azra",
       song: null,
+      genres: [],
+      labels: [],
+      releasedFrom: null,
+      releasedTo: null,
     });
   });
 });
