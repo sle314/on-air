@@ -56,10 +56,9 @@ export async function searchSongs(
   "use cache";
   cacheLoadedData("minutes");
   const found = await rows<SongMatch & { total: number }>(sql`
-    with matched as (
-        select r.recording, count(*)::int as plays, count(*) over ()::int as total
+    with candidates as (
+        select r.recording
         from recordings r
-        join airings a on a.recording = r.recording
         where ${songMatches(key)}
           and ${keptBy(
             filter,
@@ -68,7 +67,12 @@ export async function searchSongs(
                 where rc.recording = r.recording and rc.country in (${codes})
             )`,
           )}
-        group by r.recording
+    ),
+    matched as (
+        select a.recording, count(*)::int as plays, count(*) over ()::int as total
+        from airings a
+        where a.recording = any(array(select recording from candidates))
+        group by a.recording
     ),
     shown as (
         select m.*, r.track_id, r.title, r.artist
@@ -92,21 +96,28 @@ export async function searchArtists(
   "use cache";
   cacheLoadedData("minutes");
   const found = await rows<ArtistMatch & { total: number }>(sql`
-    with ${creditedArtists}
+    with ${creditedArtists},
+    candidates as (
+        select c.recording, c.artist_id
+        from credited c
+        join artists ar on ar.id = c.artist_id
+        where strpos(ar.name_key, ${key}) > 0
+          and ${keptBy(
+            filter,
+            (codes) => sql`exists (
+                select from artist_countries ac
+                where ac.artist_id = ar.id and ac.country in (${codes})
+            )`,
+          )}
+    )
     select
         ar.id::int, ar.name, ar.name_key as "nameKey", ar.slug, ${ARTIST_IMAGE}, count(*)::int as plays,
         count(distinct a.recording)::int as songs, count(*) over ()::int as total
-    from artists ar
-    join credited c on c.artist_id = ar.id
-    join airings a on a.recording = c.recording
-    where strpos(ar.name_key, ${key}) > 0
-      and ${keptBy(
-        filter,
-        (codes) => sql`exists (
-            select from artist_countries ac
-            where ac.artist_id = ar.id and ac.country in (${codes})
-        )`,
-      )}
+    from airings a
+    join candidates c on c.recording = a.recording
+    join artists ar on ar.id = c.artist_id
+    -- Restricts the view before the join, which alone would build every airing.
+    where a.recording = any(array(select recording from candidates))
     group by ar.id
     order by plays desc, ar.name, ar.id
     limit ${LIMIT}`);
