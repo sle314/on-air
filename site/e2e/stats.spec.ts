@@ -405,6 +405,18 @@ test("a picked artist rides along when a filter changes", async ({ page }) => {
   await expect(songs.getByRole("listitem")).toHaveCount(2);
 });
 
+test("the show picker's arrow sits inside it, with or without a show", async ({ page }) => {
+  for (const address of ["/stats", "/stats?show=sample-show"]) {
+    await page.goto(address);
+    await expect(page.locator("#stats-show")).toBeVisible();
+    const field = await page.locator("#stats-show").boundingBox();
+    const arrow = await page.locator("#stats-show + svg").boundingBox();
+    if (!field || !arrow) throw new Error("the show picker or its arrow has no box");
+    expect(arrow.x).toBeGreaterThan(field.x);
+    expect(arrow.x + arrow.width).toBeLessThanOrEqual(field.x + field.width);
+  }
+});
+
 test("stats wait for a show to be picked", async ({ page }) => {
   await page.goto("/stats");
   await expect(page.getByLabel("Show", { exact: true })).toHaveValue("");

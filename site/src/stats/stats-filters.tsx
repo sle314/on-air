@@ -68,7 +68,7 @@ export function ShowSelect({
   placeholder: string;
 }) {
   return (
-    <div className="relative">
+    <div className="relative w-fit max-w-full">
       {/* Keyed by the show, so Back to another show resets what it says. */}
       <select
         key={picked}
