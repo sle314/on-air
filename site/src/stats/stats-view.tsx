@@ -260,6 +260,7 @@ export async function StatsView({ searchParams, tab }: Props) {
               query={query}
               scope={counted}
               songs={keptByCountry(songs, query, SONG_TABLE)}
+              artistSongs={songs}
               artists={keptByCountry(artists, query, ARTIST_TABLE)}
               together={together}
               episodes={countedEpisodes}
@@ -304,6 +305,7 @@ function HighlightsTab({
   query,
   scope,
   songs,
+  artistSongs,
   artists,
   together,
   episodes,
@@ -312,6 +314,9 @@ function HighlightsTab({
   query: StatsQuery;
   scope: StatsScope;
   songs: ShowSong[];
+  /** The songs artists are counted from: a country filter keeps artists by their own
+   * country, so their songs from elsewhere still count for them. */
+  artistSongs: ShowSong[];
   artists: ShowArtist[];
   together: SongPair[];
   episodes: number;
@@ -327,6 +332,7 @@ function HighlightsTab({
       ) : (
         <Highlights
           songs={songs}
+          artistSongs={artistSongs}
           artists={artists}
           together={together}
           episodes={episodes}

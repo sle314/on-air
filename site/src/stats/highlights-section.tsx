@@ -36,12 +36,15 @@ const DECADE_SONGS = 10;
 
 export async function Highlights({
   songs,
+  artistSongs,
   artists,
   together,
   episodes,
   aired,
 }: {
   songs: ShowSong[];
+  /** The songs `artists` were counted from, which their panels list. */
+  artistSongs: ShowSong[];
   artists: ShowArtist[];
   together: SongPair[];
   episodes: number;
@@ -66,7 +69,7 @@ export async function Highlights({
   );
   const genres = shares(songs, (song) => [song.genre]);
   const labels = shares(songs, (song) => [song.label]);
-  const byArtist = songsByArtist(songs);
+  const byArtist = songsByArtist(artistSongs);
   const plays = (count: number) => tu("plays", { count });
   const songsOf = (artist: ShowArtist) => ({
     title: t("panel.songsBy", { name: artist.name }),
