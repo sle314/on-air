@@ -43,7 +43,7 @@ def load_command(
     with _load_connection(settings) as conn:
         applied = migrate(conn)
     # No connection is held while fetching, so a slow fetch never holds the load lock either.
-    with file_lock(settings.catalog_dir / FETCH_LOCK):
+    with file_lock(settings.catalog_dir / FETCH_LOCK, on_wait=_waiting_for_fetch):
         catalog, facts = asyncio.run(catalog_and_facts(settings, store, offline=offline))
     with _load_connection(settings) as conn:
         summary = load_all(conn, settings, catalog, facts, keep_facts=facts is None)
@@ -76,6 +76,10 @@ def load_command(
         )
     if summary.skipped or facts is None or refreshed is False:
         raise typer.Exit(1)
+
+
+def _waiting_for_fetch() -> None:
+    console.print("Waiting for another load to finish fetching…")
 
 
 @contextmanager
