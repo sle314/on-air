@@ -132,18 +132,23 @@ async def test_non_json_reply_makes_reference_unavailable(source: MixcloudSource
         await source.reference_tracklist(episode())
 
 
+@respx.mock
+async def test_a_track_without_its_names_is_left_out_of_the_tracklist(
+    source: MixcloudSource,
+) -> None:
+    sections = [
+        {"__typename": "TrackSection", "startSeconds": 0, "artistName": None, "songName": "S"},
+        {"__typename": "TrackSection", "startSeconds": 60, "songName": "S"},
+        {"__typename": "TrackSection", "startSeconds": 120, "artistName": "A", "songName": "T"},
+    ]
+    respx.post(GRAPHQL_URL).respond(json={"data": {"cloudcastLookup": {"sections": sections}}})
+    tracks = await source.reference_tracklist(episode())
+    assert [(t.artist, t.title, t.start_s) for t in tracks] == [("A", "T", 120)]
+
+
 @pytest.mark.parametrize(
     "payload",
     [
-        {
-            "data": {
-                "cloudcastLookup": {
-                    "sections": [
-                        {"__typename": "TrackSection", "artistName": None, "songName": "S"}
-                    ]
-                }
-            }
-        },
         {"data": {"cloudcastLookup": {"sections": [None]}}},
         ["not", "an", "object"],
     ],

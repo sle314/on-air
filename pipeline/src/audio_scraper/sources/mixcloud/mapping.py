@@ -1,8 +1,13 @@
+import logging
 from datetime import datetime
 from urllib.parse import quote, unquote, urlparse
 
+from pydantic import ValidationError
+
 from audio_scraper.domain.models import Episode, ReferenceTrack
 from audio_scraper.sources.mixcloud.client import Json
+
+LOG = logging.getLogger(__name__)
 
 SOURCE_NAME = "mixcloud"
 HOSTS = frozenset({"mixcloud.com", "www.mixcloud.com", "m.mixcloud.com"})
@@ -31,12 +36,27 @@ def _image(cloudcast: Json) -> str | None:
 
 
 def to_reference_tracks(sections: list[Json]) -> list[ReferenceTrack]:
-    return [
-        ReferenceTrack(
-            artist=section["artistName"],
-            title=section["songName"],
-            start_s=section.get("startSeconds"),
-        )
-        for section in sections
-        if section.get("__typename") == "TrackSection"
-    ]
+    tracks = []
+    for section in sections:
+        if section.get("__typename") != "TrackSection":
+            continue
+        try:
+            tracks.append(
+                ReferenceTrack.model_validate(
+                    {
+                        "artist": section.get("artistName"),
+                        "title": section.get("songName"),
+                        "start_s": section.get("startSeconds"),
+                    }
+                )
+            )
+        except ValidationError:
+            LOG.warning(
+                "mixcloud_section_skipped",
+                extra={
+                    "artist": section.get("artistName"),
+                    "title": section.get("songName"),
+                    "start_s": section.get("startSeconds"),
+                },
+            )
+    return tracks

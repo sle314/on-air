@@ -101,3 +101,23 @@ async def test_never_sends_more_than_the_budget_across_runs(tmp_path: Path) -> N
     with pytest.raises(BudgetSpentError):
         await recognizer(tmp_path, limit=2).recognize(b"clip")
     assert route.call_count == 2
+
+
+def test_a_write_cut_short_keeps_the_count_before_it(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    budget = RequestBudget(tmp_path / "spent.json", 10)
+    budget.spend()
+
+    def cut_short(path: Path, data: bytes | str) -> int:
+        with path.open("wb") as file:
+            file.write((data if isinstance(data, bytes) else data.encode())[:3])
+        message = "disk full"
+        raise OSError(message)
+
+    monkeypatch.setattr(Path, "write_bytes", cut_short)
+    monkeypatch.setattr(Path, "write_text", cut_short)
+    with pytest.raises(OSError, match="disk full"):
+        budget.spend()
+    monkeypatch.undo()
+    assert budget.used == 1

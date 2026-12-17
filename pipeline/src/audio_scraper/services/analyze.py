@@ -69,6 +69,9 @@ async def analyze_episode(
         await _recognize(context, store, audio, schedule, progress), context.index
     )
     plays = aggregate(clips, params.aggregation)
+    # Until the new run.json is written, the episode counts as not analysed, so a run cut
+    # short here is never loaded as new plays under the old run.
+    store.delete(RUN)
     store.write(PLAYS, plays)
     reference = await _reference(source, episode)
     evaluation = evaluate(reference, plays) if reference else None

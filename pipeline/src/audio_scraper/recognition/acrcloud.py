@@ -11,6 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field, SecretStr
 
 from audio_scraper.domain.models import Match, Track
 from audio_scraper.recognition.base import RecognitionError, RecognizerUnavailableError
+from audio_scraper.storage import JsonStore
 from audio_scraper.throttle import Throttle
 
 LOG = logging.getLogger(__name__)
@@ -55,8 +56,7 @@ class RequestBudget:
         used = self.used
         if used >= self.limit:
             raise BudgetSpentError(self.limit)
-        self._path.parent.mkdir(parents=True, exist_ok=True)
-        self._path.write_text(json.dumps({"used": used + 1}))
+        JsonStore(self._path.parent).write_text(self._path.name, json.dumps({"used": used + 1}))
 
 
 class _Parsed(BaseModel):

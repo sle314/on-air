@@ -170,3 +170,19 @@ async def test_answers_of_a_dropped_recording_are_asked_again(settings: Settings
     settled = FakeRecognizer([])
     await run(settings, settled)
     assert settled.calls == 0
+
+
+async def test_a_rerun_cut_short_leaves_the_episode_unanalysed(
+    settings: Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    first, _ = await run(settings, FakeRecognizer(ANSWERS))
+    store = JsonStore(episode_dir(settings.runs_dir, first.episode))
+
+    async def cut_short(*_: object) -> list[object]:
+        raise ConnectionResetError
+
+    monkeypatch.setattr(analyze_module, "_reference", cut_short)
+    with pytest.raises(ConnectionResetError):
+        await run(settings, FakeRecognizer([]))
+    assert store.read(PLAYS) is not None
+    assert store.read(RUN) is None
