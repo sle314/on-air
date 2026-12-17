@@ -14,7 +14,7 @@ export async function ShowHeader({ params }: { params: Promise<{ slug: string }>
   return (
     <>
       <header className="flex flex-col gap-6 sm:flex-row sm:items-end">
-        <Artwork src={show.imageUrl} alt="" sizes="160px" className="w-40 shrink-0" header />
+        <Artwork src={show.imageUrl} alt="" sizes="160px" placement="pageHeader" />
         <div className="space-y-2">
           <h1 className="font-heading text-3xl font-semibold tracking-tight">{show.name}</h1>
           {show.description && (
@@ -46,12 +46,12 @@ export function ShowHeaderLoading() {
   return (
     <div className="space-y-8">
       <div className="flex flex-col gap-6 sm:flex-row sm:items-end">
-        <SkeletonGrid className="w-40 shrink-0" />
-        <SkeletonGrid rows={2} variant="line" className="w-64" />
+        <SkeletonGrid width="artwork" noShrink />
+        <SkeletonGrid rows={2} variant="line" width="longTitle" />
       </div>
       <div className="border-b">
         <div className="-mb-px border-b-2 border-transparent py-2">
-          <SkeletonGrid variant="line" className="w-72" />
+          <SkeletonGrid variant="line" width="tabs" />
         </div>
       </div>
     </div>

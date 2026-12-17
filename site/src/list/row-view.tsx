@@ -4,7 +4,6 @@ import { Fragment, type ReactElement } from "react";
 import { Artwork } from "@/artwork/artwork";
 import type { ListRow } from "@/list/rows";
 import { Badge } from "@/shared/ui/badge";
-import { cn } from "@/shared/utils";
 
 /** One row's content. Plain markup with no messages, so server pages and client lists share it. */
 export function RowView({
@@ -33,7 +32,7 @@ export function RowView({
           alt=""
           sizes="40px"
           portrait={row.portrait}
-          className={cn("size-10 shrink-0", row.portrait ? "rounded-full" : "rounded-md")}
+          placement="rowThumbnail"
         />
       )}
       <div className="min-w-0 flex-1">

@@ -53,7 +53,12 @@
       "plugins": ["./lint/style-file.grit"]
     },
     {
-      "includes": [],
+      "includes": [
+        "src/loading/**/*.tsx",
+        "src/artwork/**/*.tsx",
+        "!**/*.style.tsx",
+        "!**/*.test.tsx"
+      ],
       "plugins": ["./lint/component-file.grit"]
     }
   ]

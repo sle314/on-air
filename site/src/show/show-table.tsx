@@ -124,8 +124,8 @@ export async function ShowTable<Row, Sort extends string>({
 
 export function ShowTableLoading() {
   return (
-    <LoadingPage className="space-y-4">
-      <SkeletonGrid rows={2} variant="line" className="w-80" />
+    <LoadingPage layout="table">
+      <SkeletonGrid rows={2} variant="line" width="controls" />
       <SkeletonGrid rows={12} variant="line" />
     </LoadingPage>
   );

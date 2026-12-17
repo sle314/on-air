@@ -58,7 +58,7 @@ export default async function SongPage({ params }: Props) {
     <div className="space-y-10">
       <JsonLd data={songJsonLd(song, artists)} />
       <header className="flex flex-col gap-6 sm:flex-row sm:items-end">
-        <Artwork src={song.coverUrl} alt="" sizes="160px" className="w-40 shrink-0" header />
+        <Artwork src={song.coverUrl} alt="" sizes="160px" placement="pageHeader" />
         <div className="space-y-2">
           <h1 className="font-heading text-3xl font-semibold tracking-tight">{song.title}</h1>
           <p className="text-lg">

@@ -16,7 +16,7 @@ export function ArtistPhoto({
 }) {
   return (
     <figure className="w-40 shrink-0 space-y-1">
-      <Artwork src={photo.url} alt={name} sizes="160px" header />
+      <Artwork src={photo.url} alt={name} sizes="160px" placement="pageHeaderFigure" />
       <figcaption className="text-xs text-muted-foreground">
         {credit}
         {photo.licence && (

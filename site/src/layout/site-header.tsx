@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { getTranslations } from "next-intl/server";
+import { SiteHeaderBar, SiteHeaderRow, SiteNameLink } from "@/layout/site-header.style";
 import { SiteNav } from "@/layout/site-nav";
 import { ThemeToggle } from "@/layout/theme-toggle";
 import { SearchBox } from "@/search/search-box";
@@ -7,14 +7,9 @@ import { SearchBox } from "@/search/search-box";
 export async function SiteHeader() {
   const t = await getTranslations();
   return (
-    <header className="border-b">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
-        <Link
-          href="/"
-          className="mr-auto shrink-0 font-heading text-lg font-semibold tracking-tight"
-        >
-          {t("site.name")}
-        </Link>
+    <SiteHeaderBar>
+      <SiteHeaderRow>
+        <SiteNameLink href="/">{t("site.name")}</SiteNameLink>
         <SiteNav
           label={t("nav.label")}
           labels={{
@@ -36,7 +31,7 @@ export async function SiteHeader() {
             dark: t("theme.dark"),
           }}
         />
-      </div>
-    </header>
+      </SiteHeaderRow>
+    </SiteHeaderBar>
   );
 }

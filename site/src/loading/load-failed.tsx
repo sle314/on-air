@@ -1,7 +1,8 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useEffect, useRef } from "react";
+import { LoadFailedMessage } from "@/loading/load-failed.style";
+import { useLoadFailed } from "@/loading/use-load-failed";
 import { Button } from "@/shared/ui/button";
 
 /** Says something couldn't be loaded, with a button to try again. */
@@ -13,16 +14,13 @@ export function LoadFailed({
   takeFocus?: boolean;
 }) {
   const t = useTranslations("status");
-  const retry = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    if (takeFocus) retry.current?.focus();
-  }, [takeFocus]);
+  const { retryRef } = useLoadFailed(takeFocus);
   return (
-    <p className="flex items-center gap-3 py-2 text-sm text-muted-foreground">
+    <LoadFailedMessage>
       {t("failed")}
-      <Button ref={retry} size="sm" variant="outline" onClick={onRetry}>
+      <Button ref={retryRef} size="sm" variant="outline" onClick={onRetry}>
         {t("retry")}
       </Button>
-    </p>
+    </LoadFailedMessage>
   );
 }

@@ -36,7 +36,7 @@ export default async function EpisodePage({ params }: Props) {
   return (
     <div className="space-y-10">
       <header className="flex flex-col gap-6 sm:flex-row sm:items-end">
-        <Artwork src={episode.imageUrl} alt="" sizes="160px" className="w-40 shrink-0" header />
+        <Artwork src={episode.imageUrl} alt="" sizes="160px" placement="pageHeader" />
         <div className="space-y-2">
           {episode.showSlug && episode.showName && (
             <Link

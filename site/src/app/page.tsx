@@ -21,7 +21,7 @@ export default async function Home() {
                   src={show.imageUrl}
                   alt=""
                   sizes="(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"
-                  className="transition-opacity group-hover:opacity-90"
+                  placement="gridTile"
                 />
                 <div className="font-medium leading-tight">{show.name}</div>
                 <div className="text-sm text-muted-foreground">

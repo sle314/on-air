@@ -42,13 +42,7 @@ export default async function ArtistPage({ params }: Props) {
       <JsonLd data={artistJsonLd(artist, songs)} />
       <header className="flex flex-col gap-6 sm:flex-row sm:items-end">
         {!photo && artist.songCover && (
-          <Artwork
-            src={artist.songCover}
-            alt={artist.name}
-            sizes="160px"
-            className="w-40 shrink-0"
-            header
-          />
+          <Artwork src={artist.songCover} alt={artist.name} sizes="160px" placement="pageHeader" />
         )}
         {photo && credit && (
           <ArtistPhoto

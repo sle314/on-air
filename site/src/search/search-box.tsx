@@ -41,7 +41,7 @@ export function SearchBox({
           className="pr-8 pl-8"
         />
         <span className="absolute right-2.5">
-          <Spinner active={pending} label={searching} className="text-muted-foreground" />
+          <Spinner active={pending} label={searching} muted />
         </span>
       </form>
     </search>

@@ -1,25 +1,15 @@
 "use client";
 
-import { Monitor, Moon, Sun } from "lucide-react";
-import { useSyncExternalStore } from "react";
-import { applyTheme, storedTheme, subscribeToTheme, THEMES, type Theme } from "@/layout/theme";
+import type { ThemeToggleLabels } from "@/layout/theme-toggle.helpers";
+import { ThemeIcon } from "@/layout/theme-toggle.style";
+import { useThemeToggle } from "@/layout/use-theme-toggle";
 import { Button } from "@/shared/ui/button";
 
-const ICONS = { system: Monitor, light: Sun, dark: Moon } satisfies Record<Theme, unknown>;
-
-export function ThemeToggle({ labels }: { labels: Record<"toggle" | Theme, string> }) {
-  const current = useSyncExternalStore(subscribeToTheme, storedTheme, () => "system" as const);
-  const next = THEMES[(THEMES.indexOf(current) + 1) % THEMES.length] ?? "system";
-  const Icon = ICONS[current];
+export function ThemeToggle({ labels }: { labels: ThemeToggleLabels }) {
+  const { current, title, label, toggle } = useThemeToggle(labels);
   return (
-    <Button
-      variant="ghost"
-      size="icon"
-      onClick={() => applyTheme(next)}
-      aria-label={`${labels.toggle}: ${labels[current]}`}
-      title={labels[current]}
-    >
-      <Icon />
+    <Button variant="ghost" size="icon" onClick={toggle} aria-label={label} title={title}>
+      <ThemeIcon theme={current} />
     </Button>
   );
 }

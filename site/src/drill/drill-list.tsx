@@ -176,7 +176,7 @@ function DrillRow({
           <RowView row={row} rank={rank} rankDigits={rankDigits} />
         </div>
         {/* Mounted before loading starts: screen readers announce a status that changes. */}
-        {node && <Spinner active={load.state === "loading"} className="mr-1" />}
+        {node && <Spinner active={load.state === "loading"} gapAfter />}
       </div>
       {open && node && (
         <div
@@ -188,7 +188,7 @@ function DrillRow({
             !nested && "max-h-[min(32rem,70dvh)] overflow-y-auto",
           )}
         >
-          {load.state === "loading" && <SkeletonGrid rows={3} variant="line" className="py-2" />}
+          {load.state === "loading" && <SkeletonGrid rows={3} variant="line" paddedY />}
           {load.state === "failed" && <LoadFailed onRetry={retry} takeFocus={load.focus} />}
           {load.state === "done" && (
             <Opened result={load.children} above={[...above, node.kind]} under={row.title} />
