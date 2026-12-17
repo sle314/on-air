@@ -99,9 +99,9 @@ def _listing(store: JsonStore) -> list[Episode] | None:
 def _load_or_skip(
     conn: Connection, store: JsonStore, listed: Listed, tracks: TrackWriter
 ) -> int | None:
-    """The run's play count, or None when it is skipped: a damaged run, or one whose data the
-    database rejects, keeps its plays as they were without holding back the rest; any other
-    database error aborts the whole load."""
+    """The run's play count, or None when it is skipped: a damaged or incomplete run, or one
+    whose data the database rejects, keeps its plays as they were without holding back the
+    rest; any other database error aborts the whole load."""
     tracks.checkpoint()
     try:
         return load_run(conn, store, listed, tracks)
@@ -113,13 +113,14 @@ def _load_or_skip(
     return None
 
 
-def load_run(conn: Connection, store: JsonStore, listed: Listed, tracks: TrackWriter) -> int:
+def load_run(conn: Connection, store: JsonStore, listed: Listed, tracks: TrackWriter) -> int | None:
     """Replace one episode's plays and run in a single savepoint, using its listing so the
     episode keeps the show and air date it was listed with. Every file is read first, so a
-    damaged one never leaves the savepoint half done."""
+    damaged one never leaves the savepoint half done. None when a file it needs is missing."""
     episode, record = store.read(EPISODE), store.read(RUN)
     if episode is None or record is None:
-        return 0
+        LOG.warning("run_incomplete", extra={"path": str(store.root)})
+        return None
     episode, show_id = listed.get((episode.source, episode.external_id), (episode, None))
     plays, evaluation = store.read(PLAYS) or [], store.read(EVALUATION)
     with conn.transaction():

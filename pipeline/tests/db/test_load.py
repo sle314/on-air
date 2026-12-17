@@ -172,6 +172,16 @@ def test_unfinished_runs_and_unlisted_episodes(
     assert rows(conn, "select show_id from episodes") == [(None,)]
 
 
+def test_a_run_without_its_episode_is_skipped_not_counted(
+    conn: psycopg.Connection, settings: Settings
+) -> None:
+    write_run(settings, listed(11), [play("a", 0)])
+    write_run(settings, listed(18), [play("b", 0)])
+    (episode_dir(settings.runs_dir, listed(18)) / EPISODE.filename).unlink()
+    summary = load_all(conn, settings)
+    assert (summary.analysed, summary.plays, summary.skipped) == (1, 1, 1)
+
+
 def test_load_command(database_url: str, settings: Settings, monkeypatch) -> None:
     monkeypatch.setenv("AUDIO_SCRAPER_DATABASE_URL", database_url)
     monkeypatch.setenv("AUDIO_SCRAPER_DATA_DIR", str(settings.data_dir))
@@ -509,6 +519,49 @@ def test_facts_give_artists_their_state_and_photo_and_songs_their_countries(
     assert rows(conn, photos) == [("Екатарина Велика", IMAGE.url, "Ana & Bo", "CC BY-SA 3.0")]
     load_all(conn, settings, facts=KnownFacts(songs=facts.songs))
     assert rows(conn, photos) == []
+
+
+def test_a_corrected_musicbrainz_id_replaces_the_old_one_on_reload(
+    conn: psycopg.Connection, settings: Settings
+) -> None:
+    write_run(settings, listed(11), [released("a", "Azra", "Balkan", apple_artist_id="1")])
+    names = {"1": "Azra"}
+
+    def facts(mbid: str, recording: str) -> KnownFacts:
+        azra = ArtistFacts(name="Azra", ids={"musicbrainz": mbid, "wikidata": f"Q-{mbid}"})
+        return KnownFacts(songs={"a": SongFacts(ids={"musicbrainz": recording}, artists=(azra,))})
+
+    load_all(conn, settings, Catalog(artist_names=names), facts("wrong", "rec-wrong"))
+    for _ in range(2):
+        load_all(conn, settings, Catalog(artist_names=names), facts("azra", "rec-azra"))
+        assert rows(conn, "select provider, external_id from artist_external_ids order by 1") == [
+            ("apple_music", "1"),
+            ("musicbrainz", "azra"),
+            ("wikidata", "Q-azra"),
+        ]
+        assert rows(
+            conn, "select external_id from track_external_ids where provider = 'musicbrainz'"
+        ) == [("rec-azra",)]
+
+
+def test_an_outside_artist_matched_by_name_is_not_also_taken_by_place(
+    conn: psycopg.Connection, settings: Settings
+) -> None:
+    write_run(settings, listed(11), [released("a", "Foo & Baz", "Song", apple_artist_id="1")])
+    theirs = (
+        ArtistFacts(name="Баз", ids={"musicbrainz": "baz"}, country="RS"),
+        ArtistFacts(name="Foo", ids={"musicbrainz": "foo"}, country="GB"),
+    )
+    load_all(
+        conn,
+        settings,
+        Catalog(artist_names={"1": "Foo"}),
+        KnownFacts(songs={"a": SongFacts(artists=theirs)}),
+    )
+    assert rows(conn, "select name, country from artists order by name") == [
+        ("Baz", None),
+        ("Foo", "GB"),
+    ]
 
 
 def test_artists_and_songs_get_addresses_from_their_names_numbered_when_shared(

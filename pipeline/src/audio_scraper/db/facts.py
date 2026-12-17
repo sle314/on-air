@@ -9,6 +9,7 @@ from audio_scraper.catalog.credits import name_key
 from audio_scraper.catalog.facts import ArtistFacts, ArtistImage, KnownFacts, SongFacts, id_keys
 from audio_scraper.db.catalog import UPSERT_TRACK_ID
 from audio_scraper.db.namesakes import merge_namesakes
+from audio_scraper.db.rows import APPLE_MUSIC
 
 CREDITS = """
     select t.id, t.key, a.id, a.name from tracks t
@@ -49,6 +50,9 @@ def apply_facts(conn: Connection, facts: KnownFacts) -> None:
     conn.execute("update tracks set first_released = null")
     conn.execute("update artists set country = null")
     conn.execute("delete from artist_images")
+    # Every id but Apple Music's, which scans give, comes from the facts.
+    conn.execute("delete from artist_external_ids where provider <> %s", (APPLE_MUSIC,))
+    conn.execute("delete from track_external_ids where provider <> %s", (APPLE_MUSIC,))
     artists = _tie_songs(conn, facts)
     for artist_id, name in conn.execute(CREDITED_ARTISTS).fetchall():
         if artist_id not in artists and (theirs := facts.artists.get(name_key(name))):
@@ -110,16 +114,16 @@ def _set_artist(
 
 def _matched(ours: list[tuple[int, str]], song: SongFacts) -> list[tuple[int, ArtistFacts]]:
     """Our credited artists with the outside artist each one is: by name, or by place in the
-    credits when both list as many artists (names written in another script differ)."""
-    theirs = {name_key(artist.name): artist for artist in song.artists}
+    credits when both list as many artists (names written in another script differ) and no
+    other of ours took that one by name."""
+    place_of = {name_key(artist.name): place for place, artist in enumerate(song.artists)}
+    named = [place_of.get(name_key(name)) for _, name in ours]
     by_place = len(ours) == len(song.artists)
     found = []
-    for place, (artist_id, name) in enumerate(ours):
-        artist = theirs.get(name_key(name))
-        if artist is None and by_place:
-            artist = song.artists[place]
-        if artist:
-            found.append((artist_id, artist))
+    for place, ((artist_id, _), by_name) in enumerate(zip(ours, named, strict=True)):
+        theirs = place if by_name is None and by_place and place not in named else by_name
+        if theirs is not None:
+            found.append((artist_id, song.artists[theirs]))
     return found
 
 
