@@ -2,14 +2,16 @@ import html
 import logging
 import re
 from collections.abc import Iterable, Sequence
+from itertools import batched
 from typing import Protocol
 from urllib.parse import unquote
 
 import httpx
-from pydantic import BaseModel, ConfigDict, Field, JsonValue
+from pydantic import Field, JsonValue
 
+from audio_scraper.answers import Lenient, Record
 from audio_scraper.catalog.facts import ArtistFacts, ArtistImage
-from audio_scraper.http import NAMED_USER_AGENT, request_json
+from audio_scraper.http import named_client_headers, request_json
 from audio_scraper.storage import (
     WIKIDATA_PORTRAITS,
     WIKIMEDIA_FILES,
@@ -28,32 +30,41 @@ FILES_PER_QUERY = 50
 ITEM_ID = re.compile(r"Q[0-9]+")
 THUMB_WIDTH = 400
 
-type Record = dict[str, JsonValue]
 
-
-class _Parsed(BaseModel):
-    model_config = ConfigDict(extra="ignore", populate_by_name=True)
-
-
-class _Value(_Parsed):
+class _Value(Lenient):
     value: str | None = None
 
 
-class _Metadata(_Parsed):
+class _Metadata(Lenient):
     artist: _Value = Field(default_factory=_Value, alias="Artist")
     licence: _Value = Field(default_factory=_Value, alias="LicenseShortName")
     licence_url: _Value = Field(default_factory=_Value, alias="LicenseUrl")
 
 
-class _ImageInfo(_Parsed):
+class _ImageInfo(Lenient):
     url: str
     thumburl: str | None = None
     descriptionurl: str
     extmetadata: _Metadata = Field(default_factory=_Metadata)
 
 
-class _FilePage(_Parsed):
+class _FilePage(Lenient):
     imageinfo: list[_ImageInfo] = Field(default_factory=list)
+
+
+class _Renamed(Lenient):
+    source: str = Field(alias="from")
+    target: str = Field(alias="to")
+
+
+class _Query(Lenient):
+    normalized: list[_Renamed] = Field(default_factory=list)
+    pages: list[Record] = Field(default_factory=list)
+
+
+class _Commons(Lenient):
+    query: _Query | None = None
+    error: JsonValue = None
 
 
 class CommonsRefusedError(httpx.HTTPError):
@@ -95,7 +106,7 @@ class Wikimedia:
     async def files(self, names: Sequence[str]) -> dict[str, Record | None]:
         if not names:
             return {}
-        answer = await self._get(
+        raw = await self._get(
             COMMONS_API,
             {
                 "action": "query",
@@ -106,47 +117,35 @@ class Wikimedia:
                 "formatversion": "2",
             },
         )
-        query = answer.get("query") if isinstance(answer, dict) else None
-        if not isinstance(query, dict):
+        answer = _Commons.model_validate(raw) if isinstance(raw, dict) else _Commons()
+        if answer.query is None:
             # The MediaWiki API reports refusals like "ratelimited" or "maxlag" with a 200.
             self._throttle.slow_down()
-            error = answer.get("error") if isinstance(answer, dict) else None
-            raise CommonsRefusedError(str(error))
-        renamed = {
-            entry["from"]: entry["to"]
-            for entry in _list(query.get("normalized"))
-            if isinstance(entry, dict)
-            and isinstance(entry.get("from"), str)
-            and isinstance(entry.get("to"), str)
-        }
+            raise CommonsRefusedError(str(answer.error))
+        renamed = {entry.source: entry.target for entry in answer.query.normalized}
         pages = {
-            page["title"]: page
-            for page in _list(query.get("pages"))
-            if isinstance(page, dict) and isinstance(page.get("title"), str)
+            title: page
+            for page in answer.query.pages
+            if isinstance(title := page.get("title"), str)
         }
         found: dict[str, Record | None] = {}
         for name in names:
             title = f"File:{name}"
-            page = pages.get(str(renamed.get(title, title)))
+            page = pages.get(renamed.get(title, title))
             found[name] = page if page and "imageinfo" in page else None
         return found
 
     async def _get(self, url: str, params: dict[str, str]) -> JsonValue:
-        await self._throttle.wait()
-        try:
-            answer = await request_json(
+        return await self._throttle.paced(
+            lambda: request_json(
                 self._http,
                 "GET",
                 url,
                 params={**params, "format": "json"},
-                headers={"User-Agent": NAMED_USER_AGENT},
-            )
-        except httpx.HTTPStatusError as error:
-            if error.response.status_code == httpx.codes.TOO_MANY_REQUESTS:
-                self._throttle.slow_down()
-            raise
-        self._throttle.recover()
-        return answer
+                headers=named_client_headers(),
+            ),
+            refused=_rate_limited,
+        )
 
 
 class WikimediaImages:
@@ -178,13 +177,12 @@ class WikimediaImages:
         files: dict[str, Record | None],
     ) -> None:
         try:
-            for batch in _batches(
-                [item for item in items if item not in portraits], ITEMS_PER_QUERY
-            ):
+            unasked = [item for item in items if item not in portraits]
+            for batch in batched(unasked, ITEMS_PER_QUERY, strict=False):
                 portraits.update(await lookups.portraits(batch))
                 self._store.write(WIKIDATA_PORTRAITS, portraits)
             names = sorted({name for item in items if (name := portraits.get(item))} - files.keys())
-            for batch in _batches(names, FILES_PER_QUERY):
+            for batch in batched(names, FILES_PER_QUERY, strict=False):
                 files.update(await lookups.files(batch))
                 self._store.write(WIKIMEDIA_FILES, files)
         except httpx.HTTPError:
@@ -193,39 +191,38 @@ class WikimediaImages:
     def _read(self) -> tuple[dict[str, str | None], dict[str, Record | None]]:
         """A damaged file only costs asking again."""
         try:
-            return self._store.read(WIKIDATA_PORTRAITS) or {}, self._store.read(
-                WIKIMEDIA_FILES
-            ) or {}
+            portraits = self._store.read(WIKIDATA_PORTRAITS) or {}
+            files = self._store.read(WIKIMEDIA_FILES) or {}
         except UnreadableArtifactError:
             LOG.warning(
                 "wikimedia_unreadable", extra={"path": str(self._store.root)}, exc_info=True
             )
             return {}, {}
+        return portraits, files
 
 
-class _Binding(_Parsed):
+class _Binding(Lenient):
     value: str
 
 
-class _Row(_Parsed):
+class _Row(Lenient):
     item: _Binding
     image: _Binding
 
 
-class _Bindings(_Parsed):
+class _Bindings(Lenient):
     bindings: list[_Row] = Field(default_factory=list)
 
 
-class _Sparql(_Parsed):
+class _Sparql(Lenient):
     results: _Bindings = Field(default_factory=_Bindings)
 
 
-def _list(value: JsonValue) -> list[JsonValue]:
-    return value if isinstance(value, list) else []
-
-
-def _batches[T](values: list[T], size: int) -> list[list[T]]:
-    return [values[start : start + size] for start in range(0, len(values), size)]
+def _rate_limited(error: Exception) -> bool:
+    return (
+        isinstance(error, httpx.HTTPStatusError)
+        and error.response.status_code == httpx.codes.TOO_MANY_REQUESTS
+    )
 
 
 def _image(raw: Record | None) -> ArtistImage | None:

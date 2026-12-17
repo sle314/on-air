@@ -5,10 +5,12 @@ from typing import Protocol
 
 import httpx
 
+from audio_scraper.catalog.facts import KnownFacts, gather_facts
+from audio_scraper.catalog.shazam import TrackDetailsError
 from audio_scraper.catalog.store import Catalog, fill_missing, read_catalog
 from audio_scraper.config import Settings
+from audio_scraper.context import fact_sources, open_catalog
 from audio_scraper.domain.models import Track
-from audio_scraper.recognition.base import RecognitionError
 from audio_scraper.recognition.shazam_answer import SHAZAM_KEY
 from audio_scraper.storage import (
     ARTIST_NAMES,
@@ -16,6 +18,7 @@ from audio_scraper.storage import (
     TRACK_DETAILS,
     JsonStore,
     UnreadableArtifactError,
+    run_dirs,
 )
 
 LOG = logging.getLogger(__name__)
@@ -32,11 +35,11 @@ class ArtistDirectory(Protocol):
 def played_tracks(settings: Settings) -> list[Track]:
     """Every song of every analysed episode, each version of one song merged."""
     tracks: dict[str, Track] = {}
-    for path in sorted(settings.runs_dir.glob("*/*/plays.json")):
+    for run_dir in run_dirs(settings.runs_dir, PLAYS):
         try:
-            plays = JsonStore(path.parent).read(PLAYS) or []
+            plays = JsonStore(run_dir).read(PLAYS) or []
         except UnreadableArtifactError:
-            LOG.warning("run_unreadable", extra={"path": str(path.parent)}, exc_info=True)
+            LOG.warning("run_unreadable", extra={"path": str(run_dir)}, exc_info=True)
             continue
         for play in plays:
             known = tracks.get(play.track.key)
@@ -68,7 +71,7 @@ async def _fetch_details(
             continue
         try:
             found = await details.track(track.key)
-        except RecognitionError:
+        except TrackDetailsError:
             LOG.warning("track_details_skipped", extra={"key": track.key}, exc_info=True)
             continue
         # Kept even when nothing new came back, so the song is asked about once.
@@ -93,3 +96,19 @@ async def _fetch_artist_names(
     names = {**catalog.artist_names, **{artist: found.get(artist) for artist in unknown}}
     store.write(ARTIST_NAMES, names)
     return replace(catalog, artist_names=names)
+
+
+async def catalog_and_facts(
+    settings: Settings, store: JsonStore, *, offline: bool
+) -> tuple[Catalog, KnownFacts]:
+    """The catalog and outside facts for every played song. Offline, only what was fetched
+    before; otherwise what is missing is fetched first."""
+    if offline:
+        catalog = read_catalog(store)
+        tracks = map(catalog.track, played_tracks(settings))
+        return catalog, await gather_facts(tracks, catalog.credits, fact_sources(store, None))
+    async with open_catalog(settings, store) as (details, artists, sources):
+        played = played_tracks(settings)
+        catalog = await refresh_catalog(store, played, details, artists)
+        facts = await gather_facts(map(catalog.track, played), catalog.credits, sources)
+    return catalog, facts

@@ -11,7 +11,7 @@ from audio_scraper.services.analyze import analyze
 from audio_scraper.services.backfill import BackfillOptions, backfill
 from audio_scraper.sources.local import LocalSource, content_id
 from tests.conftest import TONE_SECONDS, make_context
-from tests.fakes import FakeRecognizer
+from tests.fakes import FakeRecognizer, no_progress
 
 SOURCE = LocalSource()
 
@@ -66,7 +66,7 @@ async def test_a_folder_lists_its_audio_files(folder: Path) -> None:
 async def test_analyses_a_file_and_never_deletes_it(settings: Settings, folder: Path) -> None:
     context = make_context(settings, SOURCE, FakeRecognizer(["a", "a", None, "b", "b"]))
     params = AnalysisParams(step_s=20, clip_s=12, stride=1)
-    result = await analyze(context, str(folder / "first set.ogg"), params, lambda *_: None)
+    result = await analyze(context, str(folder / "first set.ogg"), params, no_progress)
     assert [play.track.key for play in result.plays] == ["a", "b"]
     found = [episode async for episode in SOURCE.account_episodes(str(folder))][:1]
     context = make_context(settings, SOURCE, FakeRecognizer([]))

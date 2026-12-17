@@ -4,6 +4,11 @@ from pathlib import Path
 from yt_dlp import YoutubeDL
 
 
+def downloaded(audio: Path, audio_dir: Path) -> bool:
+    """Audio we downloaded ourselves, ours to delete: never a user's own file."""
+    return audio.resolve().is_relative_to(audio_dir.resolve())
+
+
 async def download_audio(url: str, target_dir: Path) -> Path:
     return await asyncio.to_thread(_download, url, target_dir)
 

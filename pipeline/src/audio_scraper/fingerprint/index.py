@@ -72,7 +72,7 @@ class FingerprintIndex:
         """Held, dropped or found unlearnable: every origin of the song not to try again."""
         return frozenset(self._tried.get(key, ()))
 
-    def dropped(self, origin: str) -> bool:
+    def settled(self, origin: str) -> bool:
         return origin in self._settled
 
     def settle(self, origin: str, key: str) -> None:

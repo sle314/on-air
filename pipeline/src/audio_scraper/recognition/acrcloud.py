@@ -1,17 +1,16 @@
 import base64
 import hashlib
 import hmac
-import json
 import logging
 import time
-from pathlib import Path
 
 import httpx
-from pydantic import BaseModel, ConfigDict, Field, SecretStr
+from pydantic import BaseModel, Field, SecretStr, TypeAdapter
 
+from audio_scraper.answers import Lenient
 from audio_scraper.domain.models import Match, Track
 from audio_scraper.recognition.base import RecognitionError, RecognizerUnavailableError
-from audio_scraper.storage import JsonStore
+from audio_scraper.storage import Artifact, JsonStore
 from audio_scraper.throttle import Throttle
 
 LOG = logging.getLogger(__name__)
@@ -37,41 +36,47 @@ class BudgetSpentError(RecognizerUnavailableError):
         super().__init__(f"acrcloud: all {limit} requests allowed have been sent")
 
 
+class RequestsSent(BaseModel):
+    used: int
+
+
+REQUESTS_SENT = Artifact("acrcloud-requests.json", TypeAdapter(RequestsSent))
+
+
 class RequestBudget:
     """How many requests may still be sent, counted on disk across runs, so a capped trial is
-    never overdrawn however often the pipeline runs."""
+    never overdrawn however often the pipeline runs. A damaged count raises rather than
+    reading as none sent."""
 
-    def __init__(self, path: Path, limit: int) -> None:
-        self._path = path
+    def __init__(self, store: JsonStore, limit: int) -> None:
+        self._store = store
         self.limit = limit
 
     @property
     def used(self) -> int:
-        try:
-            return int(json.loads(self._path.read_text())["used"])
-        except FileNotFoundError:
-            return 0
+        sent = self._store.read(REQUESTS_SENT)
+        return sent.used if sent else 0
 
     def spend(self) -> None:
         used = self.used
         if used >= self.limit:
             raise BudgetSpentError(self.limit)
-        JsonStore(self._path.parent).write_text(self._path.name, json.dumps({"used": used + 1}))
+        self._store.write(REQUESTS_SENT, RequestsSent(used=used + 1))
 
 
-class _Parsed(BaseModel):
-    model_config = ConfigDict(extra="ignore", populate_by_name=True)
+class _RateLimitedError(RecognitionError):
+    pass
 
 
-class _Named(_Parsed):
+class _Named(Lenient):
     name: str
 
 
-class _ExternalIds(_Parsed):
+class _ExternalIds(Lenient):
     isrc: str | list[str] | None = None
 
 
-class _Music(_Parsed):
+class _Music(Lenient):
     acrid: str
     title: str
     artists: list[_Named] = Field(default_factory=list)
@@ -83,16 +88,16 @@ class _Music(_Parsed):
     play_offset_ms: float | None = None
 
 
-class _Status(_Parsed):
+class _Status(Lenient):
     code: int
     msg: str = ""
 
 
-class _Metadata(_Parsed):
+class _Metadata(Lenient):
     music: list[_Music] = Field(default_factory=list)
 
 
-class _Answer(_Parsed):
+class _Answer(Lenient):
     status: _Status
     metadata: _Metadata = Field(default_factory=_Metadata)
 
@@ -116,7 +121,16 @@ class ACRCloudRecognizer:
 
     async def recognize(self, audio: bytes, /) -> Match | None:
         self._budget.spend()
-        await self._throttle.wait()
+        try:
+            return await self._throttle.paced(
+                lambda: self._identify(audio),
+                refused=lambda error: isinstance(error, _RateLimitedError),
+            )
+        except _RateLimitedError:
+            LOG.warning("acrcloud_rate_limited", extra={"interval_s": self._throttle.interval_s})
+            raise
+
+    async def _identify(self, audio: bytes) -> Match | None:
         try:
             response = await self._http.post(
                 f"https://{self._credentials.host}{IDENTIFY_PATH}",
@@ -132,19 +146,15 @@ class ACRCloudRecognizer:
     def _match(self, answer: _Answer) -> Match | None:
         code = answer.status.code
         if code in {NO_RESULT, NO_FINGERPRINT}:
-            self._throttle.recover()
             return None
         if code == LIMIT_EXCEEDED:
             LOG.warning("acrcloud_limit_exceeded", extra={"reason": answer.status.msg})
             raise RecognizerUnavailableError(self.name)
         if code == TOO_MANY_REQUESTS:
-            self._throttle.slow_down()
-            LOG.warning("acrcloud_rate_limited", extra={"interval_s": self._throttle.interval_s})
-            raise RecognitionError(self.name)
+            raise _RateLimitedError(self.name)
         if code != 0 or not answer.metadata.music:
             LOG.warning("acrcloud_refused", extra={"code": code, "reason": answer.status.msg})
             raise RecognitionError(self.name)
-        self._throttle.recover()
         best = answer.metadata.music[0]
         offset = best.play_offset_ms / 1000 if best.play_offset_ms is not None else None
         return Match(track=_track(best), skew=0, song_offset_s=offset, recognized_by=self.name)

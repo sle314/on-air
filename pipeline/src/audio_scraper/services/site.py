@@ -4,7 +4,7 @@ import httpx
 from pydantic import SecretStr
 
 from audio_scraper.config import Settings
-from audio_scraper.http import USER_AGENT
+from audio_scraper.http import post
 
 LOG = logging.getLogger(__name__)
 LOCAL_HOSTS = frozenset(["localhost", "127.0.0.1", "::1"])
@@ -20,15 +20,9 @@ def refresh_site(settings: Settings) -> bool | None:
     if not (target and token):
         return False
     site = {"site": target.host}
+    authorization = {"Authorization": f"Bearer {token.get_secret_value()}"}
     try:
-        httpx.post(
-            f"{str(target).rstrip('/')}/api/refresh",
-            headers={
-                "Authorization": f"Bearer {token.get_secret_value()}",
-                "User-Agent": USER_AGENT,
-            },
-            timeout=30,
-        ).raise_for_status()
+        post(f"{str(target).rstrip('/')}/api/refresh", headers=authorization)
     except httpx.HTTPError, httpx.InvalidURL:
         LOG.warning("site_refresh_failed", extra=site, exc_info=True)
         return False

@@ -1,16 +1,26 @@
 from collections.abc import AsyncIterator, Sequence
 from pathlib import Path
 
-from audio_scraper.domain.models import Episode, Match, ReferenceTrack
+import httpx
+
+from audio_scraper.catalog.shazam import TrackDetailsError
+from audio_scraper.domain.models import Episode, Match, ReferenceTrack, Track
 from audio_scraper.recognition.base import RecognitionError
 from audio_scraper.sources.base import ReferenceUnavailableError
+from audio_scraper.throttle import Throttle
 from tests.factories import episode, track
 
 FAIL = "!fail"
+# Never waits, and backing off cannot slow it either.
+UNTHROTTLED = Throttle(0, max_interval_s=0)
+
+
+def no_progress(_done: int, _total: int) -> None:
+    pass
 
 
 class FakeSource:
-    """audio_file is set per test by the conftest fixture of the same name."""
+    """audio_file is set per test by the conftest fixture fake_source_audio."""
 
     name = "fake"
     audio_file: Path | None = None
@@ -61,3 +71,31 @@ class FakeRecognizer:
         if key == FAIL:
             raise RecognitionError(self.name)
         return Match(track=track(key), skew=0.0) if key else None
+
+
+class FakeDetails:
+    def __init__(
+        self, found: dict[str, Track | None], failing: frozenset[str] = frozenset()
+    ) -> None:
+        self.found = found
+        self.failing = failing
+        self.asked: list[str] = []
+
+    async def track(self, key: str) -> Track | None:
+        self.asked.append(key)
+        if key in self.failing:
+            raise TrackDetailsError(key)
+        return self.found.get(key)
+
+
+class FakeArtists:
+    def __init__(self, names: dict[str, str], *, down: bool = False) -> None:
+        self.names_by_id = names
+        self.down = down
+        self.asked: list[Sequence[str]] = []
+
+    async def names(self, ids: Sequence[str]) -> dict[str, str]:
+        self.asked.append(ids)
+        if self.down:
+            raise httpx.ConnectError(str(ids))
+        return {i: n for i, n in self.names_by_id.items() if i in ids}

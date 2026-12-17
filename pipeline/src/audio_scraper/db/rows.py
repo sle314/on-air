@@ -3,7 +3,7 @@ from psycopg.types.json import Jsonb
 from audio_scraper.catalog.credits import Credit, recording_key, song_key
 from audio_scraper.domain.models import Episode, Track
 from audio_scraper.domain.shows import Show
-from audio_scraper.evaluation.compare import Evaluation
+from audio_scraper.evaluation.score import Evaluation
 from audio_scraper.runs import RunRecord
 
 

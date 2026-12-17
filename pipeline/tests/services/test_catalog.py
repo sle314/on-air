@@ -1,15 +1,12 @@
-from collections.abc import Sequence
 from pathlib import Path
-
-import httpx
 
 from audio_scraper.catalog.store import read_catalog
 from audio_scraper.config import Settings
 from audio_scraper.domain.models import Track
-from audio_scraper.recognition.base import RecognitionError
 from audio_scraper.services.catalog import played_tracks, refresh_catalog
 from audio_scraper.storage import PLAYS, JsonStore
 from tests.factories import play, track
+from tests.fakes import FakeArtists, FakeDetails
 
 
 def shazam(key: str, **fields: object) -> Track:
@@ -17,34 +14,6 @@ def shazam(key: str, **fields: object) -> Track:
 
 
 COMPLETE = {"apple_artist_id": "1", "genre": "Rock", "cover_url": "https://img"}
-
-
-class FakeDetails:
-    def __init__(
-        self, found: dict[str, Track | None], failing: frozenset[str] = frozenset()
-    ) -> None:
-        self.found = found
-        self.failing = failing
-        self.asked: list[str] = []
-
-    async def track(self, key: str) -> Track | None:
-        self.asked.append(key)
-        if key in self.failing:
-            raise RecognitionError(key)
-        return self.found.get(key)
-
-
-class FakeArtists:
-    def __init__(self, names: dict[str, str], *, down: bool = False) -> None:
-        self.names_by_id = names
-        self.down = down
-        self.asked: list[Sequence[str]] = []
-
-    async def names(self, ids: Sequence[str]) -> dict[str, str]:
-        self.asked.append(ids)
-        if self.down:
-            raise httpx.ConnectError(str(ids))
-        return {i: n for i, n in self.names_by_id.items() if i in ids}
 
 
 async def test_details_are_fetched_once_for_songs_that_lack_them(tmp_path: Path) -> None:

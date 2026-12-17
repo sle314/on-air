@@ -5,11 +5,11 @@ from datetime import date
 from psycopg import Connection
 
 from audio_scraper.catalog.countries import release_day, song_countries
-from audio_scraper.catalog.credits import name_key
 from audio_scraper.catalog.facts import ArtistFacts, ArtistImage, KnownFacts, SongFacts, id_keys
 from audio_scraper.db.catalog import UPSERT_TRACK_ID
 from audio_scraper.db.namesakes import merge_namesakes
 from audio_scraper.db.rows import APPLE_MUSIC
+from audio_scraper.domain.text import name_key
 
 CREDITS = """
     select t.id, t.key, a.id, a.name from tracks t

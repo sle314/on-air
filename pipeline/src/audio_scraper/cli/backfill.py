@@ -16,7 +16,7 @@ from audio_scraper.services.episodes import listed_episodes
 from audio_scraper.storage import JsonStore
 
 
-def backfill(
+def backfill_command(
     slug: Annotated[str, typer.Argument(help="Show file name in shows/")],
     *,
     limit: Annotated[int | None, typer.Option(min=1, help="Analyse at most this many")] = None,
@@ -57,6 +57,7 @@ def _summary(show: Show, results: list[Analysis]) -> Table:
     for column in ("Aired", "Songs", "Failed clips"):
         table.add_column(column)
     for result in results:
-        failed = sum(clip.failed for clip in result.clips)
-        table.add_row(str(result.episode.aired_on), str(len(result.plays)), str(failed))
+        table.add_row(
+            str(result.episode.aired_on), str(len(result.plays)), str(result.failed_clips)
+        )
     return table

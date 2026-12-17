@@ -27,6 +27,7 @@ from audio_scraper.storage import (
     RUN,
     JsonStore,
     UnreadableArtifactError,
+    run_dirs,
 )
 
 LOG = logging.getLogger(__name__)
@@ -59,7 +60,7 @@ def load_all(
     shows = [Show.load(path) for path in sorted(settings.shows_dir.glob("*.toml"))]
     listed: Listed = {}
     damaged_listings = 0
-    run_dirs = sorted(path.parent for path in settings.runs_dir.glob("*/*/run.json"))
+    finished_runs = run_dirs(settings.runs_dir, RUN)
     with conn.transaction():
         before = snapshot(conn)
         for show in shows:
@@ -69,7 +70,9 @@ def load_all(
             for episode in listing or []:
                 upsert(conn, EPISODES, episode_row(episode, show_id))
                 listed[episode.source, episode.external_id] = (episode, show_id)
-        loaded = [_load_or_skip(conn, JsonStore(run_dir), listed, tracks) for run_dir in run_dirs]
+        loaded = [
+            _load_or_skip(conn, JsonStore(run_dir), listed, tracks) for run_dir in finished_runs
+        ]
         fill_missing_keys(conn)
         merge_duplicates(conn)
         rekey_versions(conn)
@@ -79,7 +82,7 @@ def load_all(
     return LoadSummary(
         shows=len(shows),
         episodes=len(listed),
-        analysed=len(run_dirs) - loaded.count(None),
+        analysed=len(finished_runs) - loaded.count(None),
         plays=sum(plays for plays in loaded if plays is not None),
         skipped=damaged_listings + loaded.count(None),
         changes=changes(before, after),

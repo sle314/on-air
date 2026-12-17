@@ -7,8 +7,9 @@ from typing import Protocol
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from audio_scraper.catalog.credits import Credit, name_key
+from audio_scraper.catalog.credits import Credit
 from audio_scraper.domain.models import Track
+from audio_scraper.domain.text import name_key
 
 
 class _Fact(BaseModel):

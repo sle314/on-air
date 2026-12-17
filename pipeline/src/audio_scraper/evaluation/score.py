@@ -5,7 +5,7 @@ from pydantic import computed_field
 from rapidfuzz import fuzz
 
 from audio_scraper.domain.models import Model, ReferenceTrack, Track, TrackPlay
-from audio_scraper.domain.text import fold, normalize_name, words
+from audio_scraper.domain.text import name_key, normalize_name
 
 MATCH_THRESHOLD = 85.0
 
@@ -70,7 +70,7 @@ def _artist_ratio(left: str, right: str) -> float:
 
 def _comparable(name: str) -> str:
     # Names like "(Untitled)" or "Feat of Clay" normalize to nothing, which never scores a match.
-    return normalize_name(name) or words(fold(name))
+    return normalize_name(name) or name_key(name)
 
 
 def _ratio(part: int, whole: int) -> float:

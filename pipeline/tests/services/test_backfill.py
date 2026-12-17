@@ -55,10 +55,16 @@ def _copied_audio(monkeypatch: pytest.MonkeyPatch, audio_file: Path) -> None:
     monkeypatch.setattr(FakeSource, "audio", download)
 
 
-async def run(settings: Settings, answers: list[str | None], **options: object):
+async def run(
+    settings: Settings,
+    answers: list[str | None],
+    *,
+    limit: int | None = None,
+    keep_audio: bool = False,
+):
     context = make_context(settings, FakeSource(EPISODES), FakeRecognizer(answers))
     recorder = Recorder()
-    chosen = BackfillOptions(params=PARAMS, **options)  # ty: ignore[invalid-argument-type]
+    chosen = BackfillOptions(params=PARAMS, limit=limit, keep_audio=keep_audio)
     return await backfill(context, EPISODES, chosen, recorder), recorder
 
 

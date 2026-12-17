@@ -3,8 +3,8 @@ from collections.abc import Iterable
 
 from psycopg import Connection
 
-ARTISTS = "select id, key, name_key from artists order by key"
-RECORDINGS = """
+ARTIST_NAMES_IN_KEY_ORDER = "select id, name_key from artists order by key"
+RECORDING_SONG_KEYS = """
     select r.recording, display.song_key from recordings r
     join tracks display on display.id = r.track_id
     order by r.recording
@@ -34,19 +34,19 @@ def unique_slugs(folded: Iterable[str], fallback: str) -> list[str]:
 
 
 def set_slugs(conn: Connection) -> None:
-    artists = conn.execute(ARTISTS).fetchall()
+    artists = conn.execute(ARTIST_NAMES_IN_KEY_ORDER).fetchall()
     conn.execute("update artists set slug = null")
     with conn.cursor() as cursor:
         cursor.executemany(
             "update artists set slug = %s where id = %s",
             [
                 (slug, artist_id)
-                for (artist_id, _, _), slug in zip(
-                    artists, unique_slugs((key for _, _, key in artists), "artist"), strict=True
+                for (artist_id, _), slug in zip(
+                    artists, unique_slugs((name for _, name in artists), "artist"), strict=True
                 )
             ],
         )
-    recordings = conn.execute(RECORDINGS).fetchall()
+    recordings = conn.execute(RECORDING_SONG_KEYS).fetchall()
     conn.execute("delete from recording_slugs")
     with conn.cursor() as cursor:
         cursor.executemany(

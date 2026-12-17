@@ -1,5 +1,3 @@
-from pathlib import Path
-
 import pytest
 
 from audio_scraper.config import Settings
@@ -7,19 +5,19 @@ from audio_scraper.services.analyze import analyze
 from audio_scraper.services.compare import NotAnalysedError, compare_episode
 from audio_scraper.storage import CLIPS, RUN, JsonStore, episode_dir
 from tests.conftest import make_context
-from tests.fakes import FakeRecognizer, FakeSource
-from tests.services.test_analyze import ANSWERS, PARAMS, URL
+from tests.factories import SCAN_ANSWERS, SCAN_PARAMS, SCAN_URL
+from tests.fakes import FakeRecognizer, FakeSource, no_progress
 
-
-@pytest.fixture(autouse=True)
-def _local_audio(monkeypatch: pytest.MonkeyPatch, audio_file: Path) -> None:
-    monkeypatch.setattr(FakeSource, "audio_file", audio_file)
+pytestmark = pytest.mark.usefixtures("fake_source_audio")
 
 
 async def test_asks_only_the_gaps_then_every_clip_never_twice(settings: Settings) -> None:
     source = FakeSource()
     analysed = await analyze(
-        make_context(settings, source, FakeRecognizer(ANSWERS)), URL, PARAMS, lambda *_: None
+        make_context(settings, source, FakeRecognizer(SCAN_ANSWERS)),
+        SCAN_URL,
+        SCAN_PARAMS,
+        no_progress,
     )
     context = make_context(settings, source, FakeRecognizer([]))
 
@@ -42,7 +40,10 @@ async def test_asks_only_the_gaps_then_every_clip_never_twice(settings: Settings
 async def test_clips_of_another_length_are_asked_again(settings: Settings) -> None:
     source = FakeSource()
     analysed = await analyze(
-        make_context(settings, source, FakeRecognizer(ANSWERS)), URL, PARAMS, lambda *_: None
+        make_context(settings, source, FakeRecognizer(SCAN_ANSWERS)),
+        SCAN_URL,
+        SCAN_PARAMS,
+        no_progress,
     )
     context = make_context(settings, source, FakeRecognizer([]))
     first = FakeRecognizer(["a", "a", "b", "b", "c"])
@@ -64,6 +65,6 @@ async def test_clips_of_another_length_are_asked_again(settings: Settings) -> No
 async def test_an_episode_not_analysed_is_refused(settings: Settings) -> None:
     source = FakeSource()
     context = make_context(settings, source, FakeRecognizer([]))
-    episode = await source.episode(URL)
+    episode = await source.episode(SCAN_URL)
     with pytest.raises(NotAnalysedError):
         await compare_episode(context, episode, FakeRecognizer([]), gaps_only=True)

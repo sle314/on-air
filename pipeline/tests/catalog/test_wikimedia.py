@@ -3,7 +3,7 @@ from collections.abc import Sequence
 import httpx
 import respx
 
-from audio_scraper.catalog.facts import ArtistFacts, ArtistImage
+from audio_scraper.catalog.facts import ArtistFacts
 from audio_scraper.catalog.wikimedia import (
     COMMONS_API,
     WIKIDATA_SPARQL,
@@ -13,6 +13,7 @@ from audio_scraper.catalog.wikimedia import (
 )
 from audio_scraper.storage import JsonStore
 from audio_scraper.throttle import Throttle
+from tests.factories import IMAGE
 
 FILE = "Balasevic 2009.jpg"
 
@@ -35,16 +36,6 @@ def file_page(name: str = FILE) -> Record:
             }
         ],
     }
-
-
-IMAGE = ArtistImage(
-    url="https://upload.wikimedia.org/400px.jpg",
-    page_url="https://commons.wikimedia.org/wiki/File:Balasevic_2009.jpg",
-    source="wikimedia",
-    author="Ana & Bo",
-    licence="CC BY-SA 3.0",
-    licence_url="https://creativecommons.org/licenses/by-sa/3.0",
-)
 
 
 class FakeWikimedia:

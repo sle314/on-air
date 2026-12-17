@@ -1,5 +1,4 @@
 import logging
-import sys
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -7,6 +6,7 @@ from pathlib import Path
 import pytest
 from typer.testing import CliRunner
 
+from audio_scraper.cli import analyze as analyze_cli
 from audio_scraper.cli import app, runtime
 from audio_scraper.cli.logs import ExtraFormatter
 from audio_scraper.config import Settings
@@ -16,6 +16,7 @@ from tests.conftest import make_context
 from tests.factories import episode
 from tests.fakes import FakeRecognizer, FakeSource
 
+pytestmark = pytest.mark.usefixtures("fake_source_audio")
 runner = CliRunner()
 SHOW_EPISODES = [
     episode("GLAZBENI KURIKULUM - 04.12.2026.", "2026-12-04T12:00:00Z").model_copy(
@@ -28,7 +29,7 @@ SHOW_EPISODES = [
 
 
 @pytest.fixture(autouse=True)
-def fake_runtime(monkeypatch: pytest.MonkeyPatch, settings: Settings, audio_file: Path) -> Settings:
+def fake_runtime(monkeypatch: pytest.MonkeyPatch, settings: Settings) -> Settings:
     source = FakeSource(SHOW_EPISODES)
     source.name = "mixcloud"
 
@@ -37,7 +38,6 @@ def fake_runtime(monkeypatch: pytest.MonkeyPatch, settings: Settings, audio_file
         yield make_context(settings, source, FakeRecognizer(["a", "a", None, "b", "b"]))
 
     monkeypatch.setattr(runtime, "open_context", open_context)
-    monkeypatch.setattr(FakeSource, "audio_file", audio_file)
     monkeypatch.chdir(settings.shows_dir.parent)
     monkeypatch.setenv("AUDIO_SCRAPER_DATA_DIR", str(settings.data_dir))
     return settings
@@ -67,7 +67,7 @@ def test_analyze_explains_a_recognizer_outage(monkeypatch: pytest.MonkeyPatch) -
     async def outage(*_args: object) -> None:
         raise RecognizerUnavailableError(FakeRecognizer.name)
 
-    monkeypatch.setattr(sys.modules["audio_scraper.cli.analyze"], "analyze_episode", outage)
+    monkeypatch.setattr(analyze_cli, "analyze_episode", outage)
     result = runner.invoke(app, ["analyze", "fake://x"])
     assert result.exit_code == 1
     assert "progress is saved" in result.output

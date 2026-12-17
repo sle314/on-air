@@ -1,5 +1,5 @@
 import psycopg
-from tests.db.test_load import listed, released, rows, write_run
+from tests.factories import listed, released, rows, write_run
 
 from audio_scraper.config import Settings
 from audio_scraper.db.load import load_all

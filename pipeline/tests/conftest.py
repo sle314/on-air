@@ -7,10 +7,11 @@ import stamina
 from audio_scraper.config import Settings
 from audio_scraper.context import Context
 from audio_scraper.fingerprint.index import FingerprintIndex
+from audio_scraper.recognition.base import Recognizer
 from audio_scraper.recognition.local import IndexRecognizer, LocalFirst
 from audio_scraper.sources.base import Source
 from audio_scraper.sources.registry import SourceRegistry
-from tests.fakes import FakeRecognizer
+from tests.fakes import FakeSource
 
 TONE_SECONDS = 100
 # Two seeded-noise "songs" of this length make up the music file, back to back.
@@ -63,12 +64,17 @@ def no_site_to_refresh(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.fixture
+def fake_source_audio(monkeypatch: pytest.MonkeyPatch, audio_file: Path) -> None:
+    monkeypatch.setattr(FakeSource, "audio_file", audio_file)
+
+
+@pytest.fixture
 def settings(tmp_path: Path) -> Settings:
     return Settings(data_dir=tmp_path / "data", shows_dir=Path(__file__).parents[1] / "shows")
 
 
 def make_context(
-    settings: Settings, source: Source, recognizer: FakeRecognizer, *, local_first: bool = False
+    settings: Settings, source: Source, recognizer: Recognizer, *, local_first: bool = False
 ) -> Context:
     index = FingerprintIndex.load(settings.index_dir, settings.index_min_score)
     chain = LocalFirst(IndexRecognizer(index), recognizer) if local_first else recognizer

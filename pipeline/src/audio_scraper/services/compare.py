@@ -1,12 +1,11 @@
 from collections.abc import Sequence
-from operator import attrgetter
 
 from audio_scraper.aggregation.plays import aggregate
-from audio_scraper.audio.ffmpeg import probe_duration
 from audio_scraper.audio.schedule import ClipSchedule
 from audio_scraper.context import Context
-from audio_scraper.domain.models import ClipResult, ClipStatus, Episode, Model, TrackPlay
+from audio_scraper.domain.models import ClipResult, Episode, Model, TrackPlay
 from audio_scraper.recognition.base import Recognizer
+from audio_scraper.recognition.clip_cache import ClipCache
 from audio_scraper.recognition.lookup import ClipLookup
 from audio_scraper.recognition.scan import scan
 from audio_scraper.storage import CLIPS, PLAYS, RUN, JsonStore, episode_dir
@@ -42,21 +41,19 @@ async def compare_episode(
     params = record.params
     source = context.sources.for_url(episode.url)
     audio = await source.audio(episode, settings.audio_dir)
-    duration_s = await probe_duration(audio) or episode.duration_s
-    schedule = ClipSchedule.spanning(duration_s, params.step_s, params.clip_s, params.stride)
+    schedule = await ClipSchedule.for_audio(audio, episode.duration_s, params)
     offsets = [o for o in schedule.offsets if not gaps_only or not _covered(o, params.clip_s, ours)]
     store = JsonStore(episode_dir(settings.compare_dir / recognizer.name, episode))
-    stored = {(clip.offset_s, clip.length_s): clip for clip in store.read(CLIPS) or []}
-    cached = {offset: clip for (offset, length), clip in stored.items() if length == params.clip_s}
+    cache = ClipCache(store, store.read(CLIPS) or [])
+    cached = cache.of_length(params.clip_s)
     lookup = ClipLookup(audio, params.clip_s, recognizer, cached)
     asked = 0
     found: list[ClipResult] = []
     async for clip in scan(offsets, 1 if gaps_only else params.stride, lookup):
         found.append(clip)
-        if clip.offset_s not in cached and clip.status is ClipStatus.RECOGNIZED:
+        if cache.keep(clip):
             asked += 1
-            cached[clip.offset_s] = stored[clip.offset_s, clip.length_s] = clip
-            store.write(CLIPS, sorted(stored.values(), key=attrgetter("offset_s", "length_s")))
+            cached[clip.offset_s] = clip
     aggregation = params.aggregation
     if gaps_only:
         aggregation = aggregation.model_copy(update={"min_hits": 1})

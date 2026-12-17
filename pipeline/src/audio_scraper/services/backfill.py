@@ -2,6 +2,7 @@ import logging
 from collections.abc import Sequence
 from typing import Protocol
 
+from audio_scraper.audio.download import downloaded
 from audio_scraper.context import Context
 from audio_scraper.domain.models import Episode, Model
 from audio_scraper.params import AnalysisParams
@@ -26,10 +27,8 @@ class BackfillProgress(Protocol):
 
 
 def _disposable(context: Context, result: Analysis, options: BackfillOptions) -> bool:
-    """Only audio we downloaded ourselves is ours to delete: never a user's own file."""
-    downloaded = result.audio.resolve().is_relative_to(context.settings.audio_dir.resolve())
-    finished = not any(clip.failed for clip in result.clips)
-    return downloaded and finished and not options.keep_audio
+    ours = downloaded(result.audio, context.settings.audio_dir)
+    return ours and result.failed_clips == 0 and not options.keep_audio
 
 
 def newest_first(episodes: Sequence[Episode]) -> list[Episode]:
@@ -39,9 +38,11 @@ def newest_first(episodes: Sequence[Episode]) -> list[Episode]:
 
 def pending(context: Context, episodes: Sequence[Episode], params: AnalysisParams) -> list[Episode]:
     def done(episode: Episode) -> bool:
+        store = JsonStore(episode_dir(context.settings.runs_dir, episode))
         try:
-            record = JsonStore(episode_dir(context.settings.runs_dir, episode)).read(RUN)
+            record = store.read(RUN)
         except UnreadableArtifactError:
+            LOG.warning("run_unreadable", extra={"path": str(store.root)}, exc_info=True)
             return False
         return record is not None and record.completes(params)
 

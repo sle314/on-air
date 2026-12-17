@@ -147,4 +147,4 @@ def test_a_dropped_recording_left_on_disk_is_not_loaded(
     index.settle("ep@0", "a")
     reloaded = FingerprintIndex.load(tmp_path, MIN_SCORE)
     assert len(reloaded) == 0
-    assert reloaded.dropped("ep@0")
+    assert reloaded.settled("ep@0")

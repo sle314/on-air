@@ -1,40 +1,30 @@
-from pathlib import Path
-
 import pytest
 
 from audio_scraper.audio.ffmpeg import FFmpegError
 from audio_scraper.config import Settings
 from audio_scraper.domain.models import ClipStatus, Match
-from audio_scraper.params import AnalysisParams
 from audio_scraper.recognition.base import RecognizerUnavailableError
 from audio_scraper.services import analyze as analyze_module
 from audio_scraper.services.analyze import analyze
 from audio_scraper.services.report import render_report
 from audio_scraper.storage import CLIPS, EVALUATION, PLAYS, RUN, JsonStore, episode_dir
 from tests.conftest import make_context
-from tests.factories import reference, track
-from tests.fakes import FAIL, FakeRecognizer, FakeSource
+from tests.factories import SCAN_ANSWERS, SCAN_PARAMS, SCAN_URL, reference, track
+from tests.fakes import FAIL, FakeRecognizer, FakeSource, no_progress
 
-PARAMS = AnalysisParams(step_s=20, clip_s=12, stride=1)
-ANSWERS = ["a", "a", None, "b", "b"]
-URL = "fake://episode"
+pytestmark = pytest.mark.usefixtures("fake_source_audio")
 
 
-@pytest.fixture(autouse=True)
-def _local_audio(monkeypatch: pytest.MonkeyPatch, audio_file: Path) -> None:
-    monkeypatch.setattr(FakeSource, "audio_file", audio_file)
-
-
-async def run(settings: Settings, recognizer: FakeRecognizer, url: str = URL):
+async def run(settings: Settings, recognizer: FakeRecognizer, url: str = SCAN_URL):
     source = FakeSource(reference=[reference("Artist", "Song a", 0), reference("X", "Gone")])
     log: list[tuple[int, int]] = []
     context = make_context(settings, source, recognizer)
-    result = await analyze(context, url, PARAMS, lambda done, total: log.append((done, total)))
+    result = await analyze(context, url, SCAN_PARAMS, lambda done, total: log.append((done, total)))
     return result, log
 
 
 async def test_analyze_builds_plays_and_evaluation(settings: Settings) -> None:
-    result, log = await run(settings, FakeRecognizer(ANSWERS))
+    result, log = await run(settings, FakeRecognizer(SCAN_ANSWERS))
     assert [(p.track.key, p.start_s, p.hits) for p in result.plays] == [("a", 0, 2), ("b", 60, 2)]
     assert result.evaluation is not None
     assert (result.evaluation.recall, result.evaluation.precision) == (0.5, 0.5)
@@ -47,7 +37,7 @@ async def test_analyze_builds_plays_and_evaluation(settings: Settings) -> None:
 
 
 async def test_analyze_resumes_from_cached_clips(settings: Settings) -> None:
-    await run(settings, FakeRecognizer(ANSWERS))
+    await run(settings, FakeRecognizer(SCAN_ANSWERS))
     again = FakeRecognizer([])
     result, log = await run(settings, again)
     assert again.calls == 0
@@ -56,13 +46,13 @@ async def test_analyze_resumes_from_cached_clips(settings: Settings) -> None:
 
 
 async def test_analyze_without_reference_skips_evaluation(settings: Settings) -> None:
-    result, _ = await run(settings, FakeRecognizer(ANSWERS), "fake://no-reference")
+    result, _ = await run(settings, FakeRecognizer(SCAN_ANSWERS), "fake://no-reference")
     assert result.evaluation is None
     assert "Compared with" not in render_report(result)
 
 
 async def test_report_lists_tracklist_and_comparison(settings: Settings) -> None:
-    result, _ = await run(settings, FakeRecognizer(ANSWERS))
+    result, _ = await run(settings, FakeRecognizer(SCAN_ANSWERS))
     report = render_report(result)
     assert "- Clips with a match: 4/5 (80%)" in report
     assert "| 0:01:00 | Artist | Song b | 2 |" in report
@@ -72,16 +62,16 @@ async def test_report_lists_tracklist_and_comparison(settings: Settings) -> None
 
 
 async def test_unavailable_reference_keeps_the_analysis(settings: Settings) -> None:
-    result, _ = await run(settings, FakeRecognizer(ANSWERS), "fake://broken-reference")
+    result, _ = await run(settings, FakeRecognizer(SCAN_ANSWERS), "fake://broken-reference")
     assert result.evaluation is None
     assert len(result.plays) == 2
 
 
 async def test_cache_keeps_results_for_other_clip_lengths(settings: Settings) -> None:
-    await run(settings, FakeRecognizer(ANSWERS))
-    longer = PARAMS.with_overrides(clip_s=15)
-    context = make_context(settings, FakeSource(), FakeRecognizer(ANSWERS))
-    await analyze(context, URL, longer, lambda _done, _total: None)
+    await run(settings, FakeRecognizer(SCAN_ANSWERS))
+    longer = SCAN_PARAMS.with_overrides(clip_s=15)
+    context = make_context(settings, FakeSource(), FakeRecognizer(SCAN_ANSWERS))
+    await analyze(context, SCAN_URL, longer, no_progress)
     again = FakeRecognizer([])
     await run(settings, again)
     assert again.calls == 0
@@ -109,8 +99,8 @@ async def test_scan_stops_when_the_recognizer_keeps_failing(settings: Settings) 
 async def test_stride_skips_clips_inside_a_song_and_never_caches_them(settings: Settings) -> None:
     recognizer = FakeRecognizer(["a", "a", "b", "b"])
     context = make_context(settings, FakeSource(), recognizer)
-    params = PARAMS.model_copy(update={"stride": 2})
-    result = await analyze(context, URL, params, lambda *_: None)
+    params = SCAN_PARAMS.model_copy(update={"stride": 2})
+    result = await analyze(context, SCAN_URL, params, no_progress)
     assert recognizer.calls == 4
     assert result.clips[1].status is ClipStatus.INFERRED
     assert "- Clips skipped inside a song: 1" in render_report(result)
@@ -119,7 +109,7 @@ async def test_stride_skips_clips_inside_a_song_and_never_caches_them(settings: 
 
 
 async def test_a_rerun_without_reference_drops_the_old_evaluation(settings: Settings) -> None:
-    first, _ = await run(settings, FakeRecognizer(ANSWERS))
+    first, _ = await run(settings, FakeRecognizer(SCAN_ANSWERS))
     store = JsonStore(episode_dir(settings.runs_dir, first.episode))
     assert store.read(EVALUATION) is not None
     await run(settings, FakeRecognizer([]), "fake://broken-reference")
@@ -134,14 +124,14 @@ async def test_a_failure_to_index_keeps_the_scan(
         raise FFmpegError(message)
 
     monkeypatch.setattr(analyze_module, "learn", broken)
-    result, _ = await run(settings, FakeRecognizer(ANSWERS))
+    result, _ = await run(settings, FakeRecognizer(SCAN_ANSWERS))
     assert JsonStore(episode_dir(settings.runs_dir, result.episode)).read(RUN) is not None
 
 
 async def test_a_damaged_clip_cache_means_a_rescan(settings: Settings) -> None:
-    first, _ = await run(settings, FakeRecognizer(ANSWERS))
+    first, _ = await run(settings, FakeRecognizer(SCAN_ANSWERS))
     (episode_dir(settings.runs_dir, first.episode) / CLIPS.filename).write_text("[{")
-    again = FakeRecognizer(ANSWERS)
+    again = FakeRecognizer(SCAN_ANSWERS)
     result, _ = await run(settings, again)
     assert again.calls == 5
     assert len(result.plays) == 2
@@ -157,14 +147,14 @@ class DroppedRecording:
 
 
 async def test_answers_of_a_dropped_recording_are_asked_again(settings: Settings) -> None:
-    context = make_context(settings, FakeSource(), DroppedRecording())  # ty: ignore[invalid-argument-type]
+    context = make_context(settings, FakeSource(), DroppedRecording())
     context.index.settle("dropped", "a")
-    first = await analyze(context, URL, PARAMS, lambda *_: None)
+    first = await analyze(context, SCAN_URL, SCAN_PARAMS, no_progress)
     record = JsonStore(episode_dir(settings.runs_dir, first.episode)).read(RUN)
     assert record is not None
     assert record.failed == 5
     assert record.failed_at == tuple(clip.offset_s for clip in first.clips)
-    again = FakeRecognizer(ANSWERS)
+    again = FakeRecognizer(SCAN_ANSWERS)
     await run(settings, again)
     assert again.calls == 5
     settled = FakeRecognizer([])
@@ -175,7 +165,7 @@ async def test_answers_of_a_dropped_recording_are_asked_again(settings: Settings
 async def test_a_rerun_cut_short_leaves_the_episode_unanalysed(
     settings: Settings, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    first, _ = await run(settings, FakeRecognizer(ANSWERS))
+    first, _ = await run(settings, FakeRecognizer(SCAN_ANSWERS))
     store = JsonStore(episode_dir(settings.runs_dir, first.episode))
 
     async def cut_short(*_: object) -> list[object]:

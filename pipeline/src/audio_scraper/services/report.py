@@ -3,8 +3,8 @@ from pathlib import Path
 
 from audio_scraper.domain.models import ClipStatus, ReferenceTrack, TrackPlay
 from audio_scraper.domain.text import format_clock
-from audio_scraper.evaluation.compare import Evaluation
-from audio_scraper.recognition.local import answered_by_index
+from audio_scraper.evaluation.score import Evaluation
+from audio_scraper.recognition.index_answers import answered_by_index
 from audio_scraper.services.analyze import Analysis
 from audio_scraper.storage import JsonStore, episode_dir
 
@@ -24,7 +24,6 @@ def render_report(analysis: Analysis) -> str:
 def _summary(analysis: Analysis) -> str:
     episode, clips = analysis.episode, analysis.clips
     matched = sum(clip.match is not None for clip in clips)
-    failed = sum(clip.failed for clip in clips)
     inferred = sum(clip.status is ClipStatus.INFERRED for clip in clips)
     local = answered_by_index(clips)
     return (
@@ -33,7 +32,7 @@ def _summary(analysis: Analysis) -> str:
         f"- Clips with a match: {matched}/{len(clips)} ({_percent(matched / len(clips))})\n"
         f"- Clips recognised from our own index, without Shazam: {local}\n"
         f"- Clips skipped inside a song: {inferred}\n"
-        f"- Clips that failed, retried on the next run: {failed}\n"
+        f"- Clips that failed, retried on the next run: {analysis.failed_clips}\n"
         f"- Plays: {len(analysis.plays)}"
     )
 

@@ -1,6 +1,16 @@
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
+from typing import LiteralString
 
+import psycopg
+from pydantic import JsonValue
+
+from audio_scraper.answers import Record
+from audio_scraper.catalog.facts import ArtistImage
+from audio_scraper.config import Settings
 from audio_scraper.domain.models import ClipResult, Episode, Match, ReferenceTrack, Track, TrackPlay
+from audio_scraper.params import AnalysisParams
+from audio_scraper.runs import RunRecord
+from audio_scraper.storage import EPISODE, PLAYS, RUN, JsonStore, episode_dir
 
 CLIP_S = 12.0
 STEP_S = 30.0
@@ -41,3 +51,91 @@ def episode(title: str = "Show - 11.12.2026.", published: str = "2026-12-11T11:3
         published_at=datetime.fromisoformat(published).astimezone(UTC),
         duration_s=3600,
     )
+
+
+ISRC = "YUA018600001"
+EKV = "ekv-id"
+
+
+def musicbrainz_recording(
+    mbid: str, *artists: tuple[str, str], released: str = "1986", title: str = "Song"
+) -> Record:
+    credit: list[JsonValue] = [
+        {"name": name, "artist": {"id": artist, "name": name}} for artist, name in artists
+    ]
+    return {"id": mbid, "title": title, "first-release-date": released, "artist-credit": credit}
+
+
+def musicbrainz_found(mbid: str, name: str, score: int) -> Record:
+    return {"id": mbid, "name": name, "score": score}
+
+
+SHAZAM_TRACK: dict[str, JsonValue] = {
+    "key": "154037463",
+    "title": "Baba O'Riley",
+    "subtitle": "The Who",
+    "isrc": "GBUM71405411",
+    "url": "https://www.shazam.com/track/154037463/baba-oriley",
+    "genres": {"primary": "Rock"},
+    "images": {"coverart": "https://img/400.jpg", "coverarthq": "https://img/hq.jpg"},
+    "albumadamid": "1440873114",
+    "artists": [{"id": "42", "adamid": "171578"}],
+    "hub": {
+        "actions": [
+            {"name": "apple", "type": "applemusicplay", "id": "1440873128"},
+            {"name": "apple", "type": "uri", "uri": "https://audio/preview.m4a"},
+        ]
+    },
+    "sections": [
+        {
+            "metadata": [
+                {"title": "Album", "text": "Who's Next"},
+                {"title": "Label", "text": "Geffen"},
+                {"title": "Released", "text": "1971"},
+            ]
+        },
+        {"type": "VIDEO"},
+    ],
+}
+
+
+IMAGE = ArtistImage(
+    url="https://upload.wikimedia.org/400px.jpg",
+    page_url="https://commons.wikimedia.org/wiki/File:Balasevic_2009.jpg",
+    source="wikimedia",
+    author="Ana & Bo",
+    licence="CC BY-SA 3.0",
+    licence_url="https://creativecommons.org/licenses/by-sa/3.0",
+)
+
+
+SCAN_PARAMS = AnalysisParams(step_s=20, clip_s=12, stride=1)
+SCAN_ANSWERS = ["a", "a", None, "b", "b"]
+SCAN_URL = "fake://episode"
+
+
+def listed(day: int) -> Episode:
+    found = episode(f"Show - {day:02}.12.2026.", f"2026-12-{day:02}T12:00:00Z")
+    update = {"external_id": f"/show-{day}/", "aired_on": date(2026, 12, day)}
+    return found.model_copy(update=update)
+
+
+def write_run(
+    settings: Settings, found: Episode, plays: list[TrackPlay], failed_at: tuple[float, ...] = ()
+) -> None:
+    store = JsonStore(episode_dir(settings.runs_dir, found))
+    store.write(EPISODE, found.model_copy(update={"aired_on": None}))
+    store.write(PLAYS, plays)
+    record = RunRecord(
+        params=AnalysisParams(), clips=10, failed=len(failed_at), failed_at=failed_at
+    )
+    store.write(RUN, record)
+
+
+def rows(conn: psycopg.Connection, query: LiteralString) -> list[tuple[object, ...]]:
+    return conn.execute(query).fetchall()
+
+
+def released(key: str, artist: str, title: str, **fields: object) -> TrackPlay:
+    found = play(key, artist=artist, title=title)
+    return found.model_copy(update={"track": found.track.model_copy(update=fields)})

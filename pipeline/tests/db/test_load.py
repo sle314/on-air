@@ -1,4 +1,3 @@
-import importlib
 from collections.abc import AsyncGenerator, Iterable
 from contextlib import asynccontextmanager
 from datetime import date
@@ -8,10 +7,18 @@ import httpx
 import psycopg
 import pytest
 import respx
-from tests.catalog.test_wikimedia import IMAGE
-from tests.factories import episode, play, reference
-from tests.services.test_catalog import FakeArtists, FakeDetails
-from tests.services.test_musicbrainz import EKV, ISRC
+from tests.factories import (
+    EKV,
+    IMAGE,
+    ISRC,
+    listed,
+    play,
+    reference,
+    released,
+    rows,
+    write_run,
+)
+from tests.fakes import FakeArtists, FakeDetails
 from typer.testing import CliRunner
 
 from audio_scraper.catalog.facts import (
@@ -27,35 +34,20 @@ from audio_scraper.config import Settings
 from audio_scraper.db.load import load_all
 from audio_scraper.db.lock import LOAD_LOCK, exclusive_load
 from audio_scraper.db.migrate import MIGRATIONS, migrate
-from audio_scraper.domain.models import Episode, Track, TrackPlay
-from audio_scraper.evaluation.compare import evaluate
-from audio_scraper.params import AnalysisParams
-from audio_scraper.runs import RunRecord
-from audio_scraper.storage import EPISODE, EPISODES, EVALUATION, PLAYS, RUN, JsonStore, episode_dir
+from audio_scraper.domain.models import Track
+from audio_scraper.evaluation.score import evaluate
+from audio_scraper.services import catalog as catalog_service
+from audio_scraper.storage import EPISODE, EPISODES, EVALUATION, PLAYS, JsonStore, episode_dir
 
 SLUG = "glazbeni-kurikulum"
 
 
-def listed(day: int) -> Episode:
-    found = episode(f"Show - {day:02}.12.2026.", f"2026-12-{day:02}T12:00:00Z")
-    update = {"external_id": f"/show-{day}/", "aired_on": date(2026, 12, day)}
-    return found.model_copy(update=update)
-
-
-def write_run(
-    settings: Settings, found: Episode, plays: list[TrackPlay], failed_at: tuple[float, ...] = ()
-) -> None:
-    store = JsonStore(episode_dir(settings.runs_dir, found))
-    store.write(EPISODE, found.model_copy(update={"aired_on": None}))
-    store.write(PLAYS, plays)
-    record = RunRecord(
-        params=AnalysisParams(), clips=10, failed=len(failed_at), failed_at=failed_at
-    )
-    store.write(RUN, record)
-
-
-def rows(conn: psycopg.Connection, query: str) -> list[tuple]:
-    return conn.execute(query).fetchall()  # ty: ignore[no-matching-overload]
+@pytest.fixture
+def load_env(database_url: str, settings: Settings, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The load command reads its settings from the environment."""
+    monkeypatch.setenv("AUDIO_SCRAPER_DATABASE_URL", database_url)
+    monkeypatch.setenv("AUDIO_SCRAPER_DATA_DIR", str(settings.data_dir))
+    monkeypatch.setenv("AUDIO_SCRAPER_SHOWS_DIR", str(settings.shows_dir))
 
 
 def test_migrations_apply_once(conn: psycopg.Connection) -> None:
@@ -122,12 +114,8 @@ def test_a_load_reports_what_it_added_or_changed(
     assert (third.listed, third.analysed) == ((), ())
 
 
-def test_the_load_command_lists_changes_and_says_when_nothing_is_new(
-    database_url: str, settings: Settings, monkeypatch
-) -> None:
-    monkeypatch.setenv("AUDIO_SCRAPER_DATABASE_URL", database_url)
-    monkeypatch.setenv("AUDIO_SCRAPER_DATA_DIR", str(settings.data_dir))
-    monkeypatch.setenv("AUDIO_SCRAPER_SHOWS_DIR", str(settings.shows_dir))
+@pytest.mark.usefixtures("load_env")
+def test_the_load_command_lists_changes_and_says_when_nothing_is_new(settings: Settings) -> None:
     episodes = [listed(day) for day in range(1, 13)]
     JsonStore(settings.listings_dir / SLUG).write(EPISODES, episodes)
     first = CliRunner().invoke(app, ["load", "--offline"], terminal_width=200)
@@ -182,10 +170,8 @@ def test_a_run_without_its_episode_is_skipped_not_counted(
     assert (summary.analysed, summary.plays, summary.skipped) == (1, 1, 1)
 
 
-def test_load_command(database_url: str, settings: Settings, monkeypatch) -> None:
-    monkeypatch.setenv("AUDIO_SCRAPER_DATABASE_URL", database_url)
-    monkeypatch.setenv("AUDIO_SCRAPER_DATA_DIR", str(settings.data_dir))
-    monkeypatch.setenv("AUDIO_SCRAPER_SHOWS_DIR", str(settings.shows_dir))
+@pytest.mark.usefixtures("load_env")
+def test_load_command() -> None:
     result = CliRunner().invoke(app, ["load", "--offline"])
     assert result.exit_code == 0, result.output
     assert "0003_catalog.sql" in result.output
@@ -220,11 +206,6 @@ def test_damaged_files_are_skipped_and_keep_what_they_loaded_before(
     assert (summary.plays, summary.skipped) == (0, 2)
     assert rows(conn, "select count(*) from plays") == [(2,)]
     assert rows(conn, "select count(*) from episodes where show_id is null") == [(0,)]
-
-
-def released(key: str, artist: str, title: str, **fields: object) -> TrackPlay:
-    found = play(key, artist=artist, title=title)
-    return found.model_copy(update={"track": found.track.model_copy(update=fields)})
 
 
 def test_copies_of_one_recording_count_as_one_and_versions_stay_apart(
@@ -424,15 +405,10 @@ class NoFacts:
         return {}
 
 
+@pytest.mark.usefixtures("load_env")
 def test_load_command_fetches_missing_details_first(
     database_url: str, settings: Settings, monkeypatch
 ) -> None:
-    for name, value in (
-        ("DATABASE_URL", database_url),
-        ("DATA_DIR", str(settings.data_dir)),
-        ("SHOWS_DIR", str(settings.shows_dir)),
-    ):
-        monkeypatch.setenv(f"AUDIO_SCRAPER_{name}", value)
     write_run(settings, listed(11), [released("shazam:1", "Artist", "Song", apple_artist_id="9")])
     found = released("shazam:1", "Artist", "Song", genre="Jazz").track
 
@@ -446,8 +422,7 @@ def test_load_command_fetches_missing_details_first(
         sources = FactSources(songs=NoFacts(), artists=NoFacts(), images=NoFacts())
         yield FakeDetails({"shazam:1": found}), FakeArtists({"9": "Named"}), sources
 
-    load_module = importlib.import_module("audio_scraper.cli.load")
-    monkeypatch.setattr(load_module, "open_catalog", fake_catalog)
+    monkeypatch.setattr(catalog_service, "open_catalog", fake_catalog)
     result = CliRunner().invoke(app, ["load"])
     assert result.exit_code == 0, result.output
     with psycopg.connect(database_url) as conn:
@@ -702,26 +677,18 @@ def test_a_rejected_run_keeps_what_earlier_runs_scanned(
     assert rows(conn, "select genre from tracks") == [("Rock",)]
 
 
-def test_the_load_command_fails_when_files_are_skipped(
-    database_url: str, settings: Settings, monkeypatch
-) -> None:
+@pytest.mark.usefixtures("load_env")
+def test_the_load_command_fails_when_files_are_skipped(settings: Settings) -> None:
     write_run(settings, listed(11), [play("bad", title="Null \x00 byte")])
-    monkeypatch.setenv("AUDIO_SCRAPER_DATABASE_URL", database_url)
-    monkeypatch.setenv("AUDIO_SCRAPER_DATA_DIR", str(settings.data_dir))
-    monkeypatch.setenv("AUDIO_SCRAPER_SHOWS_DIR", str(settings.shows_dir))
     result = CliRunner().invoke(app, ["load", "--offline"])
     assert result.exit_code == 1
     assert "Skipped 1 damaged or rejected files" in result.output
 
 
 @respx.mock
-def test_the_load_command_fails_when_the_site_cannot_be_refreshed(
-    database_url: str, settings: Settings, monkeypatch
-) -> None:
+@pytest.mark.usefixtures("load_env")
+def test_the_load_command_fails_when_the_site_cannot_be_refreshed(monkeypatch) -> None:
     respx.post("https://site.example/api/refresh").mock(return_value=httpx.Response(401))
-    monkeypatch.setenv("AUDIO_SCRAPER_DATABASE_URL", database_url)
-    monkeypatch.setenv("AUDIO_SCRAPER_DATA_DIR", str(settings.data_dir))
-    monkeypatch.setenv("AUDIO_SCRAPER_SHOWS_DIR", str(settings.shows_dir))
     monkeypatch.setenv("AUDIO_SCRAPER_SITE_URL", "https://site.example")
     monkeypatch.setenv("AUDIO_SCRAPER_SITE_REFRESH_TOKEN", "secret")
     result = CliRunner().invoke(app, ["load", "--offline"])

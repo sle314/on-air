@@ -1,4 +1,3 @@
-from pathlib import Path
 from typing import Annotated
 
 import typer
@@ -13,10 +12,11 @@ from audio_scraper.domain.text import format_clock
 from audio_scraper.http import create_client
 from audio_scraper.recognition.acrcloud import ACRCloudRecognizer, RequestBudget
 from audio_scraper.services.compare import Comparison, NotAnalysedError, compare_episode
+from audio_scraper.storage import JsonStore
 from audio_scraper.throttle import Throttle
 
 
-def compare(
+def compare_command(
     urls: Annotated[list[str], typer.Argument(help="Links of episodes already analysed")],
     *,
     gaps: Annotated[
@@ -30,9 +30,7 @@ def compare(
     if credentials is None:
         console.print("Set AUDIO_SCRAPER_ACRCLOUD__HOST, __ACCESS_KEY and __SECRET in .env.")
         raise typer.Exit(1)
-    budget = RequestBudget(
-        settings.compare_dir / "acrcloud-requests.json", settings.acrcloud_budget
-    )
+    budget = RequestBudget(JsonStore(settings.compare_dir), settings.acrcloud_budget)
 
     async def work(context: Context) -> list[Comparison]:
         async with create_client() as http:
@@ -54,7 +52,7 @@ def compare(
     for comparison in run(settings, work):
         console.print(_table(comparison))
     console.print(f"ACRCloud requests sent so far: {budget.used} of {budget.limit}.")
-    console.print(f"Answers are kept in {Path(settings.compare_dir) / 'acrcloud'}.")
+    console.print(f"Answers are kept in {settings.compare_dir / 'acrcloud'}.")
 
 
 def _table(comparison: Comparison) -> Table:

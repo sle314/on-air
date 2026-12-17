@@ -3,7 +3,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 
 from audio_scraper.domain.models import Track
-from audio_scraper.domain.text import fold, words
+from audio_scraper.domain.text import fold, name_key, words
 
 _ISRC = re.compile(r"^[A-Z]{2}[A-Z0-9]{3}\d{7}$")
 _NOT_ISRC = re.compile(r"[^A-Z0-9]")
@@ -11,15 +11,12 @@ _MORE = re.compile(r"^\s*(?:,|&|(?:feat\.?|ft\.?|featuring)\s)", re.IGNORECASE)
 _BETWEEN = re.compile(r"\s*,\s*|\s+&\s+|\s+(?:feat\.?|ft\.?|featuring)\s+", re.IGNORECASE)
 _INNER_BRACKETS = re.compile(r"(?:^|\s+|(?<=[)\]]))[(\[]([^()\[\]]*)[)\]](?=[\s()\[\]]|$)")
 _LAST_DASH_PART = re.compile(r"\s+[-\u2013\u2014]\s+((?:(?!\s[-\u2013\u2014]\s).)*)$")
-# A part names a version when every word besides years is one of these, when it opens with a
-# featured credit or a live venue, or when it ends like "X Remix". A part that names a part of
-# the song ("Part 2 Remix") or reads as a phrase ("On the Radio") stays.
 _VERSION_WORDS = frozenset(
     "live uzivo remix remixed remiks mix mixed rmx edit re remaster remastered rerecorded"  # noqa: SIM905
     " recorded version verzija acoustic akusticno demo mono stereo instrumental extended radio"
     " single original unplugged rework reprise vip dub".split()
 )
-_ARTICLES = frozenset(["a", "an", "the", "my", "your", "our", "this"])
+_DETERMINERS = frozenset(["a", "an", "the", "my", "your", "our", "this"])
 _YEAR = re.compile(r"\d{4}")
 _FEATURING = frozenset(["feat", "ft", "featuring"])
 _PART_WORDS = frozenset(["part", "pt", "vol", "chapter", "dio"])
@@ -35,10 +32,6 @@ class Credit:
     @property
     def name_key(self) -> str:
         return name_key(self.name)
-
-
-def name_key(text: str) -> str:
-    return words(fold(text))
 
 
 def song_key(track: Track) -> str:
@@ -77,6 +70,9 @@ def _drop_version(part: re.Match[str]) -> str:
 
 
 def _names_a_version(part: str) -> bool:
+    """When every word besides years is a version word, when it opens with a featured credit
+    or a live venue, or when it ends like "X Remix". A part that names a part of the song
+    ("Part 2 Remix") or reads as a phrase ("On the Radio") stays."""
     named = [word for word in part.split() if not _YEAR.fullmatch(word)]
     if not named or any(word in _PART_WORDS for word in named):
         return False
@@ -92,7 +88,7 @@ def _names_a_venue(named: list[str]) -> bool:
         case ["live", "at" | "from", _, *_]:
             return True
         case ["live", "in", place, *_]:
-            return place not in _ARTICLES  # "Live in the Moment" is a phrase, not a venue
+            return place not in _DETERMINERS  # "Live in the Moment" is a phrase, not a venue
         case _:
             return False
 

@@ -15,6 +15,7 @@ from audio_scraper.recognition.acrcloud import (
     RequestBudget,
 )
 from audio_scraper.recognition.base import RecognitionError, RecognizerUnavailableError
+from audio_scraper.storage import JsonStore, UnreadableArtifactError
 from audio_scraper.throttle import Throttle
 
 HOST = "identify-eu-west-1.acrcloud.com"
@@ -41,7 +42,7 @@ MATCHED = {
 
 
 def recognizer(tmp_path: Path, limit: int = 10) -> ACRCloudRecognizer:
-    budget = RequestBudget(tmp_path / "spent.json", limit)
+    budget = RequestBudget(JsonStore(tmp_path), limit)
     return ACRCloudRecognizer(httpx.AsyncClient(), CREDENTIALS, Throttle(0), budget)
 
 
@@ -106,7 +107,7 @@ async def test_never_sends_more_than_the_budget_across_runs(tmp_path: Path) -> N
 def test_a_write_cut_short_keeps_the_count_before_it(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    budget = RequestBudget(tmp_path / "spent.json", 10)
+    budget = RequestBudget(JsonStore(tmp_path), 10)
     budget.spend()
 
     def cut_short(path: Path, data: bytes | str) -> int:
@@ -121,3 +122,10 @@ def test_a_write_cut_short_keeps_the_count_before_it(
         budget.spend()
     monkeypatch.undo()
     assert budget.used == 1
+
+
+def test_a_damaged_count_is_unreadable_not_none_sent(tmp_path: Path) -> None:
+    budget = RequestBudget(JsonStore(tmp_path), 10)
+    (tmp_path / "acrcloud-requests.json").write_text('{"used": ')
+    with pytest.raises(UnreadableArtifactError):
+        budget.spend()

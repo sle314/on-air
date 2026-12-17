@@ -3,13 +3,23 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
+from audio_scraper.audio.download import downloaded
 from audio_scraper.audio.ffmpeg import decode_samples, extract_clip
 from audio_scraper.context import Context
 from audio_scraper.domain.models import ClipResult, ClipStatus, Episode, TrackPlay
 from audio_scraper.fingerprint.index import FingerprintIndex, IndexEntry
-from audio_scraper.recognition.local import from_index, revoke_dropped
+from audio_scraper.params import AnalysisParams
+from audio_scraper.recognition.index_answers import from_index, revoke_dropped
 from audio_scraper.services.failures import EPISODE_ERRORS
-from audio_scraper.storage import CLIPS, EPISODE, PLAYS, RUN, JsonStore, UnreadableArtifactError
+from audio_scraper.storage import (
+    CLIPS,
+    EPISODE,
+    PLAYS,
+    RUN,
+    JsonStore,
+    UnreadableArtifactError,
+    run_dirs,
+)
 
 LOG = logging.getLogger(__name__)
 _ROUNDING = 1e-6
@@ -92,11 +102,11 @@ def matched_stretches(
 async def learn_from_runs(context: Context) -> int:
     """Index the songs of every analysed episode, fetching audio only where it is needed."""
     learned = 0
-    for path in sorted(context.settings.runs_dir.glob("*/*/plays.json")):
+    for run_dir in run_dirs(context.settings.runs_dir, PLAYS):
         try:
-            scanned = _read_scan(JsonStore(path.parent), context)
+            scanned = _read_scan(JsonStore(run_dir), context.settings.analysis)
         except UnreadableArtifactError:
-            LOG.warning("index_run_unreadable", extra={"path": str(path.parent)}, exc_info=True)
+            LOG.warning("index_run_unreadable", extra={"path": str(run_dir)}, exc_info=True)
             continue
         if scanned and unlearned(context.index, scanned):
             try:
@@ -107,14 +117,14 @@ async def learn_from_runs(context: Context) -> int:
     return learned
 
 
-def _read_scan(store: JsonStore, context: Context) -> Scanned | None:
-    """Only the clips of the run's own length and step: the cache also keeps those of
-    other runs."""
+def _read_scan(store: JsonStore, default: AnalysisParams) -> Scanned | None:
+    """Only the clips of the run's own length and step, or the default ones for a run that
+    saved none: the cache also keeps those of other runs."""
     episode = store.read(EPISODE)
     if episode is None:
         return None
     record = store.read(RUN)
-    params = record.params if record else context.settings.analysis
+    params = record.params if record else default
     clips = [
         clip
         for clip in store.read(CLIPS) or []
@@ -137,7 +147,7 @@ async def _learn_episode(context: Context, scanned: Scanned) -> int:
     try:
         return await learn(context.index, scanned, audio)
     finally:
-        if audio.resolve().is_relative_to(audio_dir.resolve()) and audio not in kept:
+        if downloaded(audio, audio_dir) and audio not in kept:
             audio.unlink(missing_ok=True)
 
 

@@ -1,56 +1,31 @@
-from typing import Any
-
 import pytest
+from pydantic import JsonValue
 from shazamio.exceptions import BadContentType, FailedDecodeJson, RateLimited
 from shazamio_core import SignatureError
 
 from audio_scraper.recognition.base import RecognitionError
-from audio_scraper.recognition.shazam import ShazamDetails, ShazamRecognizer
+from audio_scraper.recognition.shazam import ShazamRecognizer
 from audio_scraper.recognition.shazam_answer import UnexpectedAnswerError, parse_answer
 from audio_scraper.throttle import Throttle
+from tests.factories import SHAZAM_TRACK
+from tests.fakes import UNTHROTTLED
 
-ANSWER: dict[str, Any] = {
-    "matches": [{"id": "1", "offset": 251.2, "timeskew": -0.0017, "frequencyskew": 0.0021}],
-    "track": {
-        "key": "154037463",
-        "title": "Baba O'Riley",
-        "subtitle": "The Who",
-        "isrc": "GBUM71405411",
-        "url": "https://www.shazam.com/track/154037463/baba-oriley",
-        "genres": {"primary": "Rock"},
-        "images": {"coverart": "https://img/400.jpg", "coverarthq": "https://img/hq.jpg"},
-        "albumadamid": "1440873114",
-        "artists": [{"id": "42", "adamid": "171578"}],
-        "hub": {
-            "actions": [
-                {"name": "apple", "type": "applemusicplay", "id": "1440873128"},
-                {"name": "apple", "type": "uri", "uri": "https://audio/preview.m4a"},
-            ]
-        },
-        "sections": [
-            {
-                "metadata": [
-                    {"title": "Album", "text": "Who's Next"},
-                    {"title": "Label", "text": "Geffen"},
-                    {"title": "Released", "text": "1971"},
-                ]
-            },
-            {"type": "VIDEO"},
-        ],
-    },
-}
+MATCHES: list[JsonValue] = [
+    {"id": "1", "offset": 251.2, "timeskew": -0.0017, "frequencyskew": 0.0021}
+]
+ANSWER: dict[str, JsonValue] = {"matches": MATCHES, "track": SHAZAM_TRACK}
 
 
 class FakeShazam:
     def __init__(
-        self, answer: dict[str, Any], failures: int = 0, error: type[Exception] = RateLimited
+        self, answer: JsonValue, failures: int = 0, error: type[Exception] = RateLimited
     ) -> None:
         self.answer = answer
         self.failures = failures
         self.error = error
         self.received: list[bytes] = []
 
-    async def recognize(self, audio: bytes) -> dict[str, Any]:
+    async def recognize(self, audio: bytes) -> JsonValue:
         self.received.append(audio)
         if len(self.received) <= self.failures:
             raise self.error
@@ -81,7 +56,7 @@ def test_parse_answer_maps_track_and_skew() -> None:
 
 
 def test_parse_answer_tolerates_missing_extras() -> None:
-    bare = {"key": "1", "title": "Song", "hub": {"actions": [{"name": "no type"}]}}
+    bare: JsonValue = {"key": "1", "title": "Song", "hub": {"actions": [{"name": "no type"}]}}
     match = parse_answer({"matches": [{}], "track": bare})
     assert match is not None
     assert (match.track.genre, match.track.cover_url, match.track.preview_url) == (None,) * 3
@@ -90,7 +65,7 @@ def test_parse_answer_tolerates_missing_extras() -> None:
 
 def test_parse_answer_without_match_is_none() -> None:
     assert parse_answer({"matches": [], "tagid": "x"}) is None
-    assert parse_answer({"matches": ANSWER["matches"]}) is None
+    assert parse_answer({"matches": MATCHES}) is None
 
 
 def test_parse_answer_rejects_an_error_body() -> None:
@@ -100,7 +75,7 @@ def test_parse_answer_rejects_an_error_body() -> None:
 
 async def test_recognizer_sends_audio_and_parses_answer() -> None:
     client = FakeShazam(ANSWER)
-    match = await ShazamRecognizer(client, Throttle(0, max_interval_s=0)).recognize(b"wav")
+    match = await ShazamRecognizer(client, UNTHROTTLED).recognize(b"wav")
     assert client.received == [b"wav"]
     assert match is not None
     assert match.track.artist == "The Who"
@@ -109,14 +84,12 @@ async def test_recognizer_sends_audio_and_parses_answer() -> None:
 @pytest.mark.parametrize("error", [RateLimited, FailedDecodeJson, BadContentType, TimeoutError])
 async def test_recognizer_retries_transient_failures(error: type[Exception]) -> None:
     client = FakeShazam(ANSWER, failures=2, error=error)
-    assert (
-        await ShazamRecognizer(client, Throttle(0, max_interval_s=0)).recognize(b"wav") is not None
-    )
+    assert await ShazamRecognizer(client, UNTHROTTLED).recognize(b"wav") is not None
     assert len(client.received) == 3
 
 
 def test_parse_answer_tolerates_null_skew_and_missing_artist() -> None:
-    track = {key: value for key, value in ANSWER["track"].items() if key != "subtitle"}
+    track = {key: value for key, value in SHAZAM_TRACK.items() if key != "subtitle"}
     match = parse_answer({"matches": [{"timeskew": None}], "track": track})
     assert match is not None
     assert (match.skew, match.track.artist) == (0.0, "")
@@ -134,13 +107,13 @@ async def test_undecodable_clip_counts_as_no_match() -> None:
 async def test_recognizer_gives_up_with_recognition_error() -> None:
     client = FakeShazam(ANSWER, failures=99)
     with pytest.raises(RecognitionError):
-        await ShazamRecognizer(client, Throttle(0, max_interval_s=0)).recognize(b"wav")
+        await ShazamRecognizer(client, UNTHROTTLED).recognize(b"wav")
 
 
 async def test_error_bodies_fail_without_backoff_retries() -> None:
     client = FakeShazam({"error": "rejected"})
     with pytest.raises(RecognitionError):
-        await ShazamRecognizer(client, Throttle(0, max_interval_s=0)).recognize(b"wav")
+        await ShazamRecognizer(client, UNTHROTTLED).recognize(b"wav")
     assert len(client.received) == 1
 
 
@@ -164,44 +137,6 @@ def test_parse_answer_rejects_a_track_without_a_title() -> None:
         {"matches": [{"offset": "soon"}], "track": {"key": "1", "title": "Song"}},
     ],
 )
-def test_parse_answer_rejects_any_malformed_match(answer: dict[str, object]) -> None:
+def test_parse_answer_rejects_any_malformed_match(answer: JsonValue) -> None:
     with pytest.raises(UnexpectedAnswerError):
         parse_answer(answer)
-
-
-class FakeTrackAbout:
-    def __init__(self, answer: dict[str, Any], error: type[Exception] | None = None) -> None:
-        self.answer = answer
-        self.error = error
-        self.asked: list[int] = []
-
-    async def track_about(self, track_id: int) -> dict[str, Any]:
-        self.asked.append(track_id)
-        if self.error:
-            raise self.error
-        return self.answer
-
-
-async def test_details_of_a_song_by_its_shazam_key() -> None:
-    client = FakeTrackAbout(ANSWER["track"])
-    found = await ShazamDetails(client, Throttle(0, max_interval_s=0)).track("shazam:154037463")
-    assert found is not None
-    assert (found.key, found.genre, found.apple_artist_id) == ("shazam:154037463", "Rock", "171578")
-    assert client.asked == [154037463]
-
-
-async def test_details_skip_keys_that_are_not_shazams() -> None:
-    client = FakeTrackAbout(ANSWER["track"])
-    details = ShazamDetails(client, Throttle(0, max_interval_s=0))
-    assert await details.track("local:abc") is None
-    assert await details.track("shazam:x") is None
-    assert client.asked == []
-
-
-@pytest.mark.parametrize(("answer", "error"), [({}, None), (ANSWER["track"], BadContentType)])
-async def test_details_failures_are_recognition_errors(
-    answer: dict[str, Any], error: type[Exception] | None
-) -> None:
-    details = ShazamDetails(FakeTrackAbout(answer, error), Throttle(0, max_interval_s=0))
-    with pytest.raises(RecognitionError):
-        await details.track("shazam:1")

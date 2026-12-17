@@ -1,11 +1,24 @@
 from collections.abc import Sequence
+from itertools import batched
 
 import httpx
+from pydantic import Field
 
+from audio_scraper.answers import Lenient
 from audio_scraper.http import request_json
 
 LOOKUP_URL = "https://itunes.apple.com/lookup"
 BATCH = 100
+
+
+class _Found(Lenient):
+    wrapper_type: str | None = Field(None, alias="wrapperType")
+    artist_id: int | str | None = Field(None, alias="artistId")
+    artist_name: str | None = Field(None, alias="artistName")
+
+
+class _Lookup(Lenient):
+    results: list[_Found] | None = None
 
 
 class AppleArtists:
@@ -16,12 +29,13 @@ class AppleArtists:
 
     async def names(self, ids: Sequence[str]) -> dict[str, str]:
         names: dict[str, str] = {}
-        for start in range(0, len(ids), BATCH):
-            batch = ",".join(ids[start : start + BATCH])
-            answer = await request_json(self._http, "GET", LOOKUP_URL, params={"id": batch})
+        for batch in batched(ids, BATCH, strict=False):
+            answer = await request_json(
+                self._http, "GET", LOOKUP_URL, params={"id": ",".join(batch)}
+            )
             names.update(
-                (str(found["artistId"]), found["artistName"])
-                for found in answer.get("results") or []
-                if found.get("wrapperType") == "artist" and found.get("artistName")
+                (str(found.artist_id), found.artist_name)
+                for found in _Lookup.model_validate(answer).results or []
+                if found.wrapper_type == "artist" and found.artist_name and found.artist_id
             )
         return names

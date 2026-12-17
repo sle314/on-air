@@ -13,7 +13,7 @@ Seconds = Annotated[float | None, typer.Option(min=1, help="Seconds")]
 Count = Annotated[int | None, typer.Option(min=1)]
 
 
-def analyze(
+def analyze_command(
     url: Annotated[str, typer.Argument(help="Episode link, or a path to an audio file")],
     step: Seconds = None,
     clip: Seconds = None,

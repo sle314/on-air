@@ -5,11 +5,11 @@ from psycopg import Connection
 
 from audio_scraper.catalog.facts import ArtistFacts
 
-CREDITED = """
+CREDITED_NAME_KEYS = """
     select distinct a.id, a.key, a.name_key from artists a
     join track_artists ta on ta.artist_id = a.id
 """
-MOVE_CREDITS = """
+MOVE_CREDITS_TO_SURVIVOR = """
     insert into track_artists (track_id, artist_id, position)
     select track_id, %(kept)s, position from track_artists where artist_id = any(%(merged)s)
     on conflict (track_id, artist_id) do update
@@ -22,7 +22,7 @@ def merge_namesakes(conn: Connection, artists: Mapping[int, ArtistFacts]) -> dic
     two ids (say, once more for its reissues), unless outside facts tell them apart.
     Returns the facts by artist, the merged ones left out."""
     by_name: defaultdict[str, list[tuple[int, str]]] = defaultdict(list)
-    for artist_id, key, folded in conn.execute(CREDITED).fetchall():
+    for artist_id, key, folded in conn.execute(CREDITED_NAME_KEYS).fetchall():
         by_name[folded].append((artist_id, key))
     kept = dict(artists)
     for namesakes in by_name.values():
@@ -31,7 +31,7 @@ def merge_namesakes(conn: Connection, artists: Mapping[int, ArtistFacts]) -> dic
         ranked = sorted(namesakes, key=lambda found: _rank(found, artists))
         survivor = ranked[0][0]
         merged = [artist_id for artist_id, _ in ranked[1:]]
-        conn.execute(MOVE_CREDITS, {"kept": survivor, "merged": merged})
+        conn.execute(MOVE_CREDITS_TO_SURVIVOR, {"kept": survivor, "merged": merged})
         conn.execute("delete from artists where id = any(%s)", (merged,))
         facts = next((artists[i] for i, _ in ranked if i in artists), None)
         for artist_id in merged:

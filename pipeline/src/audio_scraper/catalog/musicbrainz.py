@@ -1,55 +1,40 @@
-import asyncio
-import logging
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from typing import Protocol
 
-import httpx
-from pydantic import BaseModel, ConfigDict, Field, JsonValue
+from pydantic import Field
 
+from audio_scraper.answers import Lenient, Record
 from audio_scraper.catalog.countries import GONE_STATES
-from audio_scraper.catalog.credits import isrc_of, name_key, plain_title
+from audio_scraper.catalog.credits import isrc_of, plain_title
 from audio_scraper.catalog.facts import ArtistFacts, SongFacts
 from audio_scraper.domain.models import Track
-from audio_scraper.http import NAMED_USER_AGENT
-from audio_scraper.throttle import Throttle
-
-LOG = logging.getLogger(__name__)
+from audio_scraper.domain.text import name_key
 
 SERVICE = "musicbrainz"
-API = "https://musicbrainz.org/ws/2"
 MAX_AREA_DEPTH = 6
-MAX_ATTEMPTS = 6
-SEARCH_LIMIT = 25
 # How far MusicBrainz must rank one artist above another of the same name to take it.
 CLEAR_LEAD = 10
-MAX_PAUSE_S = 60.0
 # MusicBrainz files some artists under Europe or the whole world, which no state is.
 _NOT_STATES = GONE_STATES | {"XE", "XW"}
 
-type Record = dict[str, JsonValue]
 
-
-class _Parsed(BaseModel):
-    model_config = ConfigDict(extra="ignore", populate_by_name=True)
-
-
-class CreditedArtist(_Parsed):
+class CreditedArtist(Lenient):
     id: str
     name: str
 
 
-class Credit(_Parsed):
+class ArtistCredit(Lenient):
     artist: CreditedArtist
     name: str
     joinphrase: str = ""
 
 
-class Recording(_Parsed):
+class Recording(Lenient):
     id: str
     title: str = ""
     first_release_date: str | None = Field(None, alias="first-release-date")
-    credits: list[Credit] = Field(default_factory=list, alias="artist-credit")
+    credits: list[ArtistCredit] = Field(default_factory=list, alias="artist-credit")
 
     def is_song(self, track: Track) -> bool:
         """The same title, versions aside, by an artist credited under our artist's name, or
@@ -61,24 +46,24 @@ class Recording(_Parsed):
         return ours in {name_key(credit.name) for credit in self.credits} | {name_key(together)}
 
 
-class AreaRef(_Parsed):
+class AreaRef(Lenient):
     id: str
 
 
-class Url(_Parsed):
+class Url(Lenient):
     resource: str
 
 
-class UrlLink(_Parsed):
+class UrlLink(Lenient):
     type: str
     url: Url | None = None
 
 
-class LifeSpan(_Parsed):
+class LifeSpan(Lenient):
     begin: str | None = None
 
 
-class Artist(_Parsed):
+class Artist(Lenient):
     id: str
     type: str | None = None
     country: str | None = None
@@ -100,20 +85,20 @@ class Artist(_Parsed):
         )
 
 
-class FoundArtist(_Parsed):
+class FoundArtist(Lenient):
     id: str
     name: str
     score: int = 0
 
 
-class AreaLink(_Parsed):
+class AreaLink(Lenient):
     type: str
     direction: str
     ended: bool = False
     area: AreaRef | None = None
 
 
-class Area(_Parsed):
+class Area(Lenient):
     id: str
     type: str | None = None
     codes: list[str] = Field(default_factory=list, alias="iso-3166-1-codes")
@@ -192,11 +177,10 @@ class MusicBrainzData:
         return SongFacts(
             ids={SERVICE: recording.id},
             first_released=recording.first_release_date,
-            artists=tuple(self._artist_facts(credit) for credit in recording.credits),
+            artists=tuple(
+                self._facts_of(credit.artist.id, credit.name) for credit in recording.credits
+            ),
         )
-
-    def _artist_facts(self, credit: Credit) -> ArtistFacts:
-        return self._facts_of(credit.artist.id, credit.name)
 
     def _facts_of(self, mbid: str, name: str) -> ArtistFacts:
         artist = self.artist(mbid)
@@ -257,22 +241,12 @@ class MusicBrainzData:
         return None
 
 
-def _records(answer: Record | None, key: str) -> list[Record]:
-    found = answer.get(key) if answer else None
-    return [raw for raw in found if isinstance(raw, dict)] if isinstance(found, list) else []
-
-
 def search_key(track: Track) -> str:
     return f"{name_key(track.artist)}|{plain_title(track.title)}"
 
 
 def _earliest(recordings: Iterable[Recording]) -> Recording | None:
     return min(recordings, key=lambda one: one.first_release_date or "9999", default=None)
-
-
-def _phrase(text: str) -> str:
-    """Quoted for MusicBrainz's search, which reads Lucene's query syntax."""
-    return '"' + text.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
 def _is_state(area: Area) -> bool:
@@ -285,67 +259,3 @@ class MusicBrainzLookups(Protocol):
     async def area(self, area_id: str) -> Record | None: ...
     async def search(self, track: Track) -> list[Record]: ...
     async def find_artist(self, name: str) -> list[Record]: ...
-
-
-class MusicBrainz:
-    """MusicBrainz's free web service, at the one request a second it allows."""
-
-    def __init__(
-        self, http: httpx.AsyncClient, throttle: Throttle, first_pause_s: float = 1.0
-    ) -> None:
-        self._http = http
-        self._throttle = throttle
-        self._first_pause_s = first_pause_s
-
-    async def recordings(self, isrc: str) -> list[Record]:
-        return _records(await self._get(f"isrc/{isrc}", inc="artist-credits"), "recordings")
-
-    async def artist(self, mbid: str) -> Record | None:
-        return await self._get(f"artist/{mbid}", inc="url-rels")
-
-    async def area(self, area_id: str) -> Record | None:
-        return await self._get(f"area/{area_id}", inc="area-rels")
-
-    async def search(self, track: Track) -> list[Record]:
-        query = f"recording:{_phrase(track.title)} AND artist:{_phrase(track.artist)}"
-        answer = await self._get("recording", query=query)
-        return _records(answer, "recordings")
-
-    async def find_artist(self, name: str) -> list[Record]:
-        return _records(await self._get("artist", query=f"artist:{_phrase(name)}"), "artists")
-
-    async def _get(
-        self, path: str, inc: str | None = None, query: str | None = None
-    ) -> Record | None:
-        """None when MusicBrainz doesn't know it. MusicBrainz also answers 503 when the whole
-        service is busy, whatever our pace, so a refused request waits longer each time and
-        is asked again, while the pace stays the same."""
-        params = {
-            "fmt": "json",
-            **({"inc": inc} if inc else {}),
-            **({"query": query, "limit": str(SEARCH_LIMIT)} if query else {}),
-        }
-        for attempt in range(MAX_ATTEMPTS):
-            await self._throttle.wait()
-            response = await self._http.get(
-                f"{API}/{path}", params=params, headers={"User-Agent": NAMED_USER_AGENT}
-            )
-            if response.status_code != httpx.codes.SERVICE_UNAVAILABLE:
-                break
-            if attempt < MAX_ATTEMPTS - 1:
-                pause = _retry_after(response) or self._first_pause_s * 2**attempt
-                LOG.info("musicbrainz_busy", extra={"path": path, "pause_s": pause})
-                await asyncio.sleep(pause)
-        if response.status_code == httpx.codes.NOT_FOUND:
-            return None
-        response.raise_for_status()
-        answer = response.json()
-        return answer if isinstance(answer, dict) else None
-
-
-def _retry_after(response: httpx.Response) -> float | None:
-    """The wait MusicBrainz asks for, in seconds, when it says."""
-    try:
-        return min(float(response.headers.get("Retry-After", "")), MAX_PAUSE_S)
-    except ValueError:
-        return None

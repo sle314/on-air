@@ -1,6 +1,6 @@
 import pytest
 
-from audio_scraper.evaluation.compare import evaluate
+from audio_scraper.evaluation.score import evaluate
 from tests.factories import play, reference
 
 

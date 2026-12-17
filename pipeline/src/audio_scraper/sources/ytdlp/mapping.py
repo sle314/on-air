@@ -8,7 +8,7 @@ from audio_scraper.domain.models import Episode, ReferenceTrack
 type Info = Mapping[str, Any]
 
 # Chapter titles like "01. Artist - Title": an optional number, then a dash between the two.
-_CHAPTER = re.compile("^\\s*(?:\\d+[.)]\\s*)?(?P<artist>.+?)\\s+[-\u2013\u2014]\\s+(?P<title>.+)$")
+_CHAPTER = re.compile(r"^\s*(?:\d+[.)]\s*)?(?P<artist>.+?)\s+[-\u2013\u2014]\s+(?P<title>.+)$")
 
 
 TIMESTAMPS = ("timestamp", "release_timestamp")

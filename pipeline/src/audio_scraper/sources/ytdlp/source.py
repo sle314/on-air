@@ -93,5 +93,5 @@ def _listed(info: Info) -> Episode | None:
     try:
         return to_episode(info)
     except KeyError, TypeError, ValueError:
-        LOG.warning("ytdlp_entry_skipped", extra={"id": info.get("id")}, exc_info=True)
+        LOG.warning("ytdlp_entry_malformed", extra={"id": info.get("id")}, exc_info=True)
         return None

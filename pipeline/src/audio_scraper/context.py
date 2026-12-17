@@ -8,14 +8,15 @@ from shazamio import HTTPClient, Shazam
 
 from audio_scraper.catalog.apple import AppleArtists
 from audio_scraper.catalog.facts import FactSources
-from audio_scraper.catalog.musicbrainz import MusicBrainz
+from audio_scraper.catalog.musicbrainz_api import MusicBrainz
+from audio_scraper.catalog.shazam import ShazamDetails
 from audio_scraper.catalog.wikimedia import Wikimedia, WikimediaImages
 from audio_scraper.config import Settings
 from audio_scraper.fingerprint.index import FingerprintIndex
 from audio_scraper.http import create_client
 from audio_scraper.recognition.base import Recognizer
 from audio_scraper.recognition.local import IndexRecognizer, LocalFirst
-from audio_scraper.recognition.shazam import ShazamDetails, ShazamRecognizer
+from audio_scraper.recognition.shazam import ShazamRecognizer
 from audio_scraper.services.musicbrainz import MusicBrainzFacts
 from audio_scraper.sources.local import LocalSource
 from audio_scraper.sources.mixcloud.client import MixcloudClient
@@ -58,9 +59,9 @@ async def open_catalog(
         )
 
 
+WIKIMEDIA_INTERVAL_S = 1.0
 # MusicBrainz allows one request a second from each client.
 MUSICBRAINZ_INTERVAL_S = 1.0
-WIKIMEDIA_INTERVAL_S = 1.0
 
 
 def fact_sources(store: JsonStore, http: httpx.AsyncClient | None) -> FactSources:

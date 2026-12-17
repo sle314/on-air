@@ -1,5 +1,6 @@
 import asyncio
 import time
+from collections.abc import Awaitable, Callable
 
 SLOWDOWN = 2.0
 RECOVERY = 0.9
@@ -26,3 +27,17 @@ class Throttle:
 
     def recover(self) -> None:
         self.interval_s = max(self._base_s, self.interval_s * RECOVERY)
+
+    async def paced[T](
+        self, call: Callable[[], Awaitable[T]], refused: Callable[[Exception], bool]
+    ) -> T:
+        """Makes the call in its turn; a refusal slows the pace, an answer eases it back."""
+        await self.wait()
+        try:
+            result = await call()
+        except Exception as error:
+            if refused(error):
+                self.slow_down()
+            raise
+        self.recover()
+        return result

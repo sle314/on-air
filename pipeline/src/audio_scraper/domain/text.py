@@ -24,5 +24,9 @@ def normalize_name(text: str) -> str:
     return _LEADING_ARTICLE.sub("", words(stripped))
 
 
+def name_key(text: str) -> str:
+    return words(fold(text))
+
+
 def words(text: str) -> str:
     return " ".join(_NON_WORD.sub(" ", text).split())

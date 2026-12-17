@@ -1,12 +1,14 @@
 import logging
-from collections.abc import Iterable
+from collections.abc import Awaitable, Callable, Iterable
+from functools import partial
 
 import httpx
 
-from audio_scraper.catalog.credits import isrc_of, name_key
+from audio_scraper.catalog.credits import isrc_of
 from audio_scraper.catalog.facts import ArtistFacts, SongFacts
 from audio_scraper.catalog.musicbrainz import MusicBrainzData, MusicBrainzLookups, search_key
 from audio_scraper.domain.models import Track
+from audio_scraper.domain.text import name_key
 from audio_scraper.storage import (
     MB_AREAS,
     MB_ARTIST_SEARCHES,
@@ -61,17 +63,11 @@ class MusicBrainzFacts:
 async def _refresh_names(
     store: JsonStore, wanted: dict[str, str], lookups: MusicBrainzLookups, data: MusicBrainzData
 ) -> None:
-    for key in sorted(wanted.keys() - data.artist_searches.keys()):
-        try:
-            data.artist_searches[key] = await lookups.find_artist(wanted[key])
-        except httpx.HTTPError:
-            LOG.warning(
-                "musicbrainz_lookup_skipped",
-                extra={"kind": "artist_search", "key": key},
-                exc_info=True,
-            )
-            continue
-        store.write(MB_ARTIST_SEARCHES, data.artist_searches)
+    unasked = sorted(wanted.keys() - data.artist_searches.keys())
+    asks = ((key, partial(lookups.find_artist, wanted[key])) for key in unasked)
+    await _ask_each(
+        partial(store.write, MB_ARTIST_SEARCHES), data.artist_searches, "artist_search", asks
+    )
     found = {mbid for name in wanted.values() if (mbid := data.artist_named(name))}
     await _ask_artists(store, found, lookups, data)
 
@@ -83,30 +79,14 @@ async def _refresh(
     know by one, then asks about the artists credited on what it found, then about the areas
     that lead to a state for artists filed under one that's gone. A failed request is
     skipped and asked again on the next load."""
-    isrcs = {isrc for track in tracks if (isrc := isrc_of(track))}
-    for isrc in sorted(isrcs - data.recordings.keys()):
-        try:
-            data.recordings[isrc] = await lookups.recordings(isrc)
-        except httpx.HTTPError:
-            LOG.warning(
-                "musicbrainz_lookup_skipped",
-                extra={"kind": "recording", "key": isrc},
-                exc_info=True,
-            )
-            continue
-        store.write(MB_RECORDINGS, data.recordings)
+    isrcs = sorted({isrc for track in tracks if (isrc := isrc_of(track))} - data.recordings.keys())
+    asks = ((isrc, partial(lookups.recordings, isrc)) for isrc in isrcs)
+    await _ask_each(partial(store.write, MB_RECORDINGS), data.recordings, "recording", asks)
     searched: dict[str, Track] = {
         search_key(track): track for track in tracks if data.needs_search(track)
     }
-    for key, track in sorted(searched.items()):
-        try:
-            data.searches[key] = await lookups.search(track)
-        except httpx.HTTPError:
-            LOG.warning(
-                "musicbrainz_lookup_skipped", extra={"kind": "search", "key": key}, exc_info=True
-            )
-            continue
-        store.write(MB_SEARCHES, data.searches)
+    asks = ((key, partial(lookups.search, track)) for key, track in sorted(searched.items()))
+    await _ask_each(partial(store.write, MB_SEARCHES), data.searches, "search", asks)
     credited = {
         credit.artist.id
         for track in tracks
@@ -120,28 +100,43 @@ async def _ask_artists(
     store: JsonStore, credited: set[str], lookups: MusicBrainzLookups, data: MusicBrainzData
 ) -> None:
     """Asks about each artist, then about the areas that lead to its state today."""
-    for mbid in sorted(mbid for mbid in credited if _needs_asking(data, mbid)):
-        try:
-            data.artists[mbid] = await lookups.artist(mbid)
-        except httpx.HTTPError:
-            LOG.warning(
-                "musicbrainz_lookup_skipped", extra={"kind": "artist", "key": mbid}, exc_info=True
-            )
-            continue
-        store.write(MB_ARTISTS, data.artists)
+    mbids = sorted(mbid for mbid in credited if _needs_asking(data, mbid))
+    asks = ((mbid, partial(lookups.artist, mbid)) for mbid in mbids)
+    await _ask_each(partial(store.write, MB_ARTISTS), data.artists, "artist", asks)
     # Each round climbs one level, from a town up to the state it lies in.
     while missing := sorted({area for mbid in credited for area in data.areas_to_ask(mbid)}):
-        for area_id in missing:
-            try:
-                data.areas[area_id] = await lookups.area(area_id)
-            except httpx.HTTPError:
-                LOG.warning(
-                    "musicbrainz_lookup_skipped",
-                    extra={"kind": "area", "key": area_id},
-                    exc_info=True,
-                )
-                return
-            store.write(MB_AREAS, data.areas)
+        asks = ((area_id, partial(lookups.area, area_id)) for area_id in missing)
+        if not await _ask_each(
+            partial(store.write, MB_AREAS), data.areas, "area", asks, stop_at_failure=True
+        ):
+            # A failed area stays missing, so another round would ask for it forever.
+            return
+
+
+async def _ask_each[T](
+    save: Callable[[dict[str, T]], object],
+    answers: dict[str, T],
+    kind: str,
+    asks: Iterable[tuple[str, Callable[[], Awaitable[T]]]],
+    *,
+    stop_at_failure: bool = False,
+) -> bool:
+    """Saves each answer as it comes; a failed request is logged and skipped. False when
+    any failed."""
+    complete = True
+    for key, ask in asks:
+        try:
+            answers[key] = await ask()
+        except httpx.HTTPError:
+            LOG.warning(
+                "musicbrainz_lookup_skipped", extra={"kind": kind, "key": key}, exc_info=True
+            )
+            if stop_at_failure:
+                return False
+            complete = False
+            continue
+        save(answers)
+    return complete
 
 
 def _needs_asking(data: MusicBrainzData, mbid: str) -> bool:

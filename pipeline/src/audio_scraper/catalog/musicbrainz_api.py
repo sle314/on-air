@@ -1,0 +1,97 @@
+import logging
+
+import httpx
+import stamina
+
+from audio_scraper.answers import Record
+from audio_scraper.domain.models import Track
+from audio_scraper.http import named_client_headers, retry_after_s
+from audio_scraper.throttle import Throttle
+
+LOG = logging.getLogger(__name__)
+
+API = "https://musicbrainz.org/ws/2"
+MAX_ATTEMPTS = 6
+MAX_PAUSE_S = 60.0
+SEARCH_LIMIT = 25
+
+
+def _is_busy(error: BaseException) -> bool | float:
+    """MusicBrainz answers 503 when the whole service is busy, whatever our pace, so such a
+    request waits longer each time and is asked again, while the pace stays the same."""
+    if not (
+        isinstance(error, httpx.HTTPStatusError)
+        and error.response.status_code == httpx.codes.SERVICE_UNAVAILABLE
+    ):
+        return False
+    wait_s = retry_after_s(error.response)
+    return min(wait_s, MAX_PAUSE_S) if wait_s else True
+
+
+class MusicBrainz:
+    """MusicBrainz's free web service, at the one request a second it allows."""
+
+    def __init__(self, http: httpx.AsyncClient, throttle: Throttle) -> None:
+        self._http = http
+        self._throttle = throttle
+
+    async def recordings(self, isrc: str) -> list[Record]:
+        return _records(await self._get(f"isrc/{isrc}", inc="artist-credits"), "recordings")
+
+    async def artist(self, mbid: str) -> Record | None:
+        return await self._get(f"artist/{mbid}", inc="url-rels")
+
+    async def area(self, area_id: str) -> Record | None:
+        return await self._get(f"area/{area_id}", inc="area-rels")
+
+    async def search(self, track: Track) -> list[Record]:
+        query = f"recording:{_phrase(track.title)} AND artist:{_phrase(track.artist)}"
+        answer = await self._get("recording", query=query)
+        return _records(answer, "recordings")
+
+    async def find_artist(self, name: str) -> list[Record]:
+        return _records(await self._get("artist", query=f"artist:{_phrase(name)}"), "artists")
+
+    async def _get(
+        self, path: str, inc: str | None = None, query: str | None = None
+    ) -> Record | None:
+        """None when MusicBrainz doesn't know it."""
+        params = {
+            "fmt": "json",
+            **({"inc": inc} if inc else {}),
+            **({"query": query, "limit": str(SEARCH_LIMIT)} if query else {}),
+        }
+        response = await self._fetch(path, params)
+        if response.status_code == httpx.codes.NOT_FOUND:
+            return None
+        response.raise_for_status()
+        answer = response.json()
+        return answer if isinstance(answer, dict) else None
+
+    @stamina.retry(
+        on=_is_busy,
+        attempts=MAX_ATTEMPTS,
+        wait_initial=1.0,
+        wait_max=MAX_PAUSE_S,
+        wait_jitter=0.0,
+        timeout=None,
+    )
+    async def _fetch(self, path: str, params: dict[str, str]) -> httpx.Response:
+        await self._throttle.wait()
+        response = await self._http.get(
+            f"{API}/{path}", params=params, headers=named_client_headers()
+        )
+        if response.status_code == httpx.codes.SERVICE_UNAVAILABLE:
+            LOG.info("musicbrainz_busy", extra={"path": path})
+            response.raise_for_status()
+        return response
+
+
+def _records(answer: Record | None, key: str) -> list[Record]:
+    found = answer.get(key) if answer else None
+    return [raw for raw in found if isinstance(raw, dict)] if isinstance(found, list) else []
+
+
+def _phrase(text: str) -> str:
+    """Quoted for MusicBrainz's search, which reads Lucene's query syntax."""
+    return '"' + text.replace("\\", "\\\\").replace('"', '\\"') + '"'

@@ -1,23 +1,25 @@
 import logging
 from collections.abc import Callable
-from operator import attrgetter
 from pathlib import Path
 
 from audio_scraper.aggregation.plays import aggregate
-from audio_scraper.audio.ffmpeg import probe_duration
 from audio_scraper.audio.schedule import ClipSchedule
 from audio_scraper.context import Context
 from audio_scraper.domain.models import (
     ClipResult,
-    ClipStatus,
     Episode,
     Model,
     ReferenceTrack,
     TrackPlay,
 )
-from audio_scraper.evaluation.compare import Evaluation, evaluate
+from audio_scraper.evaluation.score import Evaluation, evaluate
 from audio_scraper.params import AnalysisParams
-from audio_scraper.recognition.local import answered_by_dropped, answered_by_index, revoke_dropped
+from audio_scraper.recognition.clip_cache import ClipCache
+from audio_scraper.recognition.index_answers import (
+    answered_by_dropped,
+    answered_by_index,
+    revoke_dropped,
+)
 from audio_scraper.recognition.lookup import ClipLookup
 from audio_scraper.recognition.scan import scan
 from audio_scraper.runs import RunRecord
@@ -47,6 +49,10 @@ class Analysis(Model):
     plays: tuple[TrackPlay, ...]
     evaluation: Evaluation | None = None
 
+    @property
+    def failed_clips(self) -> int:
+        return sum(clip.failed for clip in self.clips)
+
 
 async def analyze(
     context: Context, url: str, params: AnalysisParams, progress: Progress
@@ -63,8 +69,7 @@ async def analyze_episode(
     store = JsonStore(episode_dir(context.settings.runs_dir, episode))
     store.write(EPISODE, episode)
     audio = await source.audio(episode, context.settings.audio_dir)
-    duration_s = await probe_duration(audio) or episode.duration_s
-    schedule = ClipSchedule.spanning(duration_s, params.step_s, params.clip_s, params.stride)
+    schedule = await ClipSchedule.for_audio(audio, episode.duration_s, params)
     clips = revoke_dropped(
         await _recognize(context, store, audio, schedule, progress), context.index
     )
@@ -116,12 +121,10 @@ async def _recognize(
 ) -> list[ClipResult]:
     """Resume from cached clip results, so an interrupted run never queries a clip twice.
     Only recognized clips are cached: failed ones are retried and skipped ones re-derived."""
-    stored = {
-        (c.offset_s, c.length_s): c
-        for c in _cached_clips(store)
-        if not answered_by_dropped(c, context.index)
-    }
-    known = {offset: c for (offset, length), c in stored.items() if length == schedule.clip_s}
+    cache = ClipCache(
+        store, (c for c in _cached_clips(store) if not answered_by_dropped(c, context.index))
+    )
+    known = cache.of_length(schedule.clip_s)
     lookup = ClipLookup(audio, schedule.clip_s, context.recognizer, known)
     results: dict[float, ClipResult] = {}
     total, counted = len(schedule.offsets), known.keys() & set(schedule.offsets)
@@ -131,10 +134,7 @@ async def _recognize(
         if clip.offset_s not in counted:
             counted.add(clip.offset_s)
             progress(len(counted), total)
-        key = (clip.offset_s, clip.length_s)
-        if clip.status is ClipStatus.RECOGNIZED and key not in stored:
-            stored[key] = clip
-            store.write(CLIPS, sorted(stored.values(), key=attrgetter("offset_s", "length_s")))
+        cache.keep(clip)
     return [results[offset] for offset in schedule.offsets]
 
 

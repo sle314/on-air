@@ -5,23 +5,20 @@ import psycopg
 import typer
 from rich.table import Table
 
-from audio_scraper.catalog.facts import KnownFacts, gather_facts
-from audio_scraper.catalog.store import Catalog, read_catalog
 from audio_scraper.cli.runtime import configure_logging, console
 from audio_scraper.config import Settings
-from audio_scraper.context import fact_sources, open_catalog
 from audio_scraper.db.changes import EpisodeChange, LoadChanges
 from audio_scraper.db.load import load_all
 from audio_scraper.db.lock import exclusive_load
 from audio_scraper.db.migrate import migrate
-from audio_scraper.services.catalog import played_tracks, refresh_catalog
+from audio_scraper.services.catalog import catalog_and_facts
 from audio_scraper.services.site import refresh_site
 from audio_scraper.storage import JsonStore
 
 SHOWN = 10
 
 
-def load(
+def load_command(
     *,
     offline: Annotated[
         bool,
@@ -40,7 +37,7 @@ def load(
         # Migrated before the fetching, which can take many minutes, so a site already
         # expecting the new schema never meets the old one meanwhile.
         applied = migrate(conn)
-        catalog, facts = _saved(settings, store) if offline else _refreshed(settings, store)
+        catalog, facts = asyncio.run(catalog_and_facts(settings, store, offline=offline))
         summary = load_all(conn, settings, catalog, facts)
     if applied:
         console.print(f"Applied migrations: {', '.join(applied)}")
@@ -90,21 +87,3 @@ def _episode_table(title: str, episodes: tuple[EpisodeChange, ...], *, every: bo
     for episode in shown:
         table.add_row(str(episode.aired), episode.title, str(episode.songs))
     return table
-
-
-def _saved(settings: Settings, store: JsonStore) -> tuple[Catalog, KnownFacts]:
-    catalog = read_catalog(store)
-    sources = fact_sources(store, None)
-    tracks = map(catalog.track, played_tracks(settings))
-    return catalog, asyncio.run(gather_facts(tracks, catalog.credits, sources))
-
-
-def _refreshed(settings: Settings, store: JsonStore) -> tuple[Catalog, KnownFacts]:
-    async def main() -> tuple[Catalog, KnownFacts]:
-        async with open_catalog(settings, store) as (details, artists, sources):
-            tracks = played_tracks(settings)
-            catalog = await refresh_catalog(store, tracks, details, artists)
-            facts = await gather_facts(map(catalog.track, tracks), catalog.credits, sources)
-            return catalog, facts
-
-    return asyncio.run(main())

@@ -39,7 +39,7 @@ _SAME_IDENTIFIED_ARTIST = f"""
     select min(a.id) as id from artists a
     where a.name_key = named.name_key and {_IDENTIFIED.format("a")} having count(*) = 1
 """  # noqa: S608 - only constant text is interpolated
-MOVE_CREDITS = f"""
+MOVE_CREDITS_TO_IDENTIFIED = f"""
 insert into track_artists (track_id, artist_id, position)
 select credit.track_id, same.id, credit.position
 from track_artists credit
@@ -142,5 +142,5 @@ def rekey_versions(conn: Connection) -> None:
 
 
 def merge_duplicates(conn: Connection) -> None:
-    for statement in (ADOPT_RECORDINGS, MOVE_CREDITS, DROP_MERGED, DROP_UNCREDITED):
+    for statement in (ADOPT_RECORDINGS, MOVE_CREDITS_TO_IDENTIFIED, DROP_MERGED, DROP_UNCREDITED):
         conn.execute(statement)

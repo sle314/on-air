@@ -11,7 +11,7 @@ from audio_scraper.config import Settings
 from audio_scraper.domain.models import ClipResult, Episode, Match, TrackPlay
 from audio_scraper.fingerprint.index import FingerprintIndex, IndexEntry
 from audio_scraper.params import AnalysisParams
-from audio_scraper.recognition.local import answered_by_dropped
+from audio_scraper.recognition.index_answers import answered_by_dropped
 from audio_scraper.services import learning as learning_module
 from audio_scraper.services.analyze import analyze_episode
 from audio_scraper.services.learning import (
@@ -26,7 +26,7 @@ from audio_scraper.services.report import render_report
 from audio_scraper.storage import CLIPS
 from tests.conftest import make_context
 from tests.factories import CLIP_S, STEP_S, clips, episode, play, track
-from tests.fakes import FakeRecognizer, FakeSource
+from tests.fakes import FakeRecognizer, FakeSource, no_progress
 
 PARAMS = AnalysisParams(step_s=20, clip_s=12, stride=1)
 SONGS = ["a", "a", "a", "b", "b"]
@@ -48,7 +48,7 @@ def _music(monkeypatch: pytest.MonkeyPatch, music_file: Path) -> None:
 async def run(settings: Settings, found: Episode, answers: Sequence[str | None]):
     recognizer = FakeRecognizer(answers)
     context = make_context(settings, FakeSource([FIRST, SECOND]), recognizer, local_first=True)
-    result = await analyze_episode(context, found, PARAMS, lambda *_: None)
+    result = await analyze_episode(context, found, PARAMS, no_progress)
     return result, recognizer, context
 
 
@@ -70,7 +70,7 @@ async def test_reanalysing_an_episode_adds_nothing_twice(settings: Settings) -> 
 async def test_learn_from_runs_indexes_episodes_analysed_before(settings: Settings) -> None:
     recognizer = FakeRecognizer(SONGS)
     context = make_context(settings, FakeSource([FIRST]), recognizer)
-    await analyze_episode(context, FIRST, PARAMS, lambda *_: None)
+    await analyze_episode(context, FIRST, PARAMS, no_progress)
     for indexed in settings.index_dir.glob("*"):
         indexed.unlink()
     fresh = make_context(settings, FakeSource([FIRST]), FakeRecognizer([]))
@@ -81,7 +81,7 @@ async def test_learn_from_runs_indexes_episodes_analysed_before(settings: Settin
 async def _analyse_both_with_shazam_only(settings: Settings) -> None:
     for found in (FIRST, SECOND):
         context = make_context(settings, FakeSource([FIRST, SECOND]), FakeRecognizer(SONGS))
-        await analyze_episode(context, found, PARAMS, lambda *_: None)
+        await analyze_episode(context, found, PARAMS, no_progress)
 
 
 async def _forget_and_relearn(settings: Settings, audio: object) -> int:
@@ -140,7 +140,7 @@ async def test_a_rerun_with_other_settings_adds_no_duplicates(settings: Settings
     await _analyse_both_with_shazam_only(settings)
     context = make_context(settings, FakeSource([FIRST, SECOND]), FakeRecognizer([]))
     stricter = PARAMS.with_overrides(min_hits=1)
-    await analyze_episode(context, FIRST, stricter, lambda *_: None)
+    await analyze_episode(context, FIRST, stricter, no_progress)
     assert len(context.index) == 4
 
 
@@ -149,7 +149,7 @@ async def test_a_song_played_twice_is_learned_once(settings: Settings) -> None:
         settings, FakeSource([FIRST]), FakeRecognizer(["a", "a", None, "a", "a"])
     )
     twice = PARAMS.with_overrides(max_gap=0)
-    result = await analyze_episode(context, FIRST, twice, lambda *_: None)
+    result = await analyze_episode(context, FIRST, twice, no_progress)
     assert [play.track.key for play in result.plays] == ["a", "a"]
     assert len(context.index) == 1
 

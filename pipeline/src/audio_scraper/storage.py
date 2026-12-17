@@ -6,7 +6,7 @@ from uuid import uuid4
 from pydantic import JsonValue, TypeAdapter, ValidationError
 
 from audio_scraper.domain.models import ClipResult, Episode, Track, TrackPlay
-from audio_scraper.evaluation.compare import Evaluation
+from audio_scraper.evaluation.score import Evaluation
 from audio_scraper.runs import RunRecord
 
 
@@ -81,6 +81,11 @@ class JsonStore:
         finally:
             partial.unlink(missing_ok=True)
         return path
+
+
+def run_dirs[T](runs_dir: Path, artifact: Artifact[T]) -> list[Path]:
+    """Every episode's run directory that holds the artifact, in a fixed order."""
+    return sorted(path.parent for path in runs_dir.glob(f"*/*/{artifact.filename}"))
 
 
 def episode_dir(runs_dir: Path, episode: Episode) -> Path:

@@ -11,7 +11,7 @@ from audio_scraper.services.episodes import listed_episodes, missing_air_dates
 from audio_scraper.storage import EPISODES, JsonStore
 
 
-def episodes(slug: Annotated[str, typer.Argument(help="Show file name in shows/")]) -> None:
+def episodes_command(slug: Annotated[str, typer.Argument(help="Show file name in shows/")]) -> None:
     """List every episode of a show and the weeks that have none."""
     settings = Settings()
     show = Show.load(settings.show_file(slug))
