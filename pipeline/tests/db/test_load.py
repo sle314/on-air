@@ -31,6 +31,7 @@ from audio_scraper.catalog.facts import (
 from audio_scraper.catalog.store import Catalog
 from audio_scraper.cli import app
 from audio_scraper.config import Settings
+from audio_scraper.db.catalog import TrackWriter
 from audio_scraper.db.load import load_all
 from audio_scraper.db.lock import LOAD_LOCK, exclusive_load
 from audio_scraper.db.migrate import MIGRATIONS, migrate
@@ -903,3 +904,15 @@ def test_artists_stay_as_loaded_when_their_names_cannot_be_fetched(
     assert result.exit_code == 0, result.output
     assert "Kept the artists of 1 songs as they were" in " ".join(result.output.split())
     assert rows(conn, CREDITED) == [("Azra", 0), ("Guest", 1)]
+
+
+def test_a_rolled_back_song_is_not_counted_as_keeping_its_artists(
+    conn: psycopg.Connection, settings: Settings
+) -> None:
+    credited_with_names(conn, settings)
+    tracks = TrackWriter(conn, Catalog())
+    tracks.checkpoint()
+    tracks.id_of(released("shazam:1", "Azra & Guest", "Balkan", apple_artist_id="1").track)
+    assert len(tracks.kept_credits) == 1
+    tracks.roll_back()
+    assert tracks.kept_credits == set()

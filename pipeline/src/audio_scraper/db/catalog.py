@@ -68,6 +68,7 @@ class TrackWriter:
         self._before: dict[str, tuple[int, Track] | None] = {}
         # Songs whose credits stayed as loaded, their artist names being unknown this time.
         self.kept_credits: set[str] = set()
+        self._kept_since: set[str] = set()
 
     def id_of(self, scanned: Track) -> int:
         if written := self._written.get(scanned.key):
@@ -82,14 +83,16 @@ class TrackWriter:
             self._conn.execute(UPSERT_TRACK_ID, (track_id, provider, kind, external_id))
         if self._catalog.names_known(track) or not self._credited(track_id):
             self._credit(track_id, artists)
-        else:
+        elif track.key not in self.kept_credits:
             self.kept_credits.add(track.key)
+            self._kept_since.add(track.key)
         self._before.setdefault(track.key, self._written.get(track.key))
         self._written[track.key] = (track_id, scanned)
         return track_id
 
     def checkpoint(self) -> None:
         self._before = {}
+        self._kept_since = set()
 
     def roll_back(self) -> None:
         """Forget the writes since the checkpoint, which a rolled-back savepoint undid."""
@@ -99,6 +102,8 @@ class TrackWriter:
             else:
                 self._written[key] = before
         self._before = {}
+        self.kept_credits -= self._kept_since
+        self._kept_since = set()
 
     def _credited(self, track_id: int) -> bool:
         found = self._conn.execute(
