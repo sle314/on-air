@@ -6,13 +6,15 @@ import { parseStatsQuery, statsParams } from "@/stats/stats-query";
 const query = (text: string) => parseStatsQuery(searchParamsOf(new URLSearchParams(text)));
 const parse = (panel: string, text: string) => parsePanelRequest(panel, new URLSearchParams(text));
 
-const subjects: PanelSubject[] = [
-  { panel: "artist", id: 12 },
-  { panel: "decade", start: 1980 },
-  { panel: "song", rec: "isrc:X1" },
-  { panel: "alongside", rec: "isrc:X1" },
-  { panel: "pair", rec: "name:a & b|c+d #1 % ž", with: "name:e=f?g/h" },
-];
+/** One of each kind: a new kind of popover doesn't compile here until it has one. */
+const eachKind: { [P in PanelSubject["panel"]]: Extract<PanelSubject, { panel: P }> } = {
+  artist: { panel: "artist", id: 12 },
+  decade: { panel: "decade", start: 1980 },
+  song: { panel: "song", rec: "isrc:X1" },
+  alongside: { panel: "alongside", rec: "isrc:X1" },
+  pair: { panel: "pair", rec: "name:a & b|c+d #1 % ž", with: "name:e=f?g/h" },
+};
+const subjects: PanelSubject[] = Object.values(eachKind);
 
 /** The request a popover's address is read back as. */
 function roundTrip(base: string, subject: PanelSubject) {

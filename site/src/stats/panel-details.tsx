@@ -35,7 +35,7 @@ export function PanelDetails({
   const url = panelUrl(usePanelBase(), subject);
   const [load, setLoad] = useState<Load>({ state: "idle" });
   const box = useRef<HTMLDivElement>(null);
-  // Not aborted on unmount, so rows that arrive while the page is hidden still serve the next open.
+  // No abort on unmount: leaving a page keeps it, hidden, and rows that arrive serve its return.
   const fetchRows = async () => {
     setLoad({ state: "loading" });
     try {

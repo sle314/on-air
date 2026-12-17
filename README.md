@@ -245,6 +245,17 @@ restarts, which forgets a refresh.
 Queries are plain SQL, so the pulled schema does not type them:
 the database tests, one or more per query, are what catch a query a migration breaks.
 
+Some lists load only when opened, from routes under `/api/` that answer with ready-made rows
+the browser keeps for a minute: a drill-down row's contents from `/api/children/<kind>/<id>`
+(`src/drill/`), and a highlights popover's songs or episodes from `/api/highlights/<panel>`
+(the code calls a popover a panel: `src/stats/panel-*`, `panels.ts`). A popover's address is
+its page's stats query plus parameters of its own (`id`, `start`, `rec`, `with`) naming what it
+lists. The route counts through the same `loadScope`, `loadStats` and `highlightsInput` as the
+page, so a filter applied there reaches the popovers too, and it refuses an artist or song the
+page doesn't count. A new kind of popover is a case of `PanelSubject`, with its parameters in
+`panel-request.ts` and its rows in `panels.ts`; a new filter must not take one of the popovers'
+parameter names, which `panel-request.test.ts` checks.
+
 Search folds what is typed exactly as the pipeline folds names (`name_key`), so "balasevic"
 finds "Đorđe Balašević". JavaScript has no `casefold` and other word characters, so
 `src/search/unicode.generated.ts` holds the pipeline's own answers; after a Python upgrade, rerun
