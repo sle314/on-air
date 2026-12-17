@@ -2,7 +2,7 @@
 
 import { X } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 
@@ -166,6 +166,13 @@ function NameInput({
   onClear: () => void;
   wide?: boolean;
 }) {
+  // Thousands of names: their options stay out of the page's markup until the field is used.
+  const [used, setUsed] = useState(false);
+  const field = useRef<HTMLInputElement>(null);
+  // A field focused before hydration missed its focus event.
+  useEffect(() => {
+    if (document.activeElement === field.current) setUsed(true);
+  }, []);
   return (
     <div className="flex flex-col gap-1">
       <label htmlFor={id} className="text-muted-foreground">
@@ -173,8 +180,10 @@ function NameInput({
       </label>
       <div className="relative">
         <Input
+          ref={field}
           id={id}
           list={`${id}-options`}
+          onFocus={() => setUsed(true)}
           value={value}
           onChange={(event) => {
             const input = event.nativeEvent;
@@ -204,9 +213,7 @@ function NameInput({
           </button>
         )}
         <datalist id={`${id}-options`}>
-          {options.map((option) => (
-            <option key={option} value={option} />
-          ))}
+          {used && options.map((option) => <option key={option} value={option} />)}
         </datalist>
       </div>
     </div>

@@ -322,6 +322,7 @@ test("an artist's or song's page opens its own highlights", async ({ page }) => 
   await expect(highlights.getByRole("heading", { name: "Queen" })).toBeVisible();
   const songs = section(highlights, "Most played songs");
   await expect(songs.getByRole("listitem")).toHaveCount(2);
+  await song.focus();
   const offered = () =>
     song.evaluate((input: HTMLInputElement) =>
       Array.from(input.list?.options ?? [], (option) => option.value),
