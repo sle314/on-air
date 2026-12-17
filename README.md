@@ -303,3 +303,24 @@ connects, neither of which survives the pooled address.
    detection fell back to an old pnpm that can't read the lockfile.
 5. **Refreshing:** set `AUDIO_SCRAPER_SITE_URL` in `pipeline/.env.hosted` to the site's address;
    from then on each hosted load refreshes the site.
+6. **Deploys:** `.github/workflows/deploy.yml` deploys each push to `main` once both
+   checks pass; Vercel's own Git deploys are off (`site/vercel.json`). If the newest
+   commit on `main` fails its checks, nothing deploys until a later push passes: an older
+   commit that passed doesn't go live in its place. In GitHub, add an environment
+   `production` (Settings → Environments) limited to the `main` branch, and give it three
+   secrets with `gh secret set <name> --env production`, which asks for the value:
+   `VERCEL_TOKEN` (Vercel → Account Settings → Tokens, scoped to the team that owns the
+   project, with an expiry), `VERCEL_ORG_ID` (the team's Settings → General → Team ID)
+   and `VERCEL_PROJECT_ID` (the project's Settings → General → Project ID). Do this
+   before the first push that carries the workflow: otherwise GitHub creates the
+   environment itself, with no branch limit, and the deploy fails for want of secrets.
+   Set the project's Node.js Version (Settings → Build and Deployment) to 24.x, as
+   `engines` says.
+
+**Redeploying and rolling back.** To deploy again, re-run the failed run in Actions, or
+run `gh workflow run deploy` to check and deploy the tip of `main`. Don't run
+`vercel deploy` from your own computer: it skips the checks. A failed build leaves the
+last good deployment live. To roll back, use **Instant Rollback** on the project's
+production deployment (Hobby goes back one deployment). It holds until the next deploy:
+the workflow puts each build live with `vercel promote`, which also ends a rollback.
+When the token expires, the deploy fails; create a new one and set `VERCEL_TOKEN` again.

@@ -95,6 +95,7 @@ most training data: read `site/node_modules/next/dist/docs/` before using a Next
 
 - Work on `main`, one logical commit at a time, with a message that says what and why.
 - No AI attribution in commits or PRs (no `Co-Authored-By`, no "Generated with").
-- Never push, force-push or open a PR unless the user asks.
+- Never push, force-push or open a PR unless the user asks. A push to `main` deploys the
+  site once CI passes.
 - Don't declare work done until the checks for the part you changed pass; say plainly what
   was run and what wasn't.

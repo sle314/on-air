@@ -1,10 +1,9 @@
 name: site
 
 on:
-  push:
-    branches: [main]
   pull_request:
-    paths: ["site/**", "pipeline/**", ".github/workflows/site.yml"]
+    paths: ["site/**", "pipeline/**", ".github/workflows/site.yml", ".github/workflows/deploy.yml"]
+  workflow_call:
 
 permissions:
   contents: read
