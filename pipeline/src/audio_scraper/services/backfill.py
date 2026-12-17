@@ -3,6 +3,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Protocol
 
+from pydantic import TypeAdapter
+
 from audio_scraper.audio.download import downloaded
 from audio_scraper.context import Context
 from audio_scraper.domain.models import Episode, Model
@@ -13,6 +15,7 @@ from audio_scraper.services.failures import EPISODE_ERRORS
 from audio_scraper.services.report import save_report
 from audio_scraper.storage import (
     RUN,
+    Artifact,
     JsonStore,
     UnreadableArtifactError,
     UnsafeEpisodeIdError,
@@ -21,11 +24,24 @@ from audio_scraper.storage import (
 
 LOG = logging.getLogger(__name__)
 
+# An episode that keeps failing, say a deleted upload, is left alone after this many tries,
+# so it neither fails every backfill nor is downloaded again each time.
+GIVE_UP_AFTER = 3
+
+
+class FailedTries(Model):
+    tries: int
+    reason: str
+
+
+FAILURES = Artifact("backfill-failures.json", TypeAdapter(dict[str, FailedTries]))
+
 
 class BackfillOptions(Model):
     params: AnalysisParams
     limit: int | None = None
     keep_audio: bool = False
+    retry_given_up: bool = False
 
 
 class BackfillProgress(Protocol):
@@ -54,6 +70,8 @@ class SkippedEpisode:
 class Backfilled:
     finished: list[Analysis] = field(default_factory=list)
     skipped: list[SkippedEpisode] = field(default_factory=list)
+    # Not tried this time: failed too often before, or no safe folder to save them in.
+    given_up: list[SkippedEpisode] = field(default_factory=list)
     # The recognizer that stopped the run before every episode was done, if one did.
     outage: RecognizerUnavailableError | None = None
 
@@ -91,18 +109,34 @@ async def backfill(
     options: BackfillOptions,
     progress: BackfillProgress,
 ) -> Backfilled:
-    """Analyses what is pending; an episode that fails is skipped, and a recognizer that
-    keeps failing stops the run with what finished kept."""
-    todo, unsafe = pending(context, episodes, options.params)
+    """Analyses what is pending; an episode that fails is skipped, one that failed too often
+    is given up on, and a recognizer that keeps failing stops the run with what finished
+    kept."""
+    store = JsonStore(context.settings.data_dir)
+    failed = store.read_cache(FAILURES) or {}
+    pending_now, unsafe = pending(context, episodes, options.params)
+    done = Backfilled(given_up=unsafe)
+    todo: list[Episode] = []
+    for episode in pending_now:
+        tries = failed.get(episode.url)
+        if tries and tries.tries >= GIVE_UP_AFTER and not options.retry_given_up:
+            done.given_up.append(SkippedEpisode(episode, tries.reason))
+        else:
+            todo.append(episode)
     todo = todo[: options.limit]
-    done = Backfilled(skipped=unsafe)
     for index, episode in enumerate(todo, start=1):
         progress.episode(episode, index, len(todo))
         try:
             result = await analyze_episode(context, episode, options.params, progress.clips)
         except EPISODE_ERRORS as error:
             LOG.warning("backfill_episode_skipped", extra={"url": episode.url}, exc_info=True)
-            done.skipped.append(SkippedEpisode(episode, str(error) or type(error).__name__))
+            reason = str(error) or type(error).__name__
+            done.skipped.append(SkippedEpisode(episode, reason))
+            before = failed.get(episode.url)
+            failed[episode.url] = FailedTries(
+                tries=before.tries + 1 if before else 1, reason=reason
+            )
+            store.write(FAILURES, failed)
             continue
         except RecognizerUnavailableError as error:
             done.outage = error
@@ -111,4 +145,6 @@ async def backfill(
         if _disposable(context, result, options):
             result.audio.unlink(missing_ok=True)
         done.finished.append(result)
+        if failed.pop(episode.url, None):
+            store.write(FAILURES, failed)
     return done

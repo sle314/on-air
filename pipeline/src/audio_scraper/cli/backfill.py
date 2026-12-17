@@ -11,7 +11,12 @@ from audio_scraper.context import Context
 from audio_scraper.domain.models import Episode
 from audio_scraper.domain.shows import Show
 from audio_scraper.services.analyze import Analysis
-from audio_scraper.services.backfill import Backfilled, BackfillOptions
+from audio_scraper.services.backfill import (
+    GIVE_UP_AFTER,
+    Backfilled,
+    BackfillOptions,
+    SkippedEpisode,
+)
 from audio_scraper.services.backfill import backfill as backfill_show
 from audio_scraper.services.episodes import listed_episodes
 from audio_scraper.storage import JsonStore
@@ -23,12 +28,20 @@ def backfill_command(
     limit: Annotated[int | None, typer.Option(min=1, help="Analyse at most this many")] = None,
     keep_audio: Annotated[bool, typer.Option(help="Keep each episode's audio")] = False,
     refresh: Annotated[bool, typer.Option(help="Fetch the episode list again")] = False,
+    retry_given_up: Annotated[
+        bool, typer.Option(help=f"Try again episodes that failed {GIVE_UP_AFTER} times")
+    ] = False,
 ) -> None:
     """Analyse a show's episodes from the newest to the oldest, skipping finished ones."""
     settings = Settings()
     show = Show.load(settings.show_file(slug))
     listing = JsonStore(settings.listings_dir / show.slug)
-    options = BackfillOptions(params=settings.analysis, limit=limit, keep_audio=keep_audio)
+    options = BackfillOptions(
+        params=settings.analysis,
+        limit=limit,
+        keep_audio=keep_audio,
+        retry_given_up=retry_given_up,
+    )
     with Progress(console=console, transient=True) as bar:
 
         async def work(context: Context) -> Backfilled:
@@ -37,15 +50,25 @@ def backfill_command(
 
         done = run(settings, work)
     console.print(_summary(show, done.finished))
+    if done.given_up:
+        console.print(
+            f"Not tried: {len(done.given_up)} episodes that failed {GIVE_UP_AFTER} times or"
+            " have no safe folder; --retry-given-up tries the failed ones again."
+        )
+        _list(done.given_up)
     if done.skipped:
         console.print(f"[red]Skipped {len(done.skipped)} episodes:[/red]")
-        for skipped in done.skipped:
-            aired = skipped.episode.aired_on or skipped.episode.published_at.date()
-            console.print(escape(f"  {aired} {skipped.episode.title}: {skipped.reason}"))
+        _list(done.skipped)
     if done.outage:
         console.print(f"[red]{escape(outage_message(done.outage))}[/red]")
     if done.skipped or done.outage:
         raise typer.Exit(1)
+
+
+def _list(episodes: list[SkippedEpisode]) -> None:
+    for skipped in episodes:
+        aired = skipped.episode.aired_on or skipped.episode.published_at.date()
+        console.print(escape(f"  {aired} {skipped.episode.title}: {skipped.reason}"))
 
 
 class _Bars:

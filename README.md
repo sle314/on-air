@@ -47,6 +47,9 @@ words that pick its episodes out of the account, and optionally the weekday it a
 `description` and an `image_url` (pages fall back to the latest episode's artwork). The
 backfill deletes audio it downloaded once an episode is done, never your own files. Episodes it
 can't download are listed at the end with their reason, and the command exits with an error.
+One that has failed 3 backfills, say a deleted upload, is left alone after that and listed as
+not tried, without the error; `--retry-given-up` tries it again (the tries are counted in
+`pipeline/data/backfill-failures.json`).
 
 `analyze` cuts a 12 s clip every 60 s, asks Shazam about each, and joins the matches into plays;
 a song needs two matching clips. Results go to `pipeline/data/runs/<source>/<episode>/` as JSON.

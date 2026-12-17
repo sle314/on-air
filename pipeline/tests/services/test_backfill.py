@@ -9,14 +9,21 @@ from audio_scraper.config import Settings
 from audio_scraper.domain.models import Episode
 from audio_scraper.params import AnalysisParams
 from audio_scraper.recognition.base import RecognizerUnavailableError
-from audio_scraper.services.backfill import BackfillOptions, backfill, newest_first
-from audio_scraper.storage import RUN, episode_dir
+from audio_scraper.services.backfill import (
+    FAILURES,
+    GIVE_UP_AFTER,
+    BackfillOptions,
+    backfill,
+    newest_first,
+)
+from audio_scraper.storage import RUN, JsonStore, episode_dir
 from tests.conftest import make_context
 from tests.factories import episode
 from tests.fakes import FAIL, FakeRecognizer, FakeSource
 
 PARAMS = AnalysisParams(step_s=20, clip_s=12, stride=1)
 CLIPS_PER_EPISODE = 5
+UNAVAILABLE = "video unavailable"
 
 
 def show_episode(day: int) -> Episode:
@@ -61,10 +68,13 @@ async def run(
     *,
     limit: int | None = None,
     keep_audio: bool = False,
+    retry_given_up: bool = False,
 ):
     context = make_context(settings, FakeSource(EPISODES), FakeRecognizer(answers))
     recorder = Recorder()
-    chosen = BackfillOptions(params=PARAMS, limit=limit, keep_audio=keep_audio)
+    chosen = BackfillOptions(
+        params=PARAMS, limit=limit, keep_audio=keep_audio, retry_given_up=retry_given_up
+    )
     done = await backfill(context, EPISODES, chosen, recorder)
     return done, recorder
 
@@ -187,5 +197,51 @@ async def test_an_episode_whose_id_names_no_safe_folder_is_never_analysed(
         context, [EPISODES[0], unsafe, EPISODES[2]], BackfillOptions(params=PARAMS), Recorder()
     )
     assert [result.episode.url for result in done.finished] == ["fake://11", "fake://4"]
-    assert [skipped.episode.external_id for skipped in done.skipped] == ["%2E%2E"]
+    assert done.skipped == []
+    assert [skipped.episode.external_id for skipped in done.given_up] == ["%2E%2E"]
     assert "episode_id_unsafe" in [r.message for r in caplog.records]
+
+
+async def test_an_episode_that_keeps_failing_is_given_up_until_asked_again(
+    settings: Settings, monkeypatch: pytest.MonkeyPatch, audio_file: Path
+) -> None:
+    broken = True
+
+    async def audio(_source: FakeSource, episode: Episode, _target: Path) -> Path:
+        if episode.url == "fake://18" and broken:
+            raise DownloadError(UNAVAILABLE)
+        return audio_file
+
+    monkeypatch.setattr(FakeSource, "audio", audio)
+    for _ in range(GIVE_UP_AFTER):
+        done, _ = await run(settings, [], limit=1)
+        assert [skipped.episode.url for skipped in done.skipped] == ["fake://18"]
+
+    done, recorder = await run(settings, ["a"] * CLIPS_PER_EPISODE, limit=1)
+    assert recorder.episodes == ["fake://11 1/1"]
+    assert done.skipped == []
+    assert [(s.episode.url, s.reason) for s in done.given_up] == [("fake://18", UNAVAILABLE)]
+
+    broken = False
+    done, _ = await run(settings, ["a"] * CLIPS_PER_EPISODE * 2, retry_given_up=True)
+    assert [result.episode.url for result in done.finished] == ["fake://18", "fake://4"]
+    assert done.given_up == []
+
+
+async def test_a_success_forgets_the_failures_before_it(
+    settings: Settings, monkeypatch: pytest.MonkeyPatch, audio_file: Path
+) -> None:
+    failing = True
+
+    async def audio(_source: FakeSource, episode: Episode, _target: Path) -> Path:
+        if episode.url == "fake://18" and failing:
+            raise DownloadError(UNAVAILABLE)
+        return audio_file
+
+    monkeypatch.setattr(FakeSource, "audio", audio)
+    for _ in range(GIVE_UP_AFTER - 1):
+        await run(settings, [], limit=1)
+    failing = False
+    done, _ = await run(settings, ["a"] * CLIPS_PER_EPISODE, limit=1)
+    assert [result.episode.url for result in done.finished] == ["fake://18"]
+    assert JsonStore(settings.data_dir).read(FAILURES) == {}
