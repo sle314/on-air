@@ -12,3 +12,5 @@ pipeline/data/
 
 # Held while a load fetches song details, so two loads never fetch at once.
 .fetch.lock
+# Which Neon project and branch this checkout is linked to (`neon init`).
+.neon
