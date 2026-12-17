@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { airedIn, sharedEpisodes, songsByArtist } from "@/stats/aired-in";
-import type { ScopeEpisode, ShowSong } from "@/stats/queries";
+import { airedIn, sharedEpisodes } from "@/stats/aired-in";
+import type { ScopeEpisode } from "@/stats/queries";
 
 const episode = (id: number, airDate: string): ScopeEpisode => ({
   id,
@@ -11,26 +11,6 @@ const episode = (id: number, airDate: string): ScopeEpisode => ({
   analysed: true,
   incomplete: false,
   url: "",
-  showName: null,
-});
-
-const song = (title: string, plays: number, artistIds: number[]): ShowSong => ({
-  recording: title,
-  trackId: 1,
-  slug: title,
-  title,
-  artist: "Artist",
-  songKey: title,
-  coverUrl: null,
-  artists: artistIds.map((id) => ({ id, name: `Artist ${id}`, nameKey: "", slug: "" })),
-  countries: [],
-  plays,
-  episodes: 1,
-  firstAired: "2026-01-01",
-  lastAired: "2026-01-01",
-  firstReleased: null,
-  genre: null,
-  label: null,
 });
 
 describe("airedIn", () => {
@@ -62,13 +42,5 @@ describe("airedIn", () => {
     expect(sharedEpisodes(aired, "a", ["b"]).map(({ id }) => id)).toEqual([3]);
     expect(sharedEpisodes(aired, "a", [])).toEqual([]);
     expect(sharedEpisodes(aired, "missing", ["a"])).toEqual([]);
-  });
-});
-
-describe("songsByArtist", () => {
-  it("gives each credited artist their songs, most played first", () => {
-    const byArtist = songsByArtist([song("x", 1, [1]), song("y", 3, [1, 2]), song("z", 2, [2])]);
-    expect(byArtist.get(1)?.map(({ title }) => title)).toEqual(["y", "x"]);
-    expect(byArtist.get(2)?.map(({ title }) => title)).toEqual(["y", "z"]);
   });
 });

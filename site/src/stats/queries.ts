@@ -89,18 +89,15 @@ export async function artistStats(scope: StatsScope): Promise<ShowArtist[]> {
     group by ar.id`);
 }
 
-export interface ScopeEpisode extends EpisodeSummary {
-  showName: string | null;
-}
+export type ScopeEpisode = EpisodeSummary;
 
 /** The analysed episodes in a scope, newest first: what its stats count. */
 export async function scopeEpisodes(scope: StatsScope): Promise<ScopeEpisode[]> {
   "use cache";
   cacheLoadedData();
   return rows<ScopeEpisode>(sql`
-    select ${SUMMARY_COLUMNS}, s.name as "showName"
+    select ${SUMMARY_COLUMNS}
     ${WITH_RUN}
-    left join shows s on s.id = e.show_id
     where r.episode_id is not null and ${inScope(scope)}
     order by "airDate" desc, e.id desc`);
 }

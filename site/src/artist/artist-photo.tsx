@@ -1,19 +1,9 @@
 import type { ReactNode } from "react";
 import type { ArtistPhoto as Photo } from "@/artist/queries";
 import { Artwork } from "@/artwork/artwork";
-import { webUrl } from "@/shared/urls";
+import { OutLink } from "@/shared/out-link";
 
 /** The photo with its credit under it, which its licence asks for. */
-export function OutLink({ href, children }: { href: string | null; children: ReactNode }) {
-  const safe = href ? webUrl(href) : undefined;
-  if (!safe) return children;
-  return (
-    <a href={safe} className="hover:underline" rel="noopener noreferrer" target="_blank">
-      {children}
-    </a>
-  );
-}
-
 export function ArtistPhoto({
   photo,
   name,

@@ -86,7 +86,7 @@ export function FocusPicker({
 
   return (
     <div className="flex flex-wrap items-end gap-x-4 gap-y-2 text-sm" aria-busy={pending}>
-      <Field
+      <NameInput
         id="stats-artist"
         label={text.artist}
         placeholder={text.artistPlaceholder}
@@ -100,7 +100,7 @@ export function FocusPicker({
           if (artist) open({ song });
         }}
       />
-      <Field
+      <NameInput
         id="stats-song"
         label={text.song}
         placeholder={text.songPlaceholder}
@@ -133,7 +133,8 @@ export function FocusPicker({
   );
 }
 
-function Field({
+/** A text field suggesting names from a list, with a button to empty it. */
+function NameInput({
   id,
   label,
   placeholder,

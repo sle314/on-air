@@ -12,38 +12,10 @@ import {
   typicalYear,
 } from "@/stats/highlights";
 import type { ShowArtist, ShowSong } from "@/stats/queries";
+import { showArtist, showSong } from "@/testing/stats-rows";
 
-const song = (title: string, fields: Partial<ShowSong> = {}): ShowSong => ({
-  recording: title,
-  trackId: 1,
-  slug: title,
-  title,
-  artist: "Artist",
-  songKey: title,
-  coverUrl: null,
-  artists: [],
-  countries: [],
-  plays: 1,
-  episodes: 1,
-  firstAired: "2026-01-01",
-  lastAired: "2026-01-01",
-  firstReleased: null,
-  genre: null,
-  label: null,
-  ...fields,
-});
-
-const artist = (name: string, plays: number, songs: number): ShowArtist => ({
-  id: plays * 100 + songs,
-  name,
-  nameKey: name,
-  slug: name,
-  countries: [],
-  plays,
-  songs,
-  lastAired: "2026-01-01",
-  imageUrl: null,
-});
+const artist = (name: string, plays: number, songs: number): ShowArtist =>
+  showArtist(name, { id: plays * 100 + songs, plays, songs });
 
 const names = (found: { name: string }[]) => found.map((entry) => entry.name);
 const titles = (found: ShowSong[]) => found.map((entry) => entry.title);
@@ -51,9 +23,9 @@ const titles = (found: ShowSong[]) => found.map((entry) => entry.title);
 describe("highlights", () => {
   it("count airings, songs, artists, those aired once, countries and release years", () => {
     const songs = [
-      song("a", { plays: 3, countries: ["HR", "YU"], firstReleased: "1984-05-01" }),
-      song("b", { countries: ["HR"], firstReleased: "2001" }),
-      song("c"),
+      showSong("a", { plays: 3, countries: ["HR", "YU"], firstReleased: "1984-05-01" }),
+      showSong("b", { countries: ["HR"], firstReleased: "2001" }),
+      showSong("c"),
     ];
     expect(totals(songs, [artist("x", 4, 2), artist("y", 1, 1)])).toEqual({
       airings: 5,
@@ -64,7 +36,7 @@ describe("highlights", () => {
       countries: 2,
       released: { first: 1984, last: 2001 },
     });
-    expect(totals([song("d")], []).released).toBeNull();
+    expect(totals([showSong("d")], []).released).toBeNull();
   });
 
   it("find favourites by plays per song, only once they have a few plays", () => {
@@ -85,19 +57,19 @@ describe("highlights", () => {
 
   it("find songs back after the longest stretch, never ones aired on one day", () => {
     const songs = [
-      song("Short", { firstAired: "2026-05-01", lastAired: "2026-06-01" }),
-      song("Long", { firstAired: "2026-01-01", lastAired: "2026-12-01" }),
-      song("Once", { plays: 2 }),
+      showSong("Short", { firstAired: "2026-05-01", lastAired: "2026-06-01" }),
+      showSong("Long", { firstAired: "2026-01-01", lastAired: "2026-12-01" }),
+      showSong("Once", { plays: 2 }),
     ];
     expect(titles(evergreens(songs))).toEqual(["Long", "Short"]);
   });
 
   it("count airings by decade with empty decades between, and the typical year", () => {
     const songs = [
-      song("a", { firstReleased: "1965-03", plays: 2 }),
-      song("b", { firstReleased: "1987" }),
-      song("c", { firstReleased: "1989-01-01" }),
-      song("d"),
+      showSong("a", { firstReleased: "1965-03", plays: 2 }),
+      showSong("b", { firstReleased: "1987" }),
+      showSong("c", { firstReleased: "1989-01-01" }),
+      showSong("d"),
     ];
     expect(decades(songs)).toEqual([
       { start: 1960, plays: 2 },
@@ -109,14 +81,14 @@ describe("highlights", () => {
     expect(titles(decadeSongs(songs, 1980, 10))).toEqual(["b", "c"]);
     expect(titles(decadeSongs(songs, 1980, 1))).toEqual(["b"]);
     expect(decadeSongs(songs, 1970, 10)).toEqual([]);
-    expect(decades([song("e")])).toEqual([]);
+    expect(decades([showSong("e")])).toEqual([]);
     expect(typicalYear([])).toBeNull();
   });
 
   it("give shares of all airings, a song counting once for each of its values", () => {
     const songs = [
-      song("a", { plays: 3, countries: ["RS", "YU"] }),
-      song("b", { countries: ["GB"] }),
+      showSong("a", { plays: 3, countries: ["RS", "YU"] }),
+      showSong("b", { countries: ["GB"] }),
     ];
     expect(shares(songs, (found) => found.countries)).toEqual([
       { name: "RS", plays: 3, share: 0.75 },
@@ -127,7 +99,7 @@ describe("highlights", () => {
   });
 
   it("keep pairs only when both songs are counted", () => {
-    const songs = [song("a"), song("b")];
+    const songs = [showSong("a"), showSong("b")];
     const found = [
       { first: "a", second: "gone", episodes: 3 },
       { first: "a", second: "b", episodes: 2 },

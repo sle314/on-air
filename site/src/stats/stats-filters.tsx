@@ -1,0 +1,201 @@
+import { ChevronDown } from "lucide-react";
+import type { ReactNode } from "react";
+import {
+  ClearCountries,
+  type Country,
+  CountryFields,
+  type CountryText,
+  countrySummary,
+} from "@/countries/country-filter";
+import { airDate } from "@/i18n/format";
+import type { CountryFilter } from "@/list/table";
+import { ChoiceList } from "@/shared/choice-list";
+import { ClearLink } from "@/shared/clear-link";
+import { Dropdown } from "@/shared/dropdown";
+import { Input } from "@/shared/ui/input";
+import type { ScopeEpisode } from "@/stats/queries";
+
+/** A filter with its name above it; without `id` the name is plain text, for a dropdown that
+ * names what it holds on its own button. */
+export function FilterField({
+  id,
+  label,
+  children,
+}: {
+  id?: string;
+  label: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex flex-col gap-1 text-sm">
+      {id ? (
+        <label htmlFor={id} className="text-muted-foreground">
+          {label}
+        </label>
+      ) : (
+        <span className="text-muted-foreground">{label}</span>
+      )}
+      {children}
+    </div>
+  );
+}
+
+/** The show to count, its arrow drawn like the dropdowns' beside it. */
+export function ShowSelect({
+  shows,
+  picked,
+  placeholder,
+}: {
+  shows: { id: number; slug: string; name: string }[];
+  picked: string | null;
+  placeholder: string;
+}) {
+  return (
+    <div className="relative">
+      {/* Keyed by the show, so Back to another show resets what it says. */}
+      <select
+        key={picked}
+        id="stats-show"
+        name="show"
+        required
+        defaultValue={picked ?? ""}
+        className="h-8 max-w-72 appearance-none truncate rounded-lg border border-input bg-transparent pr-8 pl-2.5 text-sm"
+      >
+        <option value="" disabled>
+          {placeholder}
+        </option>
+        {shows.map((known) => (
+          <option key={known.id} value={known.slug}>
+            {known.name}
+          </option>
+        ))}
+      </select>
+      <ChevronDown
+        aria-hidden
+        className="pointer-events-none absolute top-1/2 right-2.5 size-4 -translate-y-1/2 text-muted-foreground"
+      />
+    </div>
+  );
+}
+
+/** A year typed in full, applied once it has four digits or is emptied. */
+export function YearInput({
+  name,
+  value,
+  placeholder,
+  label,
+}: {
+  name: string;
+  value: number | null;
+  placeholder: string;
+  label: string;
+}) {
+  return (
+    <Input
+      key={value}
+      type="number"
+      name={name}
+      inputMode="numeric"
+      min={1000}
+      max={9999}
+      defaultValue={value ?? ""}
+      placeholder={placeholder}
+      aria-label={label}
+      className="w-20"
+    />
+  );
+}
+
+/** Genre tick boxes in a dropdown, applied as it closes. */
+export function GenrePicker({
+  label,
+  options,
+  picked,
+  summary,
+  search,
+  clear,
+}: {
+  label: string;
+  options: string[];
+  picked: string[];
+  summary: string;
+  search: string;
+  clear: { href: string; text: string };
+}) {
+  if (options.length === 0 && picked.length === 0) return null;
+  // Ticked ones first, so they can be seen and unticked without searching a long list.
+  const offered = [...picked, ...options.filter((option) => !picked.includes(option))];
+  return (
+    <FilterField label={label}>
+      <Dropdown summary={summary}>
+        <ChoiceList
+          name="genre"
+          options={offered.map((genre) => ({ value: genre, label: genre }))}
+          picked={picked}
+          search={search}
+        />
+        {picked.length > 0 && (
+          <ClearLink href={clear.href} className="mt-2">
+            {clear.text}
+          </ClearLink>
+        )}
+      </Dropdown>
+    </FilterField>
+  );
+}
+
+export function CountryPicker({
+  filter,
+  offered,
+  clear,
+  t,
+}: {
+  filter: CountryFilter;
+  offered: Country[];
+  /** The page without a country filter. */
+  clear: string;
+  t: CountryText;
+}) {
+  return (
+    <Dropdown summary={countrySummary(filter, t)}>
+      <CountryFields offered={offered} filter={filter} t={t} />
+      <ClearCountries href={clear} filter={filter} t={t} />
+    </Dropdown>
+  );
+}
+
+/** Checkboxes for picking episodes in the range, inside the filters' form. */
+export function EpisodePicker({
+  picked,
+  episodes,
+  summary,
+}: {
+  /** The picked episode ids, or null when the whole range counts. */
+  picked: number[] | null;
+  episodes: ScopeEpisode[];
+  summary: string;
+}) {
+  const ticked = new Set(picked);
+  return (
+    <Dropdown summary={summary} align="end">
+      <ul className="space-y-1">
+        {episodes.map((episode) => (
+          <li key={episode.id}>
+            <label className="flex items-baseline gap-2 text-sm">
+              <input
+                key={String(ticked.has(episode.id))}
+                type="checkbox"
+                name="e"
+                value={episode.id}
+                defaultChecked={ticked.has(episode.id)}
+                className="accent-primary"
+              />
+              <span className="shrink-0 tabular-nums">{airDate(episode.airDate)}</span>
+              <span className="truncate text-muted-foreground">{episode.title}</span>
+            </label>
+          </li>
+        ))}
+      </ul>
+    </Dropdown>
+  );
+}

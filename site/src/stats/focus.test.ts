@@ -1,37 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { findPicked } from "@/stats/focus";
+import { findPicked, songsByArtist } from "@/stats/focus";
 import type { ShowArtist, ShowSong } from "@/stats/queries";
+import { showArtist, showSong } from "@/testing/stats-rows";
 
-const artist = (id: number, name: string, nameKey: string, plays: number): ShowArtist => ({
-  id,
-  name,
-  nameKey,
-  slug: nameKey,
-  countries: [],
-  plays,
-  songs: 1,
-  lastAired: "2026-01-01",
-  imageUrl: null,
-});
+const artist = (id: number, name: string, nameKey: string, plays: number): ShowArtist =>
+  showArtist(name, { id, nameKey, slug: nameKey, plays });
 
-const song = (title: string, by: ShowArtist, plays: number): ShowSong => ({
-  recording: title,
-  trackId: 1,
-  slug: title,
-  title,
-  artist: by.name,
-  songKey: title,
-  coverUrl: null,
-  artists: [{ id: by.id, name: by.name, nameKey: by.nameKey, slug: by.slug }],
-  countries: [],
-  plays,
-  episodes: plays,
-  firstAired: "2026-01-01",
-  lastAired: "2026-01-01",
-  firstReleased: null,
-  genre: null,
-  label: null,
-});
+const song = (title: string, by: ShowArtist, plays: number): ShowSong =>
+  showSong(title, {
+    artist: by.name,
+    artists: [{ id: by.id, name: by.name, nameKey: by.nameKey, slug: by.slug }],
+    plays,
+    episodes: plays,
+  });
 
 const ekv = artist(1, "Ekatarina Velika", "ekatarina velika", 3);
 const azra = artist(2, "Azra", "azra", 5);
@@ -72,5 +53,18 @@ describe("findPicked", () => {
       focus: null,
       unknown: { artist: true, song: true },
     });
+  });
+});
+
+describe("songsByArtist", () => {
+  it("gives each credited artist their songs, most played first", () => {
+    const credit = (id: number) => ({ id, name: `Artist ${id}`, nameKey: "", slug: "" });
+    const byArtist = songsByArtist([
+      showSong("x", { plays: 1, artists: [credit(1)] }),
+      showSong("y", { plays: 3, artists: [credit(1), credit(2)] }),
+      showSong("z", { plays: 2, artists: [credit(2)] }),
+    ]);
+    expect(byArtist.get(1)?.map(({ title }) => title)).toEqual(["y", "x"]);
+    expect(byArtist.get(2)?.map(({ title }) => title)).toEqual(["y", "z"]);
   });
 });

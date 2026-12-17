@@ -1,12 +1,10 @@
 import { expect, test } from "@playwright/test";
-import { section } from "./sections";
+import { filterCountries, section } from "./sections";
 
 test("the songs tab keeps the songs from a former state", async ({ page }) => {
   await page.goto("/shows/sample-show/songs?sort=title");
   const rows = page.getByRole("main").getByRole("button", { name: /^What’s under/ });
-  await page.getByText("From any country").click();
-  await page.getByRole("checkbox", { name: "Yugoslavia" }).check();
-  await page.getByRole("button", { name: "Filter" }).click();
+  await filterCountries(page, ["Yugoslavia"]);
   await expect(page).toHaveURL(/\?sort=title&country=YU&except=$/);
   await expect(page.getByText("Only from Yugoslavia")).toBeVisible();
   await expect(rows).toHaveCount(1);
@@ -21,11 +19,7 @@ test("the artists tab leaves out the chosen countries", async ({ page }) => {
   await page.goto("/shows/sample-show/artists");
   const main = page.getByRole("main");
   await expect(main.getByRole("link", { name: "Queen" })).toBeVisible();
-  await page.getByText("From any country").click();
-  await page.getByRole("checkbox", { name: "United Kingdom" }).check();
-  await page.getByRole("checkbox", { name: "United States" }).check();
-  await page.getByRole("radio", { name: "All but these countries" }).check();
-  await page.getByRole("button", { name: "Filter" }).click();
+  await filterCountries(page, ["United Kingdom", "United States"], { except: true });
   await expect(page.getByText("From anywhere but United Kingdom and United States")).toBeVisible();
   for (const name of ["Queen", "Khruangbin", "Leon Bridges"]) {
     await expect(main.getByRole("link", { name, exact: true })).toHaveCount(0);
@@ -79,9 +73,7 @@ test("a show's overview keeps its top lists to the chosen countries", async ({ p
   const songs = section(page, "Most played songs");
   const artists = section(page, "Most played artists");
   await expect(artists.getByRole("link", { name: "Queen" })).toBeVisible();
-  await page.getByText("From any country").click();
-  await page.getByRole("checkbox", { name: "Serbia" }).check();
-  await page.getByRole("button", { name: "Filter" }).click();
+  await filterCountries(page, ["Serbia"]);
   await expect(page.getByText("Only from Serbia")).toBeVisible();
   await expect(artists.getByRole("link", { name: "Queen" })).toHaveCount(0);
   await expect(artists.getByRole("link", { name: "Цеца" })).toBeVisible();
@@ -92,10 +84,7 @@ test("search keeps its matches to the chosen countries", async ({ page }) => {
   await page.goto("/search?q=somebody+to+love");
   const songs = section(page, "Songs");
   await expect(songs.getByRole("link", { name: "Somebody To Love" })).toHaveCount(3);
-  await page.getByText("From any country").click();
-  await page.getByRole("checkbox", { name: "United Kingdom" }).check();
-  await page.getByRole("radio", { name: "All but these countries" }).check();
-  await page.getByRole("button", { name: "Filter" }).click();
+  await filterCountries(page, ["United Kingdom"], { except: true });
   await expect(page).toHaveURL(/q=somebody\+to\+love/);
   await expect(page.getByText("From anywhere but United Kingdom")).toBeVisible();
   await expect(songs.getByRole("link", { name: "Somebody To Love" })).toHaveCount(1);

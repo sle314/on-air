@@ -1,6 +1,6 @@
 import type { ShowArtist, ShowSong, SongPair } from "@/stats/queries";
 
-/** The most entries a highlight lists; the page shows the first few and more on request. */
+/** The most entries a highlight lists, all in a box that scrolls. */
 export const LISTED = 100;
 
 /** An artist needs this many plays before plays per song says anything about them. */
@@ -98,7 +98,7 @@ export function decadeSongs(songs: ShowSong[], start: number, limit: number): Sh
       const year = releaseYear(song);
       return year !== null && year >= start && year < start + 10;
     })
-    .toSorted((a, b) => b.plays - a.plays || a.title.localeCompare(b.title))
+    .toSorted(byPlays)
     .slice(0, limit);
 }
 
@@ -166,6 +166,11 @@ export function yearSpan(songs: ShowSong[]): { first: number; last: number } | n
   return years.length > 0 ? { first: Math.min(...years), last: Math.max(...years) } : null;
 }
 
-const airingsOf = (songs: ShowSong[]) => songs.reduce((sum, song) => sum + song.plays, 0);
+/** Most played first, then by title. */
+export const byPlays = (a: ShowSong, b: ShowSong) =>
+  b.plays - a.plays || a.title.localeCompare(b.title);
+
+export const airingsOf = (songs: { plays: number }[]) =>
+  songs.reduce((sum, song) => sum + song.plays, 0);
 
 const daysBetween = (from: string, to: string) => (Date.parse(to) - Date.parse(from)) / 86_400_000;

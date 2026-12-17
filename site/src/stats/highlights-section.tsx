@@ -1,21 +1,20 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import { airDate, countryName } from "@/i18n/format";
+import { countryName } from "@/i18n/format";
 import { artistPath } from "@/shared/urls";
-import { type AiredIn, sharedEpisodes, songsByArtist } from "@/stats/aired-in";
+import { type AiredIn, sharedEpisodes } from "@/stats/aired-in";
+import { songsByArtist } from "@/stats/focus";
+import { DecadesCard, EvergreensCard } from "@/stats/highlight-cards";
+import { Shares } from "@/stats/highlight-charts";
+import { Card, Glance } from "@/stats/highlight-layout";
 import {
-  Bars,
-  Card,
-  decadeBars,
   Entry,
   EpisodeDates,
-  Glance,
-  percentOf,
   Ranked,
-  Shares,
+  SongEntries,
   SongName,
   SongPlays,
-} from "@/stats/highlight-parts";
+} from "@/stats/highlight-lists";
 import {
   catalogues,
   decadeSongs,
@@ -29,6 +28,7 @@ import {
   totals,
   typicalYear,
 } from "@/stats/highlights";
+import { percentOf } from "@/stats/percent";
 import type { ShowArtist, ShowSong, SongPair } from "@/stats/queries";
 
 /** How many songs a decade's bar lists. */
@@ -81,25 +81,17 @@ export async function Highlights({
         title={t("glance")}
         beside={
           byDecade.length > 0 && (
-            <Card title={t("decades")} note={t("decadesNote")}>
-              <Bars
-                bars={decadeBars(byDecade, t, (decade) => ({
-                  title: t("panel.decadeSongs", { start: String(decade.start) }),
-                  content: (
-                    <SongPlays
-                      songs={decadeSongs(songs, decade.start, DECADE_SONGS)}
-                      plays={plays}
-                      byline
-                    />
-                  ),
-                }))}
-                column={t("decadeColumn")}
-                t={t}
-              />
+            <DecadesCard
+              found={byDecade}
+              songsIn={(start) => decadeSongs(songs, start, DECADE_SONGS)}
+              plays={plays}
+              byline
+              t={t}
+            >
               {year !== null && (
                 <p className="text-muted-foreground">{t("typicalYear", { year: String(year) })}</p>
               )}
-            </Card>
+            </DecadesCard>
           )
         }
         figures={[
@@ -119,7 +111,7 @@ export async function Highlights({
             ? [
                 {
                   label: tf("songsOnce"),
-                  value: tf("percent", percentOf(counted.airedOnce / counted.songs)),
+                  value: t("share", percentOf(counted.airedOnce / counted.songs)),
                   note: tu("songs", { count: counted.airedOnce }),
                 },
               ]
@@ -128,7 +120,7 @@ export async function Highlights({
             ? [
                 {
                   label: tf("artistsOnce"),
-                  value: tf("percent", percentOf(counted.artistsOnce / counted.artists)),
+                  value: t("share", percentOf(counted.artistsOnce / counted.artists)),
                   note: t("artistCount", { count: counted.artistsOnce }),
                 },
               ]
@@ -180,43 +172,14 @@ export async function Highlights({
         )}
         {oldestAired.length > 0 && (
           <Card title={t("oldest")} note={t("oldestNote")}>
-            <Ranked>
-              {oldestAired.map((song) => (
-                <Entry
-                  key={song.recording}
-                  name={<SongName song={song} />}
-                  value={String(releaseYear(song))}
-                />
-              ))}
-            </Ranked>
+            <SongEntries
+              found={oldestAired.map((song) => ({ song }))}
+              value={({ song }) => String(releaseYear(song))}
+            />
           </Card>
         )}
         {lasting.length > 0 && (
-          <Card title={t("evergreens")} note={t("evergreensNote")}>
-            <Ranked>
-              {lasting.map((song) => (
-                <Entry
-                  key={song.recording}
-                  name={
-                    <>
-                      <SongName song={song} />
-                      <span className="block text-xs text-muted-foreground">
-                        {t("span", {
-                          first: airDate(song.firstAired),
-                          last: airDate(song.lastAired),
-                        })}
-                      </span>
-                    </>
-                  }
-                  value={tu("plays", { count: song.plays })}
-                  opens={{
-                    title: t("panel.episodesWith", { name: song.title }),
-                    content: <EpisodeDates episodes={aired.get(song.recording) ?? []} t={t} />,
-                  }}
-                />
-              ))}
-            </Ranked>
-          </Card>
+          <EvergreensCard songs={lasting} aired={aired} plays={plays} dated t={t} />
         )}
         {paired.length > 0 && (
           <Card title={t("together")} note={t("togetherNote")}>
@@ -235,9 +198,8 @@ export async function Highlights({
                     title: t("panel.episodesWithBoth"),
                     content: (
                       <EpisodeDates
-                        episodes={sharedEpisodes(aired, first.recording, [second.recording]).map(
-                          (episode) => ({ ...episode, plays: 1 }),
-                        )}
+                        episodes={sharedEpisodes(aired, first.recording, [second.recording])}
+                        withPlays={false}
                         t={t}
                       />
                     ),

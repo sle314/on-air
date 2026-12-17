@@ -259,14 +259,12 @@
       "lastAired": "Last aired",
       "number": "{value, number}",
       "decimal": "{value, number, ::.0}",
-      "percent": "{under, select, yes {<1%} other {{share, number, percent}}}",
-      "ofTotal": "of {count, number}",
       "sharePercent": "{under, select, yes {<0.1%} other {{share, number, ::percent .#}}}"
     },
     "artistCount": "{count, plural, one {# artist} other {# artists}}",
     "oldestNote": "By when the song first came out",
-    "namedShare": "{name}: {under, select, yes {<1%} other {{share, number, percent}}}",
-    "otherShare": "Others: {under, select, yes {<1%} other {{share, number, percent}}}",
+    "namedShare": "{name}: {share}",
+    "otherShare": "Others: {share}",
     "panel": {
       "songsBy": "Songs by {name}",
       "episodesWith": "Episodes with {name}",

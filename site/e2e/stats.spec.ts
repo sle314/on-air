@@ -70,12 +70,12 @@ test("an artist's or song's page opens its own highlights", async ({ page }) => 
   await expect(artist).toHaveValue("Nick Cave & The Bad Seeds");
   await expect(song).toHaveValue("Red Right Hand – Nick Cave & The Bad Seeds");
   const highlights = page.getByRole("region", { name: "Highlights" });
-  const glance = highlights.locator("div.rounded-lg", { hasText: "At a glance" });
+  const glance = section(highlights, "At a glance");
   await expect(glance.getByText("Rank")).toBeVisible();
   await expect(glance.getByText("#1", { exact: true })).toBeVisible();
   const plays = glance.locator("dl > div", { has: page.getByText("Plays", { exact: true }) });
   await expect(plays.getByText("3", { exact: true })).toBeVisible();
-  const before = highlights.locator("div.rounded-lg", { hasText: "Aired right before" });
+  const before = section(highlights, "Aired right before");
   await expect(before.getByRole("link", { name: "Somebody To Love" })).toBeVisible();
   await expect(before.getByText("2 times")).toBeVisible();
 
@@ -93,7 +93,7 @@ test("an artist's or song's page opens its own highlights", async ({ page }) => 
   await pickFromList(artist, "Queen");
   await expect(page).toHaveURL(/artist=Queen$/);
   await expect(highlights.getByRole("heading", { name: "Queen" })).toBeVisible();
-  const songs = highlights.locator("div.rounded-lg", { hasText: "Most played songs" });
+  const songs = section(highlights, "Most played songs");
   await expect(songs.getByRole("listitem")).toHaveCount(2);
   await expect(page.locator("#stats-song-options option")).toHaveCount(2);
 

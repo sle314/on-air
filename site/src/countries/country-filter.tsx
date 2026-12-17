@@ -1,10 +1,11 @@
 import Form from "next/form";
-import Link from "next/link";
 import { allOfList, anyOfList, countryName } from "@/i18n/format";
 import { locale } from "@/i18n/index";
 import type { Translate } from "@/list/rows";
 import type { CountryFilter } from "@/list/table";
-import { Button, buttonVariants } from "@/shared/ui/button";
+import { ChoiceList } from "@/shared/choice-list";
+import { ClearLink } from "@/shared/clear-link";
+import { Button } from "@/shared/ui/button";
 
 /** The country messages the filter needs, from the `countries` namespace. */
 export type CountryText = Translate<
@@ -55,29 +56,15 @@ export function CountryFields({
   filter: CountryFilter;
   t: CountryText;
 }) {
-  const picked = new Set(filter.countries);
   return (
     <div className="space-y-3 text-sm">
       <fieldset>
         <legend className="mb-2 text-muted-foreground">{t("pick")}</legend>
-        <ul className="grid grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] gap-x-4 gap-y-1">
-          {offered.map((country) => (
-            <li key={country.code}>
-              <label className="flex items-center gap-2 whitespace-nowrap" title={country.name}>
-                {/* Keyed by its tick, so one left over from before a link changed the filter goes. */}
-                <input
-                  key={String(picked.has(country.code))}
-                  type="checkbox"
-                  name="country"
-                  value={country.code}
-                  defaultChecked={picked.has(country.code)}
-                  className="accent-primary"
-                />
-                <span className="truncate">{country.name}</span>
-              </label>
-            </li>
-          ))}
-        </ul>
+        <ChoiceList
+          name="country"
+          options={offered.map((country) => ({ value: country.code, label: country.name }))}
+          picked={filter.countries}
+        />
       </fieldset>
       <fieldset className="flex flex-wrap items-center gap-x-4 gap-y-1">
         <legend className="sr-only">{t("mode")}</legend>
@@ -120,12 +107,9 @@ export function ClearCountries({
 }) {
   if (filter.countries.length === 0) return null;
   return (
-    <Link
-      href={href}
-      className={buttonVariants({ variant: "ghost", size: "sm", className: "mt-1 shrink-0" })}
-    >
+    <ClearLink href={href} className="mt-1 shrink-0">
       {t("clear")}
-    </Link>
+    </ClearLink>
   );
 }
 

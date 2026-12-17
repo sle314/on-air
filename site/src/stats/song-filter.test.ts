@@ -1,46 +1,21 @@
 import { describe, expect, it } from "vitest";
 import type { ShowArtist, ShowSong } from "@/stats/queries";
 import { artistsOfSongs, genresOf, keptSongs } from "@/stats/song-filter";
-
-const song = (title: string, fields: Partial<ShowSong> = {}): ShowSong => ({
-  recording: title,
-  trackId: 1,
-  slug: title,
-  title,
-  artist: "Artist",
-  songKey: title,
-  coverUrl: null,
-  artists: [],
-  countries: [],
-  plays: 1,
-  episodes: 1,
-  firstAired: "2026-01-01",
-  lastAired: "2026-01-01",
-  firstReleased: null,
-  genre: null,
-  label: null,
-  ...fields,
-});
+import { showArtist, showSong } from "@/testing/stats-rows";
 
 const credit = (id: number) => ({ id, name: `Artist ${id}`, nameKey: "", slug: "" });
 
-const artist = (id: number): ShowArtist => ({
-  ...credit(id),
-  countries: [],
-  plays: 99,
-  songs: 99,
-  lastAired: "2000-01-01",
-  imageUrl: null,
-});
+const artist = (id: number): ShowArtist =>
+  showArtist(`Artist ${id}`, { ...credit(id), plays: 99, songs: 99, lastAired: "2000-01-01" });
 
 const none = { genres: [], releasedFrom: null, releasedTo: null };
 const titles = (songs: ShowSong[]) => songs.map(({ title }) => title);
 
 describe("keptSongs", () => {
   const songs = [
-    song("rock", { genre: "Rock", firstReleased: "1975-10" }),
-    song("jazz", { genre: "Jazz", firstReleased: "1959" }),
-    song("bare"),
+    showSong("rock", { genre: "Rock", firstReleased: "1975-10" }),
+    showSong("jazz", { genre: "Jazz", firstReleased: "1959" }),
+    showSong("bare"),
   ];
 
   it("keeps everything when nothing is set", () => {
@@ -64,8 +39,8 @@ describe("keptSongs", () => {
 describe("artistsOfSongs", () => {
   it("counts each artist from the kept songs alone, dropping those left with none", () => {
     const kept = [
-      song("a", { plays: 3, lastAired: "2026-03-01", artists: [credit(1), credit(2)] }),
-      song("b", { plays: 2, lastAired: "2026-01-01", artists: [credit(1)] }),
+      showSong("a", { plays: 3, lastAired: "2026-03-01", artists: [credit(1), credit(2)] }),
+      showSong("b", { plays: 2, lastAired: "2026-01-01", artists: [credit(1)] }),
     ];
     expect(artistsOfSongs(kept, [artist(1), artist(2), artist(3)])).toMatchObject([
       { id: 1, plays: 5, songs: 2, lastAired: "2026-03-01" },
@@ -78,10 +53,10 @@ describe("genresOf", () => {
   it("lists the genres once each, by name", () => {
     expect(
       genresOf([
-        song("x", { genre: "Rock" }),
-        song("y", { genre: "Jazz" }),
-        song("z", { genre: "Rock" }),
-        song("w"),
+        showSong("x", { genre: "Rock" }),
+        showSong("y", { genre: "Jazz" }),
+        showSong("z", { genre: "Rock" }),
+        showSong("w"),
       ]),
     ).toEqual(["Jazz", "Rock"]);
   });

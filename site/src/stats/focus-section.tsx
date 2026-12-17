@@ -5,21 +5,12 @@ import { artistPath } from "@/shared/urls";
 import { type AiredIn, sharedEpisodes } from "@/stats/aired-in";
 import { type Focus, type Picked, songLabel } from "@/stats/focus";
 import { FocusPicker } from "@/stats/focus-picker";
-import {
-  type Bar,
-  Bars,
-  Card,
-  decadeBars,
-  Entry,
-  EpisodeDates,
-  Glance,
-  type Opened,
-  percentOf,
-  Ranked,
-  SongName,
-  SongPlays,
-} from "@/stats/highlight-parts";
-import { decadeSongs, decades, evergreens, LISTED, yearSpan } from "@/stats/highlights";
+import { DecadesCard, EvergreensCard, episodesPanel } from "@/stats/highlight-cards";
+import { type Bar, Bars } from "@/stats/highlight-charts";
+import { Card, Glance } from "@/stats/highlight-layout";
+import { EpisodeDates, SongEntries, SongName } from "@/stats/highlight-lists";
+import { airingsOf, decadeSongs, decades, evergreens, LISTED, yearSpan } from "@/stats/highlights";
+import { percentOf } from "@/stats/percent";
 import {
   airedAlongside,
   airingsByYear,
@@ -124,28 +115,10 @@ export async function FocusHighlights({
   const byDecade = focus.kind === "artist" ? decades(focus.songs) : [];
   const lasting = focus.kind === "artist" ? evergreens(focus.songs) : [];
   const released = yearSpan(own);
-  const plays = own.reduce((sum, song) => sum + song.plays, 0);
-  const episodesOf = (song: ShowSong): Opened => ({
-    title: t("panel.episodesWith", { name: song.title }),
-    content: <EpisodeDates episodes={aired.get(song.recording) ?? []} t={t} />,
-  });
+  const plays = airingsOf(own);
+  const playCount = (count: number) => tu("plays", { count });
+  const episodesOf = (song: ShowSong) => episodesPanel(song, aired, t);
   const focusName = focus.kind === "artist" ? focus.artist.name : focus.song.title;
-  const songList = (
-    found: { song: ShowSong; count: number }[],
-    value: (count: number) => string,
-    opens?: (song: ShowSong) => Opened,
-  ) => (
-    <Ranked>
-      {found.map(({ song, count }) => (
-        <Entry
-          key={song.recording}
-          name={<SongName song={song} />}
-          value={value(count)}
-          opens={opens?.(song)}
-        />
-      ))}
-    </Ranked>
-  );
   return (
     <section aria-label={t("label")} className="space-y-4">
       <h2 className="font-heading text-lg font-semibold tracking-tight">
@@ -169,21 +142,13 @@ export async function FocusHighlights({
             : []),
           ...(byDecade.length > 0
             ? [
-                <Card key="decades" title={t("decades")} note={t("decadesNote")}>
-                  <Bars
-                    bars={decadeBars(byDecade, t, (decade) => ({
-                      title: t("panel.decadeSongs", { start: String(decade.start) }),
-                      content: (
-                        <SongPlays
-                          songs={decadeSongs(own, decade.start, own.length)}
-                          plays={(count) => tu("plays", { count })}
-                        />
-                      ),
-                    }))}
-                    column={t("decadeColumn")}
-                    t={t}
-                  />
-                </Card>,
+                <DecadesCard
+                  key="decades"
+                  found={byDecade}
+                  songsIn={(start) => decadeSongs(own, start, own.length)}
+                  plays={playCount}
+                  t={t}
+                />,
               ]
             : []),
         ]}
@@ -222,50 +187,48 @@ export async function FocusHighlights({
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
         {focus.kind === "artist" && (
           <Card title={tf("songs")}>
-            {songList(
-              focus.songs.map((song) => ({ song, count: song.plays })),
-              (count) => tu("plays", { count }),
-              episodesOf,
-            )}
+            <SongEntries
+              found={focus.songs.map((song) => ({ song }))}
+              value={({ song }) => playCount(song.plays)}
+              opens={episodesOf}
+            />
           </Card>
         )}
         {lasting.length > 0 && (
-          <Card title={t("evergreens")} note={t("evergreensNote")}>
-            {songList(
-              lasting.map((song) => ({ song, count: song.plays })),
-              (count) => tu("plays", { count }),
-              episodesOf,
-            )}
-          </Card>
+          <EvergreensCard songs={lasting} aired={aired} plays={playCount} t={t} />
         )}
         {around && around.before.length > 0 && (
           <Card title={tf("before")}>
-            {songList(counted(around.before), (count) => tf("times", { count }))}
+            <SongEntries
+              found={counted(around.before)}
+              value={({ count }) => tf("times", { count })}
+            />
           </Card>
         )}
         {around && around.after.length > 0 && (
           <Card title={tf("after")}>
-            {songList(counted(around.after), (count) => tf("times", { count }))}
+            <SongEntries
+              found={counted(around.after)}
+              value={({ count }) => tf("times", { count })}
+            />
           </Card>
         )}
         {alongside.length > 0 && (
           <Card title={tf("alongside")} note={tf("alongsideNote")}>
-            {songList(
-              counted(alongside),
-              (count) => t("inEpisodes", { count }),
-              (song) => ({
+            <SongEntries
+              found={counted(alongside)}
+              value={({ count }) => t("inEpisodes", { count })}
+              opens={(song) => ({
                 title: t("panel.episodesAlongside", { name: focusName }),
                 content: (
                   <EpisodeDates
-                    episodes={sharedEpisodes(aired, song.recording, recordings).map((episode) => ({
-                      ...episode,
-                      plays: 1,
-                    }))}
+                    episodes={sharedEpisodes(aired, song.recording, recordings)}
+                    withPlays={false}
                     t={t}
                   />
                 ),
-              }),
-            )}
+              })}
+            />
           </Card>
         )}
       </div>

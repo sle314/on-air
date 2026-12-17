@@ -2,11 +2,10 @@
 
 import { ChevronDown } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { cn } from "@/shared/utils";
 
 /** Room kept between an open panel and the window's edge. */
 const EDGE = 8;
-
-import { cn } from "@/shared/utils";
 
 /** A button that opens a panel below it, closing on a click outside or Escape. Built on
  * <details>, so fields inside it stay in their form and submit while it is closed. */

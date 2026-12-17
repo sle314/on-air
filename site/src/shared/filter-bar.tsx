@@ -8,17 +8,22 @@ import { cn } from "@/shared/utils";
  * taken as still being typed. */
 const FIRST_YEAR = 1900;
 
+const CLEARS_NOTHING: Record<string, string[]> = {};
+
 /** A GET form of filters that applies itself: a select as soon as it changes, a date once it
  * holds a whole date or loses focus, and fields in a dropdown when it closes. The results
  * below stay in view, dimmed, while the next ones load. */
 export function FilterBar({
   action,
   filters,
+  clearsOnChange = CLEARS_NOTHING,
   children,
   className,
 }: {
   action: string;
   filters: ReactNode;
+  /** Fields a select's change leaves out, by the select's name. */
+  clearsOnChange?: Record<string, string[]>;
   children?: ReactNode;
   className?: string;
 }) {
@@ -58,8 +63,7 @@ export function FilterBar({
     const changed = (event: Event) => {
       const field = event.target;
       if (field instanceof HTMLSelectElement) {
-        // Picked episodes belong to the show they were picked in.
-        apply(field.name === "show" ? ["e"] : []);
+        apply(clearsOnChange[field.name] ?? []);
       } else if (field instanceof HTMLInputElement && field.type === "date") {
         const year = Number.parseInt(field.value.slice(0, 4), 10);
         if (field.value === "" || year >= FIRST_YEAR) apply();
@@ -85,7 +89,7 @@ export function FilterBar({
       element.removeEventListener("focusout", left);
       element.removeEventListener("toggle", toggled, true);
     };
-  }, [apply]);
+  }, [apply, clearsOnChange]);
 
   return (
     <>

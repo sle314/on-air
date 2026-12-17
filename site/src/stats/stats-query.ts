@@ -14,10 +14,10 @@ export interface StatsQuery extends CountryFilter, SongFilter {
   song: string | null;
 }
 
-/** Longer than any name; anything longer is cut, never an error. */
-const MAX_FOCUS = 200;
+/** Longer than any artist, song or genre name; anything longer is cut, never an error. */
+const MAX_NAME_LENGTH = 200;
 
-export const MAX_PICKED = 500;
+const MAX_PICKED = 500;
 
 /** More genres than anyone ticks; past it the rest are dropped. */
 const MAX_NAMED = 100;
@@ -89,10 +89,10 @@ export function statsHref(query: Partial<StatsQuery>, tab: StatsTab = "played"):
 }
 
 const focusOf = (raw: SearchParams, name: string) =>
-  values(raw, name)[0]?.trim().slice(0, MAX_FOCUS) || null;
+  values(raw, name)[0]?.trim().slice(0, MAX_NAME_LENGTH) || null;
 
 const named = (raw: SearchParams, name: string) =>
-  [...new Set(values(raw, name).map((value) => value.trim().slice(0, MAX_FOCUS)))]
+  [...new Set(values(raw, name).map((value) => value.trim().slice(0, MAX_NAME_LENGTH)))]
     .filter((value) => value !== "")
     .slice(0, MAX_NAMED)
     .sort();

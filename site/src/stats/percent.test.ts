@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { percentOf } from "@/stats/highlight-parts";
+import { percentOf } from "@/stats/percent";
 
 describe("percentOf", () => {
   it("marks a share that would round to nothing as under the smallest shown", () => {

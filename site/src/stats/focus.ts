@@ -1,4 +1,5 @@
 import { nameKey } from "@/search/fold";
+import { airingsOf, byPlays } from "@/stats/highlights";
 import type { ShowArtist, ShowSong } from "@/stats/queries";
 
 /** Where an artist or song stands among all of them: 1 for the most played. */
@@ -33,7 +34,7 @@ export function findPicked(
   songs: ShowSong[],
   artists: ShowArtist[],
 ): Picked {
-  const airings = songs.reduce((sum, song) => sum + song.plays, 0);
+  const airings = airingsOf(songs);
   const songKey = songText ? nameKey(songText) : "";
   const song = songKey
     ? (songs.find((found) => nameKey(songLabel(found)) === songKey) ?? null)
@@ -46,9 +47,7 @@ export function findPicked(
       ? {
           kind: "artist",
           artist,
-          songs: songsBy(artist, songs).toSorted(
-            (a, b) => b.plays - a.plays || a.title.localeCompare(b.title),
-          ),
+          songs: songsBy(artist, songs).toSorted(byPlays),
           standing: standing(artist.plays, artists, airings),
         }
       : null;
@@ -66,6 +65,19 @@ export function findPicked(
 /** The songs crediting `artist`. */
 export const songsBy = (artist: ShowArtist, songs: ShowSong[]) =>
   songs.filter((song) => song.artists.some((credited) => credited.id === artist.id));
+
+/** Each artist's songs, most played first, by artist id: `songsBy` for every artist at once. */
+export function songsByArtist(songs: ShowSong[]): ReadonlyMap<number, ShowSong[]> {
+  const found = new Map<number, ShowSong[]>();
+  for (const song of songs.toSorted(byPlays)) {
+    for (const artist of song.artists) {
+      const theirs = found.get(artist.id) ?? [];
+      theirs.push(song);
+      found.set(artist.id, theirs);
+    }
+  }
+  return found;
+}
 
 function standing(plays: number, all: { plays: number }[], airings: number): Standing {
   return {
