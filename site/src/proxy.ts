@@ -5,12 +5,31 @@ import { episodeAddressRedirect } from "@/episode/episode-page.helpers";
 const EPISODES = "/episodes/";
 
 /** Sends an episode asked for under another address to its own with a real 308: the page can
- * only redirect in the browser, as it streams its loading state first. One small query per
- * episode request, as the proxy runs before any cache. */
+ * only redirect in the browser, as it streams its loading state first. */
 export async function proxy(request: NextRequest) {
   const ref = request.nextUrl.pathname.slice(EPISODES.length);
-  const to = await episodeAddressRedirect(ref, episodeAirDate);
-  return to ? NextResponse.redirect(new URL(to, request.url), 308) : NextResponse.next();
+  try {
+    const to = await episodeAddressRedirect(ref, episodeAirDate);
+    if (to) return NextResponse.redirect(new URL(to, request.url), 308);
+  } catch (error) {
+    // The page redirects in the browser too, so a failed lookup only costs the status code.
+    console.warn("episode_address_lookup_failed", {
+      ref,
+      message: error instanceof Error ? error.message : String(error),
+    });
+  }
+  return NextResponse.next();
 }
 
-export const config = { matcher: "/episodes/:ref" };
+export const config = {
+  matcher: [
+    {
+      source: "/episodes/:ref",
+      // The app's own links and prefetches already use each episode's own address.
+      missing: [
+        { type: "header", key: "rsc" },
+        { type: "header", key: "next-router-prefetch" },
+      ],
+    },
+  ],
+};

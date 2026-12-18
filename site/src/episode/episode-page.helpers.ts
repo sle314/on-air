@@ -40,6 +40,7 @@ export async function episodeAddressRedirect(
   airDateOf: (id: number) => Promise<string | undefined>,
 ): Promise<string | undefined> {
   const segment = decoded(ref);
+  if (segment.includes("/")) return undefined;
   const id = parseRef(segment)?.id;
   const date = id === undefined ? undefined : await airDateOf(id);
   return id === undefined || date === undefined

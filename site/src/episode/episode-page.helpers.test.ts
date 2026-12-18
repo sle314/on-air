@@ -106,6 +106,7 @@ describe("episodeAddressRedirect", () => {
     );
     expect(await episodeAddressRedirect("99", airDateOf)).toBeUndefined();
     expect(await episodeAddressRedirect("not-an-id", airDateOf)).toBeUndefined();
+    expect(await episodeAddressRedirect("12.segments/x.segment.rsc", airDateOf)).toBeUndefined();
     expect(asked).toEqual([12, 12, 12, 12, 99]);
   });
 });
