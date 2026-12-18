@@ -1,18 +1,25 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { Artwork } from "@/artwork/artwork";
 import { DrillList } from "@/drill/drill-list";
+import { episodePageView } from "@/episode/episode-page.helpers";
+import {
+  ApproximateNote,
+  EpisodeFacts,
+  EpisodeListenLink,
+  EpisodeShowLink,
+  IncompleteListLink,
+  IncompleteNote,
+  TracklistMessage,
+} from "@/episode/episode-page.style";
 import { episodeMetadata } from "@/episode/episode-seo";
 import { EpisodeStatus } from "@/episode/episode-status";
 import { getEpisode, tracklist } from "@/episode/queries";
-import { airDate, duration } from "@/i18n/format";
-import { tracklistRow } from "@/list/rows";
 import { episodeParams } from "@/routes/params";
+import { DetailHeader, DetailPage } from "@/shared/detail-page";
 import { fromRef } from "@/shared/ref";
 import { SectionHeading } from "@/shared/section-heading";
-import { hostName, showPath, webUrl } from "@/shared/urls";
 
 interface Props {
   params: Promise<{ ref: string }>;
@@ -32,70 +39,49 @@ export default async function EpisodePage({ params }: Props) {
   if (!episode) notFound();
   const t = await getTranslations();
   const songs = episode.analysed ? await tracklist(episode.id) : [];
-  const source = webUrl(episode.url);
+  const view = episodePageView(episode, songs, t);
   return (
-    <div className="space-y-10">
-      <header className="flex flex-col gap-6 sm:flex-row sm:items-end">
-        <Artwork src={episode.imageUrl} alt="" sizes="160px" placement="pageHeader" />
-        <div className="space-y-2">
-          {episode.showSlug && episode.showName && (
-            <Link
-              href={showPath(episode.showSlug)}
-              className="text-sm text-muted-foreground hover:underline"
-            >
-              {episode.showName}
-            </Link>
+    <DetailPage>
+      <DetailHeader
+        picture={<Artwork src={episode.imageUrl} alt="" sizes="160px" placement="pageHeader" />}
+        above={
+          view.show && <EpisodeShowLink href={view.show.href}>{view.show.name}</EpisodeShowLink>
+        }
+        title={episode.title}
+      >
+        <EpisodeFacts>
+          <span>{view.aired}</span>
+          <span>{view.duration}</span>
+          <EpisodeStatus episode={episode} />
+          {view.listen && (
+            <EpisodeListenLink href={view.listen.href} label={view.listen.label}>
+              {t("episode.listen")}
+            </EpisodeListenLink>
           )}
-          <h1 className="font-heading text-3xl font-semibold tracking-tight">{episode.title}</h1>
-          <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
-            <span>{airDate(episode.airDate)}</span>
-            <span>{duration(episode.durationS)}</span>
-            <EpisodeStatus episode={episode} />
-            {source && (
-              <a
-                href={source}
-                className="hover:underline"
-                rel="noopener noreferrer"
-                target="_blank"
-                aria-label={t("episode.listenTo", {
-                  date: airDate(episode.airDate),
-                  host: hostName(source),
-                })}
-              >
-                {t("episode.listen")}
-              </a>
-            )}
-          </p>
-        </div>
-      </header>
+        </EpisodeFacts>
+      </DetailHeader>
 
       <section>
         <SectionHeading>{t("episode.tracklist")}</SectionHeading>
         {!episode.analysed ? (
-          <p className="text-muted-foreground">{t("episode.notAnalysedBody")}</p>
+          <TracklistMessage>{t("episode.notAnalysedBody")}</TracklistMessage>
         ) : (
           <>
             {episode.incomplete && (
-              <p className="mb-3 text-sm text-muted-foreground">
+              <IncompleteNote>
                 {t("episode.incompleteBody")}{" "}
-                <Link href="/incomplete" className="underline hover:text-foreground">
-                  {t("incomplete.seeAll")}
-                </Link>
-              </p>
+                <IncompleteListLink>{t("incomplete.seeAll")}</IncompleteListLink>
+              </IncompleteNote>
             )}
-            {songs.length === 0 ? (
-              <p className="text-muted-foreground">{t("episode.noSongs")}</p>
+            {view.noSongs ? (
+              <TracklistMessage>{t("episode.noSongs")}</TracklistMessage>
             ) : (
-              <DrillList
-                above={["episode"]}
-                numbered={false}
-                rows={songs.map((song) => tracklistRow(song, t))}
-              />
+              <DrillList above={["episode"]} numbered={false} rows={view.songRows} />
             )}
-            <p className="mt-3 text-xs text-muted-foreground">{t("episode.approximate")}</p>
+            <ApproximateNote>{t("episode.approximate")}</ApproximateNote>
           </>
         )}
       </section>
-    </div>
+    </DetailPage>
   );
 }

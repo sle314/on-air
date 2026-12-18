@@ -2,16 +2,13 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { Artwork } from "@/artwork/artwork";
 import { SkeletonGrid } from "@/loading/skeleton-grid";
+import { DetailFacts, DetailHeader } from "@/shared/detail-page";
 import { showFromParams } from "@/show/from-params";
 import { showHeaderView } from "@/show/show-header.helpers";
 import {
   HeaderLoadingRow,
   HeaderLoadingStack,
   ShowDescription,
-  ShowHeaderDetails,
-  ShowHeaderRow,
-  ShowProgress,
-  ShowTitle,
   TabLoading,
   TabsLoadingRow,
 } from "@/show/show-header.style";
@@ -25,17 +22,16 @@ export async function ShowHeader({ params }: { params: Promise<{ slug: string }>
   const view = showHeaderView(show, t);
   return (
     <>
-      <ShowHeaderRow>
-        <Artwork src={show.imageUrl} alt="" sizes="160px" placement="pageHeader" />
-        <ShowHeaderDetails>
-          <ShowTitle>{show.name}</ShowTitle>
-          {show.description && <ShowDescription>{show.description}</ShowDescription>}
-          <ShowProgress>
-            {view.progress}
-            {view.incomplete}
-          </ShowProgress>
-        </ShowHeaderDetails>
-      </ShowHeaderRow>
+      <DetailHeader
+        picture={<Artwork src={show.imageUrl} alt="" sizes="160px" placement="pageHeader" />}
+        title={show.name}
+      >
+        {show.description && <ShowDescription>{show.description}</ShowDescription>}
+        <DetailFacts>
+          {view.progress}
+          {view.incomplete}
+        </DetailFacts>
+      </DetailHeader>
       <ShowTabs label={t("tabs.label")} tabs={view.tabs} />
     </>
   );

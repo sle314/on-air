@@ -3,6 +3,8 @@ import { allOfList, anyOfList, countryName, type FormerState } from "@/i18n/form
 import type { Translate } from "@/i18n/index";
 import { locale } from "@/i18n/index";
 
+export type FormerText = Translate<`former.${FormerState}`>;
+
 export type CountryText = Translate<
   | `former.${FormerState}`
   | "any"
@@ -24,7 +26,7 @@ export interface Country {
 const collator = new Intl.Collator(locale);
 
 /** A country's name, a former state's from the `countries` messages. */
-export const localCountryName = (code: string, t: Translate<`former.${FormerState}`>) =>
+export const localCountryName = (code: string, t: FormerText) =>
   countryName(code, (former) => t(`former.${former}`));
 
 /** Country codes with their names, sorted by name. */

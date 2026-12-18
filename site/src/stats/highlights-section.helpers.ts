@@ -1,6 +1,5 @@
 import type { getTranslations } from "next-intl/server";
-import { localCountryName } from "@/countries/names";
-import type { FormerState } from "@/i18n/format";
+import { type FormerText, localCountryName } from "@/countries/names";
 import type { Translate } from "@/i18n/index";
 import { artistPath } from "@/shared/urls";
 import type { Figure } from "@/stats/highlight-layout.helpers";
@@ -22,7 +21,6 @@ import type { ArtistStat, SongPair, SongStat } from "@/stats/queries";
 
 type FigureText = Awaited<ReturnType<typeof getTranslations<"highlights.figure">>>;
 type UnitText = Translate<"plays" | "songs">;
-type FormerText = Translate<`former.${FormerState}`>;
 
 const shown = <T>(found: T[]): T[] | null => (found.length > 0 ? found : null);
 

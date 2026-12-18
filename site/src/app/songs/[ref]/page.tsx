@@ -1,27 +1,18 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { Fragment } from "react";
 import { Artwork } from "@/artwork/artwork";
-import { localCountryName } from "@/countries/names";
 import { DrillList } from "@/drill/drill-list";
-import { airingRow, artistLinks, songRow } from "@/list/rows";
 import { songParams } from "@/routes/params";
 import { JsonLd } from "@/seo/json-ld";
+import { DetailFacts, DetailHeader, DetailHighlightsLink, DetailPage } from "@/shared/detail-page";
 import { fromSlug } from "@/shared/ref";
 import { SectionHeading } from "@/shared/section-heading";
-import {
-  getSong,
-  type SongEpisode,
-  songArtists,
-  songBySlug,
-  songEpisodes,
-  songVersions,
-} from "@/song/queries";
+import { getSong, songArtists, songBySlug, songEpisodes, songVersions } from "@/song/queries";
+import { songPageView } from "@/song/song-page.helpers";
+import { SongArtistLink, SongArtists } from "@/song/song-page.style";
 import { songJsonLd, songMetadata } from "@/song/song-seo";
-import { songLabel } from "@/stats/focus";
-import { statsHref } from "@/stats/stats-query";
 
 interface Props {
   params: Promise<{ ref: string }>;
@@ -45,81 +36,48 @@ export default async function SongPage({ params }: Props) {
     songEpisodes(song.recording),
     songVersions(song.recording),
   ]);
-  const plays = episodes.reduce((sum, episode) => sum + episode.plays, 0);
-  const allVersions = versions.reduce((sum, version) => sum + version.plays, plays);
-  const show = mostPlayedShow(episodes);
-  const origin = [
-    ...song.countries.map((code) => localCountryName(code, tc)),
-    ...(song.firstReleased
-      ? [t("song.firstReleased", { year: song.firstReleased.slice(0, 4) })]
-      : []),
-  ];
+  const view = songPageView({ song, artists, episodes, versions, t, tc });
   return (
-    <div className="space-y-10">
+    <DetailPage>
       <JsonLd data={songJsonLd(song, artists)} />
-      <header className="flex flex-col gap-6 sm:flex-row sm:items-end">
-        <Artwork src={song.coverUrl} alt="" sizes="160px" placement="pageHeader" />
-        <div className="space-y-2">
-          <h1 className="font-heading text-3xl font-semibold tracking-tight">{song.title}</h1>
-          <p className="text-lg">
-            {artists.length === 0
-              ? song.artist
-              : artistLinks(artists).map((artist, index) => (
-                  <Fragment key={artist.href}>
-                    {index > 0 && ", "}
-                    <Link href={artist.href} className="hover:underline">
-                      {artist.name}
-                    </Link>
-                  </Fragment>
-                ))}
-          </p>
-          <p className="text-sm text-muted-foreground">
-            {song.album && `${t("song.album", { album: song.album })} · `}
-            {t("units.plays", { count: plays })} · {t("units.episodes", { count: episodes.length })}
-            {versions.length > 0 && ` · ${t("song.allVersions", { count: allVersions })}`}
-          </p>
-          {origin.length > 0 && (
-            <p className="text-sm text-muted-foreground">{origin.join(" · ")}</p>
-          )}
-          {show && (
-            <Link
-              href={statsHref(
-                { show, artist: artists[0]?.name ?? null, song: songLabel(song) },
-                "highlights",
-              )}
-              className="inline-block text-sm text-muted-foreground underline hover:text-foreground"
-            >
-              {t("stats.seeHighlights")}
-            </Link>
-          )}
-        </div>
-      </header>
+      <DetailHeader
+        picture={<Artwork src={song.coverUrl} alt="" sizes="160px" placement="pageHeader" />}
+        title={song.title}
+      >
+        <SongArtists>
+          {view.artists
+            ? view.artists.map((artist) => (
+                <Fragment key={artist.href}>
+                  {artist.separated && ", "}
+                  <SongArtistLink href={artist.href}>{artist.name}</SongArtistLink>
+                </Fragment>
+              ))
+            : song.artist}
+        </SongArtists>
+        <DetailFacts>
+          {view.album}
+          {view.plays} · {view.episodes}
+          {view.allVersions}
+        </DetailFacts>
+        {view.origin && <DetailFacts>{view.origin}</DetailFacts>}
+        {view.highlightsHref && (
+          <DetailHighlightsLink href={view.highlightsHref}>
+            {t("stats.seeHighlights")}
+          </DetailHighlightsLink>
+        )}
+      </DetailHeader>
 
       <section>
         <SectionHeading>{t("song.airings")}</SectionHeading>
-        <DrillList
-          above={["song"]}
-          numbered={false}
-          rows={episodes.map((episode) => airingRow(episode, t))}
-        />
+        <DrillList above={["song"]} numbered={false} rows={view.airings} />
       </section>
 
-      {versions.length > 0 && (
+      {view.versions && (
         <section>
           <SectionHeading>{t("song.otherVersions")}</SectionHeading>
-          <DrillList above={["song"]} rows={versions.map((version) => songRow(version, t))} />
+          <DrillList above={["song"]} rows={view.versions} />
         </section>
       )}
-    </div>
+    </DetailPage>
   );
-}
-
-/** The show whose episodes played the song most, for opening its highlights there. */
-function mostPlayedShow(episodes: SongEpisode[]): string | null {
-  const plays = new Map<string, number>();
-  for (const episode of episodes) {
-    if (episode.showSlug)
-      plays.set(episode.showSlug, (plays.get(episode.showSlug) ?? 0) + episode.plays);
-  }
-  return [...plays].toSorted((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0] ?? null;
 }

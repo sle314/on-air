@@ -67,6 +67,9 @@
         "src/show/**/*.tsx",
         "src/drill/**/*.tsx",
         "src/stats/**/*.tsx",
+        "src/app/songs/**/*.tsx",
+        "src/app/artists/**/*.tsx",
+        "src/app/episodes/**/*.tsx",
         "!**/*.style.tsx",
         "!**/*.test.tsx"
       ],

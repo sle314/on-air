@@ -1,0 +1,63 @@
+import { type FormerText, localCountryName } from "@/countries/names";
+import type { CreditedArtist } from "@/db/sql";
+import type { Translate } from "@/i18n/index";
+import { airingRow, artistLinks, type RowMessage, songRow } from "@/list/rows";
+import type { Song, SongEpisode, SongVersion } from "@/song/queries";
+import { songLabel } from "@/stats/focus";
+import { statsHref } from "@/stats/stats-query";
+
+type SongPageText = Translate<
+  RowMessage | "song.album" | "units.episodes" | "song.allVersions" | "song.firstReleased"
+>;
+
+/** The show whose episodes played the song most, for opening its highlights there. */
+function mostPlayedShow(episodes: SongEpisode[]): string | null {
+  const plays = new Map<string, number>();
+  for (const episode of episodes) {
+    if (episode.showSlug)
+      plays.set(episode.showSlug, (plays.get(episode.showSlug) ?? 0) + episode.plays);
+  }
+  return [...plays].toSorted((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0] ?? null;
+}
+
+export function songPageView({
+  song,
+  artists,
+  episodes,
+  versions,
+  t,
+  tc,
+}: {
+  song: Song;
+  artists: CreditedArtist[];
+  episodes: SongEpisode[];
+  versions: SongVersion[];
+  t: SongPageText;
+  tc: FormerText;
+}) {
+  const plays = episodes.reduce((sum, episode) => sum + episode.plays, 0);
+  const allVersions = versions.reduce((sum, version) => sum + version.plays, plays);
+  const show = mostPlayedShow(episodes);
+  const origin = [
+    ...song.countries.map((code) => localCountryName(code, tc)),
+    ...(song.firstReleased
+      ? [t("song.firstReleased", { year: song.firstReleased.slice(0, 4) })]
+      : []),
+  ];
+  return {
+    artists:
+      artists.length === 0
+        ? null
+        : artistLinks(artists).map((artist, index) => ({ ...artist, separated: index > 0 })),
+    album: song.album ? `${t("song.album", { album: song.album })} · ` : null,
+    plays: t("units.plays", { count: plays }),
+    episodes: t("units.episodes", { count: episodes.length }),
+    allVersions: versions.length > 0 ? ` · ${t("song.allVersions", { count: allVersions })}` : null,
+    origin: origin.length > 0 ? origin.join(" · ") : null,
+    highlightsHref: show
+      ? statsHref({ show, artist: artists[0]?.name ?? null, song: songLabel(song) }, "highlights")
+      : null,
+    airings: episodes.map((episode) => airingRow(episode, t)),
+    versions: versions.length > 0 ? versions.map((version) => songRow(version, t)) : null,
+  };
+}
