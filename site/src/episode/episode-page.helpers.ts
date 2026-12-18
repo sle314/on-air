@@ -2,7 +2,15 @@ import type { Episode, TracklistEntry } from "@/episode/queries";
 import { airDate, duration } from "@/i18n/format";
 import type { Translate } from "@/i18n/index";
 import { type RowMessage, tracklistRow } from "@/list/rows";
-import { episodePath, episodeRef, hostName, showPath, webUrl } from "@/shared/urls";
+import {
+  decoded,
+  episodePath,
+  episodeRef,
+  hostName,
+  parseRef,
+  showPath,
+  webUrl,
+} from "@/shared/urls";
 
 export function episodePageView(
   episode: Episode,
@@ -24,6 +32,25 @@ export function episodePageView(
     noSongs: songs.length === 0,
     songRows: songs.map((song) => tracklistRow(song, t)),
   };
+}
+
+/** An episode address already in its own "<id>-<air date>" form, which needs no lookup. */
+const DATED_REF = /^\d+-\d{4}-\d{2}-\d{2}$/;
+
+/** Where a request for `/episodes/<ref>` belongs, asking `airDateOf` only when the address isn't
+ * already in its own form; undefined to serve it as asked. A dated address with the wrong date
+ * is left to the page, which redirects in the browser. */
+export async function episodeAddressRedirect(
+  ref: string,
+  airDateOf: (id: number) => Promise<string | undefined>,
+): Promise<string | undefined> {
+  const segment = decoded(ref);
+  if (DATED_REF.test(segment)) return undefined;
+  const id = parseRef(segment)?.id;
+  const date = id === undefined ? undefined : await airDateOf(id);
+  return id === undefined || date === undefined
+    ? undefined
+    : episodeRedirect(segment, { id, airDate: date });
 }
 
 /** Where to send a request for an episode made under any address but its own, so each

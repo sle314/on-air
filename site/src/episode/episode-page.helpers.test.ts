@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { episodePageView, episodeRedirect } from "@/episode/episode-page.helpers";
+import {
+  episodeAddressRedirect,
+  episodePageView,
+  episodeRedirect,
+} from "@/episode/episode-page.helpers";
 import type { Episode, TracklistEntry } from "@/episode/queries";
 
 const t = (key: string, values?: Record<string, string | number>) =>
@@ -81,5 +85,26 @@ describe("episodeRedirect", () => {
 
   it("decides nothing for an episode that doesn't exist", () => {
     expect(episodeRedirect("12-2025-11-07", undefined)).toBeUndefined();
+  });
+});
+
+describe("episodeAddressRedirect", () => {
+  const asked: number[] = [];
+  const airDateOf = async (id: number) => {
+    asked.push(id);
+    return id === 12 ? "2025-11-07" : undefined;
+  };
+
+  it("sends other addresses of an episode to its own, looking up only those", async () => {
+    expect(await episodeAddressRedirect("12-2025-11-07", airDateOf)).toBeUndefined();
+    expect(await episodeAddressRedirect("12-2025-11-08", airDateOf)).toBeUndefined();
+    expect(asked).toEqual([]);
+    expect(await episodeAddressRedirect("12", airDateOf)).toBe("/episodes/12-2025-11-07");
+    expect(await episodeAddressRedirect("12-2025-11-07-x", airDateOf)).toBe(
+      "/episodes/12-2025-11-07",
+    );
+    expect(await episodeAddressRedirect("99", airDateOf)).toBeUndefined();
+    expect(await episodeAddressRedirect("not-an-id", airDateOf)).toBeUndefined();
+    expect(asked).toEqual([12, 12, 99]);
   });
 });

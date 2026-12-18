@@ -92,6 +92,11 @@ test("an episode opens under its own address only", async ({ page }) => {
       page.getByRole("heading", { level: 1, name: "Sample Show - 07112025" }),
     ).toBeVisible();
   }
+  for (const other of [`/episodes/${id}`, `${own}-x`]) {
+    const redirect = await page.request.get(other, { maxRedirects: 0 });
+    expect(redirect.status()).toBe(308);
+    expect(redirect.headers().location).toMatch(new RegExp(`${own}$`));
+  }
   const response = await page.goto(own);
   expect(response?.request().redirectedFrom()).toBeNull();
   await expect(page).toHaveURL(new RegExp(`${own}$`));
