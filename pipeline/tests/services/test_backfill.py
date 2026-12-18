@@ -13,6 +13,8 @@ from audio_scraper.services.backfill import (
     FAILURES,
     GIVE_UP_AFTER,
     BackfillOptions,
+    FailedTries,
+    FailureLog,
     backfill,
     newest_first,
 )
@@ -245,3 +247,17 @@ async def test_a_success_forgets_the_failures_before_it(
     done, _ = await run(settings, ["a"] * CLIPS_PER_EPISODE, limit=1)
     assert [result.episode.url for result in done.finished] == ["fake://18"]
     assert JsonStore(settings.data_dir).read(FAILURES) == {}
+
+
+def test_backfills_running_at_once_keep_each_others_failures(settings: Settings) -> None:
+    first = FailureLog(JsonStore(settings.data_dir))
+    second = FailureLog(JsonStore(settings.data_dir))
+    first.failed("fake://4", UNAVAILABLE)
+    second.failed("fake://11", UNAVAILABLE)
+    second.failed("fake://4", "gone")
+    assert JsonStore(settings.data_dir).read(FAILURES) == {
+        "fake://4": FailedTries(tries=2, reason="gone"),
+        "fake://11": FailedTries(tries=1, reason=UNAVAILABLE),
+    }
+    first.succeeded("fake://11")
+    assert list(first.read()) == ["fake://4"]

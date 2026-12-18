@@ -8,8 +8,12 @@ PEAK_PERCENTILE = 90
 FAN_OUT, MAX_DT, MAX_DF = 5, 63, 63
 # How many later peaks to consider when looking for an anchor's FAN_OUT partners.
 SEARCH = 40
-# Keeping only hashes divisible by this thins index and query alike, so matches survive.
+# About one pair in this many is kept, chosen by hash, so index and query keep the same ones.
 KEEP_ONE_IN = 4
+# Bump on any change to which hashes are made or kept: an index built otherwise matches poorly.
+FORMAT = 2
+# Knuth's multiplicative hash; it spreads every field of a pair's hash into the bits thinned on.
+_MIX = np.uint64(2654435761)
 
 
 class Landmarks:
@@ -26,8 +30,14 @@ class Landmarks:
 
 def landmarks(samples: np.ndarray) -> Landmarks:
     hashes, starts = _pairs(*_peaks(samples))
-    kept = hashes % KEEP_ONE_IN == 0
+    kept = thinned(hashes)
     return Landmarks(hashes[kept].astype(np.int32), starts[kept])
+
+
+def thinned(hashes: np.ndarray) -> np.ndarray:
+    """Which pairs to keep: a plain `hash % n` would only look at the time step, the low bits."""
+    mixed = (hashes.astype(np.uint64) * _MIX) & np.uint64(0xFFFFFFFF)
+    return (mixed >> np.uint64(16)) % KEEP_ONE_IN == 0
 
 
 def _peaks(samples: np.ndarray) -> tuple[np.ndarray, np.ndarray]:

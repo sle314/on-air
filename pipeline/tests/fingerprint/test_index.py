@@ -6,8 +6,21 @@ import pytest
 from tests.conftest import SONG_SECONDS
 from tests.factories import track
 
-from audio_scraper.fingerprint.index import SETTLED_FILE, FingerprintIndex, IndexEntry
-from audio_scraper.fingerprint.landmarks import FFT_SIZE, HOP, KEEP_ONE_IN, landmarks
+from audio_scraper.fingerprint.index import (
+    FORMAT_FILE,
+    SETTLED_FILE,
+    FingerprintIndex,
+    IndexEntry,
+)
+from audio_scraper.fingerprint.landmarks import (
+    FFT_SIZE,
+    FORMAT,
+    HOP,
+    KEEP_ONE_IN,
+    MAX_DT,
+    landmarks,
+    thinned,
+)
 
 MIN_SCORE = 20
 
@@ -108,7 +121,10 @@ def test_forgets_a_recording_found_wrong(tmp_path: Path, samples: np.ndarray) ->
     index.forget("ep@0")
     assert len(index) == 0
     assert index.identify(seconds(samples, 5, 17)) is None
-    assert [path.name for path in tmp_path.iterdir()] == [SETTLED_FILE]
+    assert sorted(path.name for path in tmp_path.iterdir() if path.suffix != ".lock") == [
+        FORMAT_FILE,
+        SETTLED_FILE,
+    ]
     reloaded = FingerprintIndex.load(tmp_path, MIN_SCORE)
     assert not reloaded.add(entry("a"), seconds(samples, 0, SONG_SECONDS))
     assert reloaded.tried_origins_of("a") == {"ep@0"}
@@ -184,5 +200,45 @@ def test_landmarks_keep_the_same_quarter_of_hashes_every_time(samples: np.ndarra
     assert len(first) > 0
     assert np.array_equal(first.hashes, again.hashes)
     assert np.array_equal(first.times, again.times)
-    assert not np.any(first.hashes % KEEP_ONE_IN)
+    assert np.all(thinned(first.hashes))
     assert np.all(np.diff(first.times) >= 0)
+
+
+def test_thinning_keeps_about_one_pair_in_n_at_every_time_step() -> None:
+    dts = np.arange(1, MAX_DT + 1)
+    freqs, dfs = np.meshgrid(np.arange(0, 512, 4), np.arange(1, 128), indexing="ij")
+    hashes = (freqs.ravel()[:, None] << 15 | dfs.ravel()[:, None] << 7 | dts[None, :]).ravel()
+    kept = thinned(hashes)
+    assert abs(kept.mean() - 1 / KEEP_ONE_IN) < 0.01
+    kept_dts = hashes[kept] & 0x7F
+    assert np.any(kept_dts % 4)
+    share = np.bincount(kept_dts, minlength=MAX_DT + 1)[1:] / (len(hashes) / MAX_DT)
+    assert np.all(np.abs(share - 1 / KEEP_ONE_IN) < 0.05)
+
+
+def test_concurrent_settles_keep_both(tmp_path: Path) -> None:
+    first = FingerprintIndex.load(tmp_path, MIN_SCORE)
+    second = FingerprintIndex.load(tmp_path, MIN_SCORE)
+    first.settle("ep@0", "a")
+    second.settle("ep@60", "b")
+    reloaded = FingerprintIndex.load(tmp_path, MIN_SCORE)
+    assert reloaded.settled("ep@0")
+    assert reloaded.settled("ep@60")
+
+
+def test_an_index_fingerprinted_the_old_way_is_set_aside(
+    tmp_path: Path, samples: np.ndarray, caplog: pytest.LogCaptureFixture
+) -> None:
+    old = FingerprintIndex(tmp_path, MIN_SCORE)
+    old.add(entry("a", "ep@0"), seconds(samples, 0, SONG_SECONDS))
+    old.settle("ep@60", "b")
+    (tmp_path / FORMAT_FILE).unlink()
+
+    reloaded = FingerprintIndex.load(tmp_path, MIN_SCORE)
+    assert len(reloaded) == 0
+    assert reloaded.settled("ep@60")
+    assert len(list((tmp_path / "stale-format-1").iterdir())) == 2
+    assert (tmp_path / FORMAT_FILE).read_text() == str(FORMAT)
+    assert "index_format_stale" in [r.message for r in caplog.records]
+    assert reloaded.add(entry("a", "ep@0"), seconds(samples, 0, SONG_SECONDS))
+    assert len(FingerprintIndex.load(tmp_path, MIN_SCORE)) == 1

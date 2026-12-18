@@ -1,5 +1,5 @@
 import logging
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from typing import Protocol
 
@@ -8,6 +8,7 @@ from pydantic import TypeAdapter
 from audio_scraper.audio.download import downloaded
 from audio_scraper.context import Context
 from audio_scraper.domain.models import Episode, Model
+from audio_scraper.locks import file_lock
 from audio_scraper.params import AnalysisParams
 from audio_scraper.recognition.base import RecognizerUnavailableError
 from audio_scraper.services.analyze import Analysis, analyze_episode
@@ -35,6 +36,39 @@ class FailedTries(Model):
 
 
 FAILURES = Artifact("backfill-failures.json", TypeAdapter(dict[str, FailedTries]))
+
+
+class FailureLog:
+    """Failed tries per episode URL. Each change is merged into the saved file under a lock,
+    so backfills running at once keep each other's counts."""
+
+    def __init__(self, store: JsonStore) -> None:
+        self._store = store
+
+    def read(self) -> dict[str, FailedTries]:
+        return self._store.read_cache(FAILURES) or {}
+
+    def failed(self, url: str, reason: str) -> None:
+        def tried_again(before: FailedTries | None) -> FailedTries:
+            return FailedTries(tries=before.tries + 1 if before else 1, reason=reason)
+
+        self._change(url, tried_again)
+
+    def succeeded(self, url: str) -> None:
+        self._change(url, lambda _: None)
+
+    def _change(self, url: str, change: Callable[[FailedTries | None], FailedTries | None]) -> None:
+        with file_lock(self._store.root / f"{FAILURES.filename}.lock"):
+            failed = self.read()
+            before = failed.get(url)
+            after = change(before)
+            if after == before:
+                return
+            if after is None:
+                del failed[url]
+            else:
+                failed[url] = after
+            self._store.write(FAILURES, failed)
 
 
 class BackfillOptions(Model):
@@ -112,8 +146,8 @@ async def backfill(
     """Analyses what is pending; an episode that fails is skipped, one that failed too often
     is given up on, and a recognizer that keeps failing stops the run with what finished
     kept."""
-    store = JsonStore(context.settings.data_dir)
-    failed = store.read_cache(FAILURES) or {}
+    failures = FailureLog(JsonStore(context.settings.data_dir))
+    failed = failures.read()
     pending_now, unsafe = pending(context, episodes, options.params)
     done = Backfilled(given_up=unsafe)
     todo: list[Episode] = []
@@ -132,11 +166,7 @@ async def backfill(
             LOG.warning("backfill_episode_skipped", extra={"url": episode.url}, exc_info=True)
             reason = str(error) or type(error).__name__
             done.skipped.append(SkippedEpisode(episode, reason))
-            before = failed.get(episode.url)
-            failed[episode.url] = FailedTries(
-                tries=before.tries + 1 if before else 1, reason=reason
-            )
-            store.write(FAILURES, failed)
+            failures.failed(episode.url, reason)
             continue
         except RecognizerUnavailableError as error:
             done.outage = error
@@ -145,6 +175,5 @@ async def backfill(
         if _disposable(context, result, options):
             result.audio.unlink(missing_ok=True)
         done.finished.append(result)
-        if failed.pop(episode.url, None):
-            store.write(FAILURES, failed)
+        failures.succeeded(episode.url)
     return done

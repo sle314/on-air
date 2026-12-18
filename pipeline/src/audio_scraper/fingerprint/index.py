@@ -10,7 +10,8 @@ import numpy as np
 from pydantic import TypeAdapter, ValidationError
 
 from audio_scraper.domain.models import Model, Track
-from audio_scraper.fingerprint.landmarks import Landmarks, landmarks
+from audio_scraper.fingerprint.landmarks import FORMAT, Landmarks, landmarks
+from audio_scraper.locks import file_lock
 from audio_scraper.storage import Artifact, JsonStore, UnreadableArtifactError
 
 LOG = logging.getLogger(__name__)
@@ -22,6 +23,9 @@ _UNSAFE = re.compile(r"[^\w.-]")
 # Not *.json, so loading never mistakes it for a recording.
 SETTLED_FILE = "settled.state"
 SETTLED = Artifact(SETTLED_FILE, TypeAdapter(dict[str, str]))
+# Which way the recordings were fingerprinted; an index without one predates the marker.
+FORMAT_FILE = "format.state"
+UNMARKED_FORMAT = "1"
 
 
 class IndexEntry(Model):
@@ -46,6 +50,7 @@ class FingerprintIndex:
 
     @classmethod
     def load(cls, directory: Path, min_score: int) -> Self:
+        _set_aside_if_stale(directory)
         index = cls(directory, min_score)
         for origin, key in _read_settled(JsonStore(directory)).items():
             index._settle_in_memory(origin, key)
@@ -76,8 +81,11 @@ class FingerprintIndex:
         return origin in self._settled
 
     def settle(self, origin: str, key: str) -> None:
+        """Merged into the saved file under a lock, so processes settling at once keep all."""
         self._settle_in_memory(origin, key)
-        JsonStore(self._directory).write(SETTLED, self._settled)
+        store = JsonStore(self._directory)
+        with file_lock(self._directory / f"{SETTLED_FILE}.lock"):
+            store.write(SETTLED, _read_settled(store) | self._settled)
 
     def add(self, entry: IndexEntry, samples: np.ndarray) -> bool:
         """False when the origin is known already, or the audio has nothing to fingerprint
@@ -88,6 +96,9 @@ class FingerprintIndex:
         if not len(marks):
             return False
         self._directory.mkdir(parents=True, exist_ok=True)
+        marker = self._directory / FORMAT_FILE
+        if not marker.exists():
+            marker.write_text(str(FORMAT))
         stem = self._stem(entry)
         np.savez(stem.parent / f"{stem.name}.npz", hashes=marks.hashes, times=marks.times)
         # The entry file goes last: loading only trusts recordings that have one.
@@ -186,3 +197,31 @@ def _read_settled(store: JsonStore) -> dict[str, str]:
     except UnreadableArtifactError:
         LOG.warning("index_settled_unreadable", extra={"path": str(store.root)}, exc_info=True)
         return {}
+
+
+def _set_aside_if_stale(directory: Path) -> None:
+    """Recordings fingerprinted another way barely match new clips, so they are moved to a
+    stale-format-<n> folder; settled origins stay, and `audio-scraper index` refingerprints."""
+    marker = directory / FORMAT_FILE
+    try:
+        found = marker.read_text().strip()
+    except FileNotFoundError:
+        found = UNMARKED_FORMAT
+    if found == str(FORMAT):
+        return
+    recordings = sorted([*directory.glob("*.json"), *directory.glob("*.npz")])
+    if recordings:
+        aside = directory / f"stale-format-{_UNSAFE.sub('_', found)}"
+        aside.mkdir(exist_ok=True)
+        for path in recordings:
+            path.replace(aside / path.name)
+        LOG.warning(
+            "index_format_stale",
+            extra={
+                "moved_to": str(aside),
+                "files": len(recordings),
+                "rebuild": "audio-scraper index",
+            },
+        )
+    directory.mkdir(parents=True, exist_ok=True)
+    marker.write_text(str(FORMAT))
