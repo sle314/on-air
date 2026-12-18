@@ -10,10 +10,12 @@ import json
 import os
 import re
 import shlex
+import signal
 import sys
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
+from types import FrameType
 
 THROWAWAY = re.compile(r"audio_scraper_fixtures|test_\w+|site_schema_\w+")
 SQL_CLIENTS = {"psql", "pgcli"}
@@ -41,46 +43,63 @@ PIPES = {"|", "|&"}
 SHELL_PUNCTUATION = "();<>|&\n"
 MAX_SQL_FILE_BYTES = 5_000_000
 MAX_INCLUDE_DEPTH = 8
+MAX_NESTING = 20
+TIME_LIMIT_SECONDS = 20
 
 DROP_DATABASE = re.compile(r'\bdrop\s+database\s+(?:if\s+exists\s+)?"?([\w$]+)"?')
-ALWAYS_DESTRUCTIVE = (
-    re.compile(r"\bdrop\s+(?:table|schema|view|materialized\s+view|index|owned)\b"),
-    re.compile(r"\bdrop\b.*\bcascade\b"),
-    re.compile(r"\breassign\s+owned\b"),
-    re.compile(r"\btruncate\b"),
-    re.compile(r"\balter\s+table\b.*\bdrop\b"),
+ALWAYS_DESTRUCTIVE = re.compile(
+    r"\bdrop\s+(?:table|schema|view|materialized\s+view|index|owned|trigger|function|procedure"
+    r"|routine|rule|policy)\b|\breassign\s+owned\b|\btruncate\b"
 )
+# Pairs rather than `first.*then`, which backtracks quadratically on long statements.
+DESTRUCTIVE_SEQUENCES = tuple(
+    (re.compile(first), re.compile(then))
+    for first, then in (
+        (r"\bdrop\b", r"\bcascade\b"),
+        (r"\balter\s+table\b", r"\b(?:drop|disable\s+trigger)\b"),
+        (r"\bmerge\b", r"\bthen\s+delete\b"),
+        (r"\bcopy\b", r"\bprogram\b"),
+    )
+)
+DELETE = re.compile(r"\bdelete\s+from\b")
 # `on conflict do update set` has no table name after `update`, so it is not matched.
-NEEDS_WHERE = (
-    re.compile(r"\bdelete\s+from\b"),
-    re.compile(r"\bupdate\b\s*(?!set\b)\S+?.*?\bset\b"),
-)
+UPDATE = re.compile(r"\bupdate\b\s*(?!set\b)\S")
+SET = re.compile(r"\bset\b")
 WHERE = re.compile(r"\bwhere\b")
+PROGRAM = re.compile(r"\bprogram\b", re.IGNORECASE)
 DOLLAR_QUOTE = re.compile(r"\$(?:[A-Za-z_]\w*)?\$")
+STANDARD_STRING = re.compile(r"'(?:[^']+|'')*'?")
+ESCAPE_STRING = re.compile(r"'(?:[^'\\]+|''|\\.)*'?", re.DOTALL)
+ESCAPE_PREFIX = re.compile(r"(?:^|[^\w$])e$", re.IGNORECASE)
+STRING_ESCAPE = re.compile(r"''|\\(.)", re.DOTALL)
 # A string literal right after these keywords is code the server runs: a DO block or function body.
-BODY_KEYWORD = re.compile(r"\b(?:do|as|execute)\s*$", re.IGNORECASE)
+BODY_KEYWORD = re.compile(
+    r"\b(?:do(?:\s+language\s+(?:\w+|\"[^\"]*\"))?|as|execute)\s*e?$", re.IGNORECASE
+)
 # These run text that query results build, which no reading of the script can see.
 RESULT_RUNNERS = {"gexec", "gset"}
+OUTPUT_COMMANDS = {"o", "out", "g", "gx", "w", "write"}
 # psql ends a backslash command's arguments at a newline or at `\\`, after which SQL resumes.
 META_COMMAND = re.compile(r"\\(\w+|!)[ \t]*((?:[^\n\\]|\\(?!\\))*)")
 HEREDOC = re.compile(r"(?<!<)<<(?!<)-?[ \t]*(['\"]?)(\w+)\1[^\n]*\n")
-SQL_FILE_NAME = re.compile(r"[\w./~-]+\.sql\b")
+PATH_WORD = re.compile(r"[\w./~-]+")
+SQL_SUFFIX = re.compile(r"\.sql\b")
 
 DOCKER_PROGRAMS = {"docker", "docker-compose"}
-DOCKER = r"\bdocker(?:\s+-\S+(?:\s+[^-\s]\S*)?)*\s+"
-VOLUME_DESTROYERS = (
-    re.compile(
-        rf"(?:\bdocker-compose|{DOCKER}compose)\b.*\sdown\b.*\s(?:--volumes|-[a-z]*v[a-z]*)\b"
-    ),
-    re.compile(rf"{DOCKER}volume\s+(?:rm|remove)\b.*(?:db-data\b|[$`])"),
-    re.compile(rf"{DOCKER}volume\s+prune\b"),
-    re.compile(rf"{DOCKER}system\s+prune\b.*\s--volumes\b"),
-)
+DOCKER_GROUPS = {"compose", "volume", "system"}
+DOWN_VOLUMES_FLAG = re.compile(r"(?:--volumes|-[a-z]*v[a-z]*)\b")
+REMOVES = {"rm", "remove"}
+WORD_BREAKS = re.compile(r"[\s;|&()'\"`]+")
+FAIL_CLOSED_PROGRAMS = SQL_CLIENTS | SHELLS | DOCKER_PROGRAMS | {"dropdb", "eval", "xargs"}
 
 SQL_REASON = (
     "Destructive SQL against the dev database (audio_scraper) is blocked. Fix data by fixing"
     " the pipeline and running `load` again; for a throwaway database (audio_scraper_fixtures,"
     " test_*), name it in the same psql command. Ask the user if this really has to run."
+)
+UNJUDGED_REASON = (
+    "The SQL guard could not judge this command (too deeply nested, too slow, or a guard bug),"
+    " so it is blocked. Simplify the command, or ask the user to run it."
 )
 VOLUME_REASON = (
     "This would delete the Docker volume that holds the dev database (audio_scraper)."
@@ -195,27 +214,34 @@ def read_file(path: Path) -> str:
     return ""
 
 
-def quoted_end(sql: str, start: int) -> int:
-    """Index just past the single-quoted string opening at `start`."""
-    i = start + 1
-    while (close := sql.find("'", i)) != -1:
-        if sql.startswith("''", close):
-            i = close + 2
-        else:
-            return close + 1
-    return len(sql)
+def is_escape_string(buffer: list[str]) -> bool:
+    """Whether the quote about to open follows a lone `E`, as in `E'it\\'s'`."""
+    return bool(ESCAPE_PREFIX.search("".join(buffer[-2:])))
 
 
-def split_sql(sql: str) -> Iterator[tuple[str, str]]:
-    """Yields ("sql", blanked statement), ("body", code inside a literal) or a meta command."""
+def string_value(literal: str, *, escapes: bool) -> str:
+    inner = literal[1:-1] if len(literal) > 1 and literal.endswith("'") else literal[1:]
+    if escapes:
+        return STRING_ESCAPE.sub(lambda match: match[1] or "'", inner)
+    return inner.replace("''", "'")
+
+
+def split_sql(sql: str, *, backslash_strings: bool = False) -> Iterator[tuple[str, str]]:
+    """Yields ("sql", blanked statement), ("body", code inside a literal) or a meta command.
+
+    `backslash_strings` reads every literal as an E-string, as the server does when
+    standard_conforming_strings is off.
+    """
     buffer: list[str] = []
     i = 0
     while i < len(sql):
         char = sql[i]
         if char == "'":
-            end = quoted_end(sql, i)
+            escapes = backslash_strings or is_escape_string(buffer)
+            literal = (ESCAPE_STRING if escapes else STANDARD_STRING).match(sql, i)
+            end = literal.end() if literal else len(sql)
             if BODY_KEYWORD.search("".join(buffer[-40:])):
-                yield "body", sql[i + 1 : end - 1].replace("''", "'")
+                yield "body", string_value(sql[i:end], escapes=escapes)
             buffer.append("''")
             i = end
         elif sql.startswith("--", i):
@@ -249,12 +275,19 @@ def all_throwaway(databases: list[str]) -> bool:
     return bool(databases) and all(map(is_throwaway, databases))
 
 
+def follows(statement: str, first: re.Pattern[str], then: re.Pattern[str]) -> bool:
+    return bool((match := first.search(statement)) and then.search(statement, match.end()))
+
+
 def statement_destroys(statement: str, databases: list[str]) -> bool:
     statement = " ".join(statement.lower().split())
     if dropped := DROP_DATABASE.search(statement):
         return not is_throwaway(dropped[1])
-    destructive = any(pattern.search(statement) for pattern in ALWAYS_DESTRUCTIVE) or (
-        any(pattern.search(statement) for pattern in NEEDS_WHERE) and not WHERE.search(statement)
+    unfiltered = bool(DELETE.search(statement) or follows(statement, UPDATE, SET))
+    destructive = (
+        bool(ALWAYS_DESTRUCTIVE.search(statement))
+        or any(follows(statement, first, then) for first, then in DESTRUCTIVE_SEQUENCES)
+        or (unfiltered and not WHERE.search(statement))
     )
     return destructive and not all_throwaway(databases)
 
@@ -265,10 +298,16 @@ class Session:
 
     databases: list[str]
     cwd: Path
+    nesting: int = 0
+    backslash_strings: bool = False
     depth: int = 0
 
     def destroys(self, sql: str, script_dir: Path | None = None) -> bool:
-        return any(self.part_destroys(kind, value, script_dir) for kind, value in split_sql(sql))
+        self.backslash_strings = self.backslash_strings or turns_off_conforming_strings(sql)
+        return any(
+            self.part_destroys(kind, value, script_dir)
+            for kind, value in split_sql(sql, backslash_strings=self.backslash_strings)
+        )
 
     def part_destroys(self, kind: str, value: str, script_dir: Path | None) -> bool:
         if kind in {"sql", "body"}:
@@ -282,15 +321,33 @@ class Session:
             if arguments and arguments[0] != "-":
                 self.databases = [arguments[0]]
             return False
+        return self.meta_destroys(kind, value, script_dir)
+
+    def meta_destroys(self, kind: str, value: str, script_dir: Path | None) -> bool:
         if kind in {"i", "include", "ir", "include_relative"}:
             return self.includes_destroy(kind, value, script_dir)
-        return kind == "!" and denial(value, self.cwd) is not None
+        if kind in OUTPUT_COMMANDS:
+            return self.pipe_destroys(value)
+        if kind == "copy":
+            return bool(PROGRAM.search(value)) and not all_throwaway(self.databases)
+        return kind == "!" and denial(value, self.cwd, self.nesting + 1) is not None
 
-    def code_destroys(self, kind: str, code: str) -> bool:
+    def pipe_destroys(self, target: str) -> bool:
+        """Output piped to a shell command, which runs whatever the queries print."""
+        if not target.lstrip().startswith("|"):
+            return False
+        return not all_throwaway(self.databases) or mentions(target, FAIL_CLOSED_PROGRAMS)
+
+    def code_destroys(self, kind: str, code: str, depth: int = 0) -> bool:
         if kind == "sql":
             return statement_destroys(code, self.databases)
+        if depth >= MAX_NESTING:
+            return not all_throwaway(self.databases)
+        parts = split_sql(code, backslash_strings=self.backslash_strings)
         return any(
-            self.code_destroys(*part) for part in split_sql(code) if part[0] in {"sql", "body"}
+            self.code_destroys(part_kind, value, depth + 1)
+            for part_kind, value in parts
+            if part_kind in {"sql", "body"}
         )
 
     def includes_destroy(self, kind: str, value: str, script_dir: Path | None) -> bool:
@@ -308,6 +365,20 @@ class Session:
             self.depth -= 1
 
 
+def turns_off_conforming_strings(text: str) -> bool:
+    return "standard_conforming_strings" in text.lower()
+
+
+def sql_file_name(word: str) -> str | None:
+    endings = [match.end() for match in SQL_SUFFIX.finditer(word)] if ".sql" in word else []
+    return word[: endings[-1]] if endings else None
+
+
+def sql_file_names(text: str) -> list[str]:
+    """Words ending in `.sql`, found without a regex that backtracks over long words."""
+    return list(filter(None, map(sql_file_name, PATH_WORD.findall(text))))
+
+
 def stdin_texts(segment: Segment, cwd: Path) -> list[str]:
     files = [read_file(cwd / name) for name in segment.stdin_files]
     return segment.stdin + files
@@ -322,7 +393,9 @@ def piped_texts(upstream: list[Segment], cwd: Path) -> list[str]:
     return texts
 
 
-def client_destroys(segment: Segment, index: int, upstream: list[Segment], cwd: Path) -> bool:
+def client_destroys(
+    segment: Segment, index: int, upstream: list[Segment], cwd: Path, nesting: int
+) -> bool:
     options, positionals = parse_options(segment.words[index + 1 :])
     named = [value for flag, value in options if flag == "d"] + positionals[:1]
     environment = [
@@ -330,10 +403,15 @@ def client_destroys(segment: Segment, index: int, upstream: list[Segment], cwd: 
         for word in segment.words[:index]
         if word.startswith("PGDATABASE=")
     ]
-    session = Session(named or environment, cwd)
+    session = Session(
+        named or environment,
+        cwd,
+        nesting,
+        backslash_strings=turns_off_conforming_strings(" ".join(segment.words)),
+    )
     for flag, value in options:
         if flag == "c":
-            substituted = [read_file(cwd / name) for name in SQL_FILE_NAME.findall(value)]
+            substituted = [read_file(cwd / name) for name in sql_file_names(value)]
             if any(session.destroys(text) for text in [value, *substituted]):
                 return True
         elif flag == "v":
@@ -343,6 +421,8 @@ def client_destroys(segment: Segment, index: int, upstream: list[Segment], cwd: 
             path = cwd / value
             if session.destroys(read_file(path), path.parent):
                 return True
+        elif flag == "o" and session.pipe_destroys(value):
+            return True
     stdin = stdin_texts(segment, cwd) + piped_texts(upstream, cwd)
     return any(session.destroys(text) for text in stdin)
 
@@ -364,49 +444,90 @@ def shell_command(args: list[str]) -> str | None:
     return None
 
 
-def segment_denial(segment: Segment, upstream: list[Segment], cwd: Path) -> str | None:
+def segment_denial(
+    segment: Segment, upstream: list[Segment], cwd: Path, nesting: int
+) -> str | None:
     for index, word in enumerate(segment.words):
         program = Path(word).name
-        args = segment.words[index + 1 :]
         if program == "dropdb":
-            return SQL_REASON if drops_dev_database(args) else None
+            return SQL_REASON if drops_dev_database(segment.words[index + 1 :]) else None
         if program in SQL_CLIENTS:
-            return SQL_REASON if client_destroys(segment, index, upstream, cwd) else None
+            destroys = client_destroys(segment, index, upstream, cwd, nesting)
+            return SQL_REASON if destroys else None
         if program in SHELLS:
-            if (inner := shell_command(args)) is not None:
-                return denial(inner, cwd)
+            if (inner := shell_command(segment.words[index + 1 :])) is not None:
+                return denial(inner, cwd, nesting + 1)
             scripts = stdin_texts(segment, cwd) + piped_texts(upstream, cwd)
-            if reason := next(filter(None, (denial(script, cwd) for script in scripts)), None):
-                return reason
+            reasons = (denial(script, cwd, nesting + 1) for script in scripts)
+            return next(filter(None, reasons), None)
         if program == "eval":
-            return denial(" ".join(args), cwd)
+            return denial(" ".join(segment.words[index + 1 :]), cwd, nesting + 1)
     return None
 
 
+def mentions(command: str, programs: set[str]) -> bool:
+    return any(Path(word).name in programs for word in re.split(WORD_BREAKS, command))
+
+
 def mentions_sql_client(command: str) -> bool:
-    return any(
-        Path(word).name in SQL_CLIENTS | {"dropdb"} for word in re.split(r"[\s;|&()'\"]+", command)
-    )
+    return mentions(command, SQL_CLIENTS | {"dropdb"})
+
+
+def docker_command(program: str, args: list[str]) -> list[str]:
+    """The docker subcommand and its arguments, past docker's own options."""
+    if program == "docker-compose":
+        return ["compose", *args]
+    index = 0
+    while index < len(args) and args[index].startswith("-"):
+        index += 1
+        value = args[index] if index < len(args) else "-"
+        if not value.startswith("-") and value not in DOCKER_GROUPS:
+            index += 1
+    return args[index:]
+
+
+def docker_destroys_volume(command: list[str], *, under_xargs: bool) -> bool:
+    padded = [*command, "", ""]
+    group, action, rest = padded[0], padded[1], command[2:]
+    if group == "compose" and "down" in command:
+        after_down = command[command.index("down") + 1 :]
+        return any(DOWN_VOLUMES_FLAG.match(word) for word in after_down)
+    if group == "volume" and action in REMOVES:
+        # xargs appends names the command line never shows, so any `volume rm` could hit ours.
+        computed = under_xargs or any("$" in word or "`" in word for word in rest)
+        return computed or any(re.search(r"db-data\b", word) for word in rest)
+    if group == "system" and action == "prune":
+        return any(word.startswith("--volumes") for word in rest)
+    return group == "volume" and action == "prune"
 
 
 def destroys_volume(words: list[str]) -> bool:
     """Only a docker word itself, so a quoted message or echo that names one passes."""
+    under_xargs = False
     for index, word in enumerate(words):
-        if (program := Path(word).name) in DOCKER_PROGRAMS:
-            command = " ".join([program, *words[index + 1 :]])
-            if any(pattern.match(command) for pattern in VOLUME_DESTROYERS):
+        program = Path(word).name
+        under_xargs = under_xargs or program == "xargs"
+        if program in DOCKER_PROGRAMS:
+            command = docker_command(program, words[index + 1 :])
+            if docker_destroys_volume(command, under_xargs=under_xargs):
                 return True
     return False
 
 
-def denial(command: str, cwd: Path) -> str | None:
+def unparsed_denial(command: str, cwd: Path) -> str | None:
+    if destroys_volume(re.split(WORD_BREAKS, command)):
+        return VOLUME_REASON
+    unreadable = mentions_sql_client(command) and Session([], cwd).destroys(command)
+    return SQL_REASON if unreadable else None
+
+
+def denial(command: str, cwd: Path, nesting: int = 0) -> str | None:
+    if nesting > MAX_NESTING:
+        return UNJUDGED_REASON
     shell, heredocs = split_heredocs(command)
     tokens = shell_tokens(shell)
     if tokens is None:
-        if any(pattern.search(command) for pattern in VOLUME_DESTROYERS):
-            return VOLUME_REASON
-        unreadable = mentions_sql_client(command) and Session([], cwd).destroys(command)
-        return SQL_REASON if unreadable else None
+        return unparsed_denial(command, cwd)
 
     parts = parse_segments(tokens, heredocs)
     if any(destroys_volume(part.words) for part in parts):
@@ -420,16 +541,31 @@ def denial(command: str, cwd: Path) -> str | None:
     pipeline: list[Segment] = []
     for part in parts:
         pipeline = [*pipeline, part] if part.piped else [part]
-        if reason := segment_denial(part, pipeline[:-1], cwd):
+        if reason := segment_denial(part, pipeline[:-1], cwd, nesting):
             return reason
     return None
 
 
+def out_of_time(_signal: int, _frame: FrameType | None) -> None:
+    raise TimeoutError
+
+
+def judge(command: str, cwd: Path) -> str | None:
+    """Like `denial`, but a crash or timeout blocks only commands that could reach the database."""
+    try:
+        return denial(command, cwd)
+    except Exception:  # noqa: BLE001
+        return UNJUDGED_REASON if mentions(command, FAIL_CLOSED_PROGRAMS) else None
+
+
 def main() -> None:
     payload = json.load(sys.stdin)
-    command = payload.get("tool_input", {}).get("command", "")
+    command = str(payload.get("tool_input", {}).get("command", ""))
     cwd = Path(payload.get("cwd") or os.environ.get("CLAUDE_PROJECT_DIR") or Path.cwd())
-    if reason := denial(command, cwd):
+    # Claude Code runs the command anyway if the hook itself times out, so give up well before.
+    signal.signal(signal.SIGALRM, out_of_time)
+    signal.alarm(TIME_LIMIT_SECONDS)
+    if reason := judge(command, cwd):
         decision = {
             "hookEventName": "PreToolUse",
             "permissionDecision": "deny",

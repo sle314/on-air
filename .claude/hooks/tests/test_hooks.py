@@ -1,8 +1,11 @@
+import importlib.util
 import json
 import os
 import subprocess
 import sys
+import time
 from pathlib import Path
+from types import ModuleType
 from uuid import uuid4
 
 import pytest
@@ -159,7 +162,23 @@ def test_guard_looks_inside_shell_command_strings(command: str, decision: str) -
         ("drop sequence plays_id_seq cascade", "deny"),
         ("drop extension pg_trgm cascade", "deny"),
         ("reassign owned by audio_scraper to postgres", "deny"),
+        ("drop trigger plays_touch on plays", "deny"),
+        ("drop function track_stats()", "deny"),
+        ("drop procedure refresh_stats()", "deny"),
+        ("drop routine refresh_stats", "deny"),
+        ("drop rule plays_rule on plays", "deny"),
+        ("drop policy plays_read on plays", "deny"),
+        ("alter table plays disable trigger all", "deny"),
+        ("merge into plays p using stale s on p.id = s.id when matched then delete", "deny"),
+        ("copy plays to program 'gzip > plays.gz'", "deny"),
+        ("copy plays from program 'cat plays.csv'", "deny"),
         ("create index plays_track_id_idx on plays (track_id)", "allow"),
+        ("alter table plays enable trigger all", "allow"),
+        (
+            "merge into plays p using new s on p.id = s.id when not matched then insert values (1)",
+            "allow",
+        ),
+        ("copy (select 1) to stdout", "allow"),
     ],
 )
 def test_guard_blocks_every_destructive_form(sql: str, decision: str) -> None:
@@ -324,7 +343,10 @@ def test_guard_reads_psql_variables_and_generated_sql(command: str, decision: st
         ("time docker compose down -v", "deny"),
         ("command docker compose down -v", "deny"),
         ("nice docker compose down -v", "deny"),
-        ("echo db | xargs docker volume rm", "allow"),
+        ("echo db | xargs docker volume rm", "deny"),
+        ("docker volume ls -q | xargs docker volume rm", "deny"),
+        ("docker volume ls -q | xargs -n1 docker volume rm -f", "deny"),
+        ("docker volume ls -q | xargs docker volume inspect", "allow"),
         ("echo x | xargs docker compose down -v", "deny"),
         ("(docker compose down -v)", "deny"),
         ("if true; then docker compose down -v; fi", "deny"),
@@ -342,6 +364,150 @@ def test_guard_reads_psql_variables_and_generated_sql(command: str, decision: st
 )
 def test_guard_finds_docker_behind_wrappers(command: str, decision: str) -> None:
     assert guard_decision(command) == decision
+
+
+@pytest.mark.parametrize(
+    ("sql", "decision"),
+    [
+        ("select E'\\'' ; truncate artists", "deny"),
+        ("select e'\\\\' ; truncate artists", "deny"),
+        ("DO E'begin truncate artists; end'", "deny"),
+        ("do language plpgsql 'begin truncate artists; end'", "deny"),
+        ("do language \"plpgsql\" E'begin truncate artists; end'", "deny"),
+        ("do E'begin execute E''truncate artists''; end'", "deny"),
+        ("do E'begin execute \\'truncate artists\\'; end'", "deny"),
+        ("set standard_conforming_strings = off; select '\\'' ; truncate artists", "deny"),
+        ("select E'it\\'s' as note", "allow"),
+        ("select E'a\\\\', 'truncate artists' as note", "allow"),
+        ("select 'C:\\' as path, 'b' as note", "allow"),
+        ("select name from artists where name = E'O\\'Brien'", "allow"),
+    ],
+)
+def test_guard_reads_escape_strings(sql: str, decision: str) -> None:
+    assert guard_decision(f"psql {DEV} <<'SQL'\n{sql};\nSQL") == decision
+    assert guard_decision(f"psql {FIXTURES} <<'SQL'\n{sql};\nSQL") == "allow"
+
+
+NONCONFORMING = "PGOPTIONS='-c standard_conforming_strings=off'"
+
+
+@pytest.mark.parametrize(
+    ("command", "decision"),
+    [
+        (f"psql {DEV} -c '\\o |psql'", "deny"),
+        (f"psql {DEV} -c '\\o |cat'", "deny"),
+        (f"psql {DEV} -c '\\out |sh'", "deny"),
+        (f"psql {DEV} -c \"select 'truncate plays' \\g |psql\"", "deny"),
+        (f'psql {DEV} -c "select 1 \\gx | sh"', "deny"),
+        (f"psql {DEV} -c '\\w |sh'", "deny"),
+        (f"psql {DEV} -o '|sh' -c 'select 1'", "deny"),
+        (f"psql {DEV} --output='|sh' -c 'select 1'", "deny"),
+        (f"psql {DEV} -c \"\\copy plays to program 'sh'\"", "deny"),
+        (f"psql {DEV} -c \"\\copy plays from program 'cat x'\"", "deny"),
+        (
+            f"{NONCONFORMING} psql {DEV} -c \"select '\\'' ; truncate x\"",
+            "deny",
+        ),
+        (f"psql {FIXTURES} -c '\\o |cat'", "allow"),
+        (f"psql {FIXTURES} -c '\\o |psql audio_scraper'", "deny"),
+        (f"psql {FIXTURES} -c \"\\copy plays to program 'cat'\"", "allow"),
+        (f"psql {DEV} -c '\\o out.txt' -c 'select 1'", "allow"),
+        (f"psql {DEV} -o out.txt -c 'select 1'", "allow"),
+        (f"psql {DEV} -c \"\\copy plays to 'plays.csv' csv header\"", "allow"),
+        (f"psql {DEV} -c 'select 1 \\g out.txt'", "allow"),
+    ],
+)
+def test_guard_blocks_shell_commands_run_from_psql(command: str, decision: str) -> None:
+    assert guard_decision(command) == decision
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        f"git commit -m \"$(cat <<'EOF'\n{COMMIT_BODY}EOF\n)\"",
+        f"git commit -F - <<'EOF'\n{COMMIT_BODY}EOF",
+        f"gh pr create --title x --body \"$(cat <<'EOF'\n{COMMIT_BODY}EOF\n)\"",
+        "cd pipeline && uv run pytest",
+        "scripts/check.sh pipeline",
+        "cd site && pnpm check && pnpm db:fixtures && pnpm build && pnpm e2e",
+        "cd pipeline && uv run audio-scraper load && uv run audio-scraper backfill",
+        "cd pipeline && uv run audio-scraper index",
+        f"psql {DEV} -c '\\d plays'",
+        f"psql {DEV} -c '\\dt'",
+        f"psql {DEV} -c \"select $$x$$ as a, 'truncate' as b from plays limit 5\"",
+        f"psql {DEV} <<'SQL'\nselect count(*) as n from plays where note = 'drop table';\nSQL",
+        "grep -rn 'drop table' pipeline/src/audio_scraper/db/migrations/",
+        "cat pipeline/src/audio_scraper/db/migrations/*.sql",
+        "python -c \"print('truncate plays')\"",
+        "docker compose up -d db && docker compose ps && docker compose logs db",
+        "docker compose exec db psql -U audio_scraper -c 'select count(*) from plays'",
+    ],
+)
+def test_guard_allows_everyday_commands(command: str) -> None:
+    assert guard_decision(command) == "allow"
+
+
+@pytest.fixture(scope="module")
+def guard() -> ModuleType:
+    spec = importlib.util.spec_from_file_location("guard_sql", HOOKS / "guard-sql.py")
+    assert spec
+    assert spec.loader
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_guard_blocks_nesting_too_deep_to_judge() -> None:
+    assert guard_decision("eval " * 600 + "ls") == "deny"
+    assert guard_decision("eval " * 21 + "ls") == "deny"
+    assert guard_decision("eval " * 20 + "ls") == "allow"
+    nested_bodies = "".join(f"do $a{level}$ " for level in range(30))
+    assert guard_decision(f"psql {FIXTURES} -c '{nested_bodies}'") == "allow"
+    assert guard_decision(f"psql {DEV} -c '{nested_bodies}'") == "deny"
+
+
+@pytest.mark.parametrize(
+    ("command", "decision"),
+    [
+        ("ls -la", "allow"),
+        ("git status", "allow"),
+        ("psql -c 'select 1'", "deny"),
+        ("docker compose ps", "deny"),
+        ("bash -c 'ls'", "deny"),
+        ("eval ls", "deny"),
+    ],
+)
+def test_guard_fails_closed_only_near_the_database(
+    guard: ModuleType, monkeypatch: pytest.MonkeyPatch, command: str, decision: str
+) -> None:
+    def crash(*_args: object) -> str | None:
+        raise RecursionError
+
+    monkeypatch.setattr(guard, "denial", crash)
+    assert ("deny" if guard.judge(command, ROOT) else "allow") == decision
+
+
+LONG = 200_000
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        f"psql {DEV} -c \"select '{'a' * LONG}'\"",
+        f'psql {DEV} -c "{"a" * LONG}.sqlx"',
+        f'psql {DEV} -c "{"drop update alter table merge copy " * (LONG // 35)}"',
+        f'psql {DEV} -c "{"E'\\\\' " * (LONG // 6)}"',
+        f"psql {DEV} -c \"{'a ' * (LONG // 2)}'",
+        "docker " + "-a b " * (LONG // 5) + "compose down",
+        "docker compose " + "down " * (LONG // 5),
+        "eval " * (LONG // 5) + "ls",
+        "cat " + "<<A\nx\nA\n" * (LONG // 8),
+    ],
+)
+def test_guard_judges_long_commands_quickly(command: str) -> None:
+    started = time.monotonic()
+    guard_decision(command)
+    assert time.monotonic() - started < 3
 
 
 def test_lint_hook_ignores_files_it_does_not_lint() -> None:
