@@ -11,6 +11,7 @@ export default defineConfig({
   webServer: {
     command: "pnpm start --port 3100",
     url: "http://localhost:3100",
-    reuseExistingServer: !process.env.CI,
+    // Never test a server left running from an older build.
+    reuseExistingServer: false,
   },
 });
