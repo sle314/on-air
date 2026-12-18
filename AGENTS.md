@@ -15,8 +15,8 @@ runs on port 3200. The user runs the dev site, backfills and loads themselves.
 
 ## Commands
 
-`scripts/check.sh` runs everything CI runs, in order (`scripts/check.sh pipeline` or `site`
-for one part). Run it before calling work done. The parts on their own:
+`scripts/check.sh` runs everything CI runs, in order (`scripts/check.sh pipeline`, `site` or
+`semgrep` for one part). Run it before calling work done. The parts on their own:
 
 ```sh
 # pipeline/

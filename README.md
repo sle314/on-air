@@ -164,7 +164,12 @@ is not running (in CI they fail instead). To use another server, set
 Git hooks ([prek](https://github.com/j178/prek), installed with `uv run prek install`) only
 format and lint: ruff format, ruff check --fix, ty, Biome and tsc. The tests, the schema check,
 the build and the browser tests run in CI and in `scripts/check.sh`, which runs everything CI
-runs (`scripts/check.sh pipeline` or `site` for one part).
+runs (`scripts/check.sh pipeline`, `site` or `semgrep` for one part).
+
+[Semgrep](https://semgrep.dev) scans the code with its default rules (`scripts/semgrep.sh`, in
+Docker) and fails on any finding; deploys wait for it. Tests are left out in `.semgrepignore`,
+and the rules the script excludes say why. For a false positive in code, add the path there or
+exclude the rule in the script, with the reason.
 
 CI also runs both checks every Monday, so a dependency or runner change that breaks them shows
 up in quiet weeks. Dependabot (`.github/dependabot.yml`) opens pull requests for security fixes

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs every check CI runs, locally: `scripts/check.sh [pipeline|site]` (both by default).
+# Runs every check CI runs, locally: `scripts/check.sh [pipeline|site|semgrep]` (all by default).
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -7,14 +7,16 @@ part="${1:-all}"
 fixtures_url="${FIXTURES_DATABASE_URL:-postgres://audio_scraper_site:audio_scraper_site@localhost:5440/audio_scraper_fixtures}"
 
 case "$part" in
-  all | pipeline | site) ;;
-  *) echo "Unknown part: $part (pipeline, site, or nothing for both)" >&2; exit 2 ;;
+  all | pipeline | site | semgrep) ;;
+  *) echo "Unknown part: $part (pipeline, site, semgrep, or nothing for all)" >&2; exit 2 ;;
 esac
 
 step() { printf '\n\033[1m== %s\033[0m\n' "$*"; }
 
-step "Postgres"
-docker compose -f "$root/compose.yaml" up -d --wait db
+if [[ "$part" != semgrep ]]; then
+  step "Postgres"
+  docker compose -f "$root/compose.yaml" up -d --wait db
+fi
 
 if [[ "$part" == all || "$part" == pipeline ]]; then
   cd "$root/pipeline"
@@ -43,6 +45,10 @@ if [[ "$part" == all || "$part" == site ]]; then
   step "site: sample data"; pnpm db:fixtures
   step "site: build";       DATABASE_URL="$fixtures_url" pnpm build
   step "site: browser tests"; DATABASE_URL="$fixtures_url" pnpm e2e
+fi
+
+if [[ "$part" == all || "$part" == semgrep ]]; then
+  step "Semgrep"; "$root/scripts/semgrep.sh"
 fi
 
 step "All checks passed"

@@ -1,0 +1,7 @@
+# Tests and their fixtures take no outside input.
+site/e2e/
+*.test.ts
+*.test.tsx
+pipeline/tests/
+.claude/hooks/tests/
+site/fixtures/

@@ -13,10 +13,12 @@ jobs:
     uses: ./.github/workflows/pipeline.yml
   site:
     uses: ./.github/workflows/site.yml
+  semgrep:
+    uses: ./.github/workflows/semgrep.yml
   # Decided outside the concurrency group: a newer run arriving there cancels the pending
   # deploy, so an older run could take its place, see main has moved, and deploy nothing.
   newest:
-    needs: [pipeline, site]
+    needs: [pipeline, site, semgrep]
     # A dispatch from another branch runs the checks and stops.
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
