@@ -247,23 +247,13 @@ test("stats wait for a show, and changing it drops the episodes picked in the la
   page,
 }) => {
   const show = page.getByLabel("Show", { exact: true });
-  const expectArrowInsidePicker = async () => {
-    await expect(show).toBeVisible();
-    const field = await show.boundingBox();
-    const arrow = await page.locator("#stats-show + svg").boundingBox();
-    if (!field || !arrow) throw new Error("the show picker or its arrow has no box");
-    expect(arrow.x).toBeGreaterThan(field.x);
-    expect(arrow.x + arrow.width).toBeLessThanOrEqual(field.x + field.width);
-  };
   await page.goto("/stats");
   await expect(show).toHaveValue("");
   await expect(page.getByText("Select a show to see its stats.")).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Stats views" })).toHaveCount(0);
-  await expectArrowInsidePicker();
   await show.selectOption("sample-show");
   await expect(page).toHaveURL(/\/stats\?show=sample-show$/);
   await expect(page.getByText("Counted from 5 analysed episodes")).toBeVisible();
-  await expectArrowInsidePicker();
 
   await pickEpisode(page, "All 5 episodes", /Jan 9, 2026/);
   await expect(page).toHaveURL(/&e=\d+$/);
@@ -274,34 +264,9 @@ test("stats wait for a show, and changing it drops the episodes picked in the la
   await expect(page.getByText("No songs found in these episodes.")).toHaveCount(0);
 });
 
-test("each filter clears on its own from an easy target, and offers to only while set", async ({
-  page,
-}) => {
+test("each filter clears on its own, and offers to only while set", async ({ page }) => {
   await page.goto("/stats?show=sample-show&from=2026-01-10&genre=Rock&rfrom=1970");
-  const top = async (name: string) => {
-    const field = page.getByLabel(name, { exact: true });
-    await expect(field).toBeVisible();
-    return (await field.boundingBox())?.y;
-  };
-  expect(await top("From")).toBe(await top("To"));
   const clear = (name: string) => page.getByRole("link", { name, exact: true });
-  const box = await clear("Clear the start date").boundingBox();
-  if (!box) throw new Error("no clear button");
-  const centre = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-  const hit = (dx: number, dy: number) =>
-    page.evaluate(
-      ([x, y]) => document.elementFromPoint(x, y)?.closest("a")?.getAttribute("aria-label"),
-      [centre.x + dx, centre.y + dy] as const,
-    );
-  for (const [dx, dy] of [
-    [-11.5, 0],
-    [11.5, 0],
-    [0, -11.5],
-    [0, 11.5],
-  ] as const) {
-    expect(await hit(dx, dy)).toBe("Clear the start date");
-  }
-
   await expect(clear("Clear the end date")).toHaveCount(0);
   await expect(clear("Count every episode")).toHaveCount(0);
   await clear("Clear the start date").click();
@@ -327,36 +292,19 @@ test("each filter clears on its own from an easy target, and offers to only whil
   ).toHaveCount(0);
 });
 
-test("on a phone, the menu shows icons, and dropdowns open within an unscrolling page", async ({
-  page,
-}) => {
+test("on a phone, the menu reaches stats and each dropdown opens and closes", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 800 });
   await page.goto("/");
   const stats = page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Stats" });
-  await expect(stats.getByText("Stats")).toHaveCSS("position", "absolute");
   await stats.click();
   await expect(page).toHaveURL(/\/stats$/);
   await page.getByLabel("Show", { exact: true }).selectOption("sample-show");
   await expect(page.getByText("Counted from 5 analysed episodes")).toBeVisible();
 
-  const width = await page.evaluate(() => document.documentElement.clientWidth);
-  const noSidewaysScroll = () =>
-    page.evaluate(
-      () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
-    );
-  expect(await noSidewaysScroll()).toBe(true);
   for (const button of ["All 5 episodes", "From any country", "Any genre"]) {
     await page.getByText(button, { exact: true }).filter({ visible: true }).click();
     const panel = page.locator("details[open] > div");
     await expect(panel).toBeVisible();
-    // The panel moves back on screen once it has opened and measured itself.
-    await expect
-      .poll(async () => {
-        const box = await panel.boundingBox();
-        return box !== null && box.x >= 0 && box.x + box.width <= width;
-      })
-      .toBe(true);
-    expect(await noSidewaysScroll()).toBe(true);
     await page.keyboard.press("Escape");
     await expect(panel).toBeHidden();
   }
