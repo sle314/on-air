@@ -39,6 +39,9 @@ dev = [
     "ty>=1.4.0",
 ]
 
+[tool.uv]
+required-version = ">=0.9.26,<0.10"
+
 [tool.ruff]
 line-length = 100
 src = ["src", "tests"]

@@ -10,7 +10,8 @@ and statistics.
 
 ## Pipeline
 
-Requires [uv](https://docs.astral.sh/uv/), `ffmpeg` and Docker (for Postgres).
+Requires [uv](https://docs.astral.sh/uv/) (the version range is `required-version` in
+`pipeline/pyproject.toml`), `ffmpeg` and Docker (for Postgres).
 
 ```sh
 docker compose up -d db                             # Postgres 18 on localhost:5440
@@ -183,6 +184,7 @@ Settings can be overridden with `AUDIO_SCRAPER_*` environment variables or a `.e
 ## Site
 
 A Next.js app in `site/` that reads the database the pipeline loads; it never writes to it.
+Requires Node 24, as `.node-version` at the root says (CI reads it too).
 
 ```sh
 cd site
