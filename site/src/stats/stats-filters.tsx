@@ -1,14 +1,31 @@
-import { ChevronDown, X } from "lucide-react";
-import Link from "next/link";
 import type { ReactNode } from "react";
 import { CountryFields } from "@/countries/country-filter";
 import type { CountryFilter } from "@/countries/filter";
-import { type Country, type CountryText, countrySummary } from "@/countries/names";
-import { airDate } from "@/i18n/format";
+import type { Country, CountryText } from "@/countries/names";
 import { ChoiceList } from "@/shared/choice-list";
 import { Dropdown } from "@/shared/dropdown";
-import { Input } from "@/shared/ui/input";
 import type { ScopeEpisode } from "@/stats/queries";
+import {
+  countryPickerView,
+  episodePickerView,
+  genrePickerView,
+} from "@/stats/stats-filters.helpers";
+import {
+  ClearFilterLink,
+  EpisodeCheckbox,
+  EpisodeDay,
+  EpisodeLabel,
+  EpisodeList,
+  EpisodeTitle,
+  FilterFieldBox,
+  FilterFieldHead,
+  FilterFieldLabel,
+  FilterFieldName,
+  ShowSelectArrow,
+  ShowSelectBox,
+  ShowSelectField,
+  YearField,
+} from "@/stats/stats-filters.style";
 
 /** A filter with its name above it, and beside the name a way to drop it once it is set;
  * without `id` the name is plain text, for a dropdown that names what it holds on its own
@@ -26,30 +43,17 @@ export function FilterField({
   children: ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-1 text-sm">
-      <span className="flex items-center justify-between gap-2">
+    <FilterFieldBox>
+      <FilterFieldHead>
         {id ? (
-          <label htmlFor={id} className="text-muted-foreground">
-            {label}
-          </label>
+          <FilterFieldLabel htmlFor={id}>{label}</FilterFieldLabel>
         ) : (
-          <span className="text-muted-foreground">{label}</span>
+          <FilterFieldName>{label}</FilterFieldName>
         )}
-        {/* The ::after box widens the 18px button to a 24px target without taking room. */}
-        {clear && (
-          <Link
-            href={clear.href}
-            scroll={false}
-            aria-label={clear.label}
-            title={clear.label}
-            className="relative -my-1 rounded-sm p-0.5 text-muted-foreground after:absolute after:-inset-[3px] hover:bg-muted hover:text-foreground"
-          >
-            <X aria-hidden className="size-3.5" />
-          </Link>
-        )}
-      </span>
+        {clear && <ClearFilterLink href={clear.href} label={clear.label} />}
+      </FilterFieldHead>
       {children}
-    </div>
+    </FilterFieldBox>
   );
 }
 
@@ -64,16 +68,9 @@ export function ShowSelect({
   placeholder: string;
 }) {
   return (
-    <div className="relative w-fit max-w-full">
+    <ShowSelectBox>
       {/* Keyed by the show, so Back to another show resets what it says. */}
-      <select
-        key={picked}
-        id="stats-show"
-        name="show"
-        required
-        defaultValue={picked ?? ""}
-        className="h-8 max-w-72 appearance-none truncate rounded-lg border border-input bg-transparent pr-8 pl-2.5 text-sm"
-      >
+      <ShowSelectField key={picked} id="stats-show" name="show" defaultValue={picked ?? ""}>
         <option value="" disabled>
           {placeholder}
         </option>
@@ -82,12 +79,9 @@ export function ShowSelect({
             {known.name}
           </option>
         ))}
-      </select>
-      <ChevronDown
-        aria-hidden
-        className="pointer-events-none absolute top-1/2 right-2.5 size-4 -translate-y-1/2 text-muted-foreground"
-      />
-    </div>
+      </ShowSelectField>
+      <ShowSelectArrow />
+    </ShowSelectBox>
   );
 }
 
@@ -104,17 +98,12 @@ export function YearInput({
   label: string;
 }) {
   return (
-    <Input
+    <YearField
       key={value}
-      type="number"
       name={name}
-      inputMode="numeric"
-      min={1000}
-      max={9999}
       defaultValue={value ?? ""}
       placeholder={placeholder}
-      aria-label={label}
-      className="w-20"
+      label={label}
     />
   );
 }
@@ -135,18 +124,12 @@ export function GenrePicker({
   search: string;
   clear: { href: string; label: string };
 }) {
-  if (options.length === 0 && picked.length === 0) return null;
-  // Ticked ones first, so they can be seen and unticked without searching a long list.
-  const offered = [...picked, ...options.filter((option) => !picked.includes(option))];
+  const view = genrePickerView(options, picked);
+  if (view.hidden) return null;
   return (
-    <FilterField label={label} clear={picked.length > 0 ? clear : undefined}>
+    <FilterField label={label} clear={view.cleared ? clear : undefined}>
       <Dropdown summary={summary}>
-        <ChoiceList
-          name="genre"
-          options={offered.map((genre) => ({ value: genre, label: genre }))}
-          picked={picked}
-          search={search}
-        />
+        <ChoiceList name="genre" options={view.offered} picked={picked} search={search} />
       </Dropdown>
     </FilterField>
   );
@@ -161,8 +144,9 @@ export function CountryPicker({
   offered: Country[];
   t: CountryText;
 }) {
+  const view = countryPickerView(filter, t);
   return (
-    <Dropdown summary={countrySummary(filter, t)}>
+    <Dropdown summary={view.summary}>
       <CountryFields offered={offered} filter={filter} t={t} />
     </Dropdown>
   );
@@ -179,27 +163,25 @@ export function EpisodePicker({
   episodes: ScopeEpisode[];
   summary: string;
 }) {
-  const ticked = new Set(picked);
+  const view = episodePickerView(picked, episodes);
   return (
     <Dropdown summary={summary} align="end">
-      <ul className="space-y-1">
-        {episodes.map((episode) => (
+      <EpisodeList>
+        {view.episodes.map((episode) => (
           <li key={episode.id}>
-            <label className="flex items-baseline gap-2 text-sm">
-              <input
-                key={String(ticked.has(episode.id))}
-                type="checkbox"
+            <EpisodeLabel>
+              <EpisodeCheckbox
+                key={episode.tickedKey}
                 name="e"
                 value={episode.id}
-                defaultChecked={ticked.has(episode.id)}
-                className="accent-primary"
+                defaultChecked={episode.ticked}
               />
-              <span className="shrink-0 tabular-nums">{airDate(episode.airDate)}</span>
-              <span className="truncate text-muted-foreground">{episode.title}</span>
-            </label>
+              <EpisodeDay>{episode.day}</EpisodeDay>
+              <EpisodeTitle>{episode.title}</EpisodeTitle>
+            </EpisodeLabel>
           </li>
         ))}
-      </ul>
+      </EpisodeList>
     </Dropdown>
   );
 }

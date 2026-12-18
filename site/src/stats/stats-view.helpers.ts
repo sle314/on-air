@@ -1,0 +1,159 @@
+import { type CountryText, namedCountries } from "@/countries/names";
+import { anyOfList } from "@/i18n/format";
+import type { Translate } from "@/i18n/index";
+import { artistRow, type RowMessage, songRow } from "@/list/rows";
+import { countriesIn } from "@/list/table";
+import type { SearchParams } from "@/shared/urls";
+import type { ShowSummary } from "@/show/queries";
+import { ARTIST_TABLE, SONG_TABLE } from "@/show/table-specs";
+import { highlightsInput } from "@/stats/highlights-input";
+import type { ArtistStat, SongStat } from "@/stats/queries";
+import { genresOf } from "@/stats/song-filter";
+import type { StatsData } from "@/stats/stats-data";
+import {
+  parseStatsQuery,
+  STATS_PATHS,
+  STATS_TABS,
+  type StatsTab,
+  statsHref,
+} from "@/stats/stats-query";
+
+/** Pairs asked for, more than any list shows, as the country filter may drop some. */
+export const PAIRS_ASKED = 200;
+
+/** Picked episodes belong to the show they were picked in. */
+export const CLEARS_ON_CHANGE = { show: ["e"] };
+
+type StatsText = Translate<
+  | RowMessage
+  | `stats.clear.${"from" | "to" | "episodes" | "countries" | "genres" | "released"}`
+  | "stats.pickedEpisodes"
+  | "stats.allEpisodes"
+  | "stats.everyEpisode"
+  | "stats.anyGenre"
+  | "stats.genresPicked"
+  | "stats.picked"
+  | "stats.counted"
+  | "stats.noEpisodes"
+  | "stats.noSongs"
+  | `stats.tab.${StatsTab}`
+  | "table.pagesOf"
+  | "show.topSongs"
+  | "show.topArtists"
+>;
+
+export function statsRequest(raw: SearchParams, shows: ShowSummary[], tab: StatsTab) {
+  const query = parseStatsQuery(raw);
+  return {
+    query,
+    show: shows.find((known) => known.slug === query.show) ?? null,
+    action: STATS_PATHS[tab],
+    wantsPairs: tab === "highlights",
+  };
+}
+
+export function statsView({
+  tab,
+  show,
+  data,
+  t,
+  tc,
+}: {
+  tab: StatsTab;
+  show: ShowSummary;
+  data: StatsData;
+  t: StatsText;
+  tc: CountryText;
+}) {
+  const { query, inRange, countedEpisodes, scopeSongs, songs, artists } = data;
+  const without = (cleared: Partial<typeof query>) => statsHref({ ...query, ...cleared }, tab);
+  const rowOptions = {
+    show: show.id,
+    scope: {
+      ...data.counted,
+      genres: query.genres,
+      releasedFrom: query.releasedFrom,
+      releasedTo: query.releasedTo,
+    },
+  };
+  const countries = namedCountries(
+    [...countriesIn(songs, SONG_TABLE), ...countriesIn(artists, ARTIST_TABLE), ...query.countries],
+    tc,
+  );
+  const ranged = Boolean(query.from || query.to);
+  const emptyNote =
+    inRange.length === 0
+      ? t("stats.noEpisodes", { range: ranged ? "set" : "unset" })
+      : songs.length === 0
+        ? t("stats.noSongs")
+        : null;
+  return {
+    keptArtist: tab === "highlights" ? query.artist : null,
+    keptSong: tab === "highlights" ? query.song : null,
+    fromClear: query.from
+      ? { href: without({ from: null }), label: t("stats.clear.from") }
+      : undefined,
+    toClear: query.to ? { href: without({ to: null }), label: t("stats.clear.to") } : undefined,
+    episodes:
+      inRange.length > 0
+        ? {
+            clear: query.episodes
+              ? { href: without({ episodes: null }), label: t("stats.clear.episodes") }
+              : undefined,
+            summary: query.episodes
+              ? t("stats.pickedEpisodes", { count: query.episodes.length })
+              : ranged
+                ? t("stats.allEpisodes", { count: inRange.length })
+                : t("stats.everyEpisode", { count: inRange.length }),
+          }
+        : null,
+    countries:
+      countries.length > 0 || query.countries.length > 0
+        ? {
+            offered: countries,
+            clear:
+              query.countries.length > 0
+                ? {
+                    href: without({ countries: [], except: false }),
+                    label: t("stats.clear.countries"),
+                  }
+                : undefined,
+          }
+        : null,
+    genres: {
+      options: genresOf(scopeSongs),
+      summary:
+        query.genres.length === 0
+          ? t("stats.anyGenre")
+          : query.genres.length <= 2
+            ? anyOfList(query.genres)
+            : t("stats.genresPicked", { count: query.genres.length }),
+      clear: { href: without({ genres: [] }), label: t("stats.clear.genres") },
+    },
+    releasedClear:
+      query.releasedFrom !== null || query.releasedTo !== null
+        ? {
+            href: without({ releasedFrom: null, releasedTo: null }),
+            label: t("stats.clear.released"),
+          }
+        : undefined,
+    countedLine:
+      inRange.length > 0
+        ? query.episodes
+          ? t("stats.picked", { count: countedEpisodes })
+          : t("stats.counted", { count: countedEpisodes })
+        : null,
+    clearEpisodesHref: query.episodes ? without({ episodes: null }) : null,
+    tabs: STATS_TABS.map((each) => ({
+      href: statsHref(query, each),
+      text: t(`stats.tab.${each}`),
+      current: each === tab,
+    })),
+    emptyNote,
+    highlights: emptyNote === null && tab === "highlights" ? highlightsInput(data) : null,
+    songsPagesLabel: t("table.pagesOf", { list: t("show.topSongs") }),
+    artistsPagesLabel: t("table.pagesOf", { list: t("show.topArtists") }),
+    songRow: (song: SongStat) => songRow(song, t, rowOptions),
+    artistRow: (artist: ArtistStat) => artistRow(artist, t, rowOptions),
+  };
+}
