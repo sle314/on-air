@@ -84,3 +84,6 @@ export function appliedFilters(
     clearAllHref: filters.length > 1 ? without(CLEARED) : null,
   };
 }
+
+/** The id of the list of filters in use, where focus goes when a link in it removes itself. */
+export const APPLIED_LIST_ID = "applied-filters";

@@ -90,12 +90,14 @@ test("chips name the filters in use and remove them one at a time or all at once
     "Pop",
     "Rock",
   ]);
-  await applied.getByRole("link", { name: "Remove Pop" }).click();
+  await applied.getByRole("link", { name: "Remove Pop" }).press("Enter");
   await expect(page).toHaveURL(/\/stats\?show=sample-show&from=2026-01-01&genre=Rock$/);
   await expect(applied.getByRole("listitem")).toHaveCount(3);
-  await page.getByRole("link", { name: "Clear all" }).click();
+  await expect(applied).toBeFocused();
+  await page.getByRole("link", { name: "Clear all" }).press("Enter");
   await expect(page).toHaveURL(/\/stats\?show=sample-show$/);
   await expect(applied.getByRole("listitem")).toHaveText(["Sample Show"]);
+  await expect(applied).toBeFocused();
   await expect(page.getByLabel("From", { exact: true })).toHaveValue("");
 });
 

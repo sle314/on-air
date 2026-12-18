@@ -1,13 +1,7 @@
 import { getTranslations } from "next-intl/server";
-import type { AppliedFilter } from "@/stats/applied-filters.helpers";
-import {
-  AppliedBar,
-  AppliedList,
-  ClearAllLink,
-  FilterChip,
-  RemoveFilterLink,
-  ShowChip,
-} from "@/stats/applied-filters.style";
+import { APPLIED_LIST_ID, type AppliedFilter } from "@/stats/applied-filters.helpers";
+import { AppliedBar, AppliedList, FilterChip, ShowChip } from "@/stats/applied-filters.style";
+import { ClearAll, RemoveFilter } from "@/stats/filter-links";
 
 /** The show and each filter in use, as chips that remove themselves, above the results. */
 export async function AppliedFilters({
@@ -22,16 +16,16 @@ export async function AppliedFilters({
   const t = await getTranslations("stats.applied");
   return (
     <AppliedBar>
-      <AppliedList label={t("label")}>
+      <AppliedList id={APPLIED_LIST_ID} label={t("label")}>
         <ShowChip>{show}</ShowChip>
         {filters.map((filter) => (
           <FilterChip key={filter.key}>
             {filter.text}
-            <RemoveFilterLink href={filter.removeHref} label={filter.removeLabel} />
+            <RemoveFilter href={filter.removeHref} label={filter.removeLabel} />
           </FilterChip>
         ))}
       </AppliedList>
-      {clearAllHref && <ClearAllLink href={clearAllHref}>{t("clearAll")}</ClearAllLink>}
+      {clearAllHref && <ClearAll href={clearAllHref}>{t("clearAll")}</ClearAll>}
     </AppliedBar>
   );
 }
