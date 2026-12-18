@@ -34,18 +34,12 @@ export function episodePageView(
   };
 }
 
-/** An episode address already in its own "<id>-<air date>" form, which needs no lookup. */
-const DATED_REF = /^\d+-\d{4}-\d{2}-\d{2}$/;
-
-/** Where a request for `/episodes/<ref>` belongs, asking `airDateOf` only when the address isn't
- * already in its own form; undefined to serve it as asked. A dated address with the wrong date
- * is left to the page, which redirects in the browser. */
+/** Where a request for `/episodes/<ref>` belongs; undefined to serve it as asked. */
 export async function episodeAddressRedirect(
   ref: string,
   airDateOf: (id: number) => Promise<string | undefined>,
 ): Promise<string | undefined> {
   const segment = decoded(ref);
-  if (DATED_REF.test(segment)) return undefined;
   const id = parseRef(segment)?.id;
   const date = id === undefined ? undefined : await airDateOf(id);
   return id === undefined || date === undefined

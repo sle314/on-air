@@ -95,16 +95,17 @@ describe("episodeAddressRedirect", () => {
     return id === 12 ? "2025-11-07" : undefined;
   };
 
-  it("sends other addresses of an episode to its own, looking up only those", async () => {
+  it("sends other addresses of an episode to its own, wrong dates included", async () => {
     expect(await episodeAddressRedirect("12-2025-11-07", airDateOf)).toBeUndefined();
-    expect(await episodeAddressRedirect("12-2025-11-08", airDateOf)).toBeUndefined();
-    expect(asked).toEqual([]);
+    expect(await episodeAddressRedirect("12-2025-11-08", airDateOf)).toBe(
+      "/episodes/12-2025-11-07",
+    );
     expect(await episodeAddressRedirect("12", airDateOf)).toBe("/episodes/12-2025-11-07");
     expect(await episodeAddressRedirect("12-2025-11-07-x", airDateOf)).toBe(
       "/episodes/12-2025-11-07",
     );
     expect(await episodeAddressRedirect("99", airDateOf)).toBeUndefined();
     expect(await episodeAddressRedirect("not-an-id", airDateOf)).toBeUndefined();
-    expect(asked).toEqual([12, 12, 99]);
+    expect(asked).toEqual([12, 12, 12, 12, 99]);
   });
 });
