@@ -6,7 +6,7 @@ function ref(id: number, slug: string): string {
 }
 
 export const showPath = (slug: string) => `/shows/${encodeURIComponent(slug)}`;
-export type ShowSection = "songs" | "artists" | "episodes";
+type ShowSection = "songs" | "artists" | "episodes";
 export const showSectionPath = (slug: string, section: ShowSection) =>
   `${showPath(slug)}/${section}`;
 export const episodePath = (id: number, airDate: string) =>

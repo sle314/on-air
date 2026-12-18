@@ -6,9 +6,10 @@ import type { TableSpec } from "@/list/table";
 import { Choices, LetterBar, Pagination } from "@/list/table-controls";
 import { LoadingPage } from "@/loading/loading-page";
 import { SkeletonGrid } from "@/loading/skeleton-grid";
+import { ListNote } from "@/shared/list-page";
 import type { SearchParams } from "@/shared/urls";
 import { showTableView } from "@/show/show-table.helpers";
-import { TableChoicesRow, TableNote, TableStack } from "@/show/show-table.style";
+import { TableChoicesRow, TableStack } from "@/show/show-table.style";
 
 interface Props<Row, Sort extends string> {
   /** Awaited here, so only the table waits for the request and the page around it is built ahead. */
@@ -41,7 +42,7 @@ export async function ShowTable<Row, Sort extends string>({
     getTranslations("countries"),
   ]);
   const view = showTableView({ raw, all, spec, sortLabels, base, toRow }, tc);
-  if (view.empty) return <TableNote>{emptyText}</TableNote>;
+  if (view.empty) return <ListNote>{emptyText}</ListNote>;
   return (
     <TableStack>
       <TableChoicesRow>
@@ -81,7 +82,7 @@ export async function ShowTable<Row, Sort extends string>({
         t={t}
       />
       {view.nothingShown ? (
-        <TableNote>{view.nothingFromCountries ? tc("nothing") : t("emptyLetter")}</TableNote>
+        <ListNote>{view.nothingFromCountries ? tc("nothing") : t("emptyLetter")}</ListNote>
       ) : (
         <DrillList rows={view.rows} start={view.start} numbered={view.numbered} />
       )}

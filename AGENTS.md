@@ -117,10 +117,12 @@ folder. For `panel-details.tsx`:
 `"use client"` stays on the component that has it. The `shared/ui` primitives count as
 style: use their `variant` and `size` directly, and wrap one in a style component as soon
 as it needs a class; library parts such as Base UI's `Popover.Popup` too. Route files
-still load their data; their markup follows the same rule, with their style files in the
-feature folder. `site/lint/style-file.grit` checks every style file; `component-file.grit`
-checks only the folders listed in its `site/biome.json` override, so add a folder there
-once it follows this rule. The rest is left to review.
+still load their data; their markup follows the same rule, in
+`<feature>/<route>-page.style.tsx` beside its view functions in `<route>-page.helpers.ts`,
+imported only by that route's files (`layout/root.style.tsx`, the root layout's, also
+serves the root error and not-found pages). `site/lint/style-file.grit` checks every style
+file and `component-file.grit` every other `.tsx` under `site/src` except tests and
+`shared/ui`. The rest is left to review.
 
 ## Secrets and personal data
 

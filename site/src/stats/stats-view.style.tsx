@@ -6,24 +6,8 @@ export function StatsPageStack({ children }: { children: ReactNode }) {
   return <div className="space-y-8">{children}</div>;
 }
 
-export function StatsHeadingBox({ children }: { children: ReactNode }) {
-  return <div className="space-y-2">{children}</div>;
-}
-
-export function StatsTitle({ children }: { children: string }) {
-  return <h1 className="font-heading text-2xl font-semibold tracking-tight">{children}</h1>;
-}
-
-export function StatsIntro({ children }: { children: string }) {
-  return <p className="max-w-prose text-muted-foreground">{children}</p>;
-}
-
 export function ShowPromptStack({ children }: { children: ReactNode }) {
   return <div className="space-y-6">{children}</div>;
-}
-
-export function StatsNote({ children }: { children: string }) {
-  return <p className="text-muted-foreground">{children}</p>;
 }
 
 export function StatsBody({ children }: { children: ReactNode }) {
@@ -64,8 +48,4 @@ export function ClearEpisodesLink({ href, children }: { href: string; children: 
       {children}
     </Link>
   );
-}
-
-export function PlayedLists({ children }: { children: ReactNode }) {
-  return <div className="grid grid-cols-1 gap-10 md:grid-cols-2">{children}</div>;
 }

@@ -1,13 +1,11 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { CountryFilterForm } from "@/countries/country-filter";
-import { parseCountries } from "@/countries/filter";
-import { namedCountries } from "@/countries/names";
 import { DrillList } from "@/drill/drill-list";
-import { artistRow, songRow } from "@/list/rows";
-import { nameKey } from "@/search/fold";
-import { type Matches, searchArtists, searchCountries, searchSongs } from "@/search/queries";
-import { MAX_QUERY } from "@/search/search";
+import { searchArtists, searchCountries, searchSongs } from "@/search/queries";
+import { NO_MATCHES, searchPageView, searchRequest } from "@/search/search-page.helpers";
+import { SearchPageStack, ShownNote } from "@/search/search-page.style";
+import { ListColumns, ListNote, ListPageTitle } from "@/shared/list-page";
 import { SectionHeading } from "@/shared/section-heading";
 import type { SearchParams } from "@/shared/urls";
 
@@ -26,10 +24,7 @@ export default async function SearchPage({ searchParams }: Props) {
     getTranslations("countries"),
     searchParams,
   ]);
-  const query = [raw.q].flat()[0]?.trim().slice(0, MAX_QUERY) ?? "";
-  const filter = parseCountries(raw);
-  const key = nameKey(query);
-  const searchable = [...key].length >= 2;
+  const { query, key, searchable, filter } = searchRequest(raw);
   const [songs, artists, countries] = searchable
     ? await Promise.all([
         searchSongs(key, filter),
@@ -37,53 +32,41 @@ export default async function SearchPage({ searchParams }: Props) {
         searchCountries(key),
       ])
     : [NO_MATCHES, NO_MATCHES, []];
+  const view = searchPageView({ query, filter, songs, artists, countries, t, tc });
   return (
-    <div className="space-y-8">
-      <h1 className="font-heading text-2xl font-semibold tracking-tight">
-        {query ? t("search.results", { query }) : t("search.title")}
-      </h1>
-      {(countries.length > 0 || filter.countries.length > 0) && (
+    <SearchPageStack>
+      <ListPageTitle>{query ? t("search.results", { query }) : t("search.title")}</ListPageTitle>
+      {view.countryFilter && (
         <CountryFilterForm
           action="/search"
-          keep={{ q: query }}
-          offered={namedCountries([...countries, ...filter.countries], tc)}
+          keep={view.countryFilter.keep}
+          offered={view.countryFilter.offered}
           filter={filter}
           t={tc}
         />
       )}
       {!searchable ? (
-        <p className="text-muted-foreground">{t("search.tooShort")}</p>
-      ) : songs.total === 0 && artists.total === 0 ? (
-        <p className="text-muted-foreground">
-          {filter.countries.length > 0 ? tc("nothing") : t("search.none")}
-        </p>
+        <ListNote>{t("search.tooShort")}</ListNote>
+      ) : view.emptyNote ? (
+        <ListNote>{view.emptyNote}</ListNote>
       ) : (
-        <div className="grid grid-cols-1 gap-10 md:grid-cols-2">
-          {songs.total > 0 && (
+        <ListColumns>
+          {view.songs && (
             <section>
               <SectionHeading>{t("search.songs")}</SectionHeading>
-              <Shown count={songs.rows.length} total={songs.total} />
-              <DrillList rows={songs.rows.map((song) => songRow(song, t))} />
+              {view.songs.shown && <ShownNote>{view.songs.shown}</ShownNote>}
+              <DrillList rows={view.songs.rows} />
             </section>
           )}
-          {artists.total > 0 && (
+          {view.artists && (
             <section>
               <SectionHeading>{t("search.artists")}</SectionHeading>
-              <Shown count={artists.rows.length} total={artists.total} />
-              <DrillList rows={artists.rows.map((artist) => artistRow(artist, t))} />
+              {view.artists.shown && <ShownNote>{view.artists.shown}</ShownNote>}
+              <DrillList rows={view.artists.rows} />
             </section>
           )}
-        </div>
+        </ListColumns>
       )}
-    </div>
+    </SearchPageStack>
   );
-}
-
-const NO_MATCHES: Matches<never> = { rows: [], total: 0 };
-
-/** Says when a list shows only the first of its matches. */
-async function Shown({ count, total }: { count: number; total: number }) {
-  if (count === total) return null;
-  const t = await getTranslations("search");
-  return <p className="mb-2 text-sm text-muted-foreground">{t("shown", { count, total })}</p>;
 }

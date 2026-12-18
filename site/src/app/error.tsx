@@ -1,17 +1,18 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { ProblemPage, ProblemText, ProblemTitle } from "@/layout/root.style";
 import { Button } from "@/shared/ui/button";
 
 export default function ErrorPage({ retry }: { retry: () => void }) {
   const t = useTranslations("error");
   return (
-    <section className="space-y-3 py-16 text-center">
-      <h1 className="font-heading text-2xl font-semibold">{t("title")}</h1>
-      <p className="text-muted-foreground">{t("body")}</p>
+    <ProblemPage>
+      <ProblemTitle>{t("title")}</ProblemTitle>
+      <ProblemText>{t("body")}</ProblemText>
       <Button variant="outline" onClick={retry}>
         {t("retry")}
       </Button>
-    </section>
+    </ProblemPage>
   );
 }

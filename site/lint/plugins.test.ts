@@ -1,11 +1,12 @@
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-const here = (relative: string) => fileURLToPath(new URL(relative, import.meta.url));
+const here = (path: string) => fileURLToPath(new URL(path, import.meta.url));
+const siteSource = here("../src");
 
 const HOOK_IN_STYLE = "Hooks go in the component's use-<name>.ts";
 const DIRECTIVE_IN_STYLE = "Keep use client on the component, not its style file";
@@ -165,6 +166,34 @@ const allowed: Record<string, string> = {
     export function Frame() { return <div className="p-2" />; }`,
 };
 
+// Every folder of the site but the shared/ui primitives, so leaving one out of the lint
+// fails its case.
+const siteFolders = readdirSync(siteSource, { recursive: true, withFileTypes: true })
+  .filter((entry) => entry.isDirectory())
+  .map((entry) => relative(siteSource, join(entry.parentPath, entry.name)))
+  .filter((folder) => folder !== "shared/ui" && !folder.startsWith("shared/ui/"));
+
+const inFolder = (folder: string) => `src/${folder}/styled-panel.tsx`;
+
+const STYLED_PANEL = `
+    export function Panel() { return <div className="p-2" />; }`;
+
+type Override = { includes: string[]; plugins: string[] };
+
+// The site's own files and overrides, so narrowing what they cover fails these cases too.
+const siteLintConfig = () => {
+  const config: { files: { includes: string[] }; overrides: Override[] } = JSON.parse(
+    readFileSync(here("../biome.json"), "utf8"),
+  );
+  return {
+    files: { includes: config.files.includes },
+    overrides: config.overrides.map(({ includes, plugins }) => ({
+      includes,
+      plugins: plugins.map((plugin) => here(`../${plugin}`)),
+    })),
+  };
+};
+
 type Diagnostic = { category: string; message: string; location: { path: string } };
 
 let directory: string;
@@ -175,24 +204,14 @@ const reportsFor = (path: string) =>
 
 beforeAll(() => {
   directory = mkdtempSync(join(tmpdir(), "lint-plugins-"));
-  mkdirSync(join(directory, "src"));
-  writeFileSync(
-    join(directory, "biome.json"),
-    JSON.stringify({
-      overrides: [
-        { includes: ["src/**/*.style.tsx"], plugins: [here("./style-file.grit")] },
-        {
-          includes: ["src/**/*.tsx", "!**/*.style.tsx", "!**/*.test.tsx"],
-          plugins: [here("./component-file.grit")],
-        },
-      ],
-    }),
-  );
+  writeFileSync(join(directory, "biome.json"), JSON.stringify(siteLintConfig()));
   const sources: [path: string, source: string][] = [
     ...Object.entries(reported).map(([path, [, source]]): [string, string] => [path, source]),
     ...Object.entries(allowed),
+    ...siteFolders.map((folder): [string, string] => [inFolder(folder), STYLED_PANEL]),
   ];
   for (const [path, source] of sources) {
+    mkdirSync(dirname(join(directory, path)), { recursive: true });
     writeFileSync(join(directory, path), source);
   }
   // Plugins report only on files on disk: --stdin-file-path runs none of them.
@@ -218,5 +237,9 @@ describe("site lint plugins", () => {
 
   it.each(Object.keys(allowed))("leave %s alone", (path) => {
     expect(reportsFor(path)).toEqual([]);
+  });
+
+  it.each(siteFolders)("check components in src/%s", (folder) => {
+    expect(reportsFor(inFolder(folder))).toEqual([STYLING_IN_COMPONENT]);
   });
 });

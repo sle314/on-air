@@ -2,10 +2,10 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
-import { songRow } from "@/list/rows";
 import { showParams } from "@/routes/params";
-import { type SearchParams, showSectionPath } from "@/shared/urls";
+import type { SearchParams } from "@/shared/urls";
 import { showFromParams } from "@/show/from-params";
+import { showSongsPageView } from "@/show/show-page.helpers";
 import { ShowTable, ShowTableLoading } from "@/show/show-table";
 import { SONG_TABLE } from "@/show/table-specs";
 import { songStats } from "@/stats/queries";
@@ -27,6 +27,7 @@ export default async function ShowSongsPage({ params, searchParams }: Props) {
   const show = await showFromParams(params);
   if (!show) notFound();
   const t = await getTranslations();
+  const view = showSongsPageView(show, t);
   return (
     <Suspense fallback={<ShowTableLoading />}>
       <ShowTable
@@ -40,9 +41,9 @@ export default async function ShowSongsPage({ params, searchParams }: Props) {
           artist: t("table.sorts.artist"),
         }}
         letterLabel={t("table.byArtist")}
-        base={showSectionPath(show.slug, "songs")}
-        toRow={(song) => songRow(song, t, { show: show.id })}
-        emptyText={show.analysed === 0 ? t("show.notAnalysed") : t("show.noSongs")}
+        base={view.base}
+        toRow={view.toRow}
+        emptyText={view.emptyText}
       />
     </Suspense>
   );

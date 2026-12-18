@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { DrillList } from "@/drill/drill-list";
+import { incompletePageView } from "@/episode/incomplete-page.helpers";
 import { incompleteEpisodes } from "@/episode/queries";
-import { clock } from "@/i18n/format";
-import { episodeRow, joined } from "@/list/rows";
+import { ListNote, ListPage, ListPageHeader } from "@/shared/list-page";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("incomplete");
@@ -13,29 +13,15 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function IncompletePage() {
   const t = await getTranslations();
   const episodes = await incompleteEpisodes();
+  const view = incompletePageView(episodes, t);
   return (
-    <section className="space-y-6">
-      <div className="space-y-2">
-        <h1 className="font-heading text-2xl font-semibold tracking-tight">
-          {t("incomplete.title")}
-        </h1>
-        <p className="max-w-prose text-muted-foreground">{t("incomplete.intro")}</p>
-      </div>
-      {episodes.length === 0 ? (
-        <p className="text-muted-foreground">{t("incomplete.empty")}</p>
+    <ListPage>
+      <ListPageHeader title={t("incomplete.title")} intro={t("incomplete.intro")} />
+      {view.empty ? (
+        <ListNote>{t("incomplete.empty")}</ListNote>
       ) : (
-        <DrillList
-          numbered={false}
-          rows={episodes.map((episode) => {
-            const row = episodeRow(episode, t);
-            const unchecked =
-              episode.failedAt.length > 0
-                ? t("incomplete.uncheckedAt", { times: episode.failedAt.map(clock).join(", ") })
-                : t("incomplete.uncheckedCount", { count: episode.failed });
-            return { ...row, detail: joined(row.detail, unchecked) };
-          })}
-        />
+        <DrillList numbered={false} rows={view.rows} />
       )}
-    </section>
+    </ListPage>
   );
 }

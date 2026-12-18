@@ -1,13 +1,14 @@
 import { LoadingPage } from "@/loading/loading-page";
 import { SkeletonGrid } from "@/loading/skeleton-grid";
+import { ListColumns } from "@/shared/list-page";
 
 export default function Loading() {
   return (
     <LoadingPage layout="detail">
-      <div className="grid grid-cols-1 gap-10 md:grid-cols-2">
+      <ListColumns>
         <SkeletonGrid rows={8} variant="line" />
         <SkeletonGrid rows={8} variant="line" />
-      </div>
+      </ListColumns>
       <SkeletonGrid rows={8} variant="line" />
     </LoadingPage>
   );

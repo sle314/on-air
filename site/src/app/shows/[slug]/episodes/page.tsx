@@ -3,10 +3,10 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { showEpisodeList } from "@/episode/queries";
-import { episodeRow } from "@/list/rows";
 import { showParams } from "@/routes/params";
-import { type SearchParams, showSectionPath } from "@/shared/urls";
+import type { SearchParams } from "@/shared/urls";
 import { showFromParams } from "@/show/from-params";
+import { showEpisodesPageView } from "@/show/show-page.helpers";
 import { ShowTable, ShowTableLoading } from "@/show/show-table";
 import { EPISODE_TABLE } from "@/show/table-specs";
 
@@ -27,6 +27,7 @@ export default async function ShowEpisodesPage({ params, searchParams }: Props) 
   const show = await showFromParams(params);
   if (!show) notFound();
   const t = await getTranslations();
+  const view = showEpisodesPageView(show, t);
   return (
     <Suspense fallback={<ShowTableLoading />}>
       <ShowTable
@@ -34,8 +35,8 @@ export default async function ShowEpisodesPage({ params, searchParams }: Props) 
         rows={showEpisodeList(show.id)}
         spec={EPISODE_TABLE}
         sortLabels={{ newest: t("table.sorts.newest"), oldest: t("table.sorts.oldest") }}
-        base={showSectionPath(show.slug, "episodes")}
-        toRow={(episode) => episodeRow(episode, t, { show: show.id, showName: show.name })}
+        base={view.base}
+        toRow={view.toRow}
         emptyText={t("episodes.empty")}
       />
     </Suspense>

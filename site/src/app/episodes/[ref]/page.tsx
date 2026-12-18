@@ -11,13 +11,13 @@ import {
   EpisodeShowLink,
   IncompleteListLink,
   IncompleteNote,
-  TracklistMessage,
 } from "@/episode/episode-page.style";
 import { episodeMetadata } from "@/episode/episode-seo";
 import { EpisodeStatus } from "@/episode/episode-status";
 import { getEpisode, tracklist } from "@/episode/queries";
 import { episodeParams } from "@/routes/params";
 import { DetailHeader, DetailPage } from "@/shared/detail-page";
+import { ListNote } from "@/shared/list-page";
 import { fromRef } from "@/shared/ref";
 import { SectionHeading } from "@/shared/section-heading";
 
@@ -64,7 +64,7 @@ export default async function EpisodePage({ params }: Props) {
       <section>
         <SectionHeading>{t("episode.tracklist")}</SectionHeading>
         {!episode.analysed ? (
-          <TracklistMessage>{t("episode.notAnalysedBody")}</TracklistMessage>
+          <ListNote>{t("episode.notAnalysedBody")}</ListNote>
         ) : (
           <>
             {episode.incomplete && (
@@ -74,7 +74,7 @@ export default async function EpisodePage({ params }: Props) {
               </IncompleteNote>
             )}
             {view.noSongs ? (
-              <TracklistMessage>{t("episode.noSongs")}</TracklistMessage>
+              <ListNote>{t("episode.noSongs")}</ListNote>
             ) : (
               <DrillList above={["episode"]} numbered={false} rows={view.songRows} />
             )}

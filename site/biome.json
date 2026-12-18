@@ -53,26 +53,7 @@
       "plugins": ["./lint/style-file.grit"]
     },
     {
-      "includes": [
-        "src/loading/**/*.tsx",
-        "src/artwork/**/*.tsx",
-        "src/layout/**/*.tsx",
-        "src/shared/**/*.tsx",
-        "src/search/**/*.tsx",
-        "src/list/**/*.tsx",
-        "src/artist/**/*.tsx",
-        "src/countries/**/*.tsx",
-        "src/episode/**/*.tsx",
-        "src/seo/**/*.tsx",
-        "src/show/**/*.tsx",
-        "src/drill/**/*.tsx",
-        "src/stats/**/*.tsx",
-        "src/app/songs/**/*.tsx",
-        "src/app/artists/**/*.tsx",
-        "src/app/episodes/**/*.tsx",
-        "!**/*.style.tsx",
-        "!**/*.test.tsx"
-      ],
+      "includes": ["src/**/*.tsx", "!**/*.style.tsx", "!**/*.test.tsx"],
       "plugins": ["./lint/component-file.grit"]
     }
   ]

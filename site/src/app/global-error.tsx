@@ -1,6 +1,13 @@
 "use client";
 
 import { locale } from "@/i18n";
+import {
+  GlobalErrorBody,
+  GlobalErrorMain,
+  GlobalErrorTitle,
+  GlobalRetryButton,
+  ProblemText,
+} from "@/layout/root.style";
 import messages from "../../messages/en.json";
 import "./globals.css";
 
@@ -11,16 +18,14 @@ const text = messages.error;
 export default function GlobalError({ retry }: { retry: () => void }) {
   return (
     <html lang={locale}>
-      <body className="bg-background text-foreground">
+      <GlobalErrorBody>
         <title>{text.title}</title>
-        <main className="space-y-3 px-4 py-16 text-center">
-          <h1 className="text-2xl font-semibold">{text.title}</h1>
-          <p className="text-muted-foreground">{text.body}</p>
-          <button type="button" className="underline" onClick={retry}>
-            {text.retry}
-          </button>
-        </main>
-      </body>
+        <GlobalErrorMain>
+          <GlobalErrorTitle>{text.title}</GlobalErrorTitle>
+          <ProblemText>{text.body}</ProblemText>
+          <GlobalRetryButton onClick={retry}>{text.retry}</GlobalRetryButton>
+        </GlobalErrorMain>
+      </GlobalErrorBody>
     </html>
   );
 }

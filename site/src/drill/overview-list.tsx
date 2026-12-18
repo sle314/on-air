@@ -6,12 +6,13 @@ import {
   overviewCountryFilterView,
   overviewListView,
 } from "@/drill/overview-list.helpers";
-import { OverviewListStack, OverviewNote } from "@/drill/overview-list.style";
+import { OverviewListStack } from "@/drill/overview-list.style";
 import type { ListRow } from "@/list/rows";
 import type { TableSpec } from "@/list/table";
 import { Pagination } from "@/list/table-controls";
 import { LoadingPage } from "@/loading/loading-page";
 import { SkeletonGrid } from "@/loading/skeleton-grid";
+import { ListNote } from "@/shared/list-page";
 import type { SearchParams } from "@/shared/urls";
 
 interface Props<Row, Sort extends string> {
@@ -48,7 +49,7 @@ export async function OverviewList<Row, Sort extends string>({
   return (
     <OverviewListStack>
       {view.nothingFromCountries ? (
-        <OverviewNote>{tc("nothing")}</OverviewNote>
+        <ListNote>{tc("nothing")}</ListNote>
       ) : (
         <DrillList rows={view.rows} start={view.start} numbered={numbered} />
       )}

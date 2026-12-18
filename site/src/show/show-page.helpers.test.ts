@@ -1,0 +1,113 @@
+import { describe, expect, it } from "vitest";
+import type { EpisodeSummary } from "@/episode/queries";
+import type { ShowSummary } from "@/show/queries";
+import {
+  showArtistsPageView,
+  showEpisodesPageView,
+  showPageView,
+  showSongsPageView,
+} from "@/show/show-page.helpers";
+import type { SongStat } from "@/stats/queries";
+import { artistStat } from "@/testing/stats-rows";
+
+const t = (key: string, values?: Record<string, string | number>) =>
+  values ? `${key} ${JSON.stringify(values)}` : key;
+
+const show: ShowSummary = {
+  id: 1,
+  slug: "a show",
+  name: "A show",
+  description: null,
+  imageUrl: null,
+  listed: 10,
+  analysed: 7,
+  incomplete: 0,
+};
+
+const song: SongStat = {
+  trackId: 1,
+  slug: "balkan",
+  title: "Balkan",
+  artist: "Azra",
+  songKey: "azra balkan",
+  coverUrl: null,
+  artists: [],
+  recording: "r1",
+  countries: ["HR"],
+  plays: 3,
+  episodes: 2,
+  firstAired: "2026-01-01",
+  lastAired: "2026-03-01",
+  firstReleased: null,
+  genre: null,
+  label: null,
+};
+
+const episode: EpisodeSummary = {
+  id: 5,
+  title: "Episode 5",
+  airDate: "2026-03-01",
+  imageUrl: null,
+  durationS: 3600,
+  analysed: true,
+  incomplete: false,
+  url: "https://www.mixcloud.com/sample/episode-5/",
+};
+
+const overview = (songs: SongStat[], analysed = 7, episodes: EpisodeSummary[] = []) =>
+  showPageView({ show: { ...show, analysed }, songs, artists: [], episodes, t });
+
+describe("showPageView", () => {
+  it("says why a show has no songs: not analysed yet, or none found", () => {
+    expect(overview([], 0).songsEmptyNote).toBe("show.notAnalysed");
+    expect(overview([]).songsEmptyNote).toBe("show.noSongs");
+    expect(overview([song]).songsEmptyNote).toBeNull();
+  });
+
+  it("has episodes to list when no songs were found, without the show's name on each", () => {
+    const view = overview([], 7, [episode]);
+    expect(view.noEpisodes).toBe(false);
+    expect(view.episodeRow(episode)).toMatchObject({ key: "episode-5", detailLink: undefined });
+  });
+
+  it("names each list's pages", () => {
+    expect(overview([song])).toMatchObject({
+      songsPagesLabel: 'table.pagesOf {"list":"show.topSongs"}',
+      artistsPagesLabel: 'table.pagesOf {"list":"show.topArtists"}',
+      episodesPagesLabel: 'table.pagesOf {"list":"show.latestEpisodes"}',
+    });
+  });
+
+  it("links the show's sections and offers its songs' countries", () => {
+    expect(overview([song])).toMatchObject({
+      base: "/shows/a%20show",
+      allSongsHref: "/shows/a%20show/songs",
+      allArtistsHref: "/shows/a%20show/artists",
+      allEpisodesHref: "/shows/a%20show/episodes",
+      offered: ["HR"],
+      noEpisodes: true,
+    });
+  });
+});
+
+describe("the show's tabs", () => {
+  it("address each section", () => {
+    expect(showSongsPageView(show, t).base).toBe("/shows/a%20show/songs");
+    expect(showArtistsPageView(show, t).base).toBe("/shows/a%20show/artists");
+    expect(showEpisodesPageView(show, t).base).toBe("/shows/a%20show/episodes");
+  });
+
+  it("say why a list is empty: not analysed yet, or none found", () => {
+    expect(showSongsPageView({ ...show, analysed: 0 }, t).emptyText).toBe("show.notAnalysed");
+    expect(showSongsPageView(show, t).emptyText).toBe("show.noSongs");
+    expect(showArtistsPageView({ ...show, analysed: 0 }, t).emptyText).toBe("show.notAnalysed");
+    expect(showArtistsPageView(show, t).emptyText).toBe("show.noArtists");
+  });
+
+  it("make rows that open within the show", () => {
+    expect(showSongsPageView(show, t).toRow(song).node?.scope).toMatchObject({ show: 1 });
+    const artist = showArtistsPageView(show, t).toRow(artistStat("Azra"));
+    expect(artist.node?.scope).toMatchObject({ show: 1 });
+    expect(showEpisodesPageView(show, t).toRow(episode).node?.scope).toMatchObject({ show: 1 });
+  });
+});

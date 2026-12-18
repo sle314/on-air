@@ -1,37 +1,37 @@
-import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { Artwork } from "@/artwork/artwork";
-import { showPath } from "@/shared/urls";
+import { ListNote, ListPage, ListPageTitle } from "@/shared/list-page";
+import { homePageView } from "@/show/home-page.helpers";
+import { ShowCardGrid, ShowCardLink, ShowCardName, ShowCardProgress } from "@/show/home-page.style";
 import { listShows } from "@/show/queries";
 
 export default async function Home() {
   const t = await getTranslations();
   const shows = await listShows();
+  const view = homePageView(shows, t);
   return (
-    <section className="space-y-6">
-      <h1 className="font-heading text-2xl font-semibold tracking-tight">{t("home.title")}</h1>
-      {shows.length === 0 ? (
-        <p className="text-muted-foreground">{t("home.empty")}</p>
+    <ListPage>
+      <ListPageTitle>{t("home.title")}</ListPageTitle>
+      {view.empty ? (
+        <ListNote>{t("home.empty")}</ListNote>
       ) : (
-        <ul className="grid grid-cols-2 gap-6 sm:grid-cols-3 lg:grid-cols-4">
-          {shows.map((show) => (
-            <li key={show.id}>
-              <Link href={showPath(show.slug)} className="group block space-y-2">
+        <ShowCardGrid>
+          {view.cards.map((card) => (
+            <li key={card.id}>
+              <ShowCardLink href={card.href}>
                 <Artwork
-                  src={show.imageUrl}
+                  src={card.imageUrl}
                   alt=""
                   sizes="(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"
                   placement="gridTile"
                 />
-                <div className="font-medium leading-tight">{show.name}</div>
-                <div className="text-sm text-muted-foreground">
-                  {t("show.progress", { analysed: show.analysed, listed: show.listed })}
-                </div>
-              </Link>
+                <ShowCardName>{card.name}</ShowCardName>
+                <ShowCardProgress>{card.progress}</ShowCardProgress>
+              </ShowCardLink>
             </li>
           ))}
-        </ul>
+        </ShowCardGrid>
       )}
-    </section>
+    </ListPage>
   );
 }

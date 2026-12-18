@@ -3,7 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
 import { getMessages, getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
-import { locale } from "@/i18n";
+import { RootBody, RootHtml, RootMain } from "@/layout/root.style";
 import { SiteHeader } from "@/layout/site-header";
 import { themeScript } from "@/layout/theme";
 import { metadataBase } from "@/shared/canonical";
@@ -25,21 +25,17 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const { status, error, drill } = await getMessages();
   return (
-    <html
-      lang={locale}
-      className={`${sans.variable} ${mono.variable} h-full antialiased`}
-      suppressHydrationWarning
-    >
+    <RootHtml sans={sans} mono={mono}>
       <head>
         {/* biome-ignore lint/security/noDangerouslySetInnerHtml: a constant script, no user input */}
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
-      <body className="flex min-h-full flex-col bg-background text-foreground">
+      <RootBody>
         <NextIntlClientProvider messages={{ status, error, drill }}>
           <SiteHeader />
-          <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">{children}</main>
+          <RootMain>{children}</RootMain>
         </NextIntlClientProvider>
-      </body>
-    </html>
+      </RootBody>
+    </RootHtml>
   );
 }

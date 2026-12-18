@@ -1,0 +1,16 @@
+import type { Translate } from "@/i18n/index";
+import { showPath } from "@/shared/urls";
+import type { ShowSummary } from "@/show/queries";
+
+export function homePageView(shows: ShowSummary[], t: Translate<"show.progress">) {
+  return {
+    empty: shows.length === 0,
+    cards: shows.map((show) => ({
+      id: show.id,
+      href: showPath(show.slug),
+      imageUrl: show.imageUrl,
+      name: show.name,
+      progress: t("show.progress", { analysed: show.analysed, listed: show.listed }),
+    })),
+  };
+}

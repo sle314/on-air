@@ -2,6 +2,7 @@ import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { OverviewList, OverviewListLoading } from "@/drill/overview-list";
 import { FilterBar } from "@/shared/filter-bar";
+import { ListColumns, ListNote, ListPageHeader } from "@/shared/list-page";
 import { SectionHeading } from "@/shared/section-heading";
 import { TabLinks } from "@/shared/tab-links";
 import type { SearchParams } from "@/shared/urls";
@@ -25,16 +26,11 @@ import {
   CountedLine,
   DateField,
   FilterRow,
-  PlayedLists,
   ReleasedYears,
   ShowPromptStack,
   StatsBody,
-  StatsHeadingBox,
-  StatsIntro,
-  StatsNote,
   StatsPageStack,
   StatsResults,
-  StatsTitle,
 } from "@/stats/stats-view.style";
 
 interface Props {
@@ -56,12 +52,7 @@ export function StatsPage({ searchParams, tab }: Props) {
 
 async function StatsHeading() {
   const t = await getTranslations("stats");
-  return (
-    <StatsHeadingBox>
-      <StatsTitle>{t("title")}</StatsTitle>
-      <StatsIntro>{t("intro")}</StatsIntro>
-    </StatsHeadingBox>
-  );
+  return <ListPageHeader title={t("title")} intro={t("intro")} />;
 }
 
 async function StatsView({ searchParams, tab }: Props) {
@@ -84,7 +75,7 @@ async function StatsView({ searchParams, tab }: Props) {
             </FilterField>
           }
         />
-        <StatsNote>{t("stats.pickShow")}</StatsNote>
+        <ListNote>{t("stats.pickShow")}</ListNote>
       </ShowPromptStack>
     );
   }
@@ -185,7 +176,7 @@ async function StatsView({ searchParams, tab }: Props) {
           )}
           <TabLinks label={t("stats.tabs")} tabs={view.tabs} />
           {view.emptyNote ? (
-            <StatsNote>{view.emptyNote}</StatsNote>
+            <ListNote>{view.emptyNote}</ListNote>
           ) : view.highlights ? (
             <HighlightsTab
               query={data.query}
@@ -195,7 +186,7 @@ async function StatsView({ searchParams, tab }: Props) {
               episodes={data.countedEpisodes}
             />
           ) : (
-            <PlayedLists>
+            <ListColumns>
               <section>
                 <SectionHeading>{t("show.topSongs")}</SectionHeading>
                 <OverviewList
@@ -220,7 +211,7 @@ async function StatsView({ searchParams, tab }: Props) {
                   label={view.artistsPagesLabel}
                 />
               </section>
-            </PlayedLists>
+            </ListColumns>
           )}
         </StatsResults>
       </FilterBar>

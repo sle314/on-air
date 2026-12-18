@@ -39,10 +39,6 @@ export function EpisodeListenLink({
   );
 }
 
-export function TracklistMessage({ children }: { children: string }) {
-  return <p className="text-muted-foreground">{children}</p>;
-}
-
 export function IncompleteNote({ children }: { children: ReactNode }) {
   return <p className="mb-3 text-sm text-muted-foreground">{children}</p>;
 }

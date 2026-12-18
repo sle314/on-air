@@ -1,17 +1,18 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { OverviewCountryFilter, OverviewList, OverviewListLoading } from "@/drill/overview-list";
 import { showEpisodeList } from "@/episode/queries";
-import { artistRow, episodeRow, songRow } from "@/list/rows";
-import { countriesIn } from "@/list/table";
 import { showParams } from "@/routes/params";
 import { pageMetadata } from "@/seo/metadata";
+import { DetailPage } from "@/shared/detail-page";
+import { ListColumns, ListNote } from "@/shared/list-page";
 import { SectionHeading } from "@/shared/section-heading";
-import { type SearchParams, type ShowSection, showPath, showSectionPath } from "@/shared/urls";
+import { type SearchParams, showPath } from "@/shared/urls";
 import { showFromParams } from "@/show/from-params";
+import { showPageView } from "@/show/show-page.helpers";
+import { SectionAllLink, ShowPlayedLists } from "@/show/show-page.style";
 import { ARTIST_TABLE, EPISODE_TABLE, SONG_TABLE } from "@/show/table-specs";
 import { artistStats, songStats } from "@/stats/queries";
 
@@ -43,86 +44,90 @@ export default async function ShowPage({ params, searchParams }: Props) {
     artistStats({ show: show.id }),
     showEpisodeList(show.id),
   ]);
-  const base = showPath(show.slug);
-  const pagesOf = (list: string) => t("table.pagesOf", { list });
-  const allLink = (section: ShowSection, text: string) => (
-    <Link href={showSectionPath(show.slug, section)} className="text-sm hover:underline">
-      {text}
-    </Link>
-  );
+  const view = showPageView({ show, songs, artists, episodes, t });
   return (
-    <div className="space-y-10">
-      {songs.length === 0 ? (
-        <p className="text-muted-foreground">
-          {show.analysed === 0 ? t("show.notAnalysed") : t("show.noSongs")}
-        </p>
+    <DetailPage>
+      {view.songsEmptyNote ? (
+        <ListNote>{view.songsEmptyNote}</ListNote>
       ) : (
-        <div className="space-y-6">
+        <ShowPlayedLists>
           <Suspense>
             <OverviewCountryFilter
               searchParams={searchParams}
-              base={base}
-              offered={[...countriesIn(songs, SONG_TABLE), ...countriesIn(artists, ARTIST_TABLE)]}
+              base={view.base}
+              offered={view.offered}
             />
           </Suspense>
-          <div className="grid grid-cols-1 gap-10 md:grid-cols-2">
+          <ListColumns>
             <section>
-              <SectionHeading action={allLink("songs", t("show.allSongs"))}>
+              <SectionHeading
+                action={
+                  <SectionAllLink href={view.allSongsHref}>{t("show.allSongs")}</SectionAllLink>
+                }
+              >
                 {t("show.topSongs")}
               </SectionHeading>
               <Suspense fallback={<OverviewListLoading />}>
                 <OverviewList
                   searchParams={searchParams}
                   param="songs"
-                  base={base}
+                  base={view.base}
                   rows={songs}
                   spec={SONG_TABLE}
-                  toRow={(song) => songRow(song, t, { show: show.id })}
-                  label={pagesOf(t("show.topSongs"))}
+                  toRow={view.songRow}
+                  label={view.songsPagesLabel}
                 />
               </Suspense>
             </section>
             <section>
-              <SectionHeading action={allLink("artists", t("show.allArtists"))}>
+              <SectionHeading
+                action={
+                  <SectionAllLink href={view.allArtistsHref}>{t("show.allArtists")}</SectionAllLink>
+                }
+              >
                 {t("show.topArtists")}
               </SectionHeading>
               <Suspense fallback={<OverviewListLoading />}>
                 <OverviewList
                   searchParams={searchParams}
                   param="artists"
-                  base={base}
+                  base={view.base}
                   rows={artists}
                   spec={ARTIST_TABLE}
-                  toRow={(artist) => artistRow(artist, t, { show: show.id })}
-                  label={pagesOf(t("show.topArtists"))}
+                  toRow={view.artistRow}
+                  label={view.artistsPagesLabel}
                 />
               </Suspense>
             </section>
-          </div>
-        </div>
+          </ListColumns>
+        </ShowPlayedLists>
       )}
 
       <section>
-        <SectionHeading action={allLink("episodes", t("show.allEpisodes"))}>
+        <SectionHeading
+          action={
+            <SectionAllLink href={view.allEpisodesHref}>{t("show.allEpisodes")}</SectionAllLink>
+          }
+        >
           {t("show.latestEpisodes")}
         </SectionHeading>
-        {episodes.length === 0 ? (
-          <p className="text-muted-foreground">{t("episodes.empty")}</p>
+        {view.noEpisodes ? (
+          <ListNote>{t("episodes.empty")}</ListNote>
         ) : (
           <Suspense fallback={<OverviewListLoading />}>
             <OverviewList
               searchParams={searchParams}
               param="episodes"
-              base={base}
+              base={view.base}
               rows={episodes}
               spec={EPISODE_TABLE}
               numbered={false}
-              toRow={(episode) => episodeRow(episode, t, { show: show.id, showName: show.name })}
-              label={pagesOf(t("show.latestEpisodes"))}
+              toRow={view.episodeRow}
+              label={view.episodesPagesLabel}
             />
           </Suspense>
         )}
       </section>
-    </div>
+    </DetailPage>
   );
 }
