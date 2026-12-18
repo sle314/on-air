@@ -3,6 +3,14 @@
 Work I'd like to do some day, not yet planned. Newest at the top. When one is picked up, it
 moves to a plan in `docs/tasks/` and is crossed off here.
 
+## Set the filters apart from the content — 2026-12-18
+
+- Filters and results share one look, so it's hard to see what's going on on a page. Options:
+  the filters in a tinted, bordered panel; a toolbar band under the header (pinned on
+  desktop); a sidebar with a slide-up sheet on phones; the page tinted with results in white
+  cards; removable chips above the results naming each filter applied. Leaning towards the
+  panel plus the chips.
+
 ## Check every page after a deploy — 2026-12-18
 
 - The build renders only a sample of the detail pages, so one that breaks on odd real data
