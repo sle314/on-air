@@ -75,6 +75,7 @@ export function useNameInput(
   id: string,
   onChange: (value: string, picked: boolean) => void,
   onEnter: () => void,
+  onClear: () => void,
 ) {
   // Thousands of names: their options stay out of the page's markup until the field is used.
   const [used, setUsed] = useState(false);
@@ -88,6 +89,11 @@ export function useNameInput(
     optionsId: `${id}-options`,
     used,
     markUsed: () => setUsed(true),
+    // The clear button goes once the field is empty, so focus moves to the field, not the page.
+    clear: () => {
+      fieldRef.current?.focus();
+      onClear();
+    },
     change: (event: ChangeEvent<HTMLInputElement>) => {
       const input = event.nativeEvent;
       // Typed letters and deletions are InputEvents; a list pick isn't one in Firefox

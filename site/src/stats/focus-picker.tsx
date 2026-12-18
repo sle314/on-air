@@ -114,11 +114,15 @@ function NameInput({
   onClear: () => void;
   forSongs?: boolean;
 }) {
-  const { fieldRef, optionsId, used, markUsed, change, keyDown } = useNameInput(
-    id,
-    onChange,
-    onEnter,
-  );
+  const {
+    fieldRef,
+    optionsId,
+    used,
+    markUsed,
+    change,
+    keyDown,
+    clear: clearField,
+  } = useNameInput(id, onChange, onEnter, onClear);
   return (
     <NameInputBox>
       <NameLabel htmlFor={id}>{label}</NameLabel>
@@ -135,7 +139,7 @@ function NameInput({
           autoComplete="off"
           forSongs={forSongs}
         />
-        {value && <ClearFieldButton label={clear} onClick={onClear} />}
+        {value && <ClearFieldButton label={clear} onClick={clearField} />}
         <datalist id={optionsId}>
           {used && options.map((option) => <option key={option} value={option} />)}
         </datalist>
