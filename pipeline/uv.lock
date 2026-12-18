@@ -2,6 +2,13 @@ version = 1
 revision = 3
 requires-python = ">=3.14"
 
+[options]
+exclude-newer = "2026-12-11T22:09:08.76707Z"
+exclude-newer-span = "P7D"
+
+[options.exclude-newer-package]
+yt-dlp = false
+
 [[package]]
 name = "aiohappyeyeballs"
 version = "2.7.1"
