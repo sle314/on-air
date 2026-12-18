@@ -33,18 +33,18 @@ repos:
         language: system
         files: ^site/.*\.(ts|tsx)$
         pass_filenames: false
-      # Before a push the checks CI runs, for the parts the pushed commits touch: with no pull
-      # requests, a push to main is the last stop before a deploy.
+      # Before a push, the quick checks for the parts the pushed commits touch; CI still builds
+      # and runs the browser tests before any deploy.
       - id: check-pipeline
         name: pipeline checks
-        entry: scripts/check.sh pipeline
+        entry: scripts/check.sh pipeline --quick
         language: system
         files: ^(pipeline/|\.claude/hooks/|site/src/search/unicode\.generated\.ts$)
         pass_filenames: false
         stages: [pre-push]
       - id: check-site
         name: site checks
-        entry: scripts/check.sh site
+        entry: scripts/check.sh site --quick
         language: system
         files: ^(site|pipeline)/
         pass_filenames: false

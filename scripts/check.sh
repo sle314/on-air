@@ -1,14 +1,20 @@
 #!/usr/bin/env bash
-# Runs every check CI runs, locally: `scripts/check.sh [pipeline|site|semgrep]` (all by default).
+# Runs every check CI runs, locally: `scripts/check.sh [pipeline|site|semgrep] [--quick]` (all by
+# default). --quick leaves out the site's sample data, build and browser tests, the slow part.
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
 part="${1:-all}"
+quick="${2:-}"
 fixtures_url="${FIXTURES_DATABASE_URL:-postgres://audio_scraper_site:audio_scraper_site@localhost:5440/audio_scraper_fixtures}"
 
 case "$part" in
   all | pipeline | site | semgrep) ;;
   *) echo "Unknown part: $part (pipeline, site, semgrep, or nothing for all)" >&2; exit 2 ;;
+esac
+case "$quick" in
+  "" | --quick) ;;
+  *) echo "Unknown option: $quick (--quick or nothing)" >&2; exit 2 ;;
 esac
 
 step() { printf '\n\033[1m== %s\033[0m\n' "$*"; }
@@ -41,10 +47,12 @@ if [[ "$part" == all || "$part" == site ]]; then
   step "site: lint";        pnpm exec biome ci
   step "site: types";       pnpm typecheck
   step "site: tests";       pnpm test
-  # The sample runs go through the pipeline's own `load`, so this also proves loading works.
-  step "site: sample data"; pnpm db:fixtures
-  step "site: build";       DATABASE_URL="$fixtures_url" pnpm build
-  step "site: browser tests"; DATABASE_URL="$fixtures_url" pnpm e2e
+  if [[ "$quick" != --quick ]]; then
+    # The sample runs go through the pipeline's own `load`, so this also proves loading works.
+    step "site: sample data"; pnpm db:fixtures
+    step "site: build";       DATABASE_URL="$fixtures_url" pnpm build
+    step "site: browser tests"; DATABASE_URL="$fixtures_url" pnpm e2e
+  fi
 fi
 
 if [[ "$part" == all || "$part" == semgrep ]]; then
