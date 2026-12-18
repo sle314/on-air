@@ -99,14 +99,22 @@ def matched_stretches(
     return [*stretches, current] if current else stretches
 
 
-async def learn_from_runs(context: Context) -> int:
+@dataclass(frozen=True)
+class Learned:
+    recordings: int
+    # Episodes left out because their run could not be read or their audio fetched.
+    skipped: int
+
+
+async def learn_from_runs(context: Context) -> Learned:
     """Index the songs of every analysed episode, fetching audio only where it is needed."""
-    learned = 0
+    learned = skipped = 0
     for run_dir in run_dirs(context.settings.runs_dir, PLAYS):
         try:
             scanned = _read_scan(JsonStore(run_dir), context.settings.analysis)
         except UnreadableArtifactError:
             LOG.warning("index_run_unreadable", extra={"path": str(run_dir)}, exc_info=True)
+            skipped += 1
             continue
         if scanned and unlearned(context.index, scanned):
             try:
@@ -114,7 +122,8 @@ async def learn_from_runs(context: Context) -> int:
             except EPISODE_ERRORS:
                 url = scanned.episode.url
                 LOG.warning("index_episode_skipped", extra={"url": url}, exc_info=True)
-    return learned
+                skipped += 1
+    return Learned(recordings=learned, skipped=skipped)
 
 
 def _read_scan(store: JsonStore, default: AnalysisParams) -> Scanned | None:

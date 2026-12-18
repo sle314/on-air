@@ -15,6 +15,7 @@ from audio_scraper.recognition.index_answers import answered_by_dropped
 from audio_scraper.services import learning as learning_module
 from audio_scraper.services.analyze import analyze_episode
 from audio_scraper.services.learning import (
+    Learned,
     Scanned,
     learn,
     learn_from_runs,
@@ -74,8 +75,8 @@ async def test_learn_from_runs_indexes_episodes_analysed_before(settings: Settin
     for indexed in settings.index_dir.glob("*"):
         indexed.unlink()
     fresh = make_context(settings, FakeSource([FIRST]), FakeRecognizer([]))
-    assert await learn_from_runs(fresh) == 2
-    assert await learn_from_runs(fresh) == 0
+    assert (await learn_from_runs(fresh)).recordings == 2
+    assert (await learn_from_runs(fresh)).recordings == 0
 
 
 async def _analyse_both_with_shazam_only(settings: Settings) -> None:
@@ -84,7 +85,7 @@ async def _analyse_both_with_shazam_only(settings: Settings) -> None:
         await analyze_episode(context, found, PARAMS, no_progress)
 
 
-async def _forget_and_relearn(settings: Settings, audio: object) -> int:
+async def _forget_and_relearn(settings: Settings, audio: object) -> Learned:
     for indexed in settings.index_dir.glob("*"):
         indexed.unlink()
     with pytest.MonkeyPatch.context() as patch:
@@ -105,7 +106,7 @@ async def test_index_deletes_only_audio_it_downloaded(settings: Settings, music_
         downloaded.parent.mkdir(exist_ok=True)
         return Path(shutil.copy(music_file, downloaded))
 
-    assert await _forget_and_relearn(settings, audio) == 4
+    assert await _forget_and_relearn(settings, audio) == Learned(recordings=4, skipped=0)
     assert kept.exists()
     assert not downloaded.exists()
 
@@ -120,7 +121,7 @@ async def test_index_skips_an_episode_it_cannot_fetch(
             raise DownloadError(episode.url)
         return music_file
 
-    assert await _forget_and_relearn(settings, audio) == 2
+    assert await _forget_and_relearn(settings, audio) == Learned(recordings=2, skipped=1)
     assert [r.message for r in caplog.records if r.levelname == "WARNING"] == [
         "index_episode_skipped"
     ]
@@ -190,7 +191,7 @@ async def test_a_play_the_index_answered_is_relearned_after_a_rebuild(settings: 
     for indexed in settings.index_dir.glob("*"):
         indexed.unlink()
     fresh = make_context(settings, FakeSource([FIRST, SECOND]), FakeRecognizer([]))
-    assert await learn_from_runs(fresh) == 2
+    assert (await learn_from_runs(fresh)).recordings == 2
     assert len(fresh.index) == 2
 
 
@@ -232,7 +233,7 @@ async def test_index_skips_a_run_it_cannot_read(
     damaged = next(settings.runs_dir.glob("*/*/plays.json"))
     damaged.write_text("[{")
     fresh = make_context(settings, FakeSource([FIRST, SECOND]), FakeRecognizer([]))
-    assert await learn_from_runs(fresh) == 2
+    assert (await learn_from_runs(fresh)).recordings == 2
     assert [r.message for r in caplog.records if r.levelname == "WARNING"] == [
         "index_run_unreadable"
     ]
@@ -292,4 +293,4 @@ async def test_index_ignores_clips_left_by_runs_with_another_step(settings: Sett
         cached = CLIPS.adapter.validate_json(cache.read_bytes())
         cache.write_bytes(CLIPS.adapter.dump_json([*cached, stale]))
     fresh = make_context(settings, FakeSource([FIRST, SECOND]), FakeRecognizer([]))
-    assert await learn_from_runs(fresh) == 4
+    assert (await learn_from_runs(fresh)).recordings == 4

@@ -8,7 +8,7 @@ from typing import Protocol
 from urllib.parse import unquote
 
 import httpx
-from pydantic import Field, JsonValue
+from pydantic import Field, JsonValue, ValidationError
 
 from audio_scraper.answers import Lenient, Record
 from audio_scraper.catalog.facts import ArtistFacts, ArtistImage
@@ -164,7 +164,7 @@ class WikimediaImages:
         images = {}
         for item in items:
             name = portraits.get(item)
-            image = _image(files.get(name)) if name else None
+            image = _image(name, files.get(name)) if name else None
             if image:
                 images[f"wikidata:{item}"] = image
         return images
@@ -216,10 +216,14 @@ class _Sparql(Lenient):
     results: _Bindings = Field(default_factory=_Bindings)
 
 
-def _image(raw: Record | None) -> ArtistImage | None:
+def _image(name: str, raw: Record | None) -> ArtistImage | None:
     if raw is None:
         return None
-    page = _FilePage.model_validate(raw)
+    try:
+        page = _FilePage.model_validate(raw)
+    except ValidationError:
+        LOG.warning("wikimedia_file_unreadable", extra={"file": name}, exc_info=True)
+        return None
     if not page.imageinfo:
         return None
     info = page.imageinfo[0]

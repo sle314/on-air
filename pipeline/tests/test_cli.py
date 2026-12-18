@@ -148,6 +148,16 @@ def test_index_reports_recordings_it_added(
     assert "Indexed 0 new recordings." in again.output
 
 
+def test_index_fails_when_an_episode_is_skipped(fake_runtime: Settings) -> None:
+    scanned = episode().model_copy(update={"url": "fake://before-the-index"})
+    store = JsonStore(episode_dir(fake_runtime.runs_dir, scanned))
+    store.write(EPISODE, scanned)
+    (store.root / PLAYS.filename).write_text("{")
+    result = runner.invoke(app, ["index"])
+    assert result.exit_code == 1, result.output
+    assert "Skipped 1 episodes" in " ".join(result.output.split())
+
+
 def test_listing_is_kept_under_the_show_slug(
     fake_runtime: Settings, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:

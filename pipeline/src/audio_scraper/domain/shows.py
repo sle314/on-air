@@ -32,7 +32,13 @@ class Show(Model):
     @field_validator("weekday", mode="before")
     @classmethod
     def _parse_weekday(cls, value: object) -> object:
-        return calendar.Day[value.upper()] if isinstance(value, str) else value
+        if not isinstance(value, str):
+            return value
+        try:
+            return calendar.Day[value.upper()]
+        except KeyError:
+            msg = f"unknown weekday {value!r}"
+            raise ValueError(msg) from None
 
     @classmethod
     def load(cls, path: Path) -> Show:

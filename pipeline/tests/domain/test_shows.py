@@ -3,6 +3,7 @@ from datetime import date
 from pathlib import Path
 
 import pytest
+from pydantic import ValidationError
 
 from audio_scraper.domain.shows import Show, TitleRule
 from tests.factories import episode
@@ -46,3 +47,8 @@ def test_with_air_date_uses_weekday() -> None:
     show = Show(slug="s", name="S", source="mixcloud", account="a", weekday=calendar.Day.FRIDAY)
     resolved = show.with_air_date(episode("Show - 15.2.2024.", "2024-02-16T13:00:26Z"))
     assert resolved.aired_on == date(2024, 2, 16)
+
+
+def test_an_unknown_weekday_is_named_in_the_error() -> None:
+    with pytest.raises(ValidationError, match="weekday"):
+        Show(slug="s", name="S", source="mixcloud", account="a", weekday="Funday")

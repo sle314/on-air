@@ -329,6 +329,9 @@ def test_namesakes_become_one_artist_unless_musicbrainz_tells_them_apart(
         ]
     known = "select external_id from artist_external_ids where provider = 'musicbrainz' order by 1"
     assert rows(conn, known) == [("comedian",), ("ekv",), ("reggae",)]
+    loaded = dump(conn)
+    load_all(conn, settings, Catalog(artist_names=names), keep_facts=True)
+    assert dump(conn) == loaded
 
 
 def test_ids_from_other_services_live_beside_the_song(
@@ -399,13 +402,15 @@ def test_artwork_descriptions_and_read_only_access(
     load_all(conn, settings.model_copy(update={"shows_dir": shows}))
     assert rows(conn, "select image_url from episodes") == [("https://img/ep.jpg",)]
     assert rows(conn, "select description from shows") == [("Weekly",)]
-    readable = rows(
+    unreadable = rows(
         conn,
-        "select has_table_privilege('audio_scraper_reader', 'plays', 'select'),"
-        " has_table_privilege('audio_scraper_reader', 'plays', 'insert'),"
-        " has_table_privilege('audio_scraper_reader', 'recordings', 'select')",
+        "select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace"
+        " where n.nspname = 'public' and c.relkind in ('r', 'p', 'v', 'm')"
+        " and not has_table_privilege('audio_scraper_reader', c.oid, 'select')",
     )
-    assert readable == [(True, False, True)]
+    assert unreadable == []
+    writable = "select has_table_privilege('audio_scraper_reader', 'plays', 'insert')"
+    assert rows(conn, writable) == [(False,)]
 
 
 @pytest.mark.usefixtures("load_env")

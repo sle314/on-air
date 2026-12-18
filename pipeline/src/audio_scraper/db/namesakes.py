@@ -4,10 +4,16 @@ from collections.abc import Mapping
 from psycopg import Connection
 
 from audio_scraper.catalog.facts import ArtistFacts
+from audio_scraper.db.rows import APPLE_MUSIC
 
 CREDITED_NAME_KEYS = """
     select distinct a.id, a.key, a.name_key from artists a
     join track_artists ta on ta.artist_id = a.id
+"""
+STORED_FACTS = """
+    select a.id, a.name, a.country, x.provider, x.external_id from artists a
+    left join artist_external_ids x on x.artist_id = a.id and x.provider <> %s
+    where a.country is not null or x.provider is not null
 """
 MOVE_CREDITS_TO_SURVIVOR = """
     insert into track_artists (track_id, artist_id, position)
@@ -39,6 +45,18 @@ def merge_namesakes(conn: Connection, artists: Mapping[int, ArtistFacts]) -> dic
         if facts:
             kept[survivor] = facts
     return kept
+
+
+def stored_facts(conn: Connection) -> dict[int, ArtistFacts]:
+    """The facts an earlier load set on each artist, so namesakes merge as they did then."""
+    found: dict[int, ArtistFacts] = {}
+    for artist_id, name, country, provider, external_id in conn.execute(
+        STORED_FACTS, (APPLE_MUSIC,)
+    ).fetchall():
+        known = found.get(artist_id) or ArtistFacts(name=name, country=country)
+        ids = {**known.ids, provider: external_id} if provider else known.ids
+        found[artist_id] = known.model_copy(update={"ids": ids})
+    return found
 
 
 def _musicbrainz_ids(
