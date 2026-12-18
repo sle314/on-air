@@ -147,6 +147,12 @@ moves to a plan in `docs/tasks/` and is crossed off here.
   - Pin tool versions at the root (e.g. a `mise.toml`): Node and uv aren't pinned today
     (CI uses Node 24); Python is in `pipeline/.python-version`, pnpm in `package.json`.
   - Not needed while solo and without PRs: PR template, CODEOWNERS, a release robot.
+- Done 2026-12-18: the site deploys from GitHub Actions; MIT licence; Dependabot for security
+  fixes only, with a week's wait on new releases (uv too, yt-dlp exempt); weekly CI;
+  Semgrep before each deploy; Node in `.node-version`, uv in `required-version`; a pre-push
+  hook running the checks for the parts a push touches. Left: GitHub's secret scanning with
+  push protection and Dependabot security updates (repository settings), and migrations as
+  their own step before a deploy.
 
 ## ~~Guardrails, a harness and agent context~~ — done 2026-12-15
 
