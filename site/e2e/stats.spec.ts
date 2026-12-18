@@ -72,7 +72,10 @@ test("stats count a show's episodes in a date range, then picked ones", async ({
   await expect(songs.getByRole("link", { name: "Red Right Hand" })).toHaveCount(0);
   await expect(songs.getByRole("link", { name: "Кукавица" })).toBeVisible();
 
-  await page.getByRole("main").getByText("Count every episode", { exact: true }).click();
+  await page
+    .getByRole("list", { name: "Filters in use" })
+    .getByRole("link", { name: "Remove 1 picked episode" })
+    .click();
   await expect(page.getByText("Counted from 3 analysed episodes")).toBeVisible();
 });
 
@@ -86,12 +89,11 @@ test("chips name the filters in use and remove them one at a time or all at once
     "From Jan 1, 2026",
     "Pop",
     "Rock",
-    "Clear all",
   ]);
   await applied.getByRole("link", { name: "Remove Pop" }).click();
   await expect(page).toHaveURL(/\/stats\?show=sample-show&from=2026-01-01&genre=Rock$/);
-  await expect(applied.getByRole("listitem")).toHaveCount(4);
-  await applied.getByRole("link", { name: "Clear all" }).click();
+  await expect(applied.getByRole("listitem")).toHaveCount(3);
+  await page.getByRole("link", { name: "Clear all" }).click();
   await expect(page).toHaveURL(/\/stats\?show=sample-show$/);
   await expect(applied.getByRole("listitem")).toHaveText(["Sample Show"]);
   await expect(page.getByLabel("From", { exact: true })).toHaveValue("");
@@ -441,9 +443,34 @@ test("most played keeps a picked artist's songs, and the pick follows to highlig
   const highlights = page.getByRole("region", { name: "Highlights" });
   await expect(highlights.getByRole("heading", { name: "Queen" })).toBeVisible();
 
-  await page.getByRole("link", { name: "Remove By queen" }).click();
+  await page
+    .getByRole("list", { name: "Filters in use" })
+    .getByRole("link", { name: "Remove By Queen" })
+    .click();
   await expect(page).toHaveURL(/\/stats\/highlights\?show=sample-show$/);
   await expect(artist).toHaveValue("");
+});
+
+test("most played keeps a picked song and its artists, and Clear all drops the pick", async ({
+  page,
+}) => {
+  await page.goto("/stats?show=sample-show&from=2025-12-01&song=texas+sun");
+  const songs = section(page, "Most played songs");
+  const artists = section(page, "Most played artists");
+  await expect(songs.getByRole("listitem")).toHaveCount(1);
+  await expect(songs.getByRole("link", { name: "Texas Sun" }).first()).toBeVisible();
+  await expect(artists.getByRole("link", { name: "Khruangbin" }).first()).toBeVisible();
+  await expect(artists.getByRole("link", { name: "Leon Bridges" }).first()).toBeVisible();
+  await expect(artists.getByRole("link", { name: "Queen", exact: true })).toHaveCount(0);
+  const applied = page.getByRole("list", { name: "Filters in use" });
+  await expect(applied.getByRole("listitem").last()).toHaveText(
+    "Texas Sun – Khruangbin & Leon Bridges",
+  );
+
+  await page.getByRole("link", { name: "Clear all" }).click();
+  await expect(page).toHaveURL(/\/stats\?show=sample-show$/);
+  await expect(page.getByLabel("Song", { exact: true })).toHaveValue("");
+  await expect(songs.getByRole("link", { name: "Red Right Hand" }).first()).toBeVisible();
 });
 
 test("a picked artist rides along when a filter changes", async ({ page }) => {

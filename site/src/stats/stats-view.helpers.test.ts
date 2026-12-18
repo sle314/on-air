@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { nameKey } from "@/search/fold";
 import type { ShowSummary } from "@/show/queries";
 import { findPicked } from "@/stats/focus";
-import type { ScopeEpisode } from "@/stats/queries";
+import type { ArtistStat, ScopeEpisode } from "@/stats/queries";
 import type { StatsData } from "@/stats/stats-data";
 import { parseStatsQuery } from "@/stats/stats-query";
 import { playedLists, statsRequest, statsView } from "@/stats/stats-view.helpers";
@@ -87,7 +87,6 @@ describe("statsView", () => {
     expect(unset.genres.summary).toBe("Any genre");
     expect(unset.releasedClear).toBeUndefined();
     expect(unset.countedLine).toBe("Counted from 2 analysed episodes");
-    expect(unset.clearEpisodesHref).toBeNull();
   });
 
   it("clears each set filter by linking to the page without it", () => {
@@ -106,7 +105,6 @@ describe("statsView", () => {
     expect(addressKeys(set.genres.clear.href)).toEqual(allBut("genre"));
     expect(addressKeys(set.releasedClear?.href)).toEqual(allBut("rfrom"));
     expect(set.countedLine).toBe("Counted from 1 picked episode");
-    expect(set.clearEpisodesHref).toBe(set.episodes?.clear?.href);
   });
 
   it("names up to two genres and sums up a range's episodes", () => {
@@ -183,7 +181,9 @@ describe("statsView", () => {
 });
 
 describe("playedLists", () => {
-  const named = (name: string, id: number) => artistStat(name, { id, nameKey: nameKey(name) });
+  // Counted across the whole show, more than the songs below give them.
+  const named = (name: string, id: number) =>
+    artistStat(name, { id, nameKey: nameKey(name), plays: 40, songs: 9 });
   const azra = named("Azra", 1);
   const ekv = named("EKV", 2);
   const queen = named("Queen", 3);
@@ -193,8 +193,12 @@ describe("playedLists", () => {
     slug: artist.slug,
     nameKey: artist.nameKey,
   });
-  const balkan = songStat("Balkan", { artist: "Azra", artists: [credit(azra)] });
-  const duet = songStat("Duet", { artist: "Azra, EKV", artists: [credit(azra), credit(ekv)] });
+  const balkan = songStat("Balkan", { artist: "Azra", artists: [credit(azra)], plays: 2 });
+  const duet = songStat("Duet", {
+    artist: "Azra, EKV",
+    artists: [credit(azra), credit(ekv)],
+    plays: 3,
+  });
   const bohemian = songStat("Bohemian", { artist: "Queen", artists: [credit(queen)] });
   const songs = [balkan, duet, bohemian];
   const artists = [azra, ekv, queen];
@@ -205,11 +209,24 @@ describe("playedLists", () => {
     expect(lists(null, null)).toEqual({ songs, artists });
   });
 
-  it("keeps a picked artist's songs and the artists credited on them", () => {
-    expect(lists("azra", null)).toEqual({ songs: [balkan, duet], artists: [azra, ekv] });
+  const counts = (found: ArtistStat[]) =>
+    found.map(({ name, plays, songs }) => [name, plays, songs]);
+
+  it("keeps a picked artist's songs, counting their artists from those songs alone", () => {
+    const lists_ = lists("azra", null);
+    expect(lists_.songs).toEqual([balkan, duet]);
+    expect(counts(lists_.artists)).toEqual([
+      ["Azra", 5, 2],
+      ["EKV", 3, 1],
+    ]);
   });
 
-  it("keeps a picked song and its artists", () => {
-    expect(lists(null, "Duet – Azra, EKV")).toEqual({ songs: [duet], artists: [azra, ekv] });
+  it("keeps a picked song and its artists, counted from that song", () => {
+    const lists_ = lists(null, "Duet – Azra, EKV");
+    expect(lists_.songs).toEqual([duet]);
+    expect(counts(lists_.artists)).toEqual([
+      ["Azra", 3, 1],
+      ["EKV", 3, 1],
+    ]);
   });
 });

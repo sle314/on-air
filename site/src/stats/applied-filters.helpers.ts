@@ -1,10 +1,13 @@
 import { type CountryText, countrySummary } from "@/countries/names";
 import { airDate } from "@/i18n/format";
 import type { Translate } from "@/i18n/index";
+import { type Picked, songLabel } from "@/stats/focus";
 import { type StatsQuery, type StatsTab, statsHref } from "@/stats/stats-query";
 
-export type AppliedText =
-  Translate<`stats.applied.${"from" | "to" | "episodes" | "released" | "artist" | "remove"}`>;
+export type AppliedMessage =
+  `stats.applied.${"from" | "to" | "episodes" | "released" | "artist" | "remove"}`;
+
+type AppliedText = Translate<AppliedMessage>;
 
 export interface AppliedFilter {
   key: string;
@@ -33,8 +36,15 @@ function releasedText(query: StatsQuery, t: AppliedText) {
   return t("stats.applied.released", { range, from: String(from), to: String(to) });
 }
 
-/** Each filter set on a stats page, with a link to the page without it. */
-export function appliedFilters(query: StatsQuery, tab: StatsTab, t: AppliedText, tc: CountryText) {
+/** Each filter set on a stats page, with a link to the page without it. A picked artist and
+ * song are named as matched, falling back to the address's own text. */
+export function appliedFilters(
+  query: StatsQuery,
+  tab: StatsTab,
+  picked: Picked,
+  t: AppliedText,
+  tc: CountryText,
+) {
   const without = (cleared: Partial<StatsQuery>) => statsHref({ ...query, ...cleared }, tab);
   const filter = (key: string, text: string, cleared: Partial<StatsQuery>): AppliedFilter => ({
     key,
@@ -43,6 +53,8 @@ export function appliedFilters(query: StatsQuery, tab: StatsTab, t: AppliedText,
     removeLabel: t("stats.applied.remove", { filter: text }),
   });
   const released = releasedText(query, t);
+  const artist = picked.artist?.name ?? query.artist;
+  const song = picked.song ? songLabel(picked.song) : query.song;
   const filters = [
     query.from &&
       filter("from", t("stats.applied.from", { date: airDate(query.from) }), { from: null }),
@@ -57,9 +69,8 @@ export function appliedFilters(query: StatsQuery, tab: StatsTab, t: AppliedText,
       filter(`genre-${genre}`, genre, { genres: query.genres.filter((kept) => kept !== genre) }),
     ),
     released && filter("released", released, { releasedFrom: null, releasedTo: null }),
-    query.artist &&
-      filter("artist", t("stats.applied.artist", { name: query.artist }), { artist: null }),
-    query.song && filter("song", query.song, { song: null }),
+    artist && filter("artist", t("stats.applied.artist", { name: artist }), { artist: null }),
+    song && filter("song", song, { song: null }),
   ].filter((each): each is AppliedFilter => Boolean(each));
   return {
     filters,

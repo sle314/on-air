@@ -24,7 +24,6 @@ import {
 import { STATS_PATHS, type StatsTab } from "@/stats/stats-query";
 import { CLEARS_ON_CHANGE, PAIRS_ASKED, statsRequest, statsView } from "@/stats/stats-view.helpers";
 import {
-  ClearEpisodesLink,
   CountedLine,
   DateField,
   FilterPanel,
@@ -98,7 +97,8 @@ async function StatsView({ searchParams, tab }: Props) {
         spacedRows
         filters={
           <FilterPanel>
-            {/* The artist and song fields apply themselves, unnamed, so their picks ride along here. */}
+            {/* The artist and song inputs have no name and navigate on their own, so the form carries
+                their picks as hidden fields. */}
             {view.keptArtist && <input type="hidden" name="artist" value={view.keptArtist} />}
             {view.keptSong && <input type="hidden" name="song" value={view.keptSong} />}
             <FilterField id="stats-show" label={t("stats.show")}>
@@ -165,9 +165,9 @@ async function StatsView({ searchParams, tab }: Props) {
             <FocusField
               query={data.query}
               tab={tab}
-              picked={view.focus.picked}
-              songs={view.focus.songs}
-              artists={view.focus.artists}
+              picked={view.focusInput.picked}
+              songs={view.focusInput.songs}
+              artists={view.focusInput.artists}
             />
           </FilterPanel>
         }
@@ -179,19 +179,7 @@ async function StatsView({ searchParams, tab }: Props) {
               filters={view.applied.filters}
               clearAllHref={view.applied.clearAllHref}
             />
-            {view.countedLine && (
-              <CountedLine>
-                {view.countedLine}
-                {view.clearEpisodesHref && (
-                  <>
-                    {" · "}
-                    <ClearEpisodesLink href={view.clearEpisodesHref}>
-                      {t("stats.clear.episodes")}
-                    </ClearEpisodesLink>
-                  </>
-                )}
-              </CountedLine>
-            )}
+            {view.countedLine && <CountedLine>{view.countedLine}</CountedLine>}
           </ResultsHead>
           <TabLinks label={t("stats.tabs")} tabs={view.tabs} />
           {view.emptyNote ? (

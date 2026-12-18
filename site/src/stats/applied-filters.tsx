@@ -1,8 +1,9 @@
 import { getTranslations } from "next-intl/server";
 import type { AppliedFilter } from "@/stats/applied-filters.helpers";
 import {
+  AppliedBar,
   AppliedList,
-  ClearAllItem,
+  ClearAllLink,
   FilterChip,
   RemoveFilterLink,
   ShowChip,
@@ -20,15 +21,17 @@ export async function AppliedFilters({
 }) {
   const t = await getTranslations("stats.applied");
   return (
-    <AppliedList label={t("label")}>
-      <ShowChip>{show}</ShowChip>
-      {filters.map((filter) => (
-        <FilterChip key={filter.key}>
-          {filter.text}
-          <RemoveFilterLink href={filter.removeHref} label={filter.removeLabel} />
-        </FilterChip>
-      ))}
-      {clearAllHref && <ClearAllItem href={clearAllHref}>{t("clearAll")}</ClearAllItem>}
-    </AppliedList>
+    <AppliedBar>
+      <AppliedList label={t("label")}>
+        <ShowChip>{show}</ShowChip>
+        {filters.map((filter) => (
+          <FilterChip key={filter.key}>
+            {filter.text}
+            <RemoveFilterLink href={filter.removeHref} label={filter.removeLabel} />
+          </FilterChip>
+        ))}
+      </AppliedList>
+      {clearAllHref && <ClearAllLink href={clearAllHref}>{t("clearAll")}</ClearAllLink>}
+    </AppliedBar>
   );
 }

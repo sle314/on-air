@@ -1,16 +1,29 @@
 import { createTranslator } from "next-intl";
 import { describe, expect, it } from "vitest";
+import { nameKey } from "@/search/fold";
 import { appliedFilters } from "@/stats/applied-filters.helpers";
+import { findPicked } from "@/stats/focus";
 import { parseStatsQuery } from "@/stats/stats-query";
+import { artistStat, songStat } from "@/testing/stats-rows";
 import messages from "../../messages/en.json";
 
 const t = createTranslator({ locale: "en", messages });
 const tc = createTranslator({ locale: "en", messages, namespace: "countries" });
 
+const azra = artistStat("Azra", { nameKey: nameKey("Azra") });
+const balkan = songStat("Balkan", {
+  artist: "Azra",
+  artists: [{ id: azra.id, name: azra.name, slug: azra.slug, nameKey: azra.nameKey }],
+});
+
 const applied = (
   address: Record<string, string | string[]>,
   tab: "played" | "highlights" = "played",
-) => appliedFilters(parseStatsQuery({ show: "sample-show", ...address }), tab, t, tc);
+) => {
+  const query = parseStatsQuery({ show: "sample-show", ...address });
+  const picked = findPicked(query.artist, query.song, [balkan], [azra]);
+  return appliedFilters(query, tab, picked, t, tc);
+};
 
 const params = (href: string | null) =>
   [...new URL(href ?? "/", "https://site.test").searchParams].toSorted();
@@ -62,13 +75,21 @@ describe("appliedFilters", () => {
     expect(applied({ rto: "1990" }).filters[0]?.text).toBe("Released until 1990");
   });
 
-  it("names a picked artist and song, and removes each on its own", () => {
-    const set = applied({ artist: "Azra", song: "Balkan – Azra" });
+  it("names a picked artist and song as matched, and removes each on its own", () => {
+    const set = applied({ artist: "azra", song: "balkan" });
     expect(set.filters.map((filter) => filter.text)).toEqual(["By Azra", "Balkan – Azra"]);
     expect(params(set.filters[0]?.removeHref ?? null)).toEqual([
       ["show", "sample-show"],
-      ["song", "Balkan – Azra"],
+      ["song", "balkan"],
     ]);
+    expect(params(set.filters[1]?.removeHref ?? null)).toEqual([
+      ["artist", "azra"],
+      ["show", "sample-show"],
+    ]);
+  });
+
+  it("names an artist or song that didn't air by the address's own text", () => {
+    expect(applied({ artist: "nobody" }).filters[0]?.text).toBe("By nobody");
   });
 
   it("clears every filter at once but keeps the show and the tab", () => {

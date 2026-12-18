@@ -6,11 +6,11 @@ import { countriesIn } from "@/list/table";
 import type { SearchParams } from "@/shared/urls";
 import type { ShowSummary } from "@/show/queries";
 import { ARTIST_TABLE, SONG_TABLE } from "@/show/table-specs";
-import { appliedFilters } from "@/stats/applied-filters.helpers";
-import { type Picked, songsBy } from "@/stats/focus";
+import { type AppliedMessage, appliedFilters } from "@/stats/applied-filters.helpers";
+import { findPicked, type Picked, songsBy } from "@/stats/focus";
 import { highlightsInput } from "@/stats/highlights-input";
 import type { ArtistStat, SongStat } from "@/stats/queries";
-import { genresOf } from "@/stats/song-filter";
+import { artistsOfSongs, genresOf } from "@/stats/song-filter";
 import type { StatsData } from "@/stats/stats-data";
 import {
   parseStatsQuery,
@@ -23,13 +23,13 @@ import {
 /** Pairs asked for, more than any list shows, as the country filter may drop some. */
 export const PAIRS_ASKED = 200;
 
-/** Picked episodes belong to the show they were picked in. */
-export const CLEARS_ON_CHANGE = { show: ["e"] };
+/** Picked episodes, artist and song belong to the show they were picked in. */
+export const CLEARS_ON_CHANGE = { show: ["e", "artist", "song"] };
 
 type StatsText = Translate<
   | RowMessage
   | `stats.clear.${"from" | "to" | "episodes" | "countries" | "genres" | "released"}`
-  | `stats.applied.${"from" | "to" | "episodes" | "released" | "artist" | "remove"}`
+  | AppliedMessage
   | "stats.pickedEpisodes"
   | "stats.allEpisodes"
   | "stats.everyEpisode"
@@ -45,13 +45,11 @@ type StatsText = Translate<
   | "show.topArtists"
 >;
 
-/** The most played lists narrowed to a picked song, or to a picked artist's songs, and the
- * artists credited on what is left. */
+/** The most played lists narrowed to a picked song, or to a picked artist's songs, with the
+ * artists credited on what is left counted from those songs alone. */
 export function playedLists(songs: SongStat[], artists: ArtistStat[], picked: Picked) {
   const kept = picked.song ? [picked.song] : picked.artist ? songsBy(picked.artist, songs) : null;
-  if (!kept) return { songs, artists };
-  const credited = new Set(kept.flatMap((song) => song.artists.map((artist) => artist.id)));
-  return { songs: kept, artists: artists.filter((artist) => credited.has(artist.id)) };
+  return kept ? { songs: kept, artists: artistsOfSongs(kept, artists) } : { songs, artists };
 }
 
 export function statsRequest(raw: SearchParams, shows: ShowSummary[], tab: StatsTab) {
@@ -94,6 +92,9 @@ export function statsView({
   );
   const ranged = Boolean(query.from || query.to);
   const input = highlightsInput(data);
+  // Looked up before the country filter, as songs are, so an artist it leaves out empties the
+  // lists under the country note instead of going unnoticed.
+  const named = findPicked(query.artist, query.song, songs, artists);
   const emptyNote =
     inRange.length === 0
       ? t("stats.noEpisodes", { range: ranged ? "set" : "unset" })
@@ -103,8 +104,8 @@ export function statsView({
   return {
     keptArtist: query.artist,
     keptSong: query.song,
-    focus: input,
-    played: playedLists(songs, artists, input.picked),
+    focusInput: input,
+    played: playedLists(songs, artists, named),
     fromClear: query.from
       ? { href: without({ from: null }), label: t("stats.clear.from") }
       : undefined,
@@ -152,14 +153,13 @@ export function statsView({
             label: t("stats.clear.released"),
           }
         : undefined,
-    applied: appliedFilters(query, tab, t, tc),
+    applied: appliedFilters(query, tab, named, t, tc),
     countedLine:
       inRange.length > 0
         ? query.episodes
           ? t("stats.picked", { count: countedEpisodes })
           : t("stats.counted", { count: countedEpisodes })
         : null,
-    clearEpisodesHref: query.episodes ? without({ episodes: null }) : null,
     tabs: STATS_TABS.map((each) => ({
       href: statsHref(query, each),
       text: t(`stats.tab.${each}`),

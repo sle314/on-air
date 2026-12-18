@@ -1,4 +1,3 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
 import { Input } from "@/shared/ui/input";
 
@@ -48,12 +47,4 @@ export function ResultsHead({ children }: { children: ReactNode }) {
 
 export function CountedLine({ children }: { children: ReactNode }) {
   return <p className="text-sm text-muted-foreground">{children}</p>;
-}
-
-export function ClearEpisodesLink({ href, children }: { href: string; children: string }) {
-  return (
-    <Link href={href} className="underline hover:text-foreground">
-      {children}
-    </Link>
-  );
 }

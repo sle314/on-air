@@ -187,7 +187,8 @@ Besides a page for each show, episode, song and artist, the site has:
   live in the address: `show`, `from` and `to` (air dates), `e` (picked episodes, repeated),
   `genre`, `rfrom` and `rto` (release years), `country` (repeated, with `except=1` to leave
   those out), and `artist` or `song`: most played keeps that artist's songs or that one
-  song, highlights focus on it. Each filter clears on its own.
+  song, highlights focus on it. Each filter clears on its own, from its field or from its chip
+  above the results, and Clear all drops every filter but the show.
 - `/incomplete`: episodes with clips that could not be checked, and where those clips start.
 - `/search?q=`: songs and artists by name, folded as described below, with the same country
   filter.
