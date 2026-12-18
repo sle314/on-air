@@ -14,8 +14,12 @@ export function StatsBody({ children }: { children: ReactNode }) {
   return <div className="space-y-8">{children}</div>;
 }
 
-export function FilterRow({ children }: { children: ReactNode }) {
-  return <div className="flex flex-wrap items-end gap-3">{children}</div>;
+export function FilterPanel({ children }: { children: ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-end gap-3 rounded-xl border border-border bg-muted/50 p-4 dark:bg-card">
+      {children}
+    </div>
+  );
 }
 
 export function DateField({

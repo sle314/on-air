@@ -26,7 +26,7 @@ import {
   ClearEpisodesLink,
   CountedLine,
   DateField,
-  FilterRow,
+  FilterPanel,
   ReleasedYears,
   ResultsHead,
   ShowPromptStack,
@@ -72,9 +72,11 @@ async function StatsView({ searchParams, tab }: Props) {
           action={request.action}
           clearsOnChange={CLEARS_ON_CHANGE}
           filters={
-            <FilterField id="stats-show" label={t("stats.show")}>
-              <ShowSelect shows={shows} picked={null} placeholder={t("stats.selectShow")} />
-            </FilterField>
+            <FilterPanel>
+              <FilterField id="stats-show" label={t("stats.show")}>
+                <ShowSelect shows={shows} picked={null} placeholder={t("stats.selectShow")} />
+              </FilterField>
+            </FilterPanel>
           }
         />
         <ListNote>{t("stats.pickShow")}</ListNote>
@@ -94,7 +96,7 @@ async function StatsView({ searchParams, tab }: Props) {
         clearsOnChange={CLEARS_ON_CHANGE}
         spacedRows
         filters={
-          <FilterRow>
+          <FilterPanel>
             {/* The picked artist and song live outside this form, so they ride along here. */}
             {view.keptArtist && <input type="hidden" name="artist" value={view.keptArtist} />}
             {view.keptSong && <input type="hidden" name="song" value={view.keptSong} />}
@@ -159,7 +161,7 @@ async function StatsView({ searchParams, tab }: Props) {
                 />
               </ReleasedYears>
             </FilterField>
-          </FilterRow>
+          </FilterPanel>
         }
       >
         <StatsResults>
