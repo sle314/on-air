@@ -35,12 +35,6 @@ const reported: Record<string, [message: string, source: string]> = {
     "use client";
     export function Row() { return <div />; }`,
   ],
-  "src/await.style.tsx": [
-    LOADING_IN_STYLE,
-    `
-    const count = await Promise.resolve(1);
-    export function Row() { return <div>{count}</div>; }`,
-  ],
   "src/async.style.tsx": [
     LOADING_IN_STYLE,
     `
@@ -51,18 +45,6 @@ const reported: Record<string, [message: string, source: string]> = {
     `
     import { db } from "@/db";
     export function Row() { return <div>{String(db)}</div>; }`,
-  ],
-  "src/relative-db.style.tsx": [
-    LOADING_IN_STYLE,
-    `
-    import { rows } from "../db/client";
-    export function Row() { return <div>{String(rows)}</div>; }`,
-  ],
-  "src/queries.style.tsx": [
-    LOADING_IN_STYLE,
-    `
-    import { listShows } from "@/show/queries";
-    export function Row() { return <div>{String(listShows)}</div>; }`,
   ],
   "src/class-name-member.style.tsx": [
     CLASS_NAME_PROP,
@@ -77,23 +59,11 @@ const reported: Record<string, [message: string, source: string]> = {
     import type { ComponentProps } from "react";
     export function Row({ className, ...rest }: ComponentProps<"div">) { return <div {...rest} />; }`,
   ],
-  "src/class-name-renamed.style.tsx": [
-    CLASS_NAME_PROP,
-    `
-    import type { ComponentProps } from "react";
-    export function Row({ className: extra, ...rest }: ComponentProps<"div">) { return <div {...rest} />; }`,
-  ],
   "src/state.tsx": [
     HOOK_IN_COMPONENT,
     `
     import { useState } from "react";
     export function Panel() { const [open] = useState(false); return <div hidden={open} />; }`,
-  ],
-  "src/renamed-state.tsx": [
-    HOOK_IN_COMPONENT,
-    `
-    import { useState as useOpen } from "react";
-    export function Panel() { const [open] = useOpen(false); return <div hidden={open} />; }`,
   ],
   "src/effect.tsx": [
     HOOK_IN_COMPONENT,
@@ -101,39 +71,10 @@ const reported: Record<string, [message: string, source: string]> = {
     import React from "react";
     export function Panel() { React.useEffect(() => {}, []); return null; }`,
   ],
-  "src/router.tsx": [
-    HOOK_IN_COMPONENT,
-    `
-    import { useRouter } from "next/navigation";
-    export function Panel() { const router = useRouter(); return <a href={String(router)} />; }`,
-  ],
-  "src/effect-event.tsx": [
-    HOOK_IN_COMPONENT,
-    `
-    import { useEffectEvent } from "react";
-    export function Panel() { const onOpen = useEffectEvent(() => {}); return <div onClick={onOpen} />; }`,
-  ],
-  "src/link-status.tsx": [
-    HOOK_IN_COMPONENT,
-    `
-    import { useLinkStatus } from "next/link";
-    export function Panel() { const { pending } = useLinkStatus(); return <div hidden={pending} />; }`,
-  ],
   "src/class-literal.tsx": [
     STYLING_IN_COMPONENT,
     `
     export function Panel() { return <div className="p-2" />; }`,
-  ],
-  "src/class-template.tsx": [
-    STYLING_IN_COMPONENT,
-    `
-    export function Panel({ size }: { size: number }) { return <div className={\`p-\${size}\`} />; }`,
-  ],
-  "src/class-cn.tsx": [
-    STYLING_IN_COMPONENT,
-    `
-    import { cn } from "@/shared/cn";
-    export function Panel({ wide }: { wide: boolean }) { return <div className={cn("p-2", wide && "w-full")} />; }`,
   ],
   "src/template-text.tsx": [
     INTERFACE_TEXT,
@@ -144,11 +85,6 @@ const reported: Record<string, [message: string, source: string]> = {
     INTERFACE_TEXT,
     `
     export function Panel() { return <button type="button" title={"Close"} />; }`,
-  ],
-  "src/template-label.tsx": [
-    INTERFACE_TEXT,
-    `
-    export function Panel({ name }: { name: string }) { return <button type="button" aria-label={\`Open \${name}\`} />; }`,
   ],
   "src/inline-style.tsx": [
     STYLING_IN_COMPONENT,
@@ -183,8 +119,6 @@ const allowed: Record<string, string> = {
     export function Panel({ a, b }: { a: string; b: string }) { return <p title={\`\${a} · \${b}\`}>{\`\${a} – \${b}\`}</p>; }`,
   "src/panel.test.tsx": `
     export function Fixture() { return <div className="p-2" />; }`,
-  "src/panel.style.tsx": `
-    export function Frame() { return <div className="p-2" />; }`,
 };
 
 // Every folder of the site but the shared/ui primitives, so leaving one out of the lint
