@@ -21,10 +21,14 @@ export async function SiteHeader() {
         <SearchBox label={t("search.label")} searching={t("search.searching")} />
         <ThemeToggle
           labels={{
-            toggle: t("theme.toggle"),
             system: t("theme.system"),
             light: t("theme.light"),
             dark: t("theme.dark"),
+          }}
+          toggleLabels={{
+            system: t("theme.toggle", { current: t("theme.system") }),
+            light: t("theme.toggle", { current: t("theme.light") }),
+            dark: t("theme.toggle", { current: t("theme.dark") }),
           }}
         />
       </SiteHeaderRow>

@@ -4,7 +4,7 @@
     "description": "Which songs radio shows played, and when."
   },
   "theme": {
-    "toggle": "Change theme",
+    "toggle": "Change theme: {current}",
     "system": "System theme",
     "light": "Light theme",
     "dark": "Dark theme"
