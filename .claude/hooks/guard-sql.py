@@ -53,22 +53,28 @@ ALWAYS_DESTRUCTIVE = (
 # `on conflict do update set` has no table name after `update`, so it is not matched.
 NEEDS_WHERE = (
     re.compile(r"\bdelete\s+from\b"),
-    re.compile(r"\bupdate\s+(?!set\b)\S+.*?\bset\b"),
+    re.compile(r"\bupdate\b\s*(?!set\b)\S+?.*?\bset\b"),
 )
 WHERE = re.compile(r"\bwhere\b")
 DOLLAR_QUOTE = re.compile(r"\$(?:[A-Za-z_]\w*)?\$")
+# A string literal right after these keywords is code the server runs: a DO block or function body.
+BODY_KEYWORD = re.compile(r"\b(?:do|as|execute)\s*$", re.IGNORECASE)
+# These run text that query results build, which no reading of the script can see.
+RESULT_RUNNERS = {"gexec", "gset"}
 # psql ends a backslash command's arguments at a newline or at `\\`, after which SQL resumes.
 META_COMMAND = re.compile(r"\\(\w+|!)[ \t]*((?:[^\n\\]|\\(?!\\))*)")
 HEREDOC = re.compile(r"(?<!<)<<(?!<)-?[ \t]*(['\"]?)(\w+)\1[^\n]*\n")
 SQL_FILE_NAME = re.compile(r"[\w./~-]+\.sql\b")
 
-ENV_ASSIGNMENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
-
+DOCKER_PROGRAMS = {"docker", "docker-compose"}
+DOCKER = r"\bdocker(?:\s+-\S+(?:\s+[^-\s]\S*)?)*\s+"
 VOLUME_DESTROYERS = (
-    re.compile(r"\bdocker(?:-compose|\s+compose)\b.*\sdown\b.*\s(?:--volumes|-[a-z]*v[a-z]*)\b"),
-    re.compile(r"\bdocker\s+volume\s+(?:rm|remove)\b.*db-data\b"),
-    re.compile(r"\bdocker\s+volume\s+prune\b"),
-    re.compile(r"\bdocker\s+system\s+prune\b.*\s--volumes\b"),
+    re.compile(
+        rf"(?:\bdocker-compose|{DOCKER}compose)\b.*\sdown\b.*\s(?:--volumes|-[a-z]*v[a-z]*)\b"
+    ),
+    re.compile(rf"{DOCKER}volume\s+(?:rm|remove)\b.*(?:db-data\b|[$`])"),
+    re.compile(rf"{DOCKER}volume\s+prune\b"),
+    re.compile(rf"{DOCKER}system\s+prune\b.*\s--volumes\b"),
 )
 
 SQL_REASON = (
@@ -201,14 +207,17 @@ def quoted_end(sql: str, start: int) -> int:
 
 
 def split_sql(sql: str) -> Iterator[tuple[str, str]]:
-    """Yields ("sql", statement) with literals and comments blanked, or (meta command, argument)."""
+    """Yields ("sql", blanked statement), ("body", code inside a literal) or a meta command."""
     buffer: list[str] = []
     i = 0
     while i < len(sql):
         char = sql[i]
         if char == "'":
+            end = quoted_end(sql, i)
+            if BODY_KEYWORD.search("".join(buffer[-40:])):
+                yield "body", sql[i + 1 : end - 1].replace("''", "'")
             buffer.append("''")
-            i = quoted_end(sql, i)
+            i = end
         elif sql.startswith("--", i):
             newline = sql.find("\n", i)
             i = len(sql) if newline == -1 else newline
@@ -218,6 +227,7 @@ def split_sql(sql: str) -> Iterator[tuple[str, str]]:
             i = len(sql) if close == -1 else close + 2
         elif char == "$" and (dollar := DOLLAR_QUOTE.match(sql, i)):
             close = sql.find(dollar[0], dollar.end())
+            yield "body", sql[dollar.end() : len(sql) if close == -1 else close]
             buffer.append("''")
             i = len(sql) if close == -1 else close + len(dollar[0])
         elif char == ";":
@@ -235,6 +245,10 @@ def split_sql(sql: str) -> Iterator[tuple[str, str]]:
     yield "sql", "".join(buffer)
 
 
+def all_throwaway(databases: list[str]) -> bool:
+    return bool(databases) and all(map(is_throwaway, databases))
+
+
 def statement_destroys(statement: str, databases: list[str]) -> bool:
     statement = " ".join(statement.lower().split())
     if dropped := DROP_DATABASE.search(statement):
@@ -242,7 +256,7 @@ def statement_destroys(statement: str, databases: list[str]) -> bool:
     destructive = any(pattern.search(statement) for pattern in ALWAYS_DESTRUCTIVE) or (
         any(pattern.search(statement) for pattern in NEEDS_WHERE) and not WHERE.search(statement)
     )
-    return destructive and not (databases and all(map(is_throwaway, databases)))
+    return destructive and not all_throwaway(databases)
 
 
 @dataclass
@@ -254,20 +268,30 @@ class Session:
     depth: int = 0
 
     def destroys(self, sql: str, script_dir: Path | None = None) -> bool:
-        for kind, value in split_sql(sql):
-            if kind == "sql":
-                if statement_destroys(value, self.databases):
-                    return True
-            elif kind in {"c", "connect"}:
-                arguments = words(value)
-                if arguments and arguments[0] != "-":
-                    self.databases = [arguments[0]]
-            elif kind in {"i", "include", "ir", "include_relative"}:
-                if self.includes_destroy(kind, value, script_dir):
-                    return True
-            elif kind == "!" and denial(value, self.cwd):
-                return True
-        return False
+        return any(self.part_destroys(kind, value, script_dir) for kind, value in split_sql(sql))
+
+    def part_destroys(self, kind: str, value: str, script_dir: Path | None) -> bool:
+        if kind in {"sql", "body"}:
+            return self.code_destroys(kind, value)
+        if kind in RESULT_RUNNERS:
+            return not all_throwaway(self.databases)
+        if kind == "set":
+            return self.code_destroys("body", " ".join(words(value)[1:]))
+        if kind in {"c", "connect"}:
+            arguments = words(value)
+            if arguments and arguments[0] != "-":
+                self.databases = [arguments[0]]
+            return False
+        if kind in {"i", "include", "ir", "include_relative"}:
+            return self.includes_destroy(kind, value, script_dir)
+        return kind == "!" and denial(value, self.cwd) is not None
+
+    def code_destroys(self, kind: str, code: str) -> bool:
+        if kind == "sql":
+            return statement_destroys(code, self.databases)
+        return any(
+            self.code_destroys(*part) for part in split_sql(code) if part[0] in {"sql", "body"}
+        )
 
     def includes_destroy(self, kind: str, value: str, script_dir: Path | None) -> bool:
         arguments = words(value)
@@ -312,6 +336,9 @@ def client_destroys(segment: Segment, index: int, upstream: list[Segment], cwd: 
             substituted = [read_file(cwd / name) for name in SQL_FILE_NAME.findall(value)]
             if any(session.destroys(text) for text in [value, *substituted]):
                 return True
+        elif flag == "v":
+            if session.code_destroys("body", value.partition("=")[2]):
+                return True
         elif flag == "f" and value != "-":
             path = cwd / value
             if session.destroys(read_file(path), path.parent):
@@ -345,8 +372,12 @@ def segment_denial(segment: Segment, upstream: list[Segment], cwd: Path) -> str 
             return SQL_REASON if drops_dev_database(args) else None
         if program in SQL_CLIENTS:
             return SQL_REASON if client_destroys(segment, index, upstream, cwd) else None
-        if program in SHELLS and (inner := shell_command(args)) is not None:
-            return denial(inner, cwd)
+        if program in SHELLS:
+            if (inner := shell_command(args)) is not None:
+                return denial(inner, cwd)
+            scripts = stdin_texts(segment, cwd) + piped_texts(upstream, cwd)
+            if reason := next(filter(None, (denial(script, cwd) for script in scripts)), None):
+                return reason
         if program == "eval":
             return denial(" ".join(args), cwd)
     return None
@@ -359,13 +390,13 @@ def mentions_sql_client(command: str) -> bool:
 
 
 def destroys_volume(words: list[str]) -> bool:
-    """Only a docker command itself, so text that names one (a message, an echo) passes."""
-    program = next(
-        (word for word in words if not ENV_ASSIGNMENT.match(word) and word != "sudo"), ""
-    )
-    if Path(program).name not in {"docker", "docker-compose"}:
-        return False
-    return any(pattern.search(" ".join(words)) for pattern in VOLUME_DESTROYERS)
+    """Only a docker word itself, so a quoted message or echo that names one passes."""
+    for index, word in enumerate(words):
+        if (program := Path(word).name) in DOCKER_PROGRAMS:
+            command = " ".join([program, *words[index + 1 :]])
+            if any(pattern.match(command) for pattern in VOLUME_DESTROYERS):
+                return True
+    return False
 
 
 def denial(command: str, cwd: Path) -> str | None:
@@ -382,7 +413,7 @@ def denial(command: str, cwd: Path) -> str | None:
         return VOLUME_REASON
 
     # A `<<` inside quotes takes a body the shell never feeds anyone, so judge such bodies as dev.
-    orphaned = tokens.count("<<") != len(heredocs) and mentions_sql_client(command)
+    orphaned = tokens.count("<<") != len(heredocs) and mentions_sql_client(shell)
     if orphaned and any(Session([], cwd).destroys(body) for body in heredocs):
         return SQL_REASON
 

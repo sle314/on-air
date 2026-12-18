@@ -250,6 +250,100 @@ def test_guard_protects_the_database_volume(command: str, decision: str) -> None
     assert guard_decision(command) == decision
 
 
+COMMIT_BODY = "Block truncate through psql in the guard\n\nDrop the old view; delete from tracks.\n"
+
+
+@pytest.mark.parametrize(
+    ("command", "decision"),
+    [
+        (f"git commit -m \"$(cat <<'EOF'\n{COMMIT_BODY}EOF\n)\"", "allow"),
+        (f"gh pr create --title x --body \"$(cat <<'EOF'\n{COMMIT_BODY}EOF\n)\"", "allow"),
+        (f"git commit -F - <<'EOF'\n{COMMIT_BODY}EOF", "allow"),
+        (f"cat > notes.md <<'EOF'\n{COMMIT_BODY}EOF", "allow"),
+        ('bash -c "psql audio_scraper <<EOF\ntruncate tracks;\nEOF\n"', "deny"),
+        ("bash <<'SH'\npsql audio_scraper -c \"truncate tracks\"\nSH", "deny"),
+        ("bash <<'SH'\npsql audio_scraper -c \"select 1\"\nSH", "allow"),
+        ("echo 'psql -c \"truncate tracks\"' | sh", "deny"),
+        ("bash <<< \"psql -c 'truncate tracks'\"", "deny"),
+    ],
+)
+def test_guard_reads_heredocs_by_who_receives_them(command: str, decision: str) -> None:
+    assert guard_decision(command) == decision
+
+
+@pytest.mark.parametrize(
+    ("sql", "decision"),
+    [
+        ("do $$ begin delete from tracks; end $$", "deny"),
+        ("do $body$ begin truncate tracks; end $body$", "deny"),
+        ("do $$ begin execute $q$truncate tracks$q$; end $$", "deny"),
+        ("do 'begin delete from tracks; end'", "deny"),
+        ("do 'begin execute ''truncate tracks''; end'", "deny"),
+        (
+            "create function f() returns void language sql as 'delete from tracks'; select f()",
+            "deny",
+        ),
+        ("create function f() returns void as $$ update tracks set a = 1 $$ language sql", "deny"),
+        ("do $$ begin delete from tracks where id = 1; end $$", "allow"),
+        ("create function f() returns int as $$ select 1 $$ language sql", "allow"),
+        ("select 'delete from tracks' as note", "allow"),
+        ("select 'truncate tracks' \\gexec", "deny"),
+        ("select format('trun'||'cate %I', 'tracks') \\gexec", "deny"),
+        ("select 'truncate tracks' as q \\gset", "deny"),
+        ('update"tracks"set a = 1', "deny"),
+        ('update "tracks" set a = 1 where id = 1', "allow"),
+    ],
+)
+def test_guard_reads_code_inside_literals(sql: str, decision: str) -> None:
+    assert guard_decision(f"psql {DEV} <<'SQL'\n{sql};\nSQL") == decision
+    assert guard_decision(f"psql {FIXTURES} <<'SQL'\n{sql};\nSQL") == "allow"
+
+
+@pytest.mark.parametrize(
+    ("command", "decision"),
+    [
+        (f"psql {DEV} -v cmd='truncate tracks' -c ':cmd'", "deny"),
+        (f"psql {DEV} --set=cmd='truncate tracks' -c ':cmd'", "deny"),
+        (f"psql {FIXTURES} -v cmd='truncate tracks' -c ':cmd'", "allow"),
+        (f"psql {DEV} -v ON_ERROR_STOP=1 -c 'select 1'", "allow"),
+        (f"psql {DEV} <<'SQL'\n\\set cmd 'truncate tracks'\n:cmd;\nSQL", "deny"),
+        (f"psql {DEV} <<'SQL'\n\\set id 1\nselect :id;\nSQL", "allow"),
+        (f"psql -c '\\gexec' {DEV}", "deny"),
+        (f"psql {FIXTURES} -c \"select 'truncate tracks' \\gexec\"", "allow"),
+    ],
+)
+def test_guard_reads_psql_variables_and_generated_sql(command: str, decision: str) -> None:
+    assert guard_decision(command) == decision
+
+
+@pytest.mark.parametrize(
+    ("command", "decision"),
+    [
+        ("env FOO=1 docker compose down -v", "deny"),
+        ("env docker compose down -v", "deny"),
+        ("time docker compose down -v", "deny"),
+        ("command docker compose down -v", "deny"),
+        ("nice docker compose down -v", "deny"),
+        ("echo db | xargs docker volume rm", "allow"),
+        ("echo x | xargs docker compose down -v", "deny"),
+        ("(docker compose down -v)", "deny"),
+        ("if true; then docker compose down -v; fi", "deny"),
+        ("docker --context default compose down -v", "deny"),
+        ("docker -H unix:///var/run/docker.sock compose down --volumes", "deny"),
+        ("/usr/local/bin/docker compose down -v", "deny"),
+        ("docker compose down -t 5 -v", "deny"),
+        ("docker volume rm $(docker volume ls -q)", "deny"),
+        ("docker volume rm `docker volume ls -q`", "deny"),
+        ("docker --context default compose up -d db", "allow"),
+        ("env FOO=1 docker compose down", "allow"),
+        ("git commit -m 'docker compose down -v now needs a yes'", "allow"),
+        ('echo "run docker compose down -v to reset"', "allow"),
+    ],
+)
+def test_guard_finds_docker_behind_wrappers(command: str, decision: str) -> None:
+    assert guard_decision(command) == decision
+
+
 def test_lint_hook_ignores_files_it_does_not_lint() -> None:
     result = run_hook("lint-edited-file.py", {"tool_input": {"file_path": str(ROOT / "README.md")}})
     assert result.returncode == 0
