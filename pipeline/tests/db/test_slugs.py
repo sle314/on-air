@@ -33,3 +33,8 @@ def test_names_taken_get_the_next_free_number() -> None:
 def test_names_with_a_slug_keep_it_and_newcomers_take_what_is_free() -> None:
     named = [("foo", None), ("foo", "foo"), ("bar", "foo-2"), ("foo", None), ("baz", "baz")]
     assert unique_slugs(named, "artist") == ["foo-3", "foo", "foo-2", "foo-4", "baz"]
+
+
+def test_newcomers_never_take_a_retired_slug() -> None:
+    named = [("foo", "foo"), ("foo", None), ("foo 2", None)]
+    assert unique_slugs(named, "artist", {"foo-2"}) == ["foo", "foo-3", "foo-2-2"]

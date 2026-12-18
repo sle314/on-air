@@ -19,7 +19,7 @@ from audio_scraper.db.changes import LoadChanges, changes, snapshot
 from audio_scraper.db.facts import apply_facts
 from audio_scraper.db.namesakes import merge_namesakes_again
 from audio_scraper.db.rows import episode_row, run_row, show_row
-from audio_scraper.db.slugs import set_slugs
+from audio_scraper.db.slugs import TRACK_RECORDINGS, set_slugs
 from audio_scraper.db.upsert import (
     ANALYSIS_RUNS,
     EPISODES,
@@ -78,8 +78,8 @@ def load_all(
     finished_runs = run_dirs(settings.runs_dir, RUN)
     with _pipelined(conn), conn.transaction():
         before = snapshot(conn)
-        artists = conn.execute("select id from artists").fetchall()
-        loaded_before = {artist_id for (artist_id,) in artists}
+        names_before = dict(conn.execute("select id, name_key from artists").fetchall())
+        recordings_before = dict(conn.execute(TRACK_RECORDINGS).fetchall())
         for show in shows:
             show_id = upsert(conn, SHOWS, show_row(show))
             listing = _listing(JsonStore(settings.listings_dir / show.slug))
@@ -94,10 +94,10 @@ def load_all(
         merge_duplicates(conn)
         rekey_versions(conn)
         if keep_facts:
-            merge_namesakes_again(conn, loaded_before)
+            merge_namesakes_again(conn, names_before)
         else:
             apply_facts(conn, facts or KnownFacts())
-        set_slugs(conn)
+        set_slugs(conn, recordings_before)
         after = snapshot(conn)
     return LoadSummary(
         shows=len(shows),

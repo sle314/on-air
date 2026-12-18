@@ -210,6 +210,15 @@ export const artistCountries = pgTable("artist_countries", {
 	primaryKey({ columns: [table.country, table.artistId], name: "artist_countries_pkey"}),
 ]);
 
+export const retiredSlugs = pgTable("retired_slugs", {
+	kind: text().notNull(),
+	slug: text().notNull(),
+	was: text().notNull(),
+}, (table) => [
+	primaryKey({ columns: [table.slug, table.kind], name: "retired_slugs_pkey"}),
+	check("retired_slugs_kind_check", sql`kind = ANY (ARRAY['artist'::text, 'song'::text])`),
+]);
+
 export const trackExternalIds = pgTable("track_external_ids", {
 	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
 	trackId: bigint("track_id", { mode: "number" }).notNull(),

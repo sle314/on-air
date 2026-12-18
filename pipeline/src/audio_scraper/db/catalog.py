@@ -5,6 +5,7 @@ from psycopg import Connection
 from audio_scraper.catalog.credits import Credit, recording_key, song_key, version_key
 from audio_scraper.catalog.store import Catalog, fill_missing
 from audio_scraper.db.rows import APPLE_MUSIC, artist_row, track_ids, track_row
+from audio_scraper.db.slugs import hand_over_artist_slugs
 from audio_scraper.db.upsert import ARTISTS, TRACKS, upsert_many
 from audio_scraper.domain.models import Track
 
@@ -48,6 +49,11 @@ from track_artists credit
 join artists named on named.id = credit.artist_id and {_NAME_ONLY}
 join lateral ({_SAME_IDENTIFIED_ARTIST}) same on true
 on conflict do nothing
+"""  # noqa: S608 - only constant text is interpolated
+MERGED_INTO_IDENTIFIED = f"""
+select named.id, same.id from artists named
+join lateral ({_SAME_IDENTIFIED_ARTIST}) same on true
+where {_NAME_ONLY}
 """  # noqa: S608 - only constant text is interpolated
 DROP_MERGED = f"""
 delete from artists named
@@ -203,5 +209,8 @@ def rekey_versions(conn: Connection) -> None:
 
 
 def merge_duplicates(conn: Connection) -> None:
-    for statement in (ADOPT_RECORDINGS, MOVE_CREDITS_TO_IDENTIFIED, DROP_MERGED, DROP_UNCREDITED):
-        conn.execute(statement)
+    conn.execute(ADOPT_RECORDINGS)
+    conn.execute(MOVE_CREDITS_TO_IDENTIFIED)
+    hand_over_artist_slugs(conn, conn.execute(MERGED_INTO_IDENTIFIED).fetchall())
+    conn.execute(DROP_MERGED)
+    conn.execute(DROP_UNCREDITED)

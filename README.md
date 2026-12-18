@@ -110,7 +110,9 @@ while a band named with an "&" stays one artist. Artists with the same name are 
 since Apple sometimes lists a band under a second id, unless MusicBrainz knows them as
 different artists. Artists and songs have pages at slugs made from their names, numbered
 (`-2`) when names are shared; a slug once given stays, even when the name changes or a namesake
-arrives later.
+arrives later. An artist or song merged into another hands its slug on when that one has none;
+slugs of those gone otherwise are kept in `retired_slugs`, never given to anyone else, and
+return to the same artist or recording if it comes back.
 
 The site should connect as a login role that is a member of `audio_scraper_reader`, which can only
 read:

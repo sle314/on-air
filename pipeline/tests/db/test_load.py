@@ -75,6 +75,7 @@ def test_migrations_apply_once(conn: psycopg.Connection) -> None:
         "0010_artist_images.sql",
         "0011_artist_countries.sql",
         "0012_slugs.sql",
+        "0013_retired_slugs.sql",
     ]
 
 
@@ -687,6 +688,128 @@ def test_addresses_stay_when_an_earlier_sorting_namesake_arrives_or_a_name_chang
     ]
 
 
+ARTIST_SLUGS = "select key, slug from artists order by key"
+RETIRED = "select kind, slug, was from retired_slugs order by kind, slug"
+
+
+def azra(mbid: str) -> SongFacts:
+    return SongFacts(artists=(ArtistFacts(name="Azra", ids={"musicbrainz": mbid}),))
+
+
+def test_an_artist_merged_into_a_new_one_hands_it_its_address(
+    conn: psycopg.Connection, settings: Settings
+) -> None:
+    names = {"1": "Azra", "2": "Azra"}
+    write_run(settings, listed(11), [released("b", "Azra", "Balkan", apple_artist_id="2")])
+    load_all(conn, settings, Catalog(artist_names=names))
+    assert rows(conn, ARTIST_SLUGS) == [("apple:2", "azra")]
+    write_run(settings, listed(4), [released("a", "Azra", "Krivo", apple_artist_id="1")])
+    facts = KnownFacts(songs={"a": azra("azra-1")})
+    load_all(conn, settings, Catalog(artist_names=names), facts)
+    assert rows(conn, ARTIST_SLUGS) == [("apple:1", "azra")]
+    assert rows(conn, RETIRED) == []
+    loaded = dump(conn)
+    load_all(conn, settings, Catalog(artist_names=names), facts)
+    load_all(conn, settings, Catalog(artist_names=names), keep_facts=True)
+    assert dump(conn) == loaded
+
+
+def test_a_gone_artists_address_is_never_given_to_another_but_comes_back_to_it(
+    conn: psycopg.Connection, settings: Settings
+) -> None:
+    names = {"1": "Azra", "2": "Azra", "3": "Azra"}
+    write_run(
+        settings,
+        listed(11),
+        [
+            released("a", "Azra", "Krivo", apple_artist_id="1"),
+            released("b", "Azra", "Balkan", apple_artist_id="2"),
+        ],
+    )
+    apart = KnownFacts(songs={"a": azra("azra-1"), "b": azra("azra-2")})
+    load_all(conn, settings, Catalog(artist_names=names), apart)
+    assert rows(conn, ARTIST_SLUGS) == [("apple:1", "azra"), ("apple:2", "azra-2")]
+    # "Azra 2" spells out the gone artist's address, so takes the next one.
+    write_run(settings, listed(4), [released("c", "Azra 2", "Lena", apple_artist_id="3")])
+    names["3"] = "Azra 2"
+    one = KnownFacts(songs={"a": azra("azra-1"), "b": azra("azra-1")})
+    for _ in range(2):
+        load_all(conn, settings, Catalog(artist_names=names), one)
+        assert rows(conn, ARTIST_SLUGS) == [("apple:1", "azra"), ("apple:3", "azra-2-2")]
+        assert rows(conn, RETIRED) == [("artist", "azra-2", "apple:2")]
+    load_all(conn, settings, Catalog(artist_names=names), apart)
+    assert rows(conn, ARTIST_SLUGS) == [
+        ("apple:1", "azra"),
+        ("apple:2", "azra-2"),
+        ("apple:3", "azra-2-2"),
+    ]
+
+
+def test_a_song_keeps_its_address_when_its_recording_changes_and_a_gone_one_stays_taken(
+    conn: psycopg.Connection, settings: Settings
+) -> None:
+    songs = "select recording, slug from recording_slugs order by slug"
+    found = listed(11)
+    write_run(
+        settings,
+        found,
+        [
+            released("a", "Otis Redding", "Respect"),
+            released("b", "Otis Redding", "Shake", isrc="USAT21200002"),
+            released("c", "Otis Redding", "Shake", isrc="USAT21200003"),
+        ],
+    )
+    load_all(conn, settings)
+    assert rows(conn, songs) == [
+        ("name:otis redding|respect", "otis-redding-respect"),
+        ("isrc:USAT21200002", "otis-redding-shake"),
+        ("isrc:USAT21200003", "otis-redding-shake-2"),
+    ]
+    write_run(
+        settings,
+        found,
+        [
+            released("a", "Otis Redding", "Respect", isrc="USAT21200001"),
+            released("b", "Otis Redding", "Shake", isrc="USAT21200002"),
+            released("c", "Otis Redding", "Shake", isrc="USAT21200002"),
+            released("d", "Otis Redding", "Shake", isrc="USAT21200004"),
+        ],
+    )
+    for _ in range(2):
+        load_all(conn, settings)
+        assert rows(conn, songs) == [
+            ("isrc:USAT21200001", "otis-redding-respect"),
+            ("isrc:USAT21200002", "otis-redding-shake"),
+            ("isrc:USAT21200004", "otis-redding-shake-3"),
+        ]
+        assert rows(conn, RETIRED) == [("song", "otis-redding-shake-2", "isrc:USAT21200003")]
+
+
+def test_a_load_keeping_facts_merges_artists_a_rename_made_namesakes(
+    conn: psycopg.Connection, settings: Settings
+) -> None:
+    write_run(
+        settings,
+        listed(11),
+        [
+            released("a", "Azra", "Krivo", apple_artist_id="1"),
+            released("b", "Azra Band", "Balkan", apple_artist_id="2"),
+        ],
+    )
+    load_all(conn, settings, Catalog(artist_names={"1": "Azra", "2": "Azra Band"}))
+    assert rows(conn, ARTIST_SLUGS) == [("apple:1", "azra"), ("apple:2", "azra-band")]
+    renamed = Catalog(artist_names={"1": "Azra", "2": "Azra"})
+    credited = (
+        "select a.key, a.slug, string_agg(t.key, ',' order by t.key) from artists a"
+        " join track_artists c on c.artist_id = a.id join tracks t on t.id = c.track_id"
+        " group by a.id"
+    )
+    for _ in range(2):
+        load_all(conn, settings, renamed, keep_facts=True)
+        assert rows(conn, credited) == [("apple:1", "azra", "a,b")]
+        assert rows(conn, RETIRED) == [("artist", "azra-band", "apple:2")]
+
+
 def test_artists_get_former_states_they_began_or_released_songs_in(
     conn: psycopg.Connection, settings: Settings
 ) -> None:
@@ -949,6 +1072,7 @@ def test_tracks_saved_without_keys_get_them_played_or_not(
             "0010_artist_images.sql",
             "0011_artist_countries.sql",
             "0012_slugs.sql",
+            "0013_retired_slugs.sql",
         ]
         with pytest.raises(psycopg.errors.CheckViolation):
             conn.execute("insert into tracks (key, title, artist) values ('new', 'T', 'A')")

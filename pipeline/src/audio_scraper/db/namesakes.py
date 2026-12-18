@@ -1,10 +1,10 @@
-from collections import defaultdict
+from collections import Counter, defaultdict
 from collections.abc import Callable, Mapping
-from collections.abc import Set as AbstractSet
 
 from psycopg import Connection
 
 from audio_scraper.catalog.facts import ArtistFacts
+from audio_scraper.db.slugs import hand_over_artist_slugs
 
 type Namesake = tuple[int, str]
 type Namesakes = list[Namesake]
@@ -52,18 +52,20 @@ def merge_namesakes(conn: Connection, artists: Mapping[int, ArtistFacts]) -> dic
     return kept
 
 
-def merge_namesakes_again(conn: Connection, loaded_before: AbstractSet[int]) -> None:
+def merge_namesakes_again(conn: Connection, names_before: Mapping[int, str]) -> None:
     """Makes one artist again of namesakes an earlier load merged, which every load brings
-    back by their credit as new rows. Artists there before this load are the ones the last
-    load kept, so two or more of them in a group were told apart; stored facts can't show
-    that, as an id another artist already holds is not stored twice."""
+    back by their credit as new rows. Artists there before this load under one name are ones
+    the last load kept apart; stored facts can't show that, as an id another artist already
+    holds is not stored twice. Two that only share a name since a rename this load are merged.
+    names_before is each artist's folded name before this load."""
 
     def kept_apart_before(namesakes: Namesakes) -> bool:
-        return sum(artist_id in loaded_before for artist_id, _ in namesakes) > 1
+        names = Counter(names_before[i] for i, _ in namesakes if i in names_before)
+        return any(count > 1 for count in names.values())
 
     def kept_before(found: Namesake) -> tuple[bool, bool, str]:
         artist_id, key = found
-        return (artist_id not in loaded_before, False, key)
+        return (artist_id not in names_before, False, key)
 
     _merge(conn, kept_apart_before, kept_before)
 
@@ -78,9 +80,11 @@ def _merge(conn: Connection, told_apart: ToldApart, rank: Rank) -> list[tuple[in
         if len(namesakes) == 1 or told_apart(namesakes):
             continue
         ranked = sorted(namesakes, key=rank)
-        survivor = ranked[0][0]
-        merged = [artist_id for artist_id, _ in ranked[1:]]
+        done.append((ranked[0][0], [artist_id for artist_id, _ in ranked[1:]]))
+    hand_over_artist_slugs(conn, [(gone, kept) for kept, merged in done for gone in merged])
+    for survivor, merged in done:
         conn.execute(MOVE_CREDITS_TO_SURVIVOR, {"kept": survivor, "merged": merged})
-        conn.execute("delete from artists where id = any(%s)", (merged,))
-        done.append((survivor, merged))
+    if done:
+        every = [artist_id for _, merged in done for artist_id in merged]
+        conn.execute("delete from artists where id = any(%s)", (every,))
     return done
