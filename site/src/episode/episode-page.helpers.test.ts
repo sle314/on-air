@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { episodePageView } from "@/episode/episode-page.helpers";
+import { episodePageView, episodeRedirect } from "@/episode/episode-page.helpers";
 import type { Episode, TracklistEntry } from "@/episode/queries";
 
 const t = (key: string, values?: Record<string, string | number>) =>
@@ -53,5 +53,33 @@ describe("episodePageView", () => {
     const listed = episodePageView(episode, [song], t);
     expect(listed.noSongs).toBe(false);
     expect(listed.songRows.map((row) => row.title)).toEqual(["Balkan"]);
+  });
+});
+
+describe("episodeRedirect", () => {
+  const address = { id: 12, airDate: "2025-11-07" };
+
+  it("leaves an episode's own address alone", () => {
+    expect(episodeRedirect("12-2025-11-07", address)).toBeUndefined();
+  });
+
+  it("sends any other spelling of its address to its own", () => {
+    for (const ref of [
+      "12",
+      "12-2025-11-08",
+      "12-2025-11-07-x",
+      "12-anything",
+      "12%2D2025-11-07",
+      "12%2d2025-11-07",
+      "%31%32-2025-11-07",
+      "12-цеца",
+      encodeURIComponent("12-цеца"),
+    ]) {
+      expect(episodeRedirect(ref, address)).toBe("/episodes/12-2025-11-07");
+    }
+  });
+
+  it("decides nothing for an episode that doesn't exist", () => {
+    expect(episodeRedirect("12-2025-11-07", undefined)).toBeUndefined();
   });
 });

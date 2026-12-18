@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { Artwork } from "@/artwork/artwork";
 import { DrillList } from "@/drill/drill-list";
-import { episodePageView } from "@/episode/episode-page.helpers";
+import { episodePageView, episodeRedirect } from "@/episode/episode-page.helpers";
 import {
   ApproximateNote,
   EpisodeFacts,
@@ -37,6 +37,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function EpisodePage({ params }: Props) {
   const episode = await fromRef(params, getEpisode);
   if (!episode) notFound();
+  const canonical = episodeRedirect((await params).ref, episode);
+  if (canonical) permanentRedirect(canonical);
   const t = await getTranslations();
   const songs = episode.analysed ? await tracklist(episode.id) : [];
   const view = episodePageView(episode, songs, t);

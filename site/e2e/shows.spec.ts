@@ -86,6 +86,23 @@ test("an episode not analysed says so", async ({ page }) => {
   await expect(page.getByText("has not been analysed yet")).toBeVisible();
 });
 
+test("an episode opens under its own address only", async ({ page }) => {
+  await page.goto("/shows/sample-show/episodes");
+  const own = await page.locator('main a[href$="-2025-11-07"]').first().getAttribute("href");
+  if (!own) throw new Error("the episode has no link");
+  const id = own.replace(/^\/episodes\/(\d+)-.*$/, "$1");
+  for (const other of [`/episodes/${id}`, `/episodes/${id}-2025-11-08`, `${own}-x`]) {
+    await page.goto(other);
+    await expect(page).toHaveURL(new RegExp(`${own}$`));
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Sample Show - 07112025" }),
+    ).toBeVisible();
+  }
+  const response = await page.goto(own);
+  expect(response?.request().redirectedFrom()).toBeNull();
+  await expect(page).toHaveURL(new RegExp(`${own}$`));
+});
+
 test("the episodes tab lists episodes newest or oldest first, each with a listen link", async ({
   page,
 }) => {
