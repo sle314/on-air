@@ -18,7 +18,8 @@ cd pipeline
 uv sync
 uv run audio-scraper episodes glazbeni-kurikulum   # every episode of a show, and missing weeks
 uv run audio-scraper analyze <link-or-file>         # tracklist, compared with the published one
-uv run audio-scraper backfill glazbeni-kurikulum   # every episode, newest first; resumable
+uv run audio-scraper backfill glazbeni-kurikulum   # every episode, newest first; resumable;
+                                                    # then catches up the index
 uv run audio-scraper index                          # fingerprint songs of analysed episodes
 uv run audio-scraper load                           # results into Postgres; safe to repeat
                                                     # says what's new (--all lists every change)
@@ -63,9 +64,11 @@ Every identified song is also fingerprinted into a local index (`pipeline/data/i
 the stretch of the episode where it played. Clips are checked against it before Shazam, so a song
 the show plays again costs no Shazam call. Every 10th clip the index answers is checked with
 Shazam as well, which wins and is logged if they disagree (`AUDIO_SCRAPER_INDEX_AUDIT_EVERY`, 0 turns
-it off). `index` catches up on episodes analysed before a song was indexed. An index fingerprinted
-an older way is moved to `stale-format-<n>/` inside it on the next run, keeping the recordings it
-was told to drop; `index` then fingerprints the analysed episodes again.
+it off). After its new episodes, `backfill` catches up on episodes analysed before a song was
+indexed, downloading their audio again (`--no-catch-up-index` leaves that out; `index` does only
+that). An index fingerprinted an older way is moved to `stale-format-<n>/` inside it on the next
+run, keeping the recordings it was told to drop; the catch-up then fingerprints the analysed
+episodes again.
 
 `load` applies the SQL migrations in `src/audio_scraper/db/migrations/` and upserts every show,
 listed episode and finished run, then says what changed since the last load: new shows, newly

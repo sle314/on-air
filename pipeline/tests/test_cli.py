@@ -87,6 +87,29 @@ def test_backfill_analyses_newest_first_and_summarises(fake_runtime: Settings) -
     assert "episodes analysed" in result.output
     assert "2026-12-18" in result.output
     assert (fake_runtime.listings_dir / "glazbeni-kurikulum" / "episodes.json").exists()
+    assert "Indexed 0 new recordings." in result.output
+
+
+def test_backfill_catches_up_the_index_after_the_new_episodes(
+    fake_runtime: Settings, monkeypatch: pytest.MonkeyPatch, music_file: Path
+) -> None:
+    monkeypatch.setattr(FakeSource, "audio_file", music_file)
+    analysed_before_the_index(fake_runtime)
+    result = runner.invoke(app, ["backfill", "glazbeni-kurikulum", "--limit", "1"])
+    assert result.exit_code == 0, result.output
+    said = " ".join(result.output.split())
+    assert said.index("episodes analysed") < said.index("Indexed 2 new recordings.")
+
+
+def test_backfill_can_leave_the_index_catch_up_out(
+    fake_runtime: Settings, monkeypatch: pytest.MonkeyPatch, music_file: Path
+) -> None:
+    monkeypatch.setattr(FakeSource, "audio_file", music_file)
+    analysed_before_the_index(fake_runtime)
+    args = ["backfill", "glazbeni-kurikulum", "--limit", "1", "--no-catch-up-index"]
+    result = runner.invoke(app, args)
+    assert result.exit_code == 0, result.output
+    assert "Indexed" not in result.output
 
 
 UNAVAILABLE = "video unavailable"
@@ -123,13 +146,10 @@ def test_backfill_shows_what_finished_before_a_recognizer_outage(
     assert "progress is saved" in said
 
 
-def test_index_reports_recordings_it_added(
-    fake_runtime: Settings, monkeypatch: pytest.MonkeyPatch, music_file: Path
-) -> None:
+def analysed_before_the_index(settings: Settings) -> None:
     """A run analysed before the index existed: two songs, each matched on two clips."""
-    monkeypatch.setattr(FakeSource, "audio_file", music_file)
     scanned = episode().model_copy(update={"url": "fake://before-the-index"})
-    store = JsonStore(episode_dir(fake_runtime.runs_dir, scanned))
+    store = JsonStore(episode_dir(settings.runs_dir, scanned))
     store.write(EPISODE, scanned)
     store.write(
         CLIPS,
@@ -140,6 +160,13 @@ def test_index_reports_recordings_it_added(
     )
     store.write(PLAYS, [play("a", 0).model_copy(update={"end_s": 32}), play("b", 60)])
     store.write(RUN, RunRecord(params=AnalysisParams(step_s=20), clips=4, failed=0))
+
+
+def test_index_reports_recordings_it_added(
+    fake_runtime: Settings, monkeypatch: pytest.MonkeyPatch, music_file: Path
+) -> None:
+    monkeypatch.setattr(FakeSource, "audio_file", music_file)
+    analysed_before_the_index(fake_runtime)
     result = runner.invoke(app, ["index"])
     assert result.exit_code == 0, result.output
     assert "Indexed 2 new recordings." in result.output

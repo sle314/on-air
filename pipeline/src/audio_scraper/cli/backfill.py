@@ -5,6 +5,7 @@ from rich.markup import escape
 from rich.progress import Progress
 from rich.table import Table
 
+from audio_scraper.cli.index import catch_up_index
 from audio_scraper.cli.runtime import console, outage_message, run
 from audio_scraper.config import Settings
 from audio_scraper.context import Context
@@ -31,6 +32,13 @@ def backfill_command(
     retry_given_up: Annotated[
         bool, typer.Option(help=f"Try again episodes that failed {GIVE_UP_AFTER} times")
     ] = False,
+    catch_up: Annotated[
+        bool,
+        typer.Option(
+            "--catch-up-index/--no-catch-up-index",
+            help="Then fingerprint the songs of earlier episodes not yet in the index",
+        ),
+    ] = True,
 ) -> None:
     """Analyse a show's episodes from the newest to the oldest, skipping finished ones."""
     settings = Settings()
@@ -61,7 +69,9 @@ def backfill_command(
         _list(done.skipped)
     if done.outage:
         console.print(f"[red]{escape(outage_message(done.outage))}[/red]")
-    if done.skipped or done.outage:
+    # After the new episodes, so they never wait on the hours a first catch-up can take.
+    indexed = catch_up_index(settings) if catch_up and not done.outage else True
+    if done.skipped or done.outage or not indexed:
         raise typer.Exit(1)
 
 

@@ -54,6 +54,7 @@ ignore = [
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "PLR2004", "ANN", "INP001", "ASYNC240"]
+"src/audio_scraper/cli/**" = ["PLR0913"]  # each command-line option is a Typer parameter
 
 [tool.ty.environment]
 python-version = "3.14"
