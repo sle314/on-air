@@ -31,6 +31,10 @@ RECORDINGS_WITHOUT_SLUG = """
     select t.id, t.recording from tracks t
     where t.id = any(%s)
         and not exists (select from recording_slugs s where s.recording = t.recording)
+        and not exists (
+            select from retired_slugs back where back.kind = 'song' and back.was = t.recording
+                and not exists (select from recording_slugs holder where holder.slug = back.slug)
+        )
 """
 DROP_SLUGS_OF_GONE_RECORDINGS = """
     delete from recording_slugs s
@@ -42,6 +46,10 @@ HANDABLE_ARTIST_SLUGS = """
     join artists gone on gone.id = merge.gone
     join artists heir on heir.id = merge.heir
     where gone.slug is not null and heir.slug is null
+        and not exists (
+            select from retired_slugs back where back.kind = 'artist' and back.was = heir.key
+                and not exists (select from artists holder where holder.slug = back.slug)
+        )
     order by merge.rank
 """
 
@@ -79,8 +87,9 @@ def _free_slug(base: str, held: AbstractSet[str], wanted: AbstractSet[str]) -> s
 
 
 def hand_over_artist_slugs(conn: Connection, merged_into: Sequence[tuple[int, int]]) -> None:
-    """Gives each (merged artist, artist kept) survivor without a slug the slug of the first
-    artist merged into it, so the old address leads to it. Call before deleting the merged."""
+    """Gives each (merged artist, artist kept) survivor without a slug, nor one of its own to
+    take back, the slug of the first artist merged into it, so the old address leads to it.
+    Call before deleting the merged."""
     if not merged_into:
         return
     gone, heirs = [g for g, _ in merged_into], [h for _, h in merged_into]

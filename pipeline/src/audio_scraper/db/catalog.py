@@ -59,6 +59,16 @@ DROP_MERGED = f"""
 delete from artists named
 where {_NAME_ONLY} and exists ({_SAME_IDENTIFIED_ARTIST})
 """  # noqa: S608 - only constant text is interpolated
+# An artist whose songs all went to a new key, such as a new Apple id, is that artist.
+UNCREDITED_INTO_NAMESAKE = """
+select gone.id, min(heir.id) from artists gone
+join artists heir on heir.name_key = gone.name_key and heir.slug is null
+    and exists (select from track_artists c where c.artist_id = heir.id)
+where gone.slug is not null
+    and not exists (select from track_artists c where c.artist_id = gone.id)
+group by gone.id having count(*) = 1
+order by gone.id
+"""
 DROP_UNCREDITED = (
     "delete from artists a where not exists (select from track_artists c where c.artist_id = a.id)"
 )
@@ -213,4 +223,5 @@ def merge_duplicates(conn: Connection) -> None:
     conn.execute(MOVE_CREDITS_TO_IDENTIFIED)
     hand_over_artist_slugs(conn, conn.execute(MERGED_INTO_IDENTIFIED).fetchall())
     conn.execute(DROP_MERGED)
+    hand_over_artist_slugs(conn, conn.execute(UNCREDITED_INTO_NAMESAKE).fetchall())
     conn.execute(DROP_UNCREDITED)
