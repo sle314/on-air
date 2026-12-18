@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page, type Route, test } from "@playwright/test";
 
-import { section } from "./sections";
+import { fromField, section } from "./sections";
 
 /** Sets a field as picking from its list does: the whole value at once, in the input event
  * Firefox sends (a plain Event) or the one Chrome sends (replacement text). */
@@ -59,7 +59,7 @@ test("stats count a show's episodes in a date range, then picked ones", async ({
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Stats" }).click();
   await expect(page).toHaveURL(/\/stats\?show=sample-show$/);
   await expect(page.getByLabel("Show", { exact: true })).toHaveValue("sample-show");
-  await page.getByLabel("From", { exact: true }).fill("2026-01-01");
+  await (await fromField(page)).fill("2026-01-01");
   await expect(page).toHaveURL(/from=2026-01-01/);
   await expect(page.getByText("Counted from 3 analysed episodes")).toBeVisible();
   const songs = section(page, "Most played songs");
@@ -104,7 +104,7 @@ test("chips name the filters in use and remove them one at a time or all at once
 test("Back restores the filters the page had before", async ({ page }) => {
   await page.goto("/stats?show=sample-show");
   await expect(page.getByText("Counted from 5 analysed episodes")).toBeVisible();
-  const from = page.getByLabel("From", { exact: true });
+  const from = await fromField(page);
   await from.fill("2026-01-01");
   await expect(page.getByText("Counted from 3 analysed episodes")).toBeVisible();
   await page.goBack();
@@ -116,7 +116,7 @@ test("Back restores the filters the page had before", async ({ page }) => {
 test("a date typed key by key applies once, when its year is whole", async ({ page }) => {
   await page.goto("/stats?show=sample-show");
   await expect(page.getByText("Counted from 5 analysed episodes")).toBeVisible();
-  const from = page.getByLabel("From", { exact: true });
+  const from = await fromField(page);
   // On the root, which outlives the field: a new date remounts it.
   await page.evaluate(() => {
     const root = document.documentElement;
@@ -171,7 +171,7 @@ test("picks a new date range leaves out are dropped", async ({ page }) => {
   await page.keyboard.press("Escape");
   await expect(page.getByText("Counted from 1 picked episode")).toBeVisible();
 
-  await page.getByLabel("From", { exact: true }).fill("2026-02-01");
+  await (await fromField(page)).fill("2026-02-01");
   await expect(page).toHaveURL(/from=2026-02-01/);
   await expect(page.getByText("Counted from 2 analysed episodes")).toBeVisible();
   await expect(page.getByText(/picked/)).toHaveCount(0);
@@ -230,7 +230,7 @@ test("results stay in view, marked busy, while the next ones load", async ({ pag
     if (route.request().headers().rsc === "1") await held;
     await route.continue();
   });
-  await page.getByLabel("From", { exact: true }).fill("2026-01-01");
+  await (await fromField(page)).fill("2026-01-01");
   await expect(results).toHaveAttribute("aria-busy", "true");
   await expect(results.getByRole("link", { name: "Red Right Hand" }).first()).toBeVisible();
   release();
@@ -479,7 +479,7 @@ test("a picked artist rides along when a filter changes", async ({ page }) => {
   await page.goto("/stats/highlights?show=sample-show&artist=Queen");
   const highlights = page.getByRole("region", { name: "Highlights" });
   await expect(highlights.getByRole("heading", { name: "Queen" })).toBeVisible();
-  await page.getByLabel("From", { exact: true }).fill("2026-01-01");
+  await (await fromField(page)).fill("2026-01-01");
   await expect(page).toHaveURL(/from=2026-01-01/);
   await expect(page).toHaveURL(/artist=Queen/);
   await expect(page.getByLabel("Artist", { exact: true })).toHaveValue("Queen");

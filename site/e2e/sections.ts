@@ -1,4 +1,4 @@
-import type { Locator, Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 /** The section under a heading, within `scope`, so a name that appears in several lists is
  * found once. */
@@ -32,4 +32,16 @@ export async function serveImages(page: Page, url: string) {
   await page.route(url, (route) =>
     route.fulfill({ contentType: "image/png", body: Buffer.from(PIXEL, "base64") }),
   );
+}
+
+/** The "From" date field once React has hydrated it: typed into earlier, on a slow machine, the
+ * date is dropped and nothing loads. */
+export async function fromField(page: Page): Promise<Locator> {
+  const field = page.getByLabel("From", { exact: true });
+  await expect
+    .poll(() =>
+      field.evaluate((input) => Object.keys(input).some((key) => key.startsWith("__reactProps$"))),
+    )
+    .toBe(true);
+  return field;
 }
