@@ -59,11 +59,25 @@ DROP_MERGED = f"""
 delete from artists named
 where {_NAME_ONLY} and exists ({_SAME_IDENTIFIED_ARTIST})
 """  # noqa: S608 - only constant text is interpolated
-# An artist whose songs all went to a new key, such as a new Apple id, is that artist.
+ARTIST_CREDITS = (
+    "select c.artist_id, c.track_id, t.recording from track_artists c"
+    " join tracks t on t.id = c.track_id"
+)
+# An artist whose songs all went to a new key, such as a new Apple id, is that artist; a
+# namesake credited only on other songs is someone else.
 UNCREDITED_INTO_NAMESAKE = """
+with credited_before (artist_id, track_id, recording) as (
+    select * from unnest(%s::bigint[], %s::bigint[], %s::text[])
+)
 select gone.id, min(heir.id) from artists gone
 join artists heir on heir.name_key = gone.name_key and heir.slug is null
-    and exists (select from track_artists c where c.artist_id = heir.id)
+    and exists (
+        select from track_artists c
+        join tracks t on t.id = c.track_id
+        join credited_before was on was.artist_id = gone.id
+            and (was.track_id = t.id or was.recording = t.recording)
+        where c.artist_id = heir.id
+    )
 where gone.slug is not null
     and not exists (select from track_artists c where c.artist_id = gone.id)
 group by gone.id having count(*) = 1
@@ -218,10 +232,19 @@ def rekey_versions(conn: Connection) -> None:
         cursor.executemany("update tracks set version_key = %s where id = %s", changed)
 
 
-def merge_duplicates(conn: Connection) -> None:
+def merge_duplicates(
+    conn: Connection, credits_before: Sequence[tuple[int, int, str | None]]
+) -> None:
+    """credits_before is each (artist id, track id, recording) credit before this load."""
     conn.execute(ADOPT_RECORDINGS)
     conn.execute(MOVE_CREDITS_TO_IDENTIFIED)
     hand_over_artist_slugs(conn, conn.execute(MERGED_INTO_IDENTIFIED).fetchall())
     conn.execute(DROP_MERGED)
-    hand_over_artist_slugs(conn, conn.execute(UNCREDITED_INTO_NAMESAKE).fetchall())
+    columns = (
+        [artist_id for artist_id, _, _ in credits_before],
+        [track_id for _, track_id, _ in credits_before],
+        [recording for _, _, recording in credits_before],
+    )
+    heirs = conn.execute(UNCREDITED_INTO_NAMESAKE, columns)
+    hand_over_artist_slugs(conn, heirs.fetchall())
     conn.execute(DROP_UNCREDITED)

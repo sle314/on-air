@@ -827,6 +827,24 @@ def test_an_artist_whose_songs_all_move_to_a_new_apple_id_keeps_its_address(
     assert dump(conn) == loaded
 
 
+def test_a_namesake_new_on_other_songs_does_not_get_a_gone_artists_address(
+    conn: psycopg.Connection, settings: Settings
+) -> None:
+    first = listed(11)
+    write_run(settings, first, [released("a", "Foo", "Bar", apple_artist_id="1")])
+    load_all(conn, settings, Catalog(artist_names={"1": "Foo"}))
+    assert rows(conn, ARTIST_SLUGS) == [("apple:1", "foo")]
+    write_run(settings, first, [released("a", "Baz", "Bar", apple_artist_id="3")])
+    write_run(settings, listed(12), [released("c", "Foo", "Qux", apple_artist_id="9")])
+    other_foo = Catalog(artist_names={"3": "Baz", "9": "Foo"})
+    load_all(conn, settings, other_foo)
+    assert rows(conn, ARTIST_SLUGS) == [("apple:3", "baz"), ("apple:9", "foo-2")]
+    assert rows(conn, RETIRED) == [("artist", "foo", "apple:1")]
+    loaded = dump(conn)
+    load_all(conn, settings, other_foo)
+    assert dump(conn) == loaded
+
+
 def test_a_merge_survivor_takes_back_its_own_address_and_retires_the_merged_ones(
     conn: psycopg.Connection, settings: Settings
 ) -> None:

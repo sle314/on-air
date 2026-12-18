@@ -10,6 +10,7 @@ from audio_scraper.catalog.facts import KnownFacts
 from audio_scraper.catalog.store import Catalog
 from audio_scraper.config import Settings
 from audio_scraper.db.catalog import (
+    ARTIST_CREDITS,
     TrackWriter,
     fill_missing_keys,
     merge_duplicates,
@@ -80,6 +81,7 @@ def load_all(
         before = snapshot(conn)
         names_before = dict(conn.execute("select id, name_key from artists").fetchall())
         recordings_before = dict(conn.execute(TRACK_RECORDINGS).fetchall())
+        credits_before = conn.execute(ARTIST_CREDITS).fetchall()
         for show in shows:
             show_id = upsert(conn, SHOWS, show_row(show))
             listing = _listing(JsonStore(settings.listings_dir / show.slug))
@@ -91,7 +93,7 @@ def load_all(
             _load_or_skip(conn, JsonStore(run_dir), listed, tracks) for run_dir in finished_runs
         ]
         fill_missing_keys(conn)
-        merge_duplicates(conn)
+        merge_duplicates(conn, credits_before)
         rekey_versions(conn)
         if keep_facts:
             merge_namesakes_again(conn, names_before)
