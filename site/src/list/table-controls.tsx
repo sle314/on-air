@@ -1,41 +1,52 @@
-import { ChevronLeft, ChevronRight } from "lucide-react";
-import Link from "next/link";
 import type { ReactNode } from "react";
-import type { Translate } from "@/i18n/index";
-import { LETTERS, type Letter, pageNumbers } from "@/list/table";
-import { cn } from "@/shared/utils";
-
-/** The table messages the controls need, from whichever translator the page has. */
-export type TableText = Translate<"all" | "other" | "previous" | "next" | "page">;
-
-const PILL = "min-w-8 rounded-md px-2 py-1 text-center text-sm";
-const CURRENT = "bg-secondary font-medium text-secondary-foreground";
-const OTHER = "text-muted-foreground hover:bg-muted hover:text-foreground";
+import type { Letter } from "@/list/table";
+import {
+  choicesView,
+  letterBarView,
+  paginationView,
+  type TableText,
+} from "@/list/table-controls.helpers";
+import {
+  ChoiceNav,
+  ControlLabel,
+  LetterNav,
+  MissingLetter,
+  NextArrow,
+  PageGap,
+  PageNav,
+  PillLink,
+  PreviousArrow,
+  StepLink,
+  StepText,
+  StepUnavailable,
+} from "@/list/table-controls.style";
 
 /** Links that switch between views, marking the current one. */
 export function Choices<Value extends string>({
   label,
   current,
   choices,
-  className,
+  end,
 }: {
   label: string;
   current: Value;
   choices: { value: Value; text: string; href: string }[];
-  className?: string;
+  /** Pushed to the far end of the row it shares. */
+  end?: boolean;
 }) {
+  const view = choicesView(current, choices);
   return (
-    <nav aria-label={label} className={cn("flex flex-wrap items-center gap-1", className)}>
-      <span className="mr-1 text-sm text-muted-foreground">{label}</span>
-      {choices.map((choice) => (
+    <ChoiceNav label={label} end={end}>
+      <ControlLabel>{label}</ControlLabel>
+      {view.choices.map((choice) => (
         <ChoiceLink
           key={choice.value}
           href={choice.href}
-          current={choice.value === current}
+          current={choice.current}
           text={choice.text}
         />
       ))}
-    </nav>
+    </ChoiceNav>
   );
 }
 
@@ -53,26 +64,25 @@ export function LetterBar({
   available: Letter[];
   hrefFor: (letter: Letter | null) => string;
 }) {
+  const view = letterBarView(current, available, hrefFor, t);
   return (
-    <nav aria-label={label} className="flex flex-wrap items-center gap-0.5">
-      <span className="mr-1 text-sm text-muted-foreground">{label}</span>
-      <ChoiceLink href={hrefFor(null)} current={current === null} text={t("all")} />
-      {LETTERS.map((letter) =>
-        available.includes(letter) ? (
+    <LetterNav label={label}>
+      <ControlLabel>{label}</ControlLabel>
+      <ChoiceLink href={view.all.href} current={view.all.current} text={view.all.text} />
+      {view.letters.map((letter) =>
+        letter.linked ? (
           <ChoiceLink
-            key={letter}
-            href={hrefFor(letter)}
-            current={letter === current}
-            text={letter.toUpperCase()}
-            label={letter === "#" ? t("other") : undefined}
+            key={letter.letter}
+            href={letter.href}
+            current={letter.current}
+            text={letter.text}
+            label={letter.label}
           />
         ) : (
-          <span key={letter} className={cn(PILL, "text-muted-foreground/40")} aria-hidden="true">
-            {letter.toUpperCase()}
-          </span>
+          <MissingLetter key={letter.letter}>{letter.text}</MissingLetter>
         ),
       )}
-    </nav>
+    </LetterNav>
   );
 }
 
@@ -92,43 +102,39 @@ export function Pagination({
   /** Off where paging one list among several shouldn't jump to the top of the page. */
   scroll?: boolean;
 }) {
-  if (pages <= 1) return null;
+  const view = paginationView(page, pages, hrefFor, t);
+  if (view.hidden) return null;
   return (
-    <nav aria-label={label} className="flex flex-wrap items-center gap-1">
+    <PageNav label={label}>
       <Step
-        href={page > 1 ? hrefFor(page - 1) : null}
+        href={view.previous.href}
         rel="prev"
-        text={t("previous")}
+        text={view.previous.text}
         scroll={scroll}
-      >
-        <ChevronLeft aria-hidden="true" className="size-4 sm:hidden" />
-      </Step>
-      {pageNumbers(page, pages).map((number, index) =>
-        number === "gap" ? (
-          // biome-ignore lint/suspicious/noArrayIndexKey: a gap has no identity but its place
-          <span key={`gap-${index}`} className={cn(PILL, "text-muted-foreground")}>
-            …
-          </span>
+        before={<PreviousArrow />}
+      />
+      {view.numbers.map((number) =>
+        number.gap ? (
+          <PageGap key={number.key} />
         ) : (
           <ChoiceLink
-            key={number}
-            href={hrefFor(number)}
-            current={number === page}
-            text={String(number)}
-            label={t("page", { page: number })}
+            key={number.key}
+            href={number.href}
+            current={number.current}
+            text={number.text}
+            label={number.label}
             scroll={scroll}
           />
         ),
       )}
       <Step
-        href={page < pages ? hrefFor(page + 1) : null}
+        href={view.next.href}
         rel="next"
-        text={t("next")}
+        text={view.next.text}
         scroll={scroll}
-      >
-        <ChevronRight aria-hidden="true" className="size-4 sm:hidden" />
-      </Step>
-    </nav>
+        after={<NextArrow />}
+      />
+    </PageNav>
   );
 }
 
@@ -146,15 +152,15 @@ function ChoiceLink({
   scroll?: boolean;
 }) {
   return (
-    <Link
+    <PillLink
       href={href}
       scroll={scroll}
       aria-current={current ? "page" : undefined}
       aria-label={label}
-      className={cn(PILL, current ? CURRENT : OTHER)}
+      current={current}
     >
       {text}
-    </Link>
+    </PillLink>
   );
 }
 
@@ -164,27 +170,28 @@ function Step({
   rel,
   text,
   scroll,
-  children,
+  before,
+  after,
 }: {
   href: string | null;
   rel: "prev" | "next";
   text: string;
   scroll: boolean;
-  children: ReactNode;
+  before?: ReactNode;
+  after?: ReactNode;
 }) {
   const content = (
     <>
-      {rel === "prev" && children}
-      <span className="max-sm:sr-only">{text}</span>
-      {rel === "next" && children}
+      {before}
+      <StepText>{text}</StepText>
+      {after}
     </>
   );
-  const shape = "inline-flex items-center";
   return href ? (
-    <Link href={href} rel={rel} scroll={scroll} className={cn(PILL, shape, OTHER)}>
+    <StepLink href={href} rel={rel} scroll={scroll}>
       {content}
-    </Link>
+    </StepLink>
   ) : (
-    <span className={cn(PILL, shape, "text-muted-foreground/40")}>{content}</span>
+    <StepUnavailable>{content}</StepUnavailable>
   );
 }

@@ -1,0 +1,21 @@
+import type { CountryFilter } from "@/countries/filter";
+import { type Country, type CountryText, countrySummary } from "@/countries/names";
+import { withQuery } from "@/shared/urls";
+
+export const countryFieldsView = (offered: Country[], filter: CountryFilter) => ({
+  options: offered.map((country) => ({ value: country.code, label: country.name })),
+  // Keyed by the pick, so a radio left over from before a link changed the filter goes.
+  only: { picked: !filter.except, key: String(!filter.except) },
+  except: { picked: filter.except, key: String(filter.except) },
+});
+
+export const countryFilterFormView = (
+  action: string,
+  keep: Record<string, string>,
+  filter: CountryFilter,
+  t: CountryText,
+) => ({
+  summary: countrySummary(filter, t),
+  kept: Object.entries(keep).map(([name, value]) => ({ name, value })),
+  clearHref: filter.countries.length > 0 ? withQuery(action, new URLSearchParams(keep)) : null,
+});

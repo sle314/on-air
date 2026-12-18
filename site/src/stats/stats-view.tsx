@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
-import { namedCountries } from "@/countries/country-filter";
+import { namedCountries } from "@/countries/names";
 import { OverviewList, OverviewListLoading } from "@/drill/overview-list";
 import { anyOfList } from "@/i18n/format";
 import { artistRow, songRow } from "@/list/rows";

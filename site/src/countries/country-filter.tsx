@@ -1,53 +1,21 @@
-import Form from "next/form";
+import { countryFieldsView, countryFilterFormView } from "@/countries/country-filter.helpers";
+import {
+  CountryDetails,
+  CountryFieldsBox,
+  CountryFilterRow,
+  CountryForm,
+  CountrySummary,
+  ModeFieldset,
+  ModeLabel,
+  ModeLegend,
+  ModeRadio,
+  PickLegend,
+} from "@/countries/country-filter.style";
 import type { CountryFilter } from "@/countries/filter";
-import { allOfList, anyOfList, countryName, type FormerState } from "@/i18n/format";
-import type { Translate } from "@/i18n/index";
-import { locale } from "@/i18n/index";
+import type { Country, CountryText } from "@/countries/names";
 import { ChoiceList } from "@/shared/choice-list";
 import { ClearLink } from "@/shared/clear-link";
 import { Button } from "@/shared/ui/button";
-import { withQuery } from "@/shared/urls";
-
-/** The country messages the filter needs, from the `countries` namespace. */
-export type CountryText = Translate<
-  | `former.${FormerState}`
-  | "any"
-  | "only"
-  | "except"
-  | "pick"
-  | "mode"
-  | "onlyChoice"
-  | "exceptChoice"
-  | "apply"
-  | "clear"
->;
-
-export interface Country {
-  code: string;
-  name: string;
-}
-
-const collator = new Intl.Collator(locale);
-
-/** A country's name, a former state's from the `countries` messages. */
-export const localCountryName = (code: string, t: Translate<`former.${FormerState}`>) =>
-  countryName(code, (former) => t(`former.${former}`));
-
-/** Country codes with their names, sorted by name. */
-export function namedCountries(codes: Iterable<string>, t: CountryText): Country[] {
-  return [...new Set(codes)]
-    .map((code) => ({ code, name: localCountryName(code, t) }))
-    .sort((a, b) => collator.compare(a.name, b.name));
-}
-
-/** What the filter keeps, e.g. "Only from Serbia or Yugoslavia". */
-export function countrySummary(filter: CountryFilter, t: CountryText): string {
-  if (filter.countries.length === 0) return t("any");
-  const names = namedCountries(filter.countries, t).map((country) => country.name);
-  return filter.except
-    ? t("except", { countries: allOfList(names) })
-    : t("only", { countries: anyOfList(names) });
-}
 
 /** Checkboxes for the offered countries and the choice of keeping or leaving out the checked
  * ones, for a GET form: they submit as `country` repeated and `except=1`. */
@@ -60,57 +28,31 @@ export function CountryFields({
   filter: CountryFilter;
   t: CountryText;
 }) {
+  const view = countryFieldsView(offered, filter);
   return (
-    <div className="space-y-3 text-sm">
+    <CountryFieldsBox>
       <fieldset>
-        <legend className="mb-2 text-muted-foreground">{t("pick")}</legend>
-        <ChoiceList
-          name="country"
-          options={offered.map((country) => ({ value: country.code, label: country.name }))}
-          picked={filter.countries}
-        />
+        <PickLegend>{t("pick")}</PickLegend>
+        <ChoiceList name="country" options={view.options} picked={filter.countries} />
       </fieldset>
-      <fieldset className="flex flex-wrap items-center gap-x-4 gap-y-1">
-        <legend className="sr-only">{t("mode")}</legend>
-        <label className="flex items-center gap-2">
-          <input
-            type="radio"
-            key={String(!filter.except)}
-            name="except"
-            value=""
-            defaultChecked={!filter.except}
-            className="accent-primary"
-          />
+      <ModeFieldset>
+        <ModeLegend>{t("mode")}</ModeLegend>
+        <ModeLabel>
+          <ModeRadio key={view.only.key} name="except" value="" defaultChecked={view.only.picked} />
           {t("onlyChoice")}
-        </label>
-        <label className="flex items-center gap-2">
-          <input
-            type="radio"
-            key={String(filter.except)}
+        </ModeLabel>
+        <ModeLabel>
+          <ModeRadio
+            key={view.except.key}
             name="except"
             value="1"
-            defaultChecked={filter.except}
-            className="accent-primary"
+            defaultChecked={view.except.picked}
           />
           {t("exceptChoice")}
-        </label>
-      </fieldset>
-    </div>
+        </ModeLabel>
+      </ModeFieldset>
+    </CountryFieldsBox>
   );
-}
-
-/** A link that drops the country filter, shown only while one is set. */
-function ClearCountries({
-  href,
-  filter,
-  t,
-}: {
-  href: string;
-  filter: CountryFilter;
-  t: CountryText;
-}) {
-  if (filter.countries.length === 0) return null;
-  return <ClearLink href={href}>{t("clear")}</ClearLink>;
 }
 
 /** A collapsible form that filters a table by country, keeping the given fields. */
@@ -128,23 +70,22 @@ export function CountryFilterForm({
   filter: CountryFilter;
   t: CountryText;
 }) {
+  const view = countryFilterFormView(action, keep, filter, t);
   return (
-    <div className="flex items-start gap-2">
-      <details className="min-w-0 flex-1 rounded-lg border px-3 py-2">
-        <summary className="cursor-pointer text-sm font-medium">
-          {countrySummary(filter, t)}
-        </summary>
-        <Form action={action} className="mt-3 space-y-3 pb-1">
-          {Object.entries(keep).map(([name, value]) => (
-            <input key={name} type="hidden" name={name} value={value} />
+    <CountryFilterRow>
+      <CountryDetails>
+        <CountrySummary>{view.summary}</CountrySummary>
+        <CountryForm action={action}>
+          {view.kept.map((field) => (
+            <input key={field.name} type="hidden" name={field.name} value={field.value} />
           ))}
           <CountryFields offered={offered} filter={filter} t={t} />
           <Button type="submit" size="sm">
             {t("apply")}
           </Button>
-        </Form>
-      </details>
-      <ClearCountries href={withQuery(action, new URLSearchParams(keep))} filter={filter} t={t} />
-    </div>
+        </CountryForm>
+      </CountryDetails>
+      {view.clearHref && <ClearLink href={view.clearHref}>{t("clear")}</ClearLink>}
+    </CountryFilterRow>
   );
 }

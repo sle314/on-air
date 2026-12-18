@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { photoCredit } from "@/artist/artist-photo";
+import { photoCredit } from "@/artist/artist-photo.helpers";
 
 describe("photoCredit", () => {
   const page = "https://commons.wikimedia.org/wiki/File:Sample.jpg";

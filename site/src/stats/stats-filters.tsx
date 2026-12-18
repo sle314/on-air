@@ -1,13 +1,9 @@
 import { ChevronDown, X } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import {
-  type Country,
-  CountryFields,
-  type CountryText,
-  countrySummary,
-} from "@/countries/country-filter";
+import { CountryFields } from "@/countries/country-filter";
 import type { CountryFilter } from "@/countries/filter";
+import { type Country, type CountryText, countrySummary } from "@/countries/names";
 import { airDate } from "@/i18n/format";
 import { ChoiceList } from "@/shared/choice-list";
 import { Dropdown } from "@/shared/dropdown";

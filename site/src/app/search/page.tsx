@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { CountryFilterForm, namedCountries } from "@/countries/country-filter";
+import { CountryFilterForm } from "@/countries/country-filter";
 import { parseCountries } from "@/countries/filter";
+import { namedCountries } from "@/countries/names";
 import { DrillList } from "@/drill/drill-list";
 import { artistRow, songRow } from "@/list/rows";
 import { nameKey } from "@/search/fold";

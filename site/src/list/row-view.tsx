@@ -1,7 +1,19 @@
-import { ExternalLink } from "lucide-react";
-import Link from "next/link";
-import { Fragment, type ReactElement } from "react";
+import { Fragment } from "react";
 import { Artwork } from "@/artwork/artwork";
+import { rowDetailView } from "@/list/row-view.helpers";
+import {
+  ListenIcon,
+  ListenLink,
+  RowAt,
+  RowBody,
+  RowCount,
+  RowDetailLine,
+  RowDetailLink,
+  RowHeading,
+  RowLine,
+  RowRank,
+  RowTitleLink,
+} from "@/list/row-view.style";
 import type { ListRow } from "@/list/rows";
 import { Badge } from "@/shared/ui/badge";
 
@@ -17,15 +29,8 @@ export function RowView({
   rankDigits?: number;
 }) {
   return (
-    <div className="flex items-center gap-3 py-2">
-      {rank !== undefined && (
-        <span
-          style={{ width: `${rankDigits}ch` }}
-          className="shrink-0 text-right text-sm tabular-nums text-muted-foreground"
-        >
-          {rank}
-        </span>
-      )}
+    <RowLine>
+      {rank !== undefined && <RowRank digits={rankDigits}>{rank}</RowRank>}
       {row.image !== undefined && (
         <Artwork
           src={row.image}
@@ -35,78 +40,43 @@ export function RowView({
           placement="rowThumbnail"
         />
       )}
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-x-2">
-          <Link href={row.href} className="font-medium hover:underline">
-            {row.title}
-          </Link>
+      <RowBody>
+        <RowHeading>
+          <RowTitleLink href={row.href}>{row.title}</RowTitleLink>
           {row.badge && <Badge variant={row.badge.variant}>{row.badge.text}</Badge>}
-        </div>
+        </RowHeading>
         <RowDetail row={row} />
-      </div>
-      {row.at && (
-        <span className="shrink-0 text-right text-sm tabular-nums text-muted-foreground max-sm:w-20">
-          {row.at}
-        </span>
-      )}
-      {row.count && (
-        <span className="shrink-0 text-sm tabular-nums text-muted-foreground">{row.count}</span>
-      )}
+      </RowBody>
+      {row.at && <RowAt>{row.at}</RowAt>}
+      {row.count && <RowCount>{row.count}</RowCount>}
       {row.listen && (
-        <a
-          href={row.listen.href}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label={row.listen.label}
-          className="flex shrink-0 items-center gap-1 text-sm text-muted-foreground hover:text-foreground hover:underline"
-        >
+        <ListenLink href={row.listen.href} label={row.listen.label}>
           {row.listen.text}
-          <ExternalLink aria-hidden="true" className="size-3.5" />
-        </a>
+          <ListenIcon />
+        </ListenLink>
       )}
-    </div>
+    </RowLine>
   );
 }
 
 function RowDetail({ row }: { row: ListRow }) {
-  const pieces: ReactElement[] = [];
-  if (row.artists) {
-    pieces.push(
-      <Fragment key="artists">
-        {row.artists.map((artist, index) => (
-          <Fragment key={artist.href}>
-            {index > 0 && ", "}
-            <QuietLink href={artist.href}>{artist.name}</QuietLink>
-          </Fragment>
-        ))}
-      </Fragment>,
-    );
-  }
-  if (row.detailLink) {
-    pieces.push(
-      <QuietLink key="show" href={row.detailLink.href}>
-        {row.detailLink.text}
-      </QuietLink>,
-    );
-  }
-  if (row.detail) pieces.push(<Fragment key="detail">{row.detail}</Fragment>);
-  if (pieces.length === 0) return null;
+  const view = rowDetailView(row);
+  if (view.hidden) return null;
   return (
-    <div className="truncate text-sm text-muted-foreground">
-      {pieces.map((piece, index) => (
+    <RowDetailLine>
+      {view.pieces.map((piece) => (
         <Fragment key={piece.key}>
-          {index > 0 && " · "}
-          {piece}
+          {piece.separated && " · "}
+          {piece.artists?.map((artist) => (
+            <Fragment key={artist.href}>
+              {artist.separated && ", "}
+              <RowDetailLink href={artist.href}>{artist.name}</RowDetailLink>
+            </Fragment>
+          ))}
+          {piece.link && <RowDetailLink href={piece.link.href}>{piece.link.text}</RowDetailLink>}
+          {piece.text}
         </Fragment>
       ))}
-    </div>
-  );
-}
-
-function QuietLink({ href, children }: { href: string; children: string }) {
-  return (
-    <Link href={href} className="hover:text-foreground hover:underline">
-      {children}
-    </Link>
+    </RowDetailLine>
   );
 }

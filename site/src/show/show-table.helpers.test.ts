@@ -1,0 +1,69 @@
+import { createTranslator } from "next-intl";
+import { describe, expect, it } from "vitest";
+import { artistRow } from "@/list/rows";
+import { showTableView } from "@/show/show-table.helpers";
+import { ARTIST_TABLE } from "@/show/table-specs";
+import { artistStat } from "@/testing/stats-rows";
+import messages from "../../messages/en.json";
+
+const t = createTranslator({ locale: "en", messages });
+const tc = createTranslator({ locale: "en", messages, namespace: "countries" });
+
+const artists = Array.from({ length: 30 }, (_, index) =>
+  artistStat(`Artist ${index + 1}`, {
+    id: index + 1,
+    nameKey: `artist ${index + 1}`,
+    slug: `artist-${index + 1}`,
+    countries: index % 2 === 0 ? ["GB"] : ["YU"],
+    plays: 100 - index,
+  }),
+);
+
+const table = {
+  all: artists,
+  spec: ARTIST_TABLE,
+  sortLabels: { plays: "Plays", recent: "Recent", name: "Name" },
+  base: "/x",
+  toRow: (artist: (typeof artists)[number]) => artistRow(artist, t),
+};
+
+describe("showTableView", () => {
+  it("links every sort and page from the address's state", () => {
+    const view = showTableView({ ...table, raw: { sort: "name", page: "2" } }, tc);
+    expect(view.empty).toBe(false);
+    expect(view.sorts.current).toBe("name");
+    expect(view.sorts.choices.map((choice) => choice.href)).toEqual([
+      "/x",
+      "/x?sort=recent",
+      "/x?sort=name",
+    ]);
+    expect(view.pages.page).toBe(2);
+    expect(view.pages.hrefFor(1)).toBe("/x?sort=name");
+    expect(view.letters.hrefFor("a")).toBe("/x?sort=name&letter=a");
+    expect(view.rows).toHaveLength(10);
+    expect(view.start).toBe(21);
+    expect(view.numbered).toBe(false);
+  });
+
+  it("offers page sizes only above the smallest", () => {
+    expect(
+      showTableView({ ...table, raw: {} }, tc).sizes?.choices.map((choice) => choice.text),
+    ).toEqual(["20", "50", "100"]);
+    expect(showTableView({ ...table, raw: {}, all: artists.slice(0, 20) }, tc).sizes).toBeNull();
+  });
+
+  it("keeps a sort and size off their defaults in the country filter", () => {
+    const view = showTableView({ ...table, raw: { sort: "name", size: "50" } }, tc);
+    expect(view.countries?.keep).toEqual({ sort: "name", size: "50" });
+    expect(view.countries?.offered.map((country) => country.code)).toEqual(["GB", "YU"]);
+    expect(showTableView({ ...table, raw: {} }, tc).countries?.keep).toEqual({});
+  });
+
+  it("says why nothing is shown", () => {
+    const fromNowhere = showTableView({ ...table, raw: { country: "RS" } }, tc);
+    expect(fromNowhere).toMatchObject({ nothingShown: true, nothingFromCountries: true });
+    const noLetter = showTableView({ ...table, raw: { letter: "z" } }, tc);
+    expect(noLetter).toMatchObject({ nothingShown: true, nothingFromCountries: false });
+    expect(showTableView({ ...table, raw: {}, all: [] }, tc).empty).toBe(true);
+  });
+});

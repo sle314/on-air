@@ -1,0 +1,17 @@
+import { describe, expect, it } from "vitest";
+import { openTabLinks } from "@/show/show-tabs.helpers";
+
+describe("openTabLinks", () => {
+  const tabs = [
+    { segment: null, href: "/shows/x", text: "Overview" },
+    { segment: "songs", href: "/shows/x/songs", text: "Songs" },
+  ];
+
+  it("marks the open segment's tab, the overview's when none is open", () => {
+    expect(openTabLinks(tabs, "songs").map((tab) => tab.current)).toEqual([false, true]);
+    expect(openTabLinks(tabs, null)).toEqual([
+      { href: "/shows/x", text: "Overview", current: true },
+      { href: "/shows/x/songs", text: "Songs", current: false },
+    ]);
+  });
+});

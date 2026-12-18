@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server";
-import { CountryFilterForm, namedCountries } from "@/countries/country-filter";
+import { CountryFilterForm } from "@/countries/country-filter";
 import { parseCountries } from "@/countries/filter";
+import { namedCountries } from "@/countries/names";
 import { DrillList } from "@/drill/drill-list";
 import type { ListRow } from "@/list/rows";
 import { parseTable, type TableSpec, tablePage } from "@/list/table";

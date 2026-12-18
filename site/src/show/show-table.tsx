@@ -1,20 +1,14 @@
 import { getTranslations } from "next-intl/server";
-import { CountryFilterForm, namedCountries } from "@/countries/country-filter";
+import { CountryFilterForm } from "@/countries/country-filter";
 import { DrillList } from "@/drill/drill-list";
 import type { ListRow } from "@/list/rows";
-import {
-  isRanking,
-  PAGE_SIZES,
-  parseTable,
-  type TableSpec,
-  type TableState,
-  tableHref,
-  tablePage,
-} from "@/list/table";
+import type { TableSpec } from "@/list/table";
 import { Choices, LetterBar, Pagination } from "@/list/table-controls";
 import { LoadingPage } from "@/loading/loading-page";
 import { SkeletonGrid } from "@/loading/skeleton-grid";
 import type { SearchParams } from "@/shared/urls";
+import { showTableView } from "@/show/show-table.helpers";
+import { TableChoicesRow, TableNote, TableStack } from "@/show/show-table.style";
 
 interface Props<Row, Sort extends string> {
   /** Awaited here, so only the table waits for the request and the page around it is built ahead. */
@@ -46,53 +40,27 @@ export async function ShowTable<Row, Sort extends string>({
     getTranslations("table"),
     getTranslations("countries"),
   ]);
-  const state = parseTable(raw, spec);
-  const view = tablePage(all, state, spec);
-  if (view.empty) return <p className="text-muted-foreground">{emptyText}</p>;
-  const href = (change: Partial<TableState<Sort>>) => tableHref(base, state, change, spec);
-  const pagination = (label: string) => (
-    <Pagination
-      label={label}
-      page={view.page}
-      pages={view.pages}
-      hrefFor={(page) => href({ page })}
-      t={t}
-    />
-  );
+  const view = showTableView({ raw, all, spec, sortLabels, base, toRow }, tc);
+  if (view.empty) return <TableNote>{emptyText}</TableNote>;
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-        <Choices
-          label={t("sortBy")}
-          current={state.sort}
-          choices={spec.sorts.map((sort) => ({
-            value: sort,
-            text: sortLabels[sort],
-            href: href({ sort }),
-          }))}
-        />
-        {all.length > PAGE_SIZES[0] && (
+    <TableStack>
+      <TableChoicesRow>
+        <Choices label={t("sortBy")} current={view.sorts.current} choices={view.sorts.choices} />
+        {view.sizes && (
           <Choices
             label={t("perPage")}
-            current={String(state.size)}
-            choices={PAGE_SIZES.map((size) => ({
-              value: String(size),
-              text: String(size),
-              href: href({ size }),
-            }))}
-            className="ml-auto"
+            current={view.sizes.current}
+            choices={view.sizes.choices}
+            end
           />
         )}
-      </div>
-      {(view.countries.length > 0 || state.countries.length > 0) && (
+      </TableChoicesRow>
+      {view.countries && (
         <CountryFilterForm
           action={base}
-          keep={{
-            ...(state.sort === spec.sorts[0] ? {} : { sort: state.sort }),
-            ...(state.size === PAGE_SIZES[0] ? {} : { size: String(state.size) }),
-          }}
-          offered={namedCountries(view.countries, tc)}
-          filter={state}
+          keep={view.countries.keep}
+          offered={view.countries.offered}
+          filter={view.countries.filter}
           t={tc}
         />
       )}
@@ -100,25 +68,31 @@ export async function ShowTable<Row, Sort extends string>({
         <LetterBar
           t={t}
           label={letterLabel}
-          current={state.letter}
-          available={view.letters}
-          hrefFor={(letter) => href({ letter })}
+          current={view.letters.current}
+          available={view.letters.available}
+          hrefFor={view.letters.hrefFor}
         />
       )}
-      {pagination(t("pages"))}
-      {view.total === 0 ? (
-        <p className="text-muted-foreground">
-          {view.matched === 0 ? tc("nothing") : t("emptyLetter")}
-        </p>
+      <Pagination
+        label={t("pages")}
+        page={view.pages.page}
+        pages={view.pages.pages}
+        hrefFor={view.pages.hrefFor}
+        t={t}
+      />
+      {view.nothingShown ? (
+        <TableNote>{view.nothingFromCountries ? tc("nothing") : t("emptyLetter")}</TableNote>
       ) : (
-        <DrillList
-          rows={view.rows.map(toRow)}
-          start={view.start}
-          numbered={isRanking(state, spec)}
-        />
+        <DrillList rows={view.rows} start={view.start} numbered={view.numbered} />
       )}
-      {pagination(t("pagesAfter"))}
-    </div>
+      <Pagination
+        label={t("pagesAfter")}
+        page={view.pages.page}
+        pages={view.pages.pages}
+        hrefFor={view.pages.hrefFor}
+        t={t}
+      />
+    </TableStack>
   );
 }
 

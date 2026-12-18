@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { Fragment } from "react";
 import { Artwork } from "@/artwork/artwork";
-import { localCountryName } from "@/countries/country-filter";
+import { localCountryName } from "@/countries/names";
 import { DrillList } from "@/drill/drill-list";
 import { airingRow, artistLinks, songRow } from "@/list/rows";
 import { songParams } from "@/routes/params";

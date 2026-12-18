@@ -59,6 +59,12 @@
         "src/layout/**/*.tsx",
         "src/shared/**/*.tsx",
         "src/search/**/*.tsx",
+        "src/list/**/*.tsx",
+        "src/artist/**/*.tsx",
+        "src/countries/**/*.tsx",
+        "src/episode/**/*.tsx",
+        "src/seo/**/*.tsx",
+        "src/show/**/*.tsx",
         "!**/*.style.tsx",
         "!**/*.test.tsx"
       ],
