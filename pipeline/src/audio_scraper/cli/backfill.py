@@ -36,7 +36,8 @@ def backfill_command(
         bool,
         typer.Option(
             "--catch-up-index/--no-catch-up-index",
-            help="Then fingerprint the songs of earlier episodes not yet in the index",
+            help="Then fingerprint the songs of earlier episodes not yet in the index;"
+            " left out with --limit, which asks for a short run",
         ),
     ] = True,
 ) -> None:
@@ -70,7 +71,7 @@ def backfill_command(
     if done.outage:
         console.print(f"[red]{escape(outage_message(done.outage))}[/red]")
     # After the new episodes, so they never wait on the hours a first catch-up can take.
-    indexed = catch_up_index(settings) if catch_up and not done.outage else True
+    indexed = catch_up_index(settings) if catch_up and limit is None and not done.outage else True
     if done.skipped or done.outage or not indexed:
         raise typer.Exit(1)
 

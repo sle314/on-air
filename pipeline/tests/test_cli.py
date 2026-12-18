@@ -87,7 +87,7 @@ def test_backfill_analyses_newest_first_and_summarises(fake_runtime: Settings) -
     assert "episodes analysed" in result.output
     assert "2026-12-18" in result.output
     assert (fake_runtime.listings_dir / "glazbeni-kurikulum" / "episodes.json").exists()
-    assert "Indexed 0 new recordings." in result.output
+    assert "Indexed" not in result.output
 
 
 def test_backfill_catches_up_the_index_after_the_new_episodes(
@@ -95,10 +95,20 @@ def test_backfill_catches_up_the_index_after_the_new_episodes(
 ) -> None:
     monkeypatch.setattr(FakeSource, "audio_file", music_file)
     analysed_before_the_index(fake_runtime)
-    result = runner.invoke(app, ["backfill", "glazbeni-kurikulum", "--limit", "1"])
+    result = runner.invoke(app, ["backfill", "glazbeni-kurikulum", "--keep-audio"])
     assert result.exit_code == 0, result.output
     said = " ".join(result.output.split())
     assert said.index("episodes analysed") < said.index("Indexed 2 new recordings.")
+
+
+def test_backfill_fails_when_the_catch_up_cannot_read_a_run(fake_runtime: Settings) -> None:
+    scanned = episode().model_copy(update={"url": "fake://before-the-index"})
+    store = JsonStore(episode_dir(fake_runtime.runs_dir, scanned))
+    store.write(EPISODE, scanned)
+    (store.root / PLAYS.filename).write_text("{")
+    result = runner.invoke(app, ["backfill", "glazbeni-kurikulum", "--keep-audio"])
+    assert result.exit_code == 1, result.output
+    assert "Could not read 1 runs" in " ".join(result.output.split())
 
 
 def test_backfill_can_leave_the_index_catch_up_out(
@@ -106,7 +116,7 @@ def test_backfill_can_leave_the_index_catch_up_out(
 ) -> None:
     monkeypatch.setattr(FakeSource, "audio_file", music_file)
     analysed_before_the_index(fake_runtime)
-    args = ["backfill", "glazbeni-kurikulum", "--limit", "1", "--no-catch-up-index"]
+    args = ["backfill", "glazbeni-kurikulum", "--keep-audio", "--no-catch-up-index"]
     result = runner.invoke(app, args)
     assert result.exit_code == 0, result.output
     assert "Indexed" not in result.output
@@ -144,6 +154,7 @@ def test_backfill_shows_what_finished_before_a_recognizer_outage(
     said = " ".join(result.output.split())
     assert "0 episodes analysed" in said
     assert "progress is saved" in said
+    assert "Indexed" not in said
 
 
 def analysed_before_the_index(settings: Settings) -> None:
