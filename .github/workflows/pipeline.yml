@@ -4,6 +4,9 @@ on:
   pull_request:
     paths: ["pipeline/**", ".claude/hooks/**", "site/src/search/unicode.generated.ts", ".github/workflows/pipeline.yml", ".github/workflows/deploy.yml"]
   workflow_call:
+  # Weekly too, so a dependency or runner change that breaks the checks shows up in quiet weeks.
+  schedule:
+    - cron: "17 5 * * 1"
 
 permissions:
   contents: read

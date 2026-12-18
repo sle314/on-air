@@ -166,6 +166,11 @@ format and lint: ruff format, ruff check --fix, ty, Biome and tsc. The tests, th
 the build and the browser tests run in CI and in `scripts/check.sh`, which runs everything CI
 runs (`scripts/check.sh pipeline` or `site` for one part).
 
+CI also runs both checks every Monday, so a dependency or runner change that breaks them shows
+up in quiet weeks. Dependabot (`.github/dependabot.yml`) opens pull requests for security fixes
+only, no routine version bumps; it needs **Dependabot security updates** turned on under the
+repository's Settings → Advanced Security.
+
 Outside services are paced, each by its own throttle (`throttle.py`): Shazam one call every 2 s
 (`AUDIO_SCRAPER_RECOGNIZER_INTERVAL_S`), shared through `pipeline/data/pace/` by every command
 running at once, so a load beside a backfill keeps to it, Apple every 3 s, Mixcloud, MusicBrainz and Wikimedia
