@@ -176,6 +176,9 @@ const allowed: Record<string, string> = {
       const row = useDrillRow(scope);
       return <Button variant="outline" id={id} onClick={row.open}>{t("more")}</Button>;
     }`,
+  "src/translated-key.tsx": `
+    import { useTranslations } from "next-intl";
+    export function Panel({ tab }: { tab: string }) { const t = useTranslations("tabs"); return <a aria-label={t(\`label.\${tab}\`)}>{t(\`name.\${tab}\`)}</a>; }`,
   "src/joined-text.tsx": `
     export function Panel({ a, b }: { a: string; b: string }) { return <p title={\`\${a} · \${b}\`}>{\`\${a} – \${b}\`}</p>; }`,
   "src/panel.test.tsx": `

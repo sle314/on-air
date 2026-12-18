@@ -1,5 +1,6 @@
 import { X } from "lucide-react";
 import Link from "next/link";
+import type { MouseEvent } from "react";
 
 export function RemoveFilterLink({
   href,
@@ -8,7 +9,7 @@ export function RemoveFilterLink({
 }: {
   href: string;
   label: string;
-  onClick: () => void;
+  onClick: (event: MouseEvent) => void;
 }) {
   return (
     // The ::after box widens the 20px button to a 32px target without taking room.
@@ -31,7 +32,7 @@ export function ClearAllLink({
   children,
 }: {
   href: string;
-  onClick: () => void;
+  onClick: (event: MouseEvent) => void;
   children: string;
 }) {
   return (

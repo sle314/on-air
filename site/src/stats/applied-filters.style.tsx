@@ -19,7 +19,7 @@ export function AppliedList({
       id={id}
       tabIndex={-1}
       aria-label={label}
-      className="flex flex-wrap items-center gap-2 outline-none"
+      className="flex flex-wrap items-center gap-2 rounded-md outline-none focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-4"
     >
       {children}
     </ul>

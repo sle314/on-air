@@ -12,8 +12,8 @@ or {
     register_diagnostic(span=$value, message="Put interface text in messages/en.json")
   },
   JsxExpressionChild(expression=$value) where {
-    $value <: JsTemplateExpression(),
-    $value <: contains JsTemplateChunkElement() as $chunk where { $chunk <: r"(?s).*\p{L}.*" },
+    $value <: JsTemplateExpression(elements=$elements),
+    $elements <: some JsTemplateChunkElement() as $chunk where { $chunk <: r"(?s).*\p{L}.*" },
     register_diagnostic(span=$value, message="Put interface text in messages/en.json")
   },
   JsxAttribute(name=$name, initializer=JsxAttributeInitializerClause(value=JsxExpressionAttributeValue(expression=$value))) where {
@@ -25,7 +25,10 @@ or {
     },
     or {
       and { $value <: JsStringLiteralExpression(), $value <: r"(?s).*\p{L}.*" },
-      $value <: contains JsTemplateChunkElement() as $chunk where { $chunk <: r"(?s).*\p{L}.*" }
+      and {
+        $value <: JsTemplateExpression(elements=$elements),
+        $elements <: some JsTemplateChunkElement() as $chunk where { $chunk <: r"(?s).*\p{L}.*" }
+      }
     },
     register_diagnostic(span=$value, message="Put interface text in messages/en.json")
   },
