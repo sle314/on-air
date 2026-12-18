@@ -4,7 +4,7 @@ import type { Translate } from "@/i18n/index";
 import { type StatsQuery, type StatsTab, statsHref } from "@/stats/stats-query";
 
 export type AppliedText =
-  Translate<`stats.applied.${"from" | "to" | "episodes" | "released" | "remove"}`>;
+  Translate<`stats.applied.${"from" | "to" | "episodes" | "released" | "artist" | "remove"}`>;
 
 export interface AppliedFilter {
   key: string;
@@ -22,6 +22,8 @@ const CLEARED: Partial<StatsQuery> = {
   genres: [],
   releasedFrom: null,
   releasedTo: null,
+  artist: null,
+  song: null,
 };
 
 function releasedText(query: StatsQuery, t: AppliedText) {
@@ -55,6 +57,9 @@ export function appliedFilters(query: StatsQuery, tab: StatsTab, t: AppliedText,
       filter(`genre-${genre}`, genre, { genres: query.genres.filter((kept) => kept !== genre) }),
     ),
     released && filter("released", released, { releasedFrom: null, releasedTo: null }),
+    query.artist &&
+      filter("artist", t("stats.applied.artist", { name: query.artist }), { artist: null }),
+    query.song && filter("song", query.song, { song: null }),
   ].filter((each): each is AppliedFilter => Boolean(each));
   return {
     filters,

@@ -12,7 +12,7 @@ import type { HighlightText, Opened } from "@/stats/highlight-lists.helpers";
 import { airingsOf, decades, evergreens, yearSpan } from "@/stats/highlights";
 import { percentOf } from "@/stats/percent";
 import type { ArtistStat, SongCount, SongStat, YearCount } from "@/stats/queries";
-import { type StatsQuery, statsHref } from "@/stats/stats-query";
+import { type StatsQuery, type StatsTab, statsHref } from "@/stats/stats-query";
 
 type FocusText = Awaited<ReturnType<typeof getTranslations<"highlights.focus">>>;
 type FigureText = Awaited<ReturnType<typeof getTranslations<"highlights.figure">>>;
@@ -22,6 +22,7 @@ const byName = (a: string, b: string) => a.localeCompare(b);
 
 export function focusFieldView(
   query: StatsQuery,
+  tab: StatsTab,
   picked: Picked,
   songs: SongStat[],
   artists: ArtistStat[],
@@ -52,7 +53,7 @@ export function focusFieldView(
     artists: [...new Set(artists.map((each) => each.name))].toSorted(byName),
     songs: songOptions,
     songArtists: artists.filter((each) => songKeys.has(each.nameKey)).map((each) => each.name),
-    href: statsHref({ ...query, artist: null, song: null }, "highlights"),
+    href: statsHref({ ...query, artist: null, song: null }, tab),
     text: {
       artist: t("artist"),
       song: t("song"),

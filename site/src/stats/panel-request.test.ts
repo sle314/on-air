@@ -81,7 +81,7 @@ describe("panelUrl", () => {
     const every = query(
       "show=s&from=2026-01-01&to=2026-02-01&e=1&artist=A&song=S&genre=G&rfrom=1970&rto=1980&country=GB&except=1",
     );
-    const names = new Set(statsParams(every, "highlights").keys());
+    const names = new Set(statsParams(every).keys());
     expect(names.size).toBe(11);
     for (const subject of subjects) {
       for (const name of new URL(panelUrl("", subject), "http://localhost").searchParams.keys()) {

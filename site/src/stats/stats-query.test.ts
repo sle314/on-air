@@ -115,12 +115,12 @@ describe("statsHref", () => {
     );
   });
 
-  it("keeps the picked artist and song only on the highlights tab", () => {
+  it("keeps the picked artist and song on either tab", () => {
     const query = { show: "x", artist: "Azra", song: "Balkan – Azra" };
     expect(statsHref(query, "highlights")).toBe(
       "/stats/highlights?show=x&artist=Azra&song=Balkan+%E2%80%93+Azra",
     );
-    expect(statsHref(query)).toBe("/stats?show=x");
+    expect(statsHref(query)).toBe("/stats?show=x&artist=Azra&song=Balkan+%E2%80%93+Azra");
     expect(parseStatsQuery({ artist: "  Azra ", song: "  " })).toMatchObject({
       artist: "Azra",
       song: null,

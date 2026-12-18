@@ -64,10 +64,15 @@ const songFocus: Focus = {
 };
 
 describe("focusFieldView", () => {
-  const field = (address: Record<string, string>, offered = artists) => {
+  const field = (
+    address: Record<string, string>,
+    offered = artists,
+    tab: "played" | "highlights" = "highlights",
+  ) => {
     const query = parseStatsQuery({ show: "sample-show", ...address });
     return focusFieldView(
       query,
+      tab,
       findPicked(query.artist, query.song, songs, offered),
       songs,
       offered,
@@ -98,7 +103,8 @@ describe("focusFieldView", () => {
     ]);
     expect(view.songArtists).toEqual(["Azra"]);
     expect(view.href).not.toMatch(/[?&](artist|song)=/);
-    expect(view.href).toMatch(/[?&]show=sample-show(&|$)/);
+    expect(view.href).toMatch(/^\/stats\/highlights\?show=sample-show(&|$)/);
+    expect(field({ artist: "azra" }, artists, "played").href).toBe("/stats?show=sample-show");
   });
 
   it("says which asked-for names didn't air", () => {

@@ -417,6 +417,35 @@ test("a song typed by its title alone is found", async ({ page }) => {
   await expect(page.getByText(/aired in these episodes/)).toHaveCount(0);
 });
 
+test("most played keeps a picked artist's songs, and the pick follows to highlights", async ({
+  page,
+}) => {
+  await page.goto("/stats?show=sample-show");
+  const songs = section(page, "Most played songs");
+  const artists = section(page, "Most played artists");
+  await expect(songs.getByRole("link", { name: "Red Right Hand" })).toBeVisible();
+  const artist = page.getByLabel("Artist", { exact: true });
+  await artist.fill("queen");
+  await artist.press("Enter");
+  await expect(page).toHaveURL(/^[^?]*\/stats\?show=sample-show&artist=queen$/);
+  await expect(songs.getByRole("link", { name: "Red Right Hand" })).toHaveCount(0);
+  await expect(songs.getByRole("link", { name: "Somebody To Love" }).first()).toBeVisible();
+  await expect(artists.getByRole("link", { name: "Queen", exact: true }).first()).toBeVisible();
+  await expect(artists.getByRole("link", { name: "Khruangbin" })).toHaveCount(0);
+
+  await page
+    .getByRole("navigation", { name: "Stats views" })
+    .getByRole("link", { name: "Highlights" })
+    .click();
+  await expect(page).toHaveURL(/\/stats\/highlights\?show=sample-show&artist=queen$/);
+  const highlights = page.getByRole("region", { name: "Highlights" });
+  await expect(highlights.getByRole("heading", { name: "Queen" })).toBeVisible();
+
+  await page.getByRole("link", { name: "Remove By queen" }).click();
+  await expect(page).toHaveURL(/\/stats\/highlights\?show=sample-show$/);
+  await expect(artist).toHaveValue("");
+});
+
 test("a picked artist rides along when a filter changes", async ({ page }) => {
   await page.goto("/stats/highlights?show=sample-show&artist=Queen");
   const highlights = page.getByRole("region", { name: "Highlights" });

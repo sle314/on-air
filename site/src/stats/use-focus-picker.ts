@@ -98,7 +98,10 @@ export function useNameInput(
       onChange(event.target.value, !typed);
     },
     keyDown: (event: KeyboardEvent<HTMLInputElement>) => {
-      if (event.key === "Enter") onEnter();
+      if (event.key !== "Enter") return;
+      // The field sits in the filters' form, which Enter would otherwise submit.
+      event.preventDefault();
+      onEnter();
     },
   };
 }

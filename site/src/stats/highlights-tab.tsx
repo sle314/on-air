@@ -1,4 +1,4 @@
-import { FocusField, FocusHighlights } from "@/stats/focus-section";
+import { FocusHighlights } from "@/stats/focus-section";
 import type { HighlightsInput } from "@/stats/highlights-input";
 import { Highlights } from "@/stats/highlights-section";
 import { HighlightsTabStack } from "@/stats/highlights-tab.style";
@@ -26,7 +26,6 @@ export function HighlightsTab({
   const base = panelBase(query);
   return (
     <HighlightsTabStack>
-      <FocusField query={query} songs={songs} artists={artists} picked={picked} />
       {/* Keyed so a filter change, a client navigation, drops rows loaded for the old filters. */}
       <PanelScope key={base} base={base}>
         {focus ? (

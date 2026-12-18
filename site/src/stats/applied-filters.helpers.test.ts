@@ -62,15 +62,21 @@ describe("appliedFilters", () => {
     expect(applied({ rto: "1990" }).filters[0]?.text).toBe("Released until 1990");
   });
 
-  it("clears every filter at once but keeps the show, the tab and its picked artist", () => {
+  it("names a picked artist and song, and removes each on its own", () => {
+    const set = applied({ artist: "Azra", song: "Balkan – Azra" });
+    expect(set.filters.map((filter) => filter.text)).toEqual(["By Azra", "Balkan – Azra"]);
+    expect(params(set.filters[0]?.removeHref ?? null)).toEqual([
+      ["show", "sample-show"],
+      ["song", "Balkan – Azra"],
+    ]);
+  });
+
+  it("clears every filter at once but keeps the show and the tab", () => {
     const set = applied({ from: "2026-01-01", genre: "Pop", artist: "Azra" }, "highlights");
     expect(new URL(set.clearAllHref ?? "/", "https://site.test").pathname).toBe(
       "/stats/highlights",
     );
-    expect(params(set.clearAllHref)).toEqual([
-      ["artist", "Azra"],
-      ["show", "sample-show"],
-    ]);
+    expect(params(set.clearAllHref)).toEqual([["show", "sample-show"]]);
   });
 
   it("leaves clear all out when one filter's own remove does the same", () => {

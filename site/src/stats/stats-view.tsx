@@ -9,6 +9,7 @@ import type { SearchParams } from "@/shared/urls";
 import { listShows } from "@/show/queries";
 import { ARTIST_TABLE, SONG_TABLE } from "@/show/table-specs";
 import { AppliedFilters } from "@/stats/applied-filters";
+import { FocusField } from "@/stats/focus-section";
 import { HighlightsTab } from "@/stats/highlights-tab";
 import { playedTogether } from "@/stats/queries";
 import { loadScope, loadStats } from "@/stats/stats-data";
@@ -97,7 +98,7 @@ async function StatsView({ searchParams, tab }: Props) {
         spacedRows
         filters={
           <FilterPanel>
-            {/* The picked artist and song live outside this form, so they ride along here. */}
+            {/* The artist and song fields apply themselves, unnamed, so their picks ride along here. */}
             {view.keptArtist && <input type="hidden" name="artist" value={view.keptArtist} />}
             {view.keptSong && <input type="hidden" name="song" value={view.keptSong} />}
             <FilterField id="stats-show" label={t("stats.show")}>
@@ -161,6 +162,13 @@ async function StatsView({ searchParams, tab }: Props) {
                 />
               </ReleasedYears>
             </FilterField>
+            <FocusField
+              query={data.query}
+              tab={tab}
+              picked={view.focus.picked}
+              songs={view.focus.songs}
+              artists={view.focus.artists}
+            />
           </FilterPanel>
         }
       >
@@ -204,7 +212,7 @@ async function StatsView({ searchParams, tab }: Props) {
                   searchParams={searchParams}
                   param="songs"
                   base={STATS_PATHS.played}
-                  rows={data.songs}
+                  rows={view.played.songs}
                   spec={SONG_TABLE}
                   toRow={view.songRow}
                   label={view.songsPagesLabel}
@@ -216,7 +224,7 @@ async function StatsView({ searchParams, tab }: Props) {
                   searchParams={searchParams}
                   param="artists"
                   base={STATS_PATHS.played}
-                  rows={data.artists}
+                  rows={view.played.artists}
                   spec={ARTIST_TABLE}
                   toRow={view.artistRow}
                   label={view.artistsPagesLabel}

@@ -183,6 +183,7 @@
       "to": "Until {date}",
       "episodes": "{count, plural, one {# picked episode} other {# picked episodes}}",
       "released": "{range, select, both {Released {from}–{to}} from {Released from {from}} other {Released until {to}}}",
+      "artist": "By {name}",
       "remove": "Remove {filter}",
       "clearAll": "Clear all"
     }

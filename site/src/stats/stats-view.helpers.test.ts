@@ -1,10 +1,12 @@
 import { createTranslator } from "next-intl";
 import { describe, expect, it } from "vitest";
+import { nameKey } from "@/search/fold";
 import type { ShowSummary } from "@/show/queries";
+import { findPicked } from "@/stats/focus";
 import type { ScopeEpisode } from "@/stats/queries";
 import type { StatsData } from "@/stats/stats-data";
 import { parseStatsQuery } from "@/stats/stats-query";
-import { statsRequest, statsView } from "@/stats/stats-view.helpers";
+import { playedLists, statsRequest, statsView } from "@/stats/stats-view.helpers";
 import { artistStat, songStat } from "@/testing/stats-rows";
 import messages from "../../messages/en.json";
 
@@ -114,13 +116,11 @@ describe("statsView", () => {
     expect(addressKeys(two.toClear?.href)).toEqual(["genre", "show"]);
   });
 
-  it("keeps the picked artist and song in the form on highlights only", () => {
+  it("keeps the picked artist and song in the form on either tab", () => {
     const address = { artist: "Azra", song: "Balkan – Azra" };
-    expect(view(address, "highlights")).toMatchObject({
-      keptArtist: "Azra",
-      keptSong: "Balkan – Azra",
-    });
-    expect(view(address, "played")).toMatchObject({ keptArtist: null, keptSong: null });
+    for (const tab of ["highlights", "played"] as const) {
+      expect(view(address, tab)).toMatchObject({ keptArtist: "Azra", keptSong: "Balkan – Azra" });
+    }
   });
 
   it("marks the open tab", () => {
@@ -179,5 +179,37 @@ describe("statsView", () => {
     const artist = played.artistRow(artists[0] ?? artistStat("x"));
     expect(artist.title).toBe("Azra");
     expect(artist.node?.scope).toMatchObject({ show: 7 });
+  });
+});
+
+describe("playedLists", () => {
+  const named = (name: string, id: number) => artistStat(name, { id, nameKey: nameKey(name) });
+  const azra = named("Azra", 1);
+  const ekv = named("EKV", 2);
+  const queen = named("Queen", 3);
+  const credit = (artist: typeof azra) => ({
+    id: artist.id,
+    name: artist.name,
+    slug: artist.slug,
+    nameKey: artist.nameKey,
+  });
+  const balkan = songStat("Balkan", { artist: "Azra", artists: [credit(azra)] });
+  const duet = songStat("Duet", { artist: "Azra, EKV", artists: [credit(azra), credit(ekv)] });
+  const bohemian = songStat("Bohemian", { artist: "Queen", artists: [credit(queen)] });
+  const songs = [balkan, duet, bohemian];
+  const artists = [azra, ekv, queen];
+  const lists = (artist: string | null, song: string | null) =>
+    playedLists(songs, artists, findPicked(artist, song, songs, artists));
+
+  it("lists everything while nothing is picked", () => {
+    expect(lists(null, null)).toEqual({ songs, artists });
+  });
+
+  it("keeps a picked artist's songs and the artists credited on them", () => {
+    expect(lists("azra", null)).toEqual({ songs: [balkan, duet], artists: [azra, ekv] });
+  });
+
+  it("keeps a picked song and its artists", () => {
+    expect(lists(null, "Duet – Azra, EKV")).toEqual({ songs: [duet], artists: [azra, ekv] });
   });
 });

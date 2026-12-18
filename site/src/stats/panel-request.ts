@@ -25,7 +25,7 @@ export function parsePanelRequest(panel: string, search: URLSearchParams): Panel
 }
 
 /** The query string every panel of a page shares, as the page's own address carries it. */
-export const panelBase = (query: StatsQuery) => statsParams(query, "highlights").toString();
+export const panelBase = (query: StatsQuery) => statsParams(query).toString();
 
 /** The address `parsePanelRequest` reads a popover's request from. */
 export function panelUrl(base: string, subject: PanelSubject): string {

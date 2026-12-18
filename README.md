@@ -186,8 +186,8 @@ Besides a page for each show, episode, song and artist, the site has:
 - `/stats`, with two tabs: most played (`/stats`) and highlights (`/stats/highlights`). Filters
   live in the address: `show`, `from` and `to` (air dates), `e` (picked episodes, repeated),
   `genre`, `rfrom` and `rto` (release years), `country` (repeated, with `except=1` to leave
-  those out), and on highlights `artist` or `song` to focus on one. Each filter clears on its
-  own.
+  those out), and `artist` or `song`: most played keeps that artist's songs or that one
+  song, highlights focus on it. Each filter clears on its own.
 - `/incomplete`: episodes with clips that could not be checked, and where those clips start.
 - `/search?q=`: songs and artists by name, folded as described below, with the same country
   filter.
