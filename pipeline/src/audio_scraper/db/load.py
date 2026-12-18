@@ -17,7 +17,7 @@ from audio_scraper.db.catalog import (
 )
 from audio_scraper.db.changes import LoadChanges, changes, snapshot
 from audio_scraper.db.facts import apply_facts
-from audio_scraper.db.namesakes import merge_namesakes, stored_facts
+from audio_scraper.db.namesakes import merge_namesakes_again
 from audio_scraper.db.rows import episode_row, run_row, show_row
 from audio_scraper.db.slugs import set_slugs
 from audio_scraper.db.upsert import ANALYSIS_RUNS, EPISODES, SHOWS, upsert, upsert_many
@@ -85,8 +85,7 @@ def load_all(
         merge_duplicates(conn)
         rekey_versions(conn)
         if keep_facts:
-            # Every load writes artists again by their credit, bringing back merged namesakes.
-            merge_namesakes(conn, stored_facts(conn))
+            merge_namesakes_again(conn)
         else:
             apply_facts(conn, facts or KnownFacts())
         set_slugs(conn)

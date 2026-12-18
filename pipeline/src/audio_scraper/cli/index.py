@@ -10,6 +10,11 @@ def index_command() -> None:
     settings = Settings()
     learned = run(settings, learn_from_runs)
     console.print(f"Indexed {learned.recordings} new recordings.")
-    if learned.skipped:
-        console.print(f"[red]Skipped {learned.skipped} episodes; the log says why.[/red]")
+    if learned.unfetched:
+        console.print(
+            f"[yellow]Could not fetch the audio of {learned.unfetched} episodes;"
+            " the log says why.[/yellow]"
+        )
+    if learned.unreadable:
+        console.print(f"[red]Could not read {learned.unreadable} runs; the log says why.[/red]")
         raise typer.Exit(1)

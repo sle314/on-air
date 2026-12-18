@@ -334,6 +334,35 @@ def test_namesakes_become_one_artist_unless_musicbrainz_tells_them_apart(
     assert dump(conn) == loaded
 
 
+def test_a_load_keeping_facts_leaves_apart_namesakes_one_of_which_lost_its_id(
+    conn: psycopg.Connection, settings: Settings
+) -> None:
+    write_run(
+        settings,
+        listed(11),
+        [
+            released("c", "Robert Nesta", "Exodus", apple_artist_id="3"),
+            released("a", "Bob Marley", "Redemption Song", apple_artist_id="1"),
+            released("b", "Bob Marley", "Stand-Up", apple_artist_id="2"),
+        ],
+    )
+    names = {"1": "Bob Marley", "2": "Bob Marley", "3": "Robert Nesta"}
+    reggae = ArtistFacts(name="Bob Marley", ids={"musicbrainz": "reggae"}, country="JM")
+    comedian = ArtistFacts(name="Bob Marley", ids={"musicbrainz": "comedian"}, country="US")
+    facts = KnownFacts(
+        songs={
+            "a": SongFacts(artists=(reggae,)),
+            "b": SongFacts(artists=(comedian,)),
+            "c": SongFacts(artists=(comedian,)),
+        }
+    )
+    load_all(conn, settings, Catalog(artist_names=names), facts)
+    marleys = "select count(*) from artists where name = 'Bob Marley'"
+    assert rows(conn, marleys) == [(2,)]
+    load_all(conn, settings, Catalog(artist_names=names), keep_facts=True)
+    assert rows(conn, marleys) == [(2,)]
+
+
 def test_ids_from_other_services_live_beside_the_song(
     conn: psycopg.Connection, settings: Settings
 ) -> None:

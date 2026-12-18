@@ -164,7 +164,7 @@ class WikimediaImages:
         images = {}
         for item in items:
             name = portraits.get(item)
-            image = _image(name, files.get(name)) if name else None
+            image = _image(files.get(name)) if name else None
             if image:
                 images[f"wikidata:{item}"] = image
         return images
@@ -193,10 +193,8 @@ class WikimediaImages:
 
     def _read(self) -> tuple[dict[str, str | None], dict[str, Record | None]]:
         """Each file is read on its own, so a damaged one costs only its own answers."""
-        return (
-            self._store.read_cache(WIKIDATA_PORTRAITS) or {},
-            self._store.read_cache(WIKIMEDIA_FILES) or {},
-        )
+        files = self._store.read_cache(WIKIMEDIA_FILES) or {}
+        return self._store.read_cache(WIKIDATA_PORTRAITS) or {}, _readable(files)
 
 
 class _Binding(Lenient):
@@ -216,14 +214,24 @@ class _Sparql(Lenient):
     results: _Bindings = Field(default_factory=_Bindings)
 
 
-def _image(name: str, raw: Record | None) -> ArtistImage | None:
+def _readable(files: dict[str, Record | None]) -> dict[str, Record | None]:
+    """Saved pages without what a photo needs are left out, so they are asked for again."""
+    kept: dict[str, Record | None] = {}
+    for name, raw in files.items():
+        try:
+            if raw is not None:
+                _FilePage.model_validate(raw)
+        except ValidationError:
+            LOG.warning("wikimedia_file_unreadable", extra={"file": name}, exc_info=True)
+            continue
+        kept[name] = raw
+    return kept
+
+
+def _image(raw: Record | None) -> ArtistImage | None:
     if raw is None:
         return None
-    try:
-        page = _FilePage.model_validate(raw)
-    except ValidationError:
-        LOG.warning("wikimedia_file_unreadable", extra={"file": name}, exc_info=True)
-        return None
+    page = _FilePage.model_validate(raw)
     if not page.imageinfo:
         return None
     info = page.imageinfo[0]

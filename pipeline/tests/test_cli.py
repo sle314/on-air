@@ -148,14 +148,30 @@ def test_index_reports_recordings_it_added(
     assert "Indexed 0 new recordings." in again.output
 
 
-def test_index_fails_when_an_episode_is_skipped(fake_runtime: Settings) -> None:
+def test_index_fails_when_a_run_cannot_be_read(fake_runtime: Settings) -> None:
     scanned = episode().model_copy(update={"url": "fake://before-the-index"})
     store = JsonStore(episode_dir(fake_runtime.runs_dir, scanned))
     store.write(EPISODE, scanned)
     (store.root / PLAYS.filename).write_text("{")
     result = runner.invoke(app, ["index"])
     assert result.exit_code == 1, result.output
-    assert "Skipped 1 episodes" in " ".join(result.output.split())
+    assert "Could not read 1 runs" in " ".join(result.output.split())
+
+
+def test_index_only_warns_when_audio_cannot_be_fetched(
+    fake_runtime: Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def gone(_source: FakeSource, episode: Episode, _target: Path) -> Path:
+        raise DownloadError(episode.url)
+
+    monkeypatch.setattr(FakeSource, "audio", gone)
+    scanned = episode().model_copy(update={"url": "fake://deleted-upload"})
+    store = JsonStore(episode_dir(fake_runtime.runs_dir, scanned))
+    store.write(EPISODE, scanned)
+    store.write(PLAYS, [play("a", 0)])
+    result = runner.invoke(app, ["index"])
+    assert result.exit_code == 0, result.output
+    assert "Could not fetch the audio of 1 episodes" in " ".join(result.output.split())
 
 
 def test_listing_is_kept_under_the_show_slug(

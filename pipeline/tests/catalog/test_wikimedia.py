@@ -226,7 +226,7 @@ async def test_a_damaged_file_costs_only_its_own_answers(tmp_path) -> None:
     assert len(list(tmp_path.glob("wikimedia/files.json.*.damaged"))) == 1
 
 
-async def test_a_saved_file_without_its_addresses_is_no_photo(
+async def test_a_saved_file_without_its_addresses_is_no_photo_until_asked_again(
     tmp_path, caplog: pytest.LogCaptureFixture
 ) -> None:
     store = JsonStore(tmp_path)
@@ -236,3 +236,8 @@ async def test_a_saved_file_without_its_addresses_is_no_photo(
     store.write(WIKIMEDIA_FILES, addressless)
     assert await WikimediaImages(store, None).artist_images([artist("Q1")]) == {}
     assert [r.message for r in caplog.records] == ["wikimedia_file_unreadable"]
+    lookups = FakeWikimedia()
+    images = await WikimediaImages(store, lookups).artist_images([artist("Q1")])
+    assert images == {"wikidata:Q1": IMAGE}
+    assert lookups.asked == [[FILE]]
+    assert await WikimediaImages(store, None).artist_images([artist("Q1")]) == images

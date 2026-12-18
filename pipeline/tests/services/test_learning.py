@@ -106,7 +106,9 @@ async def test_index_deletes_only_audio_it_downloaded(settings: Settings, music_
         downloaded.parent.mkdir(exist_ok=True)
         return Path(shutil.copy(music_file, downloaded))
 
-    assert await _forget_and_relearn(settings, audio) == Learned(recordings=4, skipped=0)
+    assert await _forget_and_relearn(settings, audio) == Learned(
+        recordings=4, unreadable=0, unfetched=0
+    )
     assert kept.exists()
     assert not downloaded.exists()
 
@@ -121,7 +123,9 @@ async def test_index_skips_an_episode_it_cannot_fetch(
             raise DownloadError(episode.url)
         return music_file
 
-    assert await _forget_and_relearn(settings, audio) == Learned(recordings=2, skipped=1)
+    assert await _forget_and_relearn(settings, audio) == Learned(
+        recordings=2, unreadable=0, unfetched=1
+    )
     assert [r.message for r in caplog.records if r.levelname == "WARNING"] == [
         "index_episode_skipped"
     ]
@@ -233,10 +237,23 @@ async def test_index_skips_a_run_it_cannot_read(
     damaged = next(settings.runs_dir.glob("*/*/plays.json"))
     damaged.write_text("[{")
     fresh = make_context(settings, FakeSource([FIRST, SECOND]), FakeRecognizer([]))
-    assert (await learn_from_runs(fresh)).recordings == 2
+    assert await learn_from_runs(fresh) == Learned(recordings=2, unreadable=1, unfetched=0)
     assert [r.message for r in caplog.records if r.levelname == "WARNING"] == [
         "index_run_unreadable"
     ]
+
+
+async def test_index_reads_a_damaged_clip_cache_as_missing(
+    settings: Settings, caplog: pytest.LogCaptureFixture
+) -> None:
+    await _analyse_both_with_shazam_only(settings)
+    for indexed in settings.index_dir.glob("*"):
+        indexed.unlink()
+    damaged = next(settings.runs_dir.glob(f"*/*/{CLIPS.filename}"))
+    damaged.write_text("[{")
+    fresh = make_context(settings, FakeSource([FIRST, SECOND]), FakeRecognizer([]))
+    assert (await learn_from_runs(fresh)).unreadable == 0
+    assert [r.message for r in caplog.records if r.levelname == "WARNING"] == ["cache_file_damaged"]
 
 
 def _index_answered(offset: float, key: str, origin: str) -> ClipResult:

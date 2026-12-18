@@ -102,19 +102,21 @@ def matched_stretches(
 @dataclass(frozen=True)
 class Learned:
     recordings: int
-    # Episodes left out because their run could not be read or their audio fetched.
-    skipped: int
+    # Runs left out because their own files could not be read.
+    unreadable: int
+    # Episodes left out because their audio could not be fetched or decoded.
+    unfetched: int
 
 
 async def learn_from_runs(context: Context) -> Learned:
     """Index the songs of every analysed episode, fetching audio only where it is needed."""
-    learned = skipped = 0
+    learned = unreadable = unfetched = 0
     for run_dir in run_dirs(context.settings.runs_dir, PLAYS):
         try:
             scanned = _read_scan(JsonStore(run_dir), context.settings.analysis)
         except UnreadableArtifactError:
             LOG.warning("index_run_unreadable", extra={"path": str(run_dir)}, exc_info=True)
-            skipped += 1
+            unreadable += 1
             continue
         if scanned and unlearned(context.index, scanned):
             try:
@@ -122,8 +124,8 @@ async def learn_from_runs(context: Context) -> Learned:
             except EPISODE_ERRORS:
                 url = scanned.episode.url
                 LOG.warning("index_episode_skipped", extra={"url": url}, exc_info=True)
-                skipped += 1
-    return Learned(recordings=learned, skipped=skipped)
+                unfetched += 1
+    return Learned(recordings=learned, unreadable=unreadable, unfetched=unfetched)
 
 
 def _read_scan(store: JsonStore, default: AnalysisParams) -> Scanned | None:
@@ -136,7 +138,7 @@ def _read_scan(store: JsonStore, default: AnalysisParams) -> Scanned | None:
     params = record.params if record else default
     clips = [
         clip
-        for clip in store.read(CLIPS) or []
+        for clip in store.read_cache(CLIPS) or []
         if clip.length_s == params.clip_s and _on_step(clip.offset_s, params.step_s)
     ]
     return Scanned(episode, clips, store.read(PLAYS) or [], params.step_s)
