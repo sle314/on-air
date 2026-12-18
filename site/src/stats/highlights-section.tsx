@@ -1,24 +1,16 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import { countryName } from "@/i18n/format";
-import { artistPath } from "@/shared/urls";
 import { DecadesCard, EvergreensCard } from "@/stats/highlight-cards";
 import { Shares } from "@/stats/highlight-charts";
 import { Card, Glance } from "@/stats/highlight-layout";
-import { Entry, type Opened, Ranked, SongEntries, SongName } from "@/stats/highlight-lists";
+import { Entry, Ranked, SongEntries, SongName } from "@/stats/highlight-lists";
+import { highlightsView } from "@/stats/highlights-section.helpers";
 import {
-  catalogues,
-  decades,
-  evergreens,
-  favourites,
-  oldest,
-  pairs,
-  releaseYear,
-  shares,
-  totals,
-  typicalYear,
-} from "@/stats/highlights";
-import { percentOf } from "@/stats/percent";
+  HighlightCards,
+  HighlightsBox,
+  PairedSongs,
+  TypicalYear,
+} from "@/stats/highlights-section.style";
 import type { ArtistStat, SongPair, SongStat } from "@/stats/queries";
 
 export async function Highlights({
@@ -38,162 +30,94 @@ export async function Highlights({
     getTranslations("units"),
     getTranslations("countries"),
   ]);
-  const counted = totals(songs, artists);
-  const byDecade = decades(songs);
-  const year = typicalYear(songs);
-  const oldestAired = oldest(songs);
-  const loved = favourites(artists);
-  const deep = catalogues(artists);
-  const lasting = evergreens(songs);
-  const paired = pairs(together, songs);
-  const fromCountries = shares(songs, (song) =>
-    song.countries.map((code) => countryName(code, (former) => tc(`former.${former}`))),
-  );
-  const genres = shares(songs, (song) => [song.genre]);
-  const labels = shares(songs, (song) => [song.label]);
-  const plays = (count: number) => tu("plays", { count });
-  const songsOf = (artist: ArtistStat): Opened => ({
-    title: t("panel.songsBy", { name: artist.name }),
-    subject: { panel: "artist", id: artist.id },
-  });
+  const view = highlightsView({ songs, artists, together, episodes, t, tf, tu, tc });
   return (
-    <section aria-label={t("label")} className="space-y-4">
+    <HighlightsBox label={t("label")}>
       <Glance
         title={t("glance")}
         beside={
-          byDecade.length > 0 && (
-            <DecadesCard found={byDecade} t={t}>
-              {year !== null && (
-                <p className="text-muted-foreground">{t("typicalYear", { year: String(year) })}</p>
-              )}
+          view.decades && (
+            <DecadesCard found={view.decades} t={t}>
+              {view.typicalYear && <TypicalYear>{view.typicalYear}</TypicalYear>}
             </DecadesCard>
           )
         }
-        figures={[
-          { label: tf("episodes"), value: tf("number", { value: episodes }) },
-          { label: tf("airings"), value: tf("number", { value: counted.airings }) },
-          { label: tf("songs"), value: tf("number", { value: counted.songs }) },
-          { label: tf("artists"), value: tf("number", { value: counted.artists }) },
-          ...(episodes > 0
-            ? [
-                {
-                  label: tf("perEpisode"),
-                  value: tf("decimal", { value: counted.airings / episodes }),
-                },
-              ]
-            : []),
-          ...(counted.songs > 0
-            ? [
-                {
-                  label: tf("songsOnce"),
-                  value: t("share", percentOf(counted.airedOnce / counted.songs)),
-                  note: tu("songs", { count: counted.airedOnce }),
-                },
-              ]
-            : []),
-          ...(counted.artists > 0
-            ? [
-                {
-                  label: tf("artistsOnce"),
-                  value: t("share", percentOf(counted.artistsOnce / counted.artists)),
-                  note: t("artistCount", { count: counted.artistsOnce }),
-                },
-              ]
-            : []),
-          ...(counted.countries > 0
-            ? [{ label: tf("countries"), value: tf("number", { value: counted.countries }) }]
-            : []),
-          ...(counted.released
-            ? [
-                {
-                  label: tf("released"),
-                  value: tf("yearSpan", {
-                    first: String(counted.released.first),
-                    last: String(counted.released.last),
-                  }),
-                },
-              ]
-            : []),
-        ]}
+        figures={view.figures}
       />
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {loved.length > 0 && (
+      <HighlightCards>
+        {view.favourites && (
           <Card title={t("favourites")} note={t("favouritesNote")}>
             <Ranked>
-              {loved.map((artist) => (
+              {view.favourites.map((artist) => (
                 <Entry
                   key={artist.id}
-                  name={<Link href={artistPath(artist.slug)}>{artist.name}</Link>}
-                  value={t("playsOfSongs", { plays: artist.plays, songs: artist.songs })}
-                  opens={songsOf(artist)}
+                  name={<Link href={artist.href}>{artist.name}</Link>}
+                  value={artist.value}
+                  opens={artist.opens}
                 />
               ))}
             </Ranked>
           </Card>
         )}
-        {deep.length > 0 && (
+        {view.catalogues && (
           <Card title={t("catalogues")} note={t("cataloguesNote")}>
             <Ranked>
-              {deep.map((artist) => (
+              {view.catalogues.map((artist) => (
                 <Entry
                   key={artist.id}
-                  name={<Link href={artistPath(artist.slug)}>{artist.name}</Link>}
-                  value={tu("songs", { count: artist.songs })}
-                  opens={songsOf(artist)}
+                  name={<Link href={artist.href}>{artist.name}</Link>}
+                  value={artist.value}
+                  opens={artist.opens}
                 />
               ))}
             </Ranked>
           </Card>
         )}
-        {oldestAired.length > 0 && (
+        {view.oldest && (
           <Card title={t("oldest")} note={t("oldestNote")}>
-            <SongEntries
-              found={oldestAired.map((song) => ({ song }))}
-              value={({ song }) => String(releaseYear(song))}
-            />
+            <SongEntries found={view.oldest} value={view.oldestYear} />
           </Card>
         )}
-        {lasting.length > 0 && <EvergreensCard songs={lasting} plays={plays} dated t={t} />}
-        {paired.length > 0 && (
+        {view.evergreens && (
+          <EvergreensCard songs={view.evergreens} plays={view.playCount} dated t={t} />
+        )}
+        {view.pairs && (
           <Card title={t("together")} note={t("togetherNote")}>
             <Ranked>
-              {paired.map(([first, second, count]) => (
+              {view.pairs.map((pair) => (
                 <Entry
-                  key={`${first.recording} ${second.recording}`}
+                  key={pair.key}
                   name={
-                    <span className="block space-y-1 border-l-2 border-muted-foreground/30 pl-2.5">
-                      <SongName song={first} />
-                      <SongName song={second} />
-                    </span>
+                    <PairedSongs>
+                      <SongName song={pair.first} />
+                      <SongName song={pair.second} />
+                    </PairedSongs>
                   }
-                  value={t("inEpisodes", { count })}
-                  opens={{
-                    title: t("panel.episodesWithBoth"),
-                    subject: { panel: "pair", rec: first.recording, with: second.recording },
-                  }}
+                  value={pair.value}
+                  opens={pair.opens}
                 />
               ))}
             </Ranked>
           </Card>
         )}
-      </div>
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {fromCountries.length > 0 && (
+      </HighlightCards>
+      <HighlightCards>
+        {view.countries && (
           <Card title={t("countries")} note={t("countriesNote")}>
-            <Shares shares={fromCountries} t={t} />
+            <Shares shares={view.countries} t={t} />
           </Card>
         )}
-        {genres.length > 0 && (
+        {view.genres && (
           <Card title={t("genres")}>
-            <Shares shares={genres} t={t} />
+            <Shares shares={view.genres} t={t} />
           </Card>
         )}
-        {labels.length > 0 && (
+        {view.labels && (
           <Card title={t("labels")}>
-            <Shares shares={labels} t={t} />
+            <Shares shares={view.labels} t={t} />
           </Card>
         )}
-      </div>
-    </section>
+      </HighlightCards>
+    </HighlightsBox>
   );
 }

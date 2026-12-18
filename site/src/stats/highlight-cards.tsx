@@ -1,16 +1,12 @@
 import type { ReactNode } from "react";
-import { airDate } from "@/i18n/format";
-import { Bars, decadeBars } from "@/stats/highlight-charts";
+import { decadesCardView, evergreensCardView } from "@/stats/highlight-cards.helpers";
+import { EvergreenAired } from "@/stats/highlight-cards.style";
+import { Bars } from "@/stats/highlight-charts";
 import { Card } from "@/stats/highlight-layout";
-import { Entry, type HighlightText, type Opened, Ranked, SongName } from "@/stats/highlight-lists";
+import { Entry, Ranked, SongName } from "@/stats/highlight-lists";
+import type { HighlightText } from "@/stats/highlight-lists.helpers";
 import type { Decade } from "@/stats/highlights";
 import type { SongStat } from "@/stats/queries";
-
-/** The panel a song's count opens: the episodes it aired in. */
-export const songPanel = (song: SongStat, t: HighlightText): Opened => ({
-  title: t("panel.episodesWith", { name: song.title }),
-  subject: { panel: "song", rec: song.recording },
-});
 
 /** Airings by decade, each bar opening the most played songs from it. */
 export function DecadesCard({
@@ -22,16 +18,10 @@ export function DecadesCard({
   t: HighlightText;
   children?: ReactNode;
 }) {
+  const view = decadesCardView(found, t);
   return (
     <Card title={t("decades")} note={t("decadesNote")}>
-      <Bars
-        bars={decadeBars(found, t, (decade) => ({
-          title: t("panel.decadeSongs", { start: String(decade.start) }),
-          subject: { panel: "decade", start: decade.start },
-        }))}
-        column={t("decadeColumn")}
-        t={t}
-      />
+      <Bars bars={view.bars} column={t("decadeColumn")} t={t} />
       {children}
     </Card>
   );
@@ -49,26 +39,25 @@ export function EvergreensCard({
   dated?: boolean;
   t: HighlightText;
 }) {
+  const entries = evergreensCardView(songs, plays, t);
   return (
     <Card title={t("evergreens")} note={t("evergreensNote")}>
       <Ranked>
-        {songs.map((song) => (
+        {entries.map((entry) => (
           <Entry
-            key={song.recording}
+            key={entry.song.recording}
             name={
               dated ? (
                 <>
-                  <SongName song={song} />
-                  <span className="block text-xs text-muted-foreground">
-                    {t("span", { first: airDate(song.firstAired), last: airDate(song.lastAired) })}
-                  </span>
+                  <SongName song={entry.song} />
+                  <EvergreenAired>{entry.aired}</EvergreenAired>
                 </>
               ) : (
-                <SongName song={song} />
+                <SongName song={entry.song} />
               )
             }
-            value={plays(song.plays)}
-            opens={songPanel(song, t)}
+            value={entry.value}
+            opens={entry.opens}
           />
         ))}
       </Ranked>

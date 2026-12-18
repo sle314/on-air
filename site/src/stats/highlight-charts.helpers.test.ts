@@ -1,0 +1,99 @@
+import { createTranslator } from "next-intl";
+import { describe, expect, it } from "vitest";
+import { barsView, decadeBars, sharesView } from "@/stats/highlight-charts.helpers";
+import { percentOf } from "@/stats/percent";
+import messages from "../../messages/en.json";
+
+const t = createTranslator({ locale: "en", messages, namespace: "highlights" });
+
+const share = (name: string, part: number) => ({ name, plays: 1, share: part });
+
+describe("sharesView", () => {
+  it("colours the first five, listed largest first, and counts the rest together as others", () => {
+    const listed = ["a", "b", "c", "d", "e", "f", "g"].map((name) => share(name, 0.1));
+    const view = sharesView(listed, t);
+    expect(view.segments.map((segment) => [segment.key, segment.series])).toEqual([
+      ["a", 1],
+      ["b", 2],
+      ["c", 3],
+      ["d", 4],
+      ["e", 5],
+      ["others", null],
+    ]);
+    const others = view.segments.find((segment) => segment.key === "others");
+    expect(others?.title).toBe(t("otherShare", { share: t("share", percentOf(0.2)) }));
+    expect(view.entries.find((entry) => entry.name === "f")?.series).toBeNull();
+    expect(view.entries.find((entry) => entry.name === "a")).toEqual({
+      name: "a",
+      series: 1,
+      value: t("share", percentOf(0.1)),
+    });
+  });
+
+  it("sizes segments of the whole, or of their sum when that passes it", () => {
+    const whole = sharesView([share("Serbia", 0.25)], t).segments;
+    expect(whole).toEqual([
+      {
+        key: "Serbia",
+        width: "25%",
+        series: 1,
+        title: t("namedShare", { name: "Serbia", share: t("share", percentOf(0.25)) }),
+      },
+    ]);
+    const over = sharesView([share("Serbia", 1), share("Croatia", 1)], t).segments;
+    expect(over.map((segment) => segment.width)).toEqual(["50%", "50%"]);
+  });
+
+  it("draws and lists nothing for no shares", () => {
+    expect(sharesView([], t)).toEqual({ segments: [], entries: [] });
+  });
+});
+
+describe("barsView", () => {
+  const opens = { title: "Songs", subject: { panel: "decade", start: 1980 } } as const;
+
+  it("draws each bar's height of the tallest", () => {
+    const view = barsView([
+      { key: "a", short: "a", name: "a", title: "a", value: 4 },
+      { key: "b", short: "b", name: "b", title: "b", value: 1 },
+    ]);
+    expect(view.map((bar) => bar.height)).toEqual(["100%", "25%"]);
+  });
+
+  it("opens only a bar with airings", () => {
+    const view = barsView([
+      { key: "full", short: "", name: "", title: "", value: 2, opens },
+      { key: "empty", short: "", name: "", title: "", value: 0, opens },
+      { key: "plain", short: "", name: "", title: "", value: 2 },
+    ]);
+    expect(view.find((bar) => bar.key === "full")?.opens).toBe(opens);
+    expect(view.find((bar) => bar.key === "empty")?.opens).toBeNull();
+    expect(view.find((bar) => bar.key === "plain")?.opens).toBeNull();
+  });
+});
+
+describe("decadeBars", () => {
+  it("names each decade short and in full, with its airings and what it opens", () => {
+    const opensDecade = (decade: { start: number }) => ({
+      title: String(decade.start),
+      subject: { panel: "decade", start: decade.start } as const,
+    });
+    const [eighties, noughties] = decadeBars(
+      [
+        { start: 1980, plays: 3 },
+        { start: 2000, plays: 1 },
+      ],
+      t,
+      opensDecade,
+    );
+    expect(eighties).toEqual({
+      opens: opensDecade({ start: 1980 }),
+      key: "1980",
+      short: t("decade", { start: "80" }),
+      name: t("decade", { start: "1980" }),
+      title: t("decadePlays", { start: "1980", count: 3 }),
+      value: 3,
+    });
+    expect(noughties?.short).toBe(t("decade", { start: "00" }));
+  });
+});

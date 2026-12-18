@@ -1,34 +1,40 @@
-import Link from "next/link";
+import { panelListView } from "@/stats/panel-list.helpers";
+import {
+  PanelByline,
+  PanelEpisodeLink,
+  PanelRowItem,
+  PanelRows,
+  PanelRowValue,
+  PanelSongLink,
+  PanelSongName,
+} from "@/stats/panel-list.style";
 import type { PanelRow } from "@/stats/panel-row";
 
 /** A highlights popover's songs or episodes, each with its value. */
 export function PanelList({ rows }: { rows: PanelRow[] }) {
+  const listed = panelListView(rows);
   return (
-    <ol className="space-y-1">
-      {rows.map((row) => (
-        <li key={row.key} className="flex items-baseline justify-between gap-3">
-          {row.kind === "song" ? (
-            <span className="min-w-0">
-              <Link href={row.href} className="hover:underline">
-                {row.text}
-              </Link>
+    <PanelRows>
+      {listed.map((row) => (
+        <PanelRowItem key={row.key}>
+          {row.song ? (
+            <PanelSongName>
+              <PanelSongLink href={row.href}>{row.text}</PanelSongLink>
               {row.byline && (
-                <span className="text-muted-foreground">
+                <PanelByline>
                   {" · "}
                   {row.byline}
-                </span>
+                </PanelByline>
               )}
-            </span>
+            </PanelSongName>
           ) : (
-            <Link href={row.href} title={row.hint} className="tabular-nums hover:underline">
+            <PanelEpisodeLink href={row.href} hint={row.hint}>
               {row.text}
-            </Link>
+            </PanelEpisodeLink>
           )}
-          {row.value && (
-            <span className="shrink-0 text-muted-foreground tabular-nums">{row.value}</span>
-          )}
-        </li>
+          {row.value && <PanelRowValue>{row.value}</PanelRowValue>}
+        </PanelRowItem>
       ))}
-    </ol>
+    </PanelRows>
   );
 }

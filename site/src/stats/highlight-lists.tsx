@@ -1,50 +1,50 @@
 import Link from "next/link";
-import type { getTranslations } from "next-intl/server";
 import { Fragment, type ReactNode } from "react";
-import { artistPath, songPath } from "@/shared/urls";
+import {
+  type Opened,
+  rankedView,
+  songEntriesView,
+  songNameView,
+} from "@/stats/highlight-lists.helpers";
+import {
+  EntryItem,
+  EntryName,
+  EntryValue,
+  RankedFade,
+  RankedList,
+  RankedScrollBox,
+  SongCredit,
+  SongNameLine,
+} from "@/stats/highlight-lists.style";
 import { PanelDetails } from "@/stats/panel-details";
-import type { PanelSubject } from "@/stats/panel-request";
 import type { SongStat } from "@/stats/queries";
-
-export type HighlightText = Awaited<ReturnType<typeof getTranslations<"highlights">>>;
-
-/** About how many entries the list box shows before it scrolls. */
-const IN_VIEW = 10;
 
 /** A ranked list sized for about ten entries, scrolling through the rest; its foot fades,
  * since some systems hide scrollbars until one scrolls. */
 export function Ranked({ children }: { children: ReactNode[] }) {
-  return children.length > IN_VIEW ? (
-    <div className="relative">
-      <ol className="scroll-shown max-h-64 divide-y divide-border/60 pr-2 pb-6">{children}</ol>
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-8 bg-linear-to-t from-background to-transparent"
-      />
-    </div>
+  const view = rankedView(children);
+  return view.scrolls ? (
+    <RankedScrollBox>
+      <RankedList scrolls>{children}</RankedList>
+      <RankedFade />
+    </RankedScrollBox>
   ) : (
-    <ol className="divide-y divide-border/60">{children}</ol>
+    <RankedList>{children}</RankedList>
   );
-}
-
-/** What a count in a list opens: a title for its panel and what the panel lists. */
-export interface Opened {
-  title: string;
-  subject: PanelSubject;
 }
 
 export function Entry({ name, value, opens }: { name: ReactNode; value: string; opens?: Opened }) {
   return (
-    <li className="flex items-center justify-between gap-3 py-1">
-      <span className="min-w-0 [&_a]:hover:underline">{name}</span>
-      <span className="shrink-0 text-right text-muted-foreground tabular-nums">
+    <EntryItem>
+      <EntryName>{name}</EntryName>
+      <EntryValue>
         {opens ? (
           <PanelDetails trigger={value} title={opens.title} subject={opens.subject} />
         ) : (
           value
         )}
-      </span>
-    </li>
+      </EntryValue>
+    </EntryItem>
   );
 }
 
@@ -58,14 +58,15 @@ export function SongEntries<T extends { song: SongStat }>({
   value: (entry: T) => string;
   opens?: (song: SongStat) => Opened;
 }) {
+  const entries = songEntriesView(found, value, opens);
   return (
     <Ranked>
-      {found.map((entry) => (
+      {entries.map((entry) => (
         <Entry
-          key={entry.song.recording}
+          key={entry.key}
           name={<SongName song={entry.song} />}
-          value={value(entry)}
-          opens={opens?.(entry.song)}
+          value={entry.value}
+          opens={entry.opens}
         />
       ))}
     </Ranked>
@@ -73,20 +74,21 @@ export function SongEntries<T extends { song: SongStat }>({
 }
 
 export function SongName({ song }: { song: SongStat }) {
+  const view = songNameView(song);
   return (
-    <span className="block">
-      <Link href={songPath(song.slug)}>{song.title}</Link>
-      <span className="text-muted-foreground">
+    <SongNameLine>
+      <Link href={view.href}>{view.title}</Link>
+      <SongCredit>
         {" · "}
-        {song.artists.length === 0
-          ? song.artist
-          : song.artists.map((artist, index) => (
-              <Fragment key={artist.id}>
-                {index > 0 && ", "}
-                <Link href={artistPath(artist.slug)}>{artist.name}</Link>
+        {view.credits
+          ? view.credits.map((credit) => (
+              <Fragment key={credit.id}>
+                {credit.afterAnother && ", "}
+                <Link href={credit.href}>{credit.name}</Link>
               </Fragment>
-            ))}
-      </span>
-    </span>
+            ))
+          : view.artist}
+      </SongCredit>
+    </SongNameLine>
   );
 }

@@ -1,5 +1,20 @@
 import { type ReactNode, useId } from "react";
-import { cn } from "@/shared/utils";
+import { type Figure, glanceView } from "@/stats/highlight-layout.helpers";
+import {
+  BoxTitle,
+  CardBox,
+  CardNote,
+  FigureLabel,
+  FigureNote,
+  FigureValue,
+  GlanceAside,
+  GlanceBox,
+  GlanceCharts,
+  GlanceFigure,
+  GlanceFigures,
+  GlanceRow,
+  GlanceStack,
+} from "@/stats/highlight-layout.style";
 
 export function Card({
   title,
@@ -12,22 +27,14 @@ export function Card({
 }) {
   const heading = useId();
   return (
-    <section aria-labelledby={heading} className="space-y-2 rounded-lg border p-4 text-sm">
+    <CardBox labelledBy={heading}>
       <div>
-        <h3 id={heading} className="font-heading font-semibold">
-          {title}
-        </h3>
-        {note && <p className="text-xs text-muted-foreground">{note}</p>}
+        <BoxTitle id={heading}>{title}</BoxTitle>
+        {note && <CardNote>{note}</CardNote>}
       </div>
       {children}
-    </section>
+    </CardBox>
   );
-}
-
-export interface Figure {
-  label: string;
-  value: string;
-  note?: string;
 }
 
 /** A row of headline figures across the page, above the taller boxes. One chart `beside` it
@@ -42,39 +49,25 @@ export function Glance({
   beside?: ReactNode[] | ReactNode;
 }) {
   const heading = useId();
-  const charts = (Array.isArray(beside) ? beside : [beside]).filter(Boolean);
-  const alongside = charts.length === 1;
+  const view = glanceView(beside);
   return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-        <section
-          aria-labelledby={heading}
-          className={cn(
-            "space-y-3 rounded-lg border p-4 text-sm md:col-span-2",
-            !alongside && "xl:col-span-3",
-          )}
-        >
-          <h3 id={heading} className="font-heading font-semibold">
-            {title}
-          </h3>
-          <dl
-            className={cn(
-              "grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3",
-              !alongside && "lg:grid-cols-5",
-            )}
-          >
+    <GlanceStack>
+      <GlanceRow>
+        <GlanceBox labelledBy={heading} sharesRow={view.sharesRow}>
+          <BoxTitle id={heading}>{title}</BoxTitle>
+          <GlanceFigures sharesRow={view.sharesRow}>
             {figures.map((figure) => (
-              <div key={figure.label} className="min-w-0">
-                <dt className="text-xs text-muted-foreground">{figure.label}</dt>
-                <dd className="font-heading text-xl font-semibold tabular-nums">{figure.value}</dd>
-                {figure.note && <dd className="text-xs text-muted-foreground">{figure.note}</dd>}
-              </div>
+              <GlanceFigure key={figure.label}>
+                <FigureLabel>{figure.label}</FigureLabel>
+                <FigureValue>{figure.value}</FigureValue>
+                {figure.note && <FigureNote>{figure.note}</FigureNote>}
+              </GlanceFigure>
             ))}
-          </dl>
-        </section>
-        {alongside && <div className="md:col-span-2 xl:col-span-1 [&>*]:h-full">{charts[0]}</div>}
-      </div>
-      {charts.length > 1 && <div className="grid grid-cols-1 gap-4 md:grid-cols-2">{charts}</div>}
-    </div>
+          </GlanceFigures>
+        </GlanceBox>
+        {view.aside && <GlanceAside>{view.aside}</GlanceAside>}
+      </GlanceRow>
+      {view.below && <GlanceCharts>{view.below}</GlanceCharts>}
+    </GlanceStack>
   );
 }
