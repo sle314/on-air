@@ -1,4 +1,4 @@
 extend = "../../pipeline/pyproject.toml"
 
 [lint.per-file-ignores]
-"tests/**" = ["S101", "PLR2004", "ANN", "INP001"]
+"tests/**" = ["S101", "S608", "PLR2004", "ANN", "INP001"]
