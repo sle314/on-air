@@ -14,6 +14,7 @@ const LOADING_IN_STYLE = "Load data in the component, not its style file";
 const CLASS_NAME_PROP = "Style components take variant props, not className";
 const HOOK_IN_COMPONENT = "Move state and effects into use-<name>.ts";
 const STYLING_IN_COMPONENT = "Classes and styles go in <name>.style.tsx";
+const INTERFACE_TEXT = "Put interface text in messages/en.json";
 
 const reported: Record<string, [message: string, source: string]> = {
   "src/hook.style.tsx": [
@@ -134,6 +135,21 @@ const reported: Record<string, [message: string, source: string]> = {
     import { cn } from "@/shared/cn";
     export function Panel({ wide }: { wide: boolean }) { return <div className={cn("p-2", wide && "w-full")} />; }`,
   ],
+  "src/template-text.tsx": [
+    INTERFACE_TEXT,
+    `
+    export function Panel({ n }: { n: number }) { return <p>{\`\${n} songs\`}</p>; }`,
+  ],
+  "src/expression-title.tsx": [
+    INTERFACE_TEXT,
+    `
+    export function Panel() { return <button type="button" title={"Close"} />; }`,
+  ],
+  "src/template-label.tsx": [
+    INTERFACE_TEXT,
+    `
+    export function Panel({ name }: { name: string }) { return <button type="button" aria-label={\`Open \${name}\`} />; }`,
+  ],
   "src/inline-style.tsx": [
     STYLING_IN_COMPONENT,
     `
@@ -160,6 +176,8 @@ const allowed: Record<string, string> = {
       const row = useDrillRow(scope);
       return <Button variant="outline" id={id} onClick={row.open}>{t("more")}</Button>;
     }`,
+  "src/joined-text.tsx": `
+    export function Panel({ a, b }: { a: string; b: string }) { return <p title={\`\${a} · \${b}\`}>{\`\${a} – \${b}\`}</p>; }`,
   "src/panel.test.tsx": `
     export function Fixture() { return <div className="p-2" />; }`,
   "src/panel.style.tsx": `
@@ -182,11 +200,11 @@ type Override = { includes: string[]; plugins: string[] };
 
 // The site's own files and overrides, so narrowing what they cover fails these cases too.
 const siteLintConfig = () => {
-  const config: { files: { includes: string[] }; overrides: Override[] } = JSON.parse(
-    readFileSync(here("../biome.json"), "utf8"),
-  );
+  const config: { files: { includes: string[] }; plugins: string[]; overrides: Override[] } =
+    JSON.parse(readFileSync(here("../biome.json"), "utf8"));
   return {
     files: { includes: config.files.includes },
+    plugins: config.plugins.map((plugin) => here(`../${plugin}`)),
     overrides: config.overrides.map(({ includes, plugins }) => ({
       includes,
       plugins: plugins.map((plugin) => here(`../${plugin}`)),
