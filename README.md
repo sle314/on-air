@@ -327,6 +327,13 @@ connects, neither of which survives the pooled address.
    environment itself, with no branch limit, and the deploy fails for want of secrets.
    Set the project's Node.js Version (Settings → Build and Deployment) to 24.x, as
    `engines` says.
+7. **Page check:** once a build is live, the workflow opens every page in the sitemaps
+   (`site/scripts/check-pages.ts`) and fails if any errors, including those that fail after
+   their 200 status has streamed. Only a sample of pages is built ahead, so this is where a
+   page broken by odd real data shows up, and it renders each page once for its first
+   visitor. Set the site's address as a repository variable with
+   `gh variable set SITE_URL`; without it the check is skipped with a warning. To check by
+   hand: `node site/scripts/check-pages.ts https://<site>`.
 
 **Redeploying and rolling back.** To deploy again, re-run the failed run in Actions, or
 run `gh workflow run deploy` to check and deploy the tip of `main`. Don't run

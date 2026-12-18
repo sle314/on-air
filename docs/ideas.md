@@ -13,11 +13,13 @@ moves to a plan in `docs/tasks/` and is crossed off here.
 - Done as the panel plus the chips, on `/stats`, with the artist and song fields moved into
   the panel.
 
-## Check every page after a deploy — 2026-12-18
+## ~~Check every page after a deploy~~ — done 2026-12-18
 
 - The build renders only a sample of the detail pages, so one that breaks on odd real data
   fails for its first visitor instead of failing the build. After each deploy, open every
   address in the sitemap once and report any that error.
+- Done as the `pages` job of the deploy workflow; pages that fail after streaming their 200
+  status count too.
 
 ## ~~Interesting general stats~~ — done 2026-12-16
 
