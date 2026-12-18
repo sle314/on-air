@@ -5,7 +5,7 @@ import { Input } from "@/shared/ui/input";
 
 export function FocusPickerBox({ busy, children }: { busy: boolean; children: ReactNode }) {
   return (
-    <div className="flex flex-wrap items-end gap-x-4 gap-y-2 text-sm" aria-busy={busy}>
+    <div className="flex flex-wrap items-end gap-x-3 gap-y-2.5 text-sm" aria-busy={busy}>
       {children}
     </div>
   );
@@ -21,12 +21,12 @@ export function ClearBothButton({ onClick, children }: { onClick: () => void; ch
 }
 
 export function NameInputBox({ children }: { children: ReactNode }) {
-  return <div className="flex flex-col gap-1">{children}</div>;
+  return <div className="flex flex-col gap-0.5">{children}</div>;
 }
 
 export function NameLabel({ htmlFor, children }: { htmlFor: string; children: string }) {
   return (
-    <label htmlFor={htmlFor} className="text-muted-foreground">
+    <label htmlFor={htmlFor} className="text-muted-foreground text-xs">
       {children}
     </label>
   );
@@ -43,7 +43,7 @@ export function NameField({
   forSongs: boolean;
 }) {
   return (
-    <Input {...props} className={forSongs ? "w-96 max-w-full pr-8" : "w-64 max-w-full pr-8"} />
+    <Input {...props} className={forSongs ? "w-80 max-w-full pr-8" : "w-56 max-w-full pr-8"} />
   );
 }
 

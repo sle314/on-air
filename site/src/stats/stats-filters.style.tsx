@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { Input } from "@/shared/ui/input";
 
 export function FilterFieldBox({ children }: { children: ReactNode }) {
-  return <div className="flex flex-col gap-1 text-sm">{children}</div>;
+  return <div className="flex flex-col gap-0.5 text-sm">{children}</div>;
 }
 
 export function FilterFieldHead({ children }: { children: ReactNode }) {
@@ -13,14 +13,14 @@ export function FilterFieldHead({ children }: { children: ReactNode }) {
 
 export function FilterFieldLabel({ htmlFor, children }: { htmlFor: string; children: string }) {
   return (
-    <label htmlFor={htmlFor} className="text-muted-foreground">
+    <label htmlFor={htmlFor} className="text-muted-foreground text-xs">
       {children}
     </label>
   );
 }
 
 export function FilterFieldName({ children }: { children: string }) {
-  return <span className="text-muted-foreground">{children}</span>;
+  return <span className="text-muted-foreground text-xs">{children}</span>;
 }
 
 export function ClearFilterLink({ href, label }: { href: string; label: string }) {
