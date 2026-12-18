@@ -59,6 +59,11 @@ describe("showTableView", () => {
     expect(showTableView({ ...table, raw: {} }, tc).countries?.keep).toEqual({});
   });
 
+  it("offers a picked country no row comes from, so it can be unticked", () => {
+    const view = showTableView({ ...table, raw: { country: "RS" } }, tc);
+    expect(view.countries?.offered.map((country) => country.code)).toContain("RS");
+  });
+
   it("says why nothing is shown", () => {
     const fromNowhere = showTableView({ ...table, raw: { country: "RS" } }, tc);
     expect(fromNowhere).toMatchObject({ nothingShown: true, nothingFromCountries: true });

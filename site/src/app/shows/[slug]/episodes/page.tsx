@@ -4,7 +4,8 @@ import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { showEpisodeList } from "@/episode/queries";
 import { showParams } from "@/routes/params";
-import type { SearchParams } from "@/shared/urls";
+import { canonical } from "@/shared/canonical";
+import { type SearchParams, showSectionPath } from "@/shared/urls";
 import { showFromParams } from "@/show/from-params";
 import { showEpisodesPageView } from "@/show/show-page.helpers";
 import { ShowTable, ShowTableLoading } from "@/show/show-table";
@@ -20,7 +21,12 @@ export const generateStaticParams = showParams;
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const t = await getTranslations();
   const show = await showFromParams(params);
-  return { title: show ? t("episodes.title", { show: show.name }) : t("notFound.title") };
+  if (!show) return { title: t("notFound.title") };
+  // Sorted, paged and filtered copies all point here; searchParams would block the prerender.
+  return {
+    title: t("episodes.title", { show: show.name }),
+    alternates: canonical(showSectionPath(show.slug, "episodes")),
+  };
 }
 
 export default async function ShowEpisodesPage({ params, searchParams }: Props) {

@@ -61,7 +61,7 @@ export function showTableView<Row, Sort extends string>(
               ...(state.sort === spec.sorts[0] ? {} : { sort: state.sort }),
               ...(state.size === PAGE_SIZES[0] ? {} : { size: String(state.size) }),
             },
-            offered: namedCountries(page.countries, tc),
+            offered: namedCountries([...page.countries, ...state.countries], tc),
             filter: state,
           }
         : null,
