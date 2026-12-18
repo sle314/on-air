@@ -22,8 +22,9 @@ def run_hook(script: str, payload: dict) -> subprocess.CompletedProcess[str]:
     )
 
 
-def guard_decision(command: str) -> str:
-    output = run_hook("guard-sql.py", {"tool_input": {"command": command}}).stdout
+def guard_decision(command: str, cwd: Path | None = None) -> str:
+    payload = {"tool_input": {"command": command}, **({"cwd": str(cwd)} if cwd else {})}
+    output = run_hook("guard-sql.py", payload).stdout
     return json.loads(output)["hookSpecificOutput"]["permissionDecision"] if output else "allow"
 
 
@@ -95,6 +96,115 @@ def test_guard_judges_each_statement_against_the_database_it_reaches(
 
 
 @pytest.mark.parametrize(
+    ("command", "decision"),
+    [
+        (
+            f'psql {FIXTURES} -c "select 1"; psql -h localhost -U audio_scraper -c "truncate x"',
+            "deny",
+        ),
+        ('echo PGDATABASE=audio_scraper_fixtures; psql -c "truncate plays"', "deny"),
+        ('export PGDATABASE=audio_scraper_fixtures; psql -c "truncate plays"', "deny"),
+        (f'psql {FIXTURES} -c "select 1" && psql {FIXTURES} -c "truncate plays"', "allow"),
+        (f'psql {DEV} -c "select 1"; psql {FIXTURES} -c "truncate plays"', "allow"),
+        (f'psql {FIXTURES} -c "select 1"; psql {DEV} <<SQL\ndelete from plays;\nSQL', "deny"),
+        (f'psql {FIXTURES} <<SQL\ndelete from plays;\nSQL\npsql {DEV} -c "select 1"', "allow"),
+        (f"psql {FIXTURES} -c '\\c audio_scraper' -c 'truncate plays'", "deny"),
+        (f"psql {FIXTURES} -c '\\connect audio_scraper' -c 'truncate plays'", "deny"),
+        (f"psql {DEV} -c '\\c audio_scraper_fixtures' -c 'truncate plays'", "allow"),
+        (f'psql {DEV} -c "select \'" -c "truncate plays"', "deny"),
+        (f"psql {FIXTURES} <<SQL\n\\c audio_scraper \\\\ truncate plays;\nSQL", "deny"),
+        (f"psql {FIXTURES} -c \"\\! psql -c 'truncate plays'\"", "deny"),
+        ('psql -qc "truncate plays"', "deny"),
+        (f'psql -Xqc "truncate plays" {FIXTURES}', "allow"),
+        (f'psql -d {FIXTURES} -c "truncate plays" 2>/dev/null', "allow"),
+        (f'psql {FIXTURES} -c "truncate plays" 2>&1 | tee load.log', "allow"),
+        (f'psql {DEV} <<< "truncate plays"', "deny"),
+        (f"cat <<SQL | psql {DEV}\ntruncate plays;\nSQL", "deny"),
+        (f"cat <<SQL | psql {FIXTURES}\ntruncate plays;\nSQL", "allow"),
+        (f'psql {DEV} -c "select 1" | grep -i "drop table"', "allow"),
+        (f'psql {DEV} -c "select 1"; echo "truncate plays"', "allow"),
+    ],
+)
+def test_guard_judges_each_psql_run_on_its_own(command: str, decision: str) -> None:
+    assert guard_decision(command) == decision
+
+
+@pytest.mark.parametrize(
+    ("command", "decision"),
+    [
+        (
+            'docker compose exec db sh -c "psql -U audio_scraper -c \\"truncate plays\\""',
+            "deny",
+        ),
+        ("bash -lc 'psql -U audio_scraper -c \"truncate plays\"'", "deny"),
+        ('zsh -c \'psql -c "select 1"; psql -c "drop table plays"\'', "deny"),
+        (f"sh -c \"psql {FIXTURES} -c 'truncate plays'\"", "allow"),
+        ('bash -c "docker compose down -v"', "deny"),
+        ("eval \"psql -c 'truncate plays'\"", "deny"),
+        ("bash -c 'echo truncate plays'", "allow"),
+    ],
+)
+def test_guard_looks_inside_shell_command_strings(command: str, decision: str) -> None:
+    assert guard_decision(command) == decision
+
+
+@pytest.mark.parametrize(
+    ("sql", "decision"),
+    [
+        ("drop owned by audio_scraper", "deny"),
+        ("drop index plays_track_id_idx", "deny"),
+        ("drop index concurrently plays_track_id_idx", "deny"),
+        ("drop function track_stats() cascade", "deny"),
+        ("drop type play_kind cascade", "deny"),
+        ("drop sequence plays_id_seq cascade", "deny"),
+        ("drop extension pg_trgm cascade", "deny"),
+        ("reassign owned by audio_scraper to postgres", "deny"),
+        ("create index plays_track_id_idx on plays (track_id)", "allow"),
+    ],
+)
+def test_guard_blocks_every_destructive_form(sql: str, decision: str) -> None:
+    assert guard_decision(f'psql {DEV} -c "{sql}"') == decision
+    assert guard_decision(f'psql {FIXTURES} -c "{sql}"') == "allow"
+
+
+@pytest.fixture
+def sql_tree(tmp_path: Path) -> Path:
+    scripts = tmp_path / "scripts"
+    scripts.mkdir()
+    (scripts / "wipe.sql").write_text("truncate plays;\n")
+    (scripts / "relative.sql").write_text("select 1;\n\\ir wipe.sql\n")
+    (scripts / "relative_long.sql").write_text("\\include_relative wipe.sql\n")
+    (scripts / "harmless.sql").write_text("select 1;\n")
+    (scripts / "to_dev.sql").write_text("\\c audio_scraper\n")
+    return tmp_path
+
+
+@pytest.mark.parametrize(
+    ("command", "decision"),
+    [
+        (f"psql {DEV} -c '\\i scripts/wipe.sql'", "deny"),
+        (f"psql {DEV} -c '\\include scripts/wipe.sql'", "deny"),
+        (f"psql {FIXTURES} -c '\\i scripts/wipe.sql'", "allow"),
+        (f"psql {DEV} -f scripts/relative.sql", "deny"),
+        (f"psql {DEV} -f scripts/relative_long.sql", "deny"),
+        (f"psql {FIXTURES} -f scripts/relative.sql", "allow"),
+        (f"psql {DEV} -c '\\i scripts/missing.sql'", "allow"),
+        (f"psql {DEV} -c '\\i scripts/harmless.sql'", "allow"),
+        (f"psql {FIXTURES} -f scripts/to_dev.sql -c 'truncate plays'", "deny"),
+        (f"cat scripts/wipe.sql | psql {DEV}", "deny"),
+        (f"cat scripts/wipe.sql | psql {FIXTURES}", "allow"),
+        (f'psql {DEV} -c "$(cat scripts/wipe.sql)"', "deny"),
+        (f'git diff scripts/wipe.sql; psql {DEV} -c "select 1"', "allow"),
+        (f'psql {DEV} -c "select 1"; cat scripts/wipe.sql', "allow"),
+    ],
+)
+def test_guard_follows_sql_files_from_where_psql_runs(
+    sql_tree: Path, command: str, decision: str
+) -> None:
+    assert guard_decision(command, cwd=sql_tree) == decision
+
+
+@pytest.mark.parametrize(
     ("sql", "database", "decision"),
     [
         ("select 1;\ndelete from plays;\n", DEV, "deny"),
@@ -130,6 +240,10 @@ def test_guard_allows_a_sql_file_that_does_not_exist(tmp_path: Path) -> None:
         ("docker system prune --volumes", "deny"),
         ("docker system prune", "allow"),
         ("docker volume ls", "allow"),
+        ("sudo docker compose down -v", "deny"),
+        ("COMPOSE_FILE=compose.yaml docker compose down -v", "deny"),
+        ("echo 'docker compose down -v'", "allow"),
+        ("git commit -m 'Note that docker compose down -v wipes the db'", "allow"),
     ],
 )
 def test_guard_protects_the_database_volume(command: str, decision: str) -> None:
