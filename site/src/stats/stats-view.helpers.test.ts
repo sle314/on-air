@@ -59,14 +59,12 @@ describe("statsRequest", () => {
     expect(statsRequest({ show: "gone" }, [show], "played").show).toBeNull();
   });
 
-  it("sends the filters to the tab's page and asks for pairs only on highlights", () => {
+  it("sends the filters to the tab's page", () => {
     expect(statsRequest({}, [show], "played")).toMatchObject({
       action: "/stats",
-      wantsPairs: false,
     });
     expect(statsRequest({}, [show], "highlights")).toMatchObject({
       action: "/stats/highlights",
-      wantsPairs: true,
     });
   });
 });
@@ -150,6 +148,12 @@ describe("statsView", () => {
     const played = view({}, "played");
     expect(played.songsPagesLabel).toBe("Pages of Most played songs");
     expect(played.artistsPagesLabel).toBe("Pages of Most played artists");
+  });
+
+  it("asks for pairs among the kept songs only once a song or country filter is set", () => {
+    expect(view({}, "highlights").pairsAmong).toBeNull();
+    expect(view({ genre: "Rock" }, "highlights").pairsAmong).toEqual(["Balkan"]);
+    expect(view({ country: "GB" }, "highlights").pairsAmong).toEqual([]);
   });
 
   it("reads the highlights only on their tab", () => {

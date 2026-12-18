@@ -31,16 +31,23 @@ export async function childrenOf(
   const { show } = request.scope;
   if (show !== undefined && !(await getShowById(show))) return null;
   const scope = await countedChildScope(request.scope);
+  // Only these reach the SQL; the song filters apply afterwards, so they stay out of its cache.
+  const episodeScope = {
+    show: scope.show,
+    from: scope.from,
+    to: scope.to,
+    episodes: scope.episodes,
+  };
   switch (request.kind) {
     case "artist": {
       if (!(await getArtist(id))) return null;
-      const songs = keptSongs(await artistSongs(id, scope), scope);
+      const songs = keptSongs(await artistSongs(id, episodeScope), scope);
       return { rows: songs.map((song) => songRow(song, t, { show, scope })) };
     }
     case "song": {
       const song = await getSong(id);
       if (!song) return null;
-      const episodes = await songEpisodes(song.recording, scope);
+      const episodes = await songEpisodes(song.recording, episodeScope);
       return {
         rows: episodes.map((episode) => airingRow(episode, t, { show, scope })),
       };

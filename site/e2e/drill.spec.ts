@@ -100,3 +100,17 @@ test("an incomplete episode links to the list of unchecked audio", async ({ page
   await expect(page.getByRole("heading", { name: "Possibly incomplete episodes" })).toBeVisible();
   await expect(page.getByText("Not checked at 9:00, 33:00, 34:00")).toBeVisible();
 });
+
+test("rows opened on most played close when the filters change", async ({ page }) => {
+  await page.goto("/stats?show=sample-show&from=2025-12-01");
+  const artists = section(page, "Most played artists");
+  const khruangbin = artists.getByRole("button", { name: "What’s under Khruangbin" });
+  await khruangbin.click();
+  await expect(khruangbin).toHaveAttribute("aria-expanded", "true");
+  await page
+    .getByRole("list", { name: "Filters in use" })
+    .getByRole("link", { name: "Remove From Dec 1, 2025" })
+    .click();
+  await expect(page).toHaveURL(/\/stats\?show=sample-show$/);
+  await expect(khruangbin).toHaveAttribute("aria-expanded", "false");
+});

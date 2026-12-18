@@ -136,15 +136,21 @@ export interface SongPair {
   episodes: number;
 }
 
-/** Pairs of songs aired together in more than one episode of a scope, most often first. */
-export async function playedTogether(scope: StatsScope, limit: number): Promise<SongPair[]> {
+/** Pairs of songs aired together in more than one episode of a scope, most often first, of
+ * the `among` recordings only when given, so a filter is applied before the limit. */
+export async function playedTogether(
+  scope: StatsScope,
+  among: string[] | null,
+  limit: number,
+): Promise<SongPair[]> {
   "use cache";
   cacheLoadedData();
+  const kept = among === null ? sql`true` : inList(sql`a.recording`, among);
   return rows<SongPair>(sql`
-    with ${airedOnce(scope)}
+    with ${airedOnce(scope)}, kept as (select * from aired a where ${kept})
     select x.recording as first, y.recording as second, count(*)::int as episodes
-    from aired x
-    join aired y on y.episode_id = x.episode_id and y.recording > x.recording
+    from kept x
+    join kept y on y.episode_id = x.episode_id and y.recording > x.recording
     group by x.recording, y.recording
     having count(*) > 1
     order by episodes desc, first, second

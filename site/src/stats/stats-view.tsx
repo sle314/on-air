@@ -10,6 +10,7 @@ import { listShows } from "@/show/queries";
 import { ARTIST_TABLE, SONG_TABLE } from "@/show/table-specs";
 import { AppliedFilters } from "@/stats/applied-filters";
 import { FocusField } from "@/stats/focus-section";
+import { LISTED } from "@/stats/highlights";
 import { HighlightsTab } from "@/stats/highlights-tab";
 import { playedTogether } from "@/stats/queries";
 import { loadScope, loadStats } from "@/stats/stats-data";
@@ -22,7 +23,7 @@ import {
   YearInput,
 } from "@/stats/stats-filters";
 import { STATS_PATHS, type StatsTab } from "@/stats/stats-query";
-import { CLEARS_ON_CHANGE, PAIRS_ASKED, statsRequest, statsView } from "@/stats/stats-view.helpers";
+import { CLEARS_ON_CHANGE, statsRequest, statsView } from "@/stats/stats-view.helpers";
 import {
   CountedLine,
   DateField,
@@ -84,11 +85,11 @@ async function StatsView({ searchParams, tab }: Props) {
     );
   }
   const scope = await loadScope(request.show.id, request.query);
-  const [data, together] = await Promise.all([
-    loadStats(scope),
-    request.wantsPairs ? playedTogether(scope.counted, PAIRS_ASKED) : [],
-  ]);
+  const data = await loadStats(scope);
   const view = statsView({ tab, show: request.show, data, t, tc });
+  const together = view.highlights
+    ? await playedTogether(scope.counted, view.pairsAmong, LISTED)
+    : [];
   return (
     <StatsBody>
       <FilterBar
@@ -193,7 +194,8 @@ async function StatsView({ searchParams, tab }: Props) {
               episodes={data.countedEpisodes}
             />
           ) : (
-            <ListColumns>
+            // Keyed so a filter change, a client navigation, closes rows opened for the old filters.
+            <ListColumns key={view.filtersKey}>
               <section>
                 <SectionHeading>{t("show.topSongs")}</SectionHeading>
                 <OverviewList

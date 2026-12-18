@@ -1,3 +1,4 @@
+import { locale } from "@/i18n/index";
 import type { ArtistStat, SongPair, SongStat } from "@/stats/queries";
 
 /** The most entries a highlight lists, all in a box that scrolls. */
@@ -51,7 +52,9 @@ export function favourites(artists: ArtistStat[]): ArtistStat[] {
     .filter((artist) => artist.plays >= FAVOURITE_PLAYS && artist.plays > artist.songs)
     .toSorted(
       (a, b) =>
-        b.plays / b.songs - a.plays / a.songs || b.plays - a.plays || a.name.localeCompare(b.name),
+        b.plays / b.songs - a.plays / a.songs ||
+        b.plays - a.plays ||
+        a.name.localeCompare(b.name, locale),
     )
     .slice(0, LISTED);
 }
@@ -60,7 +63,9 @@ export function favourites(artists: ArtistStat[]): ArtistStat[] {
 export function catalogues(artists: ArtistStat[]): ArtistStat[] {
   return artists
     .filter((artist) => artist.songs > 1)
-    .toSorted((a, b) => b.songs - a.songs || b.plays - a.plays || a.name.localeCompare(b.name))
+    .toSorted(
+      (a, b) => b.songs - a.songs || b.plays - a.plays || a.name.localeCompare(b.name, locale),
+    )
     .slice(0, LISTED);
 }
 
@@ -71,7 +76,8 @@ export function evergreens(songs: SongStat[]): SongStat[] {
     .toSorted(
       (a, b) =>
         daysBetween(b.firstAired, b.lastAired) - daysBetween(a.firstAired, a.lastAired) ||
-        b.plays - a.plays,
+        b.plays - a.plays ||
+        a.recording.localeCompare(b.recording),
     )
     .slice(0, LISTED);
 }
@@ -124,7 +130,11 @@ export function typicalYear(songs: SongStat[]): number | null {
 export function oldest(songs: SongStat[]): SongStat[] {
   return songs
     .filter((song) => song.firstReleased)
-    .toSorted((a, b) => (a.firstReleased ?? "").localeCompare(b.firstReleased ?? ""))
+    .toSorted(
+      (a, b) =>
+        (a.firstReleased ?? "").localeCompare(b.firstReleased ?? "") ||
+        a.recording.localeCompare(b.recording),
+    )
     .slice(0, LISTED);
 }
 
@@ -142,7 +152,7 @@ export function shares(
   }
   return [...plays]
     .map(([name, count]) => ({ name, plays: count, share: count / all }))
-    .toSorted((a, b) => b.plays - a.plays || a.name.localeCompare(b.name))
+    .toSorted((a, b) => b.plays - a.plays || a.name.localeCompare(b.name, locale))
     .slice(0, LISTED);
 }
 
@@ -171,7 +181,7 @@ export function yearSpan(songs: SongStat[]): { first: number; last: number } | n
 
 /** Most played first, then by title. */
 export const byPlays = (a: SongStat, b: SongStat) =>
-  b.plays - a.plays || a.title.localeCompare(b.title);
+  b.plays - a.plays || a.title.localeCompare(b.title, locale);
 
 export const airingsOf = (songs: { plays: number }[]) =>
   songs.reduce((sum, song) => sum + song.plays, 0);

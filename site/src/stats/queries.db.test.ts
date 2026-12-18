@@ -110,15 +110,16 @@ describe.skipIf(skipWithoutDatabase)("stats for a scope", () => {
 
   it("pairs songs aired together in more than one episode, most often first", async () => {
     // Кукавица aired with both in one episode only, which doesn't make a pair.
-    expect(await playedTogether({ show }, 10)).toEqual([
-      {
-        first: await recordingOf("Queen / Somebody To Love"),
-        second: await recordingOf("Nick Cave & The Bad Seeds / Red Right Hand"),
-        episodes: 2,
-      },
-    ]);
-    expect(await playedTogether({ show }, 0)).toEqual([]);
-    expect(await playedTogether({ show, episodes: [] }, 10)).toEqual([]);
+    const queen = await recordingOf("Queen / Somebody To Love");
+    const cave = await recordingOf("Nick Cave & The Bad Seeds / Red Right Hand");
+    const pair = { first: queen, second: cave, episodes: 2 };
+    expect(await playedTogether({ show }, null, 10)).toEqual([pair]);
+    expect(await playedTogether({ show }, null, 0)).toEqual([]);
+    expect(await playedTogether({ show, episodes: [] }, null, 10)).toEqual([]);
+    // Pairs are kept to the given songs before the limit, not after it.
+    expect(await playedTogether({ show }, [queen, cave], 1)).toEqual([pair]);
+    expect(await playedTogether({ show }, [queen], 10)).toEqual([]);
+    expect(await playedTogether({ show }, [], 10)).toEqual([]);
   });
 
   it("tells what aired with one song: by year, right before and after, and alongside", async () => {

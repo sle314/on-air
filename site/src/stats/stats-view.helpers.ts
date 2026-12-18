@@ -9,8 +9,9 @@ import { ARTIST_TABLE, SONG_TABLE } from "@/show/table-specs";
 import { type AppliedMessage, appliedFilters } from "@/stats/applied-filters.helpers";
 import { findPicked, type Picked, songsBy } from "@/stats/focus";
 import { highlightsInput } from "@/stats/highlights-input";
+import { panelBase } from "@/stats/panel-request";
 import type { ArtistStat, SongStat } from "@/stats/queries";
-import { artistsOfSongs, genresOf } from "@/stats/song-filter";
+import { artistsOfSongs, filtersSongs, genresOf } from "@/stats/song-filter";
 import type { StatsData } from "@/stats/stats-data";
 import {
   parseStatsQuery,
@@ -19,9 +20,6 @@ import {
   type StatsTab,
   statsHref,
 } from "@/stats/stats-query";
-
-/** Pairs asked for, more than any list shows, as the country filter may drop some. */
-export const PAIRS_ASKED = 200;
 
 /** Picked episodes, artist and song belong to the show they were picked in. */
 export const CLEARS_ON_CHANGE = { show: ["e", "artist", "song"] };
@@ -58,7 +56,6 @@ export function statsRequest(raw: SearchParams, shows: ShowSummary[], tab: Stats
     query,
     show: shows.find((known) => known.slug === query.show) ?? null,
     action: STATS_PATHS[tab],
-    wantsPairs: tab === "highlights",
   };
 }
 
@@ -106,6 +103,7 @@ export function statsView({
     keptSong: query.song,
     focusInput: input,
     played: playedLists(songs, artists, named),
+    filtersKey: panelBase(query),
     fromClear: query.from
       ? { href: without({ from: null }), label: t("stats.clear.from") }
       : undefined,
@@ -167,6 +165,11 @@ export function statsView({
     })),
     emptyNote,
     highlights: emptyNote === null && tab === "highlights" ? input : null,
+    // Unfiltered, every song of the scope pairs, so the query needs no list to keep.
+    pairsAmong:
+      filtersSongs(query) || query.countries.length > 0
+        ? input.songs.map((song) => song.recording)
+        : null,
     songsPagesLabel: t("table.pagesOf", { list: t("show.topSongs") }),
     artistsPagesLabel: t("table.pagesOf", { list: t("show.topArtists") }),
     songRow: (song: SongStat) => songRow(song, t, rowOptions),
