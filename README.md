@@ -342,3 +342,8 @@ last good deployment live. To roll back, use **Instant Rollback** on the project
 production deployment (Hobby goes back one deployment). It holds until the next deploy:
 the workflow puts each build live with `vercel promote`, which also ends a rollback.
 When the token expires, the deploy fails; create a new one and set `VERCEL_TOKEN` again.
+
+## Licence
+
+The code is under the MIT licence (`LICENSE`). It covers the code only, not the songs,
+artwork or tracklists that come from Mixcloud, Shazam and MusicBrainz.
