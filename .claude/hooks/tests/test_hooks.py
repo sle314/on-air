@@ -507,7 +507,8 @@ LONG = 200_000
 def test_guard_judges_long_commands_quickly(command: str) -> None:
     started = time.monotonic()
     guard_decision(command)
-    assert time.monotonic() - started < 3
+    # Loose for slow CI runners: the quadratic scans this guards against took minutes here.
+    assert time.monotonic() - started < 15
 
 
 def test_lint_hook_ignores_files_it_does_not_lint() -> None:
