@@ -1,3 +1,5 @@
+default_install_hook_types: [pre-commit, pre-push]
+default_stages: [pre-commit]
 repos:
   - repo: local
     hooks:
@@ -31,3 +33,26 @@ repos:
         language: system
         files: ^site/.*\.(ts|tsx)$
         pass_filenames: false
+      # Before a push the checks CI runs, for the parts the pushed commits touch: with no pull
+      # requests, a push to main is the last stop before a deploy.
+      - id: check-pipeline
+        name: pipeline checks
+        entry: scripts/check.sh pipeline
+        language: system
+        files: ^(pipeline/|\.claude/hooks/|site/src/search/unicode\.generated\.ts$)
+        pass_filenames: false
+        stages: [pre-push]
+      - id: check-site
+        name: site checks
+        entry: scripts/check.sh site
+        language: system
+        files: ^(site|pipeline)/
+        pass_filenames: false
+        stages: [pre-push]
+      - id: semgrep
+        name: semgrep
+        entry: scripts/semgrep.sh
+        language: system
+        always_run: true
+        pass_filenames: false
+        stages: [pre-push]

@@ -29,7 +29,8 @@ pnpm db:fixtures && pnpm build && pnpm e2e   # Playwright, against a production 
 ```
 
 Commit hooks (prek: ruff format, ruff check --fix, ty, Biome, tsc) only format and lint; the
-tests, schema check, build and e2e run in CI and `scripts/check.sh`. Never skip a hook.
+tests, schema check, build and e2e run in CI, `scripts/check.sh` and the user's pre-push hook.
+Never skip a hook.
 `.claude/settings.json` blocks reading real `.env` files, `git push`, and destructive SQL
 against the dev database (`.claude/hooks/guard-sql.py`); don't work around them, ask. After
 each edit, `.claude/hooks/lint-edited-file.py` formats and lints that file and hands back

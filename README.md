@@ -161,10 +161,12 @@ Database tests create and drop their own database on the local Postgres, and are
 is not running (in CI they fail instead). To use another server, set
 `AUDIO_SCRAPER_TEST_DATABASE_URL` to a login that can create databases.
 
-Git hooks ([prek](https://github.com/j178/prek), installed with `uv run prek install`) only
-format and lint: ruff format, ruff check --fix, ty, Biome and tsc. The tests, the schema check,
-the build and the browser tests run in CI and in `scripts/check.sh`, which runs everything CI
-runs (`scripts/check.sh pipeline`, `site` or `semgrep` for one part).
+Git hooks ([prek](https://github.com/j178/prek), installed with `uv run prek install`): before a
+commit they only format and lint (ruff format, ruff check --fix, ty, Biome and tsc); before a
+push they run `scripts/check.sh` for each part the pushed commits touch, and Semgrep, as CI
+would. A site push waits several minutes for the build and the browser tests. The tests, the
+schema check, the build and the browser tests also run in CI and in `scripts/check.sh`, which
+runs everything CI runs (`scripts/check.sh pipeline`, `site` or `semgrep` for one part).
 
 [Semgrep](https://semgrep.dev) scans the code with its default rules (`scripts/semgrep.sh`, in
 Docker) and fails on any finding; deploys wait for it. Tests are left out in `.semgrepignore`,
