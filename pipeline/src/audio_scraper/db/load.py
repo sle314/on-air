@@ -20,7 +20,14 @@ from audio_scraper.db.facts import apply_facts
 from audio_scraper.db.namesakes import merge_namesakes_again
 from audio_scraper.db.rows import episode_row, run_row, show_row
 from audio_scraper.db.slugs import set_slugs
-from audio_scraper.db.upsert import ANALYSIS_RUNS, EPISODES, SHOWS, upsert, upsert_many
+from audio_scraper.db.upsert import (
+    ANALYSIS_RUNS,
+    EPISODES,
+    LISTED_EPISODES,
+    SHOWS,
+    upsert,
+    upsert_many,
+)
 from audio_scraper.domain.models import Episode, Model
 from audio_scraper.domain.shows import Show
 from audio_scraper.storage import (
@@ -71,11 +78,13 @@ def load_all(
     finished_runs = run_dirs(settings.runs_dir, RUN)
     with _pipelined(conn), conn.transaction():
         before = snapshot(conn)
+        artists = conn.execute("select id from artists").fetchall()
+        loaded_before = {artist_id for (artist_id,) in artists}
         for show in shows:
             show_id = upsert(conn, SHOWS, show_row(show))
             listing = _listing(JsonStore(settings.listings_dir / show.slug))
             damaged_listings += listing is None
-            upsert_many(conn, EPISODES, [episode_row(e, show_id) for e in listing or []])
+            upsert_many(conn, LISTED_EPISODES, [episode_row(e, show_id) for e in listing or []])
             for episode in listing or []:
                 listed[episode.source, episode.external_id] = (episode, show_id)
         loaded = [
@@ -85,7 +94,7 @@ def load_all(
         merge_duplicates(conn)
         rekey_versions(conn)
         if keep_facts:
-            merge_namesakes_again(conn)
+            merge_namesakes_again(conn, loaded_before)
         else:
             apply_facts(conn, facts or KnownFacts())
         set_slugs(conn)
@@ -149,10 +158,12 @@ def load_run(conn: Connection, store: JsonStore, listed: Listed, tracks: TrackWr
     if episode is None or record is None:
         LOG.warning("run_incomplete", extra={"path": str(store.root)})
         return None
-    episode, show_id = listed.get((episode.source, episode.external_id), (episode, None))
+    found = listed.get((episode.source, episode.external_id))
+    episode, show_id = found or (episode, None)
     plays, evaluation = store.read(PLAYS) or [], store.read(EVALUATION)
     with conn.transaction():
-        episode_id = upsert(conn, EPISODES, episode_row(episode, show_id))
+        table = LISTED_EPISODES if found else EPISODES
+        episode_id = upsert(conn, table, episode_row(episode, show_id))
         conn.execute("delete from plays where episode_id = %s", (episode_id,))
         track_ids = tracks.ids_of([play.track for play in plays])
         rows = [

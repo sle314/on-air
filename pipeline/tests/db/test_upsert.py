@@ -2,18 +2,19 @@ import psycopg
 import pytest
 
 from audio_scraper.db import upsert as upserts
-from audio_scraper.db.upsert import ARTISTS, SHOWS, Table, upsert, upsert_many
+from audio_scraper.db.upsert import ARTISTS, Table, upsert, upsert_many
 
 SHOW = {"slug": "s", "name": "Show", "source": "mixcloud", "account": "a", "weekday": None}
+MERGING = Table("shows", ("slug",))
 
 
 def test_rows_sharing_a_key_merge_as_upserted_one_after_another(
     conn: psycopg.Connection,
 ) -> None:
-    upsert(conn, SHOWS, SHOW)
+    upsert(conn, MERGING, SHOW)
     ids = upsert_many(
         conn,
-        SHOWS,
+        MERGING,
         [{**SHOW, "name": None, "weekday": 1}, {**SHOW, "name": "Renamed", "weekday": None}],
     )
     found = conn.execute("select id, name, weekday from shows").fetchall()

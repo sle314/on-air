@@ -163,6 +163,42 @@ def test_reloading_replaces_plays_and_keeps_track_metadata(
     assert rows(conn, "select failed, failed_at from analysis_runs") == [(1, [540.0])]
 
 
+def test_a_show_file_and_a_listing_replace_what_they_no_longer_say(
+    conn: psycopg.Connection, settings: Settings, tmp_path: Path
+) -> None:
+    shows = tmp_path / "shows"
+    shows.mkdir()
+    show = settings.show_file(SLUG).read_text()
+    assert 'weekday = "friday"' in show
+    (shows / f"{SLUG}.toml").write_text(f'description = "Weekly"\n{show}')
+    edited = settings.model_copy(update={"shows_dir": shows})
+    listing = JsonStore(settings.listings_dir / SLUG)
+    listing.write(EPISODES, [listed(11)])
+    write_run(settings, listed(11), [play("a")])
+    load_all(conn, edited)
+    assert rows(conn, "select weekday, description from shows") == [(4, "Weekly")]
+    assert rows(conn, "select aired_on from episodes") == [(date(2026, 12, 11),)]
+
+    (shows / f"{SLUG}.toml").write_text(show.replace('weekday = "friday"\n', ""))
+    listing.write(EPISODES, [listed(11).model_copy(update={"aired_on": None})])
+    load_all(conn, edited)
+    assert rows(conn, "select weekday, description from shows") == [(None, None)]
+    assert rows(conn, "select aired_on from episodes") == [(None,)]
+
+
+def test_a_run_no_listing_names_keeps_what_an_earlier_listing_gave_its_episode(
+    conn: psycopg.Connection, settings: Settings
+) -> None:
+    listing = JsonStore(settings.listings_dir / SLUG)
+    listing.write(EPISODES, [listed(11)])
+    write_run(settings, listed(11), [play("a")])
+    load_all(conn, settings)
+    listing.write(EPISODES, [])
+    load_all(conn, settings)
+    listed_with = "select e.aired_on, s.slug from episodes e join shows s on s.id = e.show_id"
+    assert rows(conn, listed_with) == [(date(2026, 12, 11), SLUG)]
+
+
 def test_unfinished_runs_and_unlisted_episodes(
     conn: psycopg.Connection, settings: Settings
 ) -> None:
@@ -334,8 +370,9 @@ def test_namesakes_become_one_artist_unless_musicbrainz_tells_them_apart(
     assert dump(conn) == loaded
 
 
+@pytest.mark.parametrize("country", ["US", None])
 def test_a_load_keeping_facts_leaves_apart_namesakes_one_of_which_lost_its_id(
-    conn: psycopg.Connection, settings: Settings
+    conn: psycopg.Connection, settings: Settings, country: str | None
 ) -> None:
     write_run(
         settings,
@@ -348,7 +385,7 @@ def test_a_load_keeping_facts_leaves_apart_namesakes_one_of_which_lost_its_id(
     )
     names = {"1": "Bob Marley", "2": "Bob Marley", "3": "Robert Nesta"}
     reggae = ArtistFacts(name="Bob Marley", ids={"musicbrainz": "reggae"}, country="JM")
-    comedian = ArtistFacts(name="Bob Marley", ids={"musicbrainz": "comedian"}, country="US")
+    comedian = ArtistFacts(name="Bob Marley", ids={"musicbrainz": "comedian"}, country=country)
     facts = KnownFacts(
         songs={
             "a": SongFacts(artists=(reggae,)),
@@ -359,8 +396,13 @@ def test_a_load_keeping_facts_leaves_apart_namesakes_one_of_which_lost_its_id(
     load_all(conn, settings, Catalog(artist_names=names), facts)
     marleys = "select count(*) from artists where name = 'Bob Marley'"
     assert rows(conn, marleys) == [(2,)]
+    # Robert Nesta, loaded first, holds the comedian's id, so that Bob Marley stores none.
+    held = "select count(*) from artist_external_ids where external_id = 'comedian'"
+    assert rows(conn, held) == [(1,)]
+    loaded = dump(conn)
     load_all(conn, settings, Catalog(artist_names=names), keep_facts=True)
     assert rows(conn, marleys) == [(2,)]
+    assert dump(conn) == loaded
 
 
 def test_ids_from_other_services_live_beside_the_song(
@@ -606,6 +648,42 @@ def test_artists_and_songs_get_addresses_from_their_names_numbered_when_shared(
         ("otis-redding-respect",),
         ("otis-redding-respect-2",),
         ("цеца-кукавица",),
+    ]
+
+
+def test_addresses_stay_when_an_earlier_sorting_namesake_arrives_or_a_name_changes(
+    conn: psycopg.Connection, settings: Settings
+) -> None:
+    def by(mbid: str) -> SongFacts:
+        return SongFacts(artists=(ArtistFacts(name="Azra", ids={"musicbrainz": mbid}),))
+
+    facts = KnownFacts(songs={"a": by("azra-1"), "b": by("azra-2")})
+    names = {"1": "Azra", "2": "Azra"}
+    write_run(
+        settings,
+        listed(11),
+        [released("b", "Azra", "Balkan", isrc="YUA018000002", apple_artist_id="2")],
+    )
+    load_all(conn, settings, Catalog(artist_names=names), facts)
+    write_run(
+        settings,
+        listed(4),
+        [released("a", "Azra", "Balkan", isrc="YUA018000001", apple_artist_id="1")],
+    )
+    artists = "select key, slug from artists order by key"
+    songs = "select recording, slug from recording_slugs order by recording"
+    for _ in range(2):
+        load_all(conn, settings, Catalog(artist_names=names), facts)
+        assert rows(conn, artists) == [("apple:1", "azra-2"), ("apple:2", "azra")]
+        assert rows(conn, songs) == [
+            ("isrc:YUA018000001", "azra-balkan-2"),
+            ("isrc:YUA018000002", "azra-balkan"),
+        ]
+    renamed = {"1": "Azra", "2": "Azra Band"}
+    load_all(conn, settings, Catalog(artist_names=renamed), facts)
+    assert rows(conn, "select name, slug from artists order by key") == [
+        ("Azra", "azra-2"),
+        ("Azra Band", "azra"),
     ]
 
 

@@ -8,7 +8,8 @@ from psycopg import Connection, sql
 class Table:
     """How rows of a table are matched and merged. By default an update never replaces a
     known value with a missing one, so loading an older run cannot erase metadata a newer
-    one brought; replace overwrites every column, for rows that describe one run whole."""
+    one brought; replace overwrites every column, for rows one file describes whole, so a
+    value taken out of the file is cleared."""
 
     name: str
     key: Sequence[str]
@@ -16,7 +17,9 @@ class Table:
     replace: bool = False
 
 
-SHOWS = Table("shows", ("slug",))
+SHOWS = Table("shows", ("slug",), replace=True)
+LISTED_EPISODES = Table("episodes", ("source", "external_id"), replace=True)
+# A run's own copy of an episode no listing names lacks the show and air date one gave it.
 EPISODES = Table("episodes", ("source", "external_id"))
 TRACKS = Table("tracks", ("key",))
 ARTISTS = Table("artists", ("key",))
