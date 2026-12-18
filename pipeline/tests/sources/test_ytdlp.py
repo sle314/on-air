@@ -3,27 +3,30 @@ from datetime import UTC, datetime, tzinfo
 from pathlib import Path
 
 import pytest
+from pydantic import JsonValue
 from yt_dlp.utils import DownloadError
 
 from audio_scraper.audio import download as download_module
-from audio_scraper.domain.models import ReferenceTrack
+from audio_scraper.domain.models import Episode, ReferenceTrack
+from audio_scraper.services.first_seen import FirstSeenDates
 from audio_scraper.sources.base import ReferenceUnavailableError
 from audio_scraper.sources.ytdlp import mapping
 from audio_scraper.sources.ytdlp import source as source_module
-from audio_scraper.sources.ytdlp.mapping import Info, to_episode
+from audio_scraper.sources.ytdlp.mapping import Info, to_episode, to_reference_tracks
 from audio_scraper.sources.ytdlp.source import (
     MAX_DEPTH,
     YtDlpSource,
     extract_info,
     extract_options,
 )
+from audio_scraper.storage import EPISODES, JsonStore
 from tests.fakes import UNTHROTTLED, FakeClock
 
 VIDEO = "https://www.youtube.com/watch?v=set1"
 CHANNEL = "https://www.youtube.com/@club"
 
 
-def video(video_id: str, **extra: object) -> dict[str, object]:
+def video(video_id: str, **extra: JsonValue) -> dict[str, JsonValue]:
     return {
         "id": video_id,
         "extractor_key": "Youtube",
@@ -242,3 +245,53 @@ def test_a_live_stream_is_never_downloaded(tmp_path: Path) -> None:
     }
     with pytest.raises(DownloadError, match="live"):
         download_module._download(live["webpage_url"], tmp_path, live)  # noqa: SLF001
+
+
+def test_fields_of_the_wrong_type_are_read_as_missing() -> None:
+    found = to_episode(
+        video(
+            "w",
+            timestamp="soon",
+            upload_date="20261130",
+            duration="long",
+            tags=["house", 3],
+            live_status={"is": "live"},
+        )
+    )
+    assert found.published_at == datetime(2026, 11, 30, tzinfo=UTC)
+    assert (found.duration_s, found.tags) == (0, ("house",))
+    chapters: list[JsonValue] = [{"title": 5}, None, {"title": "A - B", "start_time": "x"}]
+    assert to_reference_tracks(video("w", chapters=chapters)) == [
+        ReferenceTrack(artist="A", title="B", start_s=None)
+    ]
+
+
+FIRST_SEEN = datetime(2026, 10, 1, tzinfo=UTC)
+
+
+async def test_an_undated_episode_keeps_the_date_it_was_first_seen() -> None:
+    asked: list[str] = []
+
+    def first_seen(episode: Episode) -> datetime:
+        asked.append(episode.external_id)
+        return FIRST_SEEN
+
+    source = YtDlpSource(from_site, UNTHROTTLED, first_seen)
+    found = {e.external_id: e.published_at async for e in source.account_episodes(CHANNEL)}
+    assert found["undated"] == FIRST_SEEN
+    assert found["a"] == datetime(2026, 12, 4, tzinfo=UTC)
+    assert asked == ["undated"]
+
+
+async def test_a_saved_listing_dates_an_undated_episode(tmp_path: Path) -> None:
+    source = YtDlpSource(from_site, UNTHROTTLED)
+    listed = [e async for e in source.account_episodes(CHANNEL)]
+    undated = next(e for e in listed if e.external_id == "undated")
+    saved = undated.model_copy(update={"published_at": FIRST_SEEN})
+    JsonStore(tmp_path / "shows" / "club").write(EPISODES, [saved])
+
+    dates = FirstSeenDates(tmp_path / "runs", tmp_path / "shows")
+    again = YtDlpSource(from_site, UNTHROTTLED, dates)
+    assert (await again.episode("https://www.youtube.com/watch?v=undated")).published_at == (
+        FIRST_SEEN
+    )

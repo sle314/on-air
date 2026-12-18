@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Protocol
 from urllib.parse import urlparse
 
-from pydantic import ValidationError
+from pydantic import JsonValue, TypeAdapter, ValidationError
 from yt_dlp import YoutubeDL
 from yt_dlp.extractor import gen_extractor_classes
 from yt_dlp.utils import DownloadError
@@ -14,7 +14,15 @@ from yt_dlp.utils import DownloadError
 from audio_scraper.audio.download import SITE_EXTRACTORS, download_audio
 from audio_scraper.domain.models import Episode, ReferenceTrack
 from audio_scraper.sources.base import ReferenceUnavailableError
-from audio_scraper.sources.ytdlp.mapping import Info, is_dated, to_episode, to_reference_tracks
+from audio_scraper.sources.ytdlp.mapping import (
+    FirstSeen,
+    Info,
+    infos,
+    is_dated,
+    text,
+    to_episode,
+    to_reference_tracks,
+)
 from audio_scraper.throttle import Throttle
 
 LOG = logging.getLogger(__name__)
@@ -30,6 +38,7 @@ MAX_DEPTH = 3
 WALK_INTERVAL_S = 1.0
 LIVE = frozenset({"is_live", "is_upcoming"})
 _EXTRACTORS = [ie for ie in gen_extractor_classes() if ie.ie_key() != "Generic"]
+_INFO = TypeAdapter(dict[str, JsonValue])
 
 
 def extract_options(*, flat: bool) -> dict[str, object]:
@@ -46,7 +55,7 @@ def extract_options(*, flat: bool) -> dict[str, object]:
 async def extract_info(url: str, *, flat: bool) -> Info:
     with YoutubeDL(extract_options(flat=flat)) as client:
         info = await asyncio.to_thread(client.extract_info, url, download=False)
-        return client.sanitize_info(info)
+        return _INFO.validate_python(client.sanitize_info(info))
 
 
 class YtDlpSource:
@@ -54,9 +63,15 @@ class YtDlpSource:
 
     name = "ytdlp"
 
-    def __init__(self, extract: Extract = extract_info, throttle: Throttle | None = None) -> None:
+    def __init__(
+        self,
+        extract: Extract = extract_info,
+        throttle: Throttle | None = None,
+        first_seen: FirstSeen | None = None,
+    ) -> None:
         self._extract = extract
         self._throttle = throttle or Throttle(WALK_INTERVAL_S)
+        self._first_seen = first_seen
         self._last_info: Info = {}
         self._last_urls: frozenset[str] = frozenset()
 
@@ -66,7 +81,7 @@ class YtDlpSource:
         return any(extractor.suitable(url) for extractor in _EXTRACTORS)
 
     async def episode(self, url: str) -> Episode:
-        return to_episode(await self._full(url))
+        return to_episode(await self._full(url), self._first_seen)
 
     async def account_episodes(self, account: str) -> AsyncIterator[Episode]:
         async for episode in self._walk(await self._listing(account), MAX_DEPTH):
@@ -87,7 +102,7 @@ class YtDlpSource:
         if url not in self._last_urls:
             info = await self._extract(url, flat=False)
             self._last_info = info
-            self._last_urls = frozenset({url, info.get("webpage_url") or url})
+            self._last_urls = frozenset({url, text(info, "webpage_url") or url})
         if _is_live(self._last_info):
             msg = f"{url} is a live stream"
             raise DownloadError(msg)
@@ -99,13 +114,13 @@ class YtDlpSource:
     async def _walk(self, listing: Info, depth: int) -> AsyncIterator[Episode]:
         """A flat listing names entries cheaply; an entry without a date, or one that is a
         playlist itself, is looked up in full."""
-        for entry in listing.get("entries") or ():
-            if not entry or _is_live(entry):
+        for entry in infos(listing, "entries"):
+            if _is_live(entry):
                 continue
             if is_dated(entry) and entry.get("_type") != "playlist":
-                if found := _listed(entry):
+                if found := self._listed(entry):
                     yield found
-            elif depth and (url := entry.get("webpage_url") or entry.get("url")):
+            elif depth and (url := text(entry, "webpage_url") or text(entry, "url")):
                 try:
                     full = await self._listing(url)
                 except DownloadError:
@@ -115,22 +130,21 @@ class YtDlpSource:
                 if full.get("entries") is not None:
                     async for episode in self._walk(full, depth - 1):
                         yield episode
-                elif not _is_live(full) and (found := _listed(full)):
+                elif not _is_live(full) and (found := self._listed(full)):
                     yield found
+
+    def _listed(self, info: Info) -> Episode | None:
+        """One malformed entry must not cost the rest of the listing."""
+        try:
+            return to_episode(info, self._first_seen)
+        except KeyError, TypeError, ValueError:
+            LOG.warning("ytdlp_entry_malformed", extra={"id": info.get("id")}, exc_info=True)
+            return None
 
 
 def _is_live(info: Info) -> bool:
-    return bool(info.get("is_live")) or info.get("live_status") in LIVE
+    return bool(info.get("is_live")) or text(info, "live_status") in LIVE
 
 
 def _refused(error: Exception) -> bool:
     return isinstance(error, DownloadError) and "HTTP Error 429" in str(error)
-
-
-def _listed(info: Info) -> Episode | None:
-    """One malformed entry must not cost the rest of the listing."""
-    try:
-        return to_episode(info)
-    except KeyError, TypeError, ValueError:
-        LOG.warning("ytdlp_entry_malformed", extra={"id": info.get("id")}, exc_info=True)
-        return None

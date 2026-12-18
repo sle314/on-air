@@ -42,6 +42,8 @@ run; the command then exits with an error.
 | `ytdlp` | any site [yt-dlp](https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md) supports: YouTube, SoundCloud, Bandcamp… | channel or playlist link | chapters named "Artist - Title" |
 | `local` | audio and video files on disk | folder | none |
 
+An episode its site gives no date for keeps the date it was first listed or analysed with.
+
 A show is a TOML file in [`pipeline/shows/`](pipeline/shows): the source and account, the title
 words that pick its episodes out of the account, and optionally the weekday it airs on, a
 `description` and an `image_url` (pages fall back to the latest episode's artwork). The

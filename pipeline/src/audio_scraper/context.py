@@ -17,6 +17,7 @@ from audio_scraper.http import create_client
 from audio_scraper.recognition.base import Recognizer
 from audio_scraper.recognition.local import IndexRecognizer, LocalFirst
 from audio_scraper.recognition.shazam import ShazamRecognizer
+from audio_scraper.services.first_seen import FirstSeenDates
 from audio_scraper.services.musicbrainz import MusicBrainzFacts
 from audio_scraper.sources.local import LocalSource
 from audio_scraper.sources.mixcloud.client import MixcloudClient
@@ -100,7 +101,9 @@ async def open_context(settings: Settings) -> AsyncGenerator[Context]:
             sources=SourceRegistry(
                 [
                     MixcloudSource(MixcloudClient(http, Throttle(MIXCLOUD_INTERVAL_S))),
-                    YtDlpSource(),
+                    YtDlpSource(
+                        first_seen=FirstSeenDates(settings.runs_dir, settings.listings_dir)
+                    ),
                     LocalSource(),
                 ]
             ),
