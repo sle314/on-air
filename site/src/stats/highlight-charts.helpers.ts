@@ -61,7 +61,7 @@ export function barsView(bars: Bar[]) {
   const most = Math.max(...bars.map((bar) => bar.value));
   return bars.map((bar) => ({
     ...bar,
-    height: `${(bar.value / most) * 100}%`,
+    height: most > 0 ? `${(bar.value / most) * 100}%` : "0%",
     opens: bar.opens && bar.value > 0 ? bar.opens : null,
   }));
 }

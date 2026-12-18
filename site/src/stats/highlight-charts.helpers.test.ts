@@ -56,8 +56,19 @@ describe("barsView", () => {
     const view = barsView([
       { key: "a", short: "a", name: "a", title: "a", value: 4 },
       { key: "b", short: "b", name: "b", title: "b", value: 1 },
+      { key: "c", short: "c", name: "c", title: "c", value: 0 },
+      { key: "d", short: "d", name: "d", title: "d", value: 3 },
     ]);
-    expect(view.map((bar) => bar.height)).toEqual(["100%", "25%"]);
+    expect(view.map((bar) => bar.height)).toEqual(["100%", "25%", "0%", "75%"]);
+  });
+
+  it("gives every bar a zero height when nothing aired", () => {
+    const view = barsView([
+      { key: "a", short: "a", name: "a", title: "a", value: 0, opens },
+      { key: "b", short: "b", name: "b", title: "b", value: 0 },
+    ]);
+    expect(view.map((bar) => bar.height)).toEqual(["0%", "0%"]);
+    expect(JSON.stringify(view)).not.toContain("NaN");
   });
 
   it("opens only a bar with airings", () => {
