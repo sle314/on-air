@@ -1,4 +1,6 @@
 import subprocess
+from collections.abc import Generator
+from contextlib import contextmanager
 from pathlib import Path
 
 import numpy as np
@@ -6,6 +8,7 @@ import pytest
 from tests.conftest import SONG_SECONDS
 from tests.factories import track
 
+from audio_scraper.fingerprint import index as index_module
 from audio_scraper.fingerprint.index import (
     FORMAT_FILE,
     SETTLED_FILE,
@@ -242,3 +245,40 @@ def test_an_index_fingerprinted_the_old_way_is_set_aside(
     assert "index_format_stale" in [r.message for r in caplog.records]
     assert reloaded.add(entry("a", "ep@0"), seconds(samples, 0, SONG_SECONDS))
     assert len(FingerprintIndex.load(tmp_path, MIN_SCORE)) == 1
+
+
+def test_a_file_gone_while_setting_aside_is_skipped(
+    tmp_path: Path, samples: np.ndarray, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    old = FingerprintIndex(tmp_path, MIN_SCORE)
+    old.add(entry("a", "ep@0"), seconds(samples, 0, SONG_SECONDS))
+    (tmp_path / FORMAT_FILE).unlink()
+    replace = Path.replace
+
+    def vanish_npz_first(path: Path, target: Path) -> Path:
+        if path.suffix == ".npz":
+            path.unlink()
+        return replace(path, target)
+
+    monkeypatch.setattr(Path, "replace", vanish_npz_first)
+    assert len(FingerprintIndex.load(tmp_path, MIN_SCORE)) == 0
+    assert [p.suffix for p in (tmp_path / "stale-format-1").iterdir()] == [".json"]
+    assert (tmp_path / FORMAT_FILE).read_text() == str(FORMAT)
+
+
+def test_a_loader_waiting_on_another_set_aside_moves_nothing(
+    tmp_path: Path, samples: np.ndarray, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    lock = index_module.file_lock
+
+    @contextmanager
+    def other_process_finishes_first(path: Path) -> Generator[None]:
+        fresh = FingerprintIndex(tmp_path, MIN_SCORE)
+        monkeypatch.setattr(index_module, "file_lock", lock)
+        fresh.add(entry("a", "ep@0"), seconds(samples, 0, SONG_SECONDS))
+        with lock(path):
+            yield
+
+    monkeypatch.setattr(index_module, "file_lock", other_process_finishes_first)
+    assert len(FingerprintIndex.load(tmp_path, MIN_SCORE)) == 1
+    assert not (tmp_path / "stale-format-1").exists()

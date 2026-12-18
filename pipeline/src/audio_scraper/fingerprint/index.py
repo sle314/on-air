@@ -25,6 +25,7 @@ SETTLED_FILE = "settled.state"
 SETTLED = Artifact(SETTLED_FILE, TypeAdapter(dict[str, str]))
 # Which way the recordings were fingerprinted; an index without one predates the marker.
 FORMAT_FILE = "format.state"
+FORMAT_LOCK = f"{FORMAT_FILE}.lock"
 UNMARKED_FORMAT = "1"
 
 
@@ -96,9 +97,7 @@ class FingerprintIndex:
         if not len(marks):
             return False
         self._directory.mkdir(parents=True, exist_ok=True)
-        marker = self._directory / FORMAT_FILE
-        if not marker.exists():
-            marker.write_text(str(FORMAT))
+        _mark_format(self._directory)
         stem = self._stem(entry)
         np.savez(stem.parent / f"{stem.name}.npz", hashes=marks.hashes, times=marks.times)
         # The entry file goes last: loading only trusts recordings that have one.
@@ -199,29 +198,43 @@ def _read_settled(store: JsonStore) -> dict[str, str]:
         return {}
 
 
+def _mark_format(directory: Path) -> None:
+    marker = directory / FORMAT_FILE
+    if marker.exists():
+        return
+    with file_lock(directory / FORMAT_LOCK):
+        if not marker.exists():
+            marker.write_text(str(FORMAT))
+
+
 def _set_aside_if_stale(directory: Path) -> None:
     """Recordings fingerprinted another way barely match new clips, so they are moved to a
-    stale-format-<n> folder; settled origins stay, and `audio-scraper index` refingerprints."""
-    marker = directory / FORMAT_FILE
+    stale-format-<n> folder; settled origins stay, and `audio-scraper index` refingerprints.
+    Locked, so a process starting alongside never moves another's fresh recordings."""
+    with file_lock(directory / FORMAT_LOCK):
+        marker = directory / FORMAT_FILE
+        try:
+            found = marker.read_text().strip()
+        except FileNotFoundError:
+            found = UNMARKED_FORMAT
+        if found == str(FORMAT):
+            return
+        recordings = sorted([*directory.glob("*.json"), *directory.glob("*.npz")])
+        if recordings:
+            aside = directory / f"stale-format-{_UNSAFE.sub('_', found)}"
+            aside.mkdir(exist_ok=True)
+            moved = sum(_move(path, aside) for path in recordings)
+            LOG.warning(
+                "index_format_stale",
+                extra={"moved_to": str(aside), "files": moved, "rebuild": "audio-scraper index"},
+            )
+        marker.write_text(str(FORMAT))
+
+
+def _move(path: Path, folder: Path) -> bool:
+    """False when another process removed the file first, e.g. forgetting that recording."""
     try:
-        found = marker.read_text().strip()
+        path.replace(folder / path.name)
     except FileNotFoundError:
-        found = UNMARKED_FORMAT
-    if found == str(FORMAT):
-        return
-    recordings = sorted([*directory.glob("*.json"), *directory.glob("*.npz")])
-    if recordings:
-        aside = directory / f"stale-format-{_UNSAFE.sub('_', found)}"
-        aside.mkdir(exist_ok=True)
-        for path in recordings:
-            path.replace(aside / path.name)
-        LOG.warning(
-            "index_format_stale",
-            extra={
-                "moved_to": str(aside),
-                "files": len(recordings),
-                "rebuild": "audio-scraper index",
-            },
-        )
-    directory.mkdir(parents=True, exist_ok=True)
-    marker.write_text(str(FORMAT))
+        return False
+    return True
