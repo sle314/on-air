@@ -1,8 +1,14 @@
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
+import { songStats } from "@/stats/queries";
 import { loadScope, loadStats } from "@/stats/stats-data";
 import { parseStatsQuery } from "@/stats/stats-query";
 import { skipWithoutDatabase } from "@/testing/db";
 import { sampleShowId } from "@/testing/sample";
+
+vi.mock("@/stats/queries", async (importOriginal) => {
+  const original = await importOriginal<typeof import("@/stats/queries")>();
+  return { ...original, songStats: vi.fn(original.songStats) };
+});
 
 describe.skipIf(skipWithoutDatabase)("loadStats", () => {
   let show = 0;
@@ -25,5 +31,14 @@ describe.skipIf(skipWithoutDatabase)("loadStats", () => {
     const credited = new Set(rock.songs.flatMap((song) => song.artists.map((artist) => artist.id)));
     expect(rock.artists.map((artist) => artist.id).toSorted()).toEqual([...credited].toSorted());
     expect(rock.artists.length).toBeLessThan(all.artists.length);
+  });
+
+  it("asks for nothing when the range holds no episodes", async () => {
+    vi.mocked(songStats).mockClear();
+    const none = await stats("from=2099-01-01");
+    expect(none.inRange).toEqual([]);
+    expect(none.songs).toEqual([]);
+    expect(none.artists).toEqual([]);
+    expect(songStats).not.toHaveBeenCalled();
   });
 });

@@ -43,7 +43,8 @@ export async function loadScope(show: number, parsed: StatsQuery): Promise<Query
 /** What every stats tab counts in a scope, the song filters applied. */
 export async function loadStats(scope: QueryScope): Promise<StatsData> {
   const { query, inRange, counted } = scope;
-  const [scopeSongs, scopeArtists] = await Promise.all([songStats(counted), artistStats(counted)]);
+  const [scopeSongs, scopeArtists] =
+    inRange.length === 0 ? [[], []] : await Promise.all([songStats(counted), artistStats(counted)]);
   const songs = keptSongs(scopeSongs, query);
   return {
     ...scope,
