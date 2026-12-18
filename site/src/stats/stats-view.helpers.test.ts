@@ -225,6 +225,11 @@ describe("playedLists", () => {
     ]);
   });
 
+  it("lists nothing when a field names something that didn't air", () => {
+    expect(lists("nobody", null)).toEqual({ songs: [], artists: [] });
+    expect(lists("azra", "nothing")).toEqual({ songs: [], artists: [] });
+  });
+
   it("keeps a picked song and its artists, counted from that song", () => {
     const lists_ = lists(null, "Duet – Azra, EKV");
     expect(lists_.songs).toEqual([duet]);

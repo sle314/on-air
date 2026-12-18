@@ -18,9 +18,9 @@ export function FilterResults({
     <div
       {...props}
       aria-busy={pending}
-      // A field in the form that navigates on its own marks itself busy; the results dim for it too.
+      // A field in the form that navigates on its own marks itself pending; the results dim for it too.
       className={cn(
-        "transition-opacity peer-has-[[aria-busy=true]]:opacity-60",
+        "transition-opacity peer-has-[[data-pending]]:opacity-60",
         pending && "opacity-60",
       )}
     />

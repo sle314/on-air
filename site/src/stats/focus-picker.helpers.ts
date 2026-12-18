@@ -56,3 +56,6 @@ export function focusHref(href: string, pick: FocusPick): string {
   const query = search.toString();
   return query ? `${href}${href.includes("?") ? "&" : "?"}${query}` : href;
 }
+
+/** The artist field's id, where "Clear both" leaves focus once its own button has gone. */
+export const ARTIST_FIELD_ID = "stats-artist";

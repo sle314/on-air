@@ -62,6 +62,13 @@ describe("parseChildRequest", () => {
     );
     expect(parseChildRequest("song", "1", url.searchParams)?.scope).toEqual(scope);
     expect(childrenUrl({ kind: "song", id: 1 })).toBe("/api/children/song/1");
+    const picked = { ...ANY_SONG, show: 3, creditedWith: 5, track: 8 };
+    const pickedUrl = childrenUrl({ kind: "artist", id: 2, scope: picked });
+    expect(pickedUrl).toBe("/api/children/artist/2?show=3&with=5&track=8");
+    expect(
+      parseChildRequest("artist", "2", new URL(pickedUrl, "http://localhost").searchParams)?.scope,
+    ).toEqual(picked);
+    expect(parseChildRequest("artist", "2", search("with=x&track=-1"))?.scope).toEqual(ANY_SONG);
     expect(childrenUrl({ kind: "song", id: 1, scope: ANY_SONG })).toBe("/api/children/song/1");
   });
 

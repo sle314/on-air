@@ -5,7 +5,10 @@ import { Input } from "@/shared/ui/input";
 
 export function FocusPickerBox({ busy, children }: { busy: boolean; children: ReactNode }) {
   return (
-    <div className="flex flex-wrap items-end gap-x-3 gap-y-2.5 text-sm" aria-busy={busy}>
+    <div
+      className="flex flex-wrap items-end gap-x-3 gap-y-2.5 text-sm"
+      data-pending={busy || undefined}
+    >
       {children}
     </div>
   );

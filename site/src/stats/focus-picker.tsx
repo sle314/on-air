@@ -1,6 +1,6 @@
 "use client";
 
-import type { SongOption } from "@/stats/focus-picker.helpers";
+import { ARTIST_FIELD_ID, type SongOption } from "@/stats/focus-picker.helpers";
 import {
   ClearBothButton,
   ClearFieldButton,
@@ -62,7 +62,7 @@ export function FocusPicker({
   return (
     <FocusPickerBox busy={pending}>
       <NameInput
-        id="stats-artist"
+        id={ARTIST_FIELD_ID}
         label={text.artist}
         placeholder={text.artistPlaceholder}
         value={typed.artist}

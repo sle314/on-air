@@ -166,7 +166,7 @@ async function StatsView({ searchParams, tab }: Props) {
             <FocusField
               query={data.query}
               tab={tab}
-              picked={view.focusInput.picked}
+              picked={view.named}
               songs={view.focusInput.songs}
               artists={view.focusInput.artists}
             />

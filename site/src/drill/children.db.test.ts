@@ -143,6 +143,23 @@ describe.skipIf(skipWithoutDatabase)("children of a row", () => {
     expect(tooEarly?.rows).toEqual([]);
   });
 
+  it("keeps an artist's songs to a picked song, or to those crediting a picked artist", async () => {
+    const queen = artistId("queen");
+    const pickedBy = (picked: ChildScope) =>
+      childrenOf({ kind: "artist", id: queen, scope: picked }, t).then((found) =>
+        found?.rows.map((row) => row.title),
+      );
+    const scope = { show: showId, ...ANY_SONG };
+    const all = await childrenOf({ kind: "artist", id: queen, scope }, t);
+    const live = all?.rows.find((row) => row.title === "Somebody To Love (Live)")?.node?.id;
+    expect(await pickedBy({ ...scope, track: live })).toEqual(["Somebody To Love (Live)"]);
+    expect(await pickedBy({ ...scope, creditedWith: queen })).toEqual([
+      "Somebody To Love",
+      "Somebody To Love (Live)",
+    ]);
+    expect(await pickedBy({ ...scope, creditedWith: artistId("aretha-franklin") })).toEqual([]);
+  });
+
   it("keeps picked episodes to the show's, and a range to the air days in it", async () => {
     const queen = artistId("queen");
     const live = episodeId("2026-01-09");

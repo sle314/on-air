@@ -45,5 +45,12 @@ function scopeOf(search: URLSearchParams, show: number | undefined): ChildScope 
     genres: query.genres,
     releasedFrom: query.releasedFrom,
     releasedTo: query.releasedTo,
+    creditedWith: idParam(search, "with"),
+    track: idParam(search, "track"),
   };
+}
+
+function idParam(search: URLSearchParams, name: string): number | undefined {
+  const text = search.get(name);
+  return (text === null ? null : plainId(text)) ?? undefined;
 }

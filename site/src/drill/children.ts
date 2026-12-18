@@ -1,5 +1,5 @@
-import { artistSongs, getArtist } from "@/artist/queries";
-import type { ChildScope } from "@/db/scope";
+import { type ArtistSong, artistSongs, getArtist } from "@/artist/queries";
+import type { ChildScope, PickedSongs } from "@/db/scope";
 import type { ChildRequest } from "@/drill/child-request";
 import { getEpisode, tracklist } from "@/episode/queries";
 import type { Translate } from "@/i18n/index";
@@ -41,7 +41,9 @@ export async function childrenOf(
   switch (request.kind) {
     case "artist": {
       if (!(await getArtist(id))) return null;
-      const songs = keptSongs(await artistSongs(id, episodeScope), scope);
+      const songs = keptSongs(await artistSongs(id, episodeScope), scope).filter((song) =>
+        isPicked(song, scope),
+      );
       return { rows: songs.map((song) => songRow(song, t, { show, scope })) };
     }
     case "song": {
@@ -64,6 +66,10 @@ export async function childrenOf(
     }
   }
 }
+
+const isPicked = (song: ArtistSong, { creditedWith, track }: PickedSongs) =>
+  (track === undefined || song.trackId === track) &&
+  (creditedWith === undefined || song.artists.some((artist) => artist.id === creditedWith));
 
 /** The scope as the stats page counts it, so picked ids that aren't the show's episodes, and
  * ranges holding the same episodes, can't each make a cache entry of their own. */

@@ -445,7 +445,7 @@ test("most played keeps a picked artist's songs, and the pick follows to highlig
 
   await page
     .getByRole("list", { name: "Filters in use" })
-    .getByRole("link", { name: "Remove By Queen" })
+    .getByRole("link", { name: "Remove the artist Queen" })
     .click();
   await expect(page).toHaveURL(/\/stats\/highlights\?show=sample-show$/);
   await expect(artist).toHaveValue("");
@@ -792,4 +792,27 @@ test("each filter clears on its own, and offers to only while set", async ({ pag
   await expect(page).toHaveURL(/\/stats\?show=sample-show$/);
   await expect(page.getByLabel("Released from")).toHaveValue("");
   await expect(page.getByText("Counted from 5 analysed episodes")).toBeVisible();
+});
+
+test("a picked artist that didn't air empties most played, and its field says so", async ({
+  page,
+}) => {
+  await page.goto("/stats?show=sample-show&artist=nobody");
+  await expect(page.getByText("Nothing called “nobody” aired in these episodes.")).toBeVisible();
+  await expect(section(page, "Most played songs").getByRole("link")).toHaveCount(0);
+  await expect(section(page, "Most played artists").getByRole("link")).toHaveCount(0);
+});
+
+test("an artist the country filter leaves out isn't called missing", async ({ page }) => {
+  await page.goto("/stats?show=sample-show&artist=khruangbin&country=GB");
+  await expect(page.getByText(/^Nothing called/)).toHaveCount(0);
+  await expect(page.getByLabel("Artist", { exact: true })).toHaveValue("Khruangbin");
+  await expect(section(page, "Most played songs").getByRole("link")).toHaveCount(0);
+});
+
+test("Clear both leaves focus in the artist field", async ({ page }) => {
+  await page.goto("/stats?show=sample-show&artist=queen&song=somebody+to+love");
+  await page.getByRole("button", { name: "Clear both" }).click();
+  await expect(page).toHaveURL(/\/stats\?show=sample-show$/);
+  await expect(page.getByLabel("Artist", { exact: true })).toBeFocused();
 });

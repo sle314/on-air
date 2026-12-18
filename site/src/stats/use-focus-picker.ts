@@ -9,6 +9,7 @@ import {
   useTransition,
 } from "react";
 import {
+  ARTIST_FIELD_ID,
   artistPick,
   type FocusChoices,
   type FocusPick,
@@ -65,6 +66,7 @@ export function useFocusPicker(choices: FocusChoices, href: string) {
       if (song) open({ artist });
     },
     clearBoth: () => {
+      document.getElementById(ARTIST_FIELD_ID)?.focus();
       setTyped({ artist: "", song: "" });
       open({});
     },

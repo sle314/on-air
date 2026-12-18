@@ -1,5 +1,5 @@
 import { type CountryFilter, parseCountries } from "@/countries/filter";
-import type { SongFilter } from "@/db/scope";
+import type { PickedSongs, SongFilter } from "@/db/scope";
 import { type SearchParams, withQuery } from "@/shared/urls";
 
 /** What the stats page counts, and the countries its lists keep, as its address gives them. */
@@ -71,7 +71,7 @@ export const STATS_PATHS: Record<StatsTab, string> = {
 
 /** Which episodes and songs count, as the stats page and an opened row's children both name
  * them: the show by slug on the page, by id for children. */
-export interface ScopeFields extends Partial<SongFilter> {
+export interface ScopeFields extends Partial<SongFilter>, PickedSongs {
   show?: string | number | null;
   from?: string | null;
   to?: string | null;
@@ -88,6 +88,8 @@ export function scopeParams(scope: ScopeFields): URLSearchParams {
   for (const genre of scope.genres ?? []) search.append("genre", genre);
   if (scope.releasedFrom != null) search.set("rfrom", String(scope.releasedFrom));
   if (scope.releasedTo != null) search.set("rto", String(scope.releasedTo));
+  if (scope.creditedWith !== undefined) search.set("with", String(scope.creditedWith));
+  if (scope.track !== undefined) search.set("track", String(scope.track));
   return search;
 }
 

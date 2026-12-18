@@ -1,4 +1,5 @@
 import { type CountryText, namedCountries } from "@/countries/names";
+import type { PickedSongs } from "@/db/scope";
 import { anyOfList } from "@/i18n/format";
 import type { Translate } from "@/i18n/index";
 import { artistRow, type RowMessage, songRow } from "@/list/rows";
@@ -44,10 +45,23 @@ type StatsText = Translate<
 >;
 
 /** The most played lists narrowed to a picked song, or to a picked artist's songs, with the
- * artists credited on what is left counted from those songs alone. */
+ * artists credited on what is left counted from those songs alone; empty when a field names
+ * something that didn't air, as its note says. */
 export function playedLists(songs: SongStat[], artists: ArtistStat[], picked: Picked) {
-  const kept = picked.song ? [picked.song] : picked.artist ? songsBy(picked.artist, songs) : null;
+  const kept =
+    picked.unknown.artist || picked.unknown.song
+      ? []
+      : picked.song
+        ? [picked.song]
+        : picked.artist
+          ? songsBy(picked.artist, songs)
+          : null;
   return kept ? { songs: kept, artists: artistsOfSongs(kept, artists) } : { songs, artists };
+}
+
+function pickedSongs({ song, artist }: Picked): PickedSongs {
+  if (song) return { track: song.trackId };
+  return artist ? { creditedWith: artist.id } : {};
 }
 
 export function statsRequest(raw: SearchParams, shows: ShowSummary[], tab: StatsTab) {
@@ -74,15 +88,6 @@ export function statsView({
 }) {
   const { query, inRange, countedEpisodes, scopeSongs, songs, artists } = data;
   const without = (cleared: Partial<typeof query>) => statsHref({ ...query, ...cleared }, tab);
-  const rowOptions = {
-    show: show.id,
-    scope: {
-      ...data.counted,
-      genres: query.genres,
-      releasedFrom: query.releasedFrom,
-      releasedTo: query.releasedTo,
-    },
-  };
   const countries = namedCountries(
     [...countriesIn(songs, SONG_TABLE), ...countriesIn(artists, ARTIST_TABLE), ...query.countries],
     tc,
@@ -92,6 +97,16 @@ export function statsView({
   // Looked up before the country filter, as songs are, so an artist it leaves out empties the
   // lists under the country note instead of going unnoticed.
   const named = findPicked(query.artist, query.song, songs, artists);
+  const rowOptions = {
+    show: show.id,
+    scope: {
+      ...data.counted,
+      genres: query.genres,
+      releasedFrom: query.releasedFrom,
+      releasedTo: query.releasedTo,
+      ...pickedSongs(named),
+    },
+  };
   const emptyNote =
     inRange.length === 0
       ? t("stats.noEpisodes", { range: ranged ? "set" : "unset" })
@@ -102,6 +117,8 @@ export function statsView({
     keptArtist: query.artist,
     keptSong: query.song,
     focusInput: input,
+    // The fields name, and note as missing, what Most played finds, before the country filter.
+    named,
     played: playedLists(songs, artists, named),
     filtersKey: panelBase(query),
     fromClear: query.from

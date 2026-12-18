@@ -5,7 +5,7 @@ import { type Picked, songLabel } from "@/stats/focus";
 import { type StatsQuery, type StatsTab, statsHref } from "@/stats/stats-query";
 
 export type AppliedMessage =
-  `stats.applied.${"from" | "to" | "episodes" | "released" | "artist" | "remove"}`;
+  `stats.applied.${"from" | "to" | "episodes" | "released" | "artist" | "remove" | "removeArtist"}`;
 
 type AppliedText = Translate<AppliedMessage>;
 
@@ -46,12 +46,12 @@ export function appliedFilters(
   tc: CountryText,
 ) {
   const without = (cleared: Partial<StatsQuery>) => statsHref({ ...query, ...cleared }, tab);
-  const filter = (key: string, text: string, cleared: Partial<StatsQuery>): AppliedFilter => ({
-    key,
-    text,
-    removeHref: without(cleared),
-    removeLabel: t("stats.applied.remove", { filter: text }),
-  });
+  const filter = (
+    key: string,
+    text: string,
+    cleared: Partial<StatsQuery>,
+    removeLabel = t("stats.applied.remove", { filter: text }),
+  ): AppliedFilter => ({ key, text, removeHref: without(cleared), removeLabel });
   const released = releasedText(query, t);
   const artist = picked.artist?.name ?? query.artist;
   const song = picked.song ? songLabel(picked.song) : query.song;
@@ -69,7 +69,13 @@ export function appliedFilters(
       filter(`genre-${genre}`, genre, { genres: query.genres.filter((kept) => kept !== genre) }),
     ),
     released && filter("released", released, { releasedFrom: null, releasedTo: null }),
-    artist && filter("artist", t("stats.applied.artist", { name: artist }), { artist: null }),
+    artist &&
+      filter(
+        "artist",
+        t("stats.applied.artist", { name: artist }),
+        { artist: null },
+        t("stats.applied.removeArtist", { name: artist }),
+      ),
     song && filter("song", song, { song: null }),
   ].filter((each): each is AppliedFilter => Boolean(each));
   return {

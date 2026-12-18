@@ -19,4 +19,11 @@ export const ANY_SONG: SongFilter = { genres: [], releasedFrom: null, releasedTo
 
 /** What an opened row's children are kept to: the episodes its list counts and, on the stats
  * page, the songs its filters keep, so a row and what it opens to agree. */
-export type ChildScope = StatsScope & SongFilter;
+export type ChildScope = StatsScope & SongFilter & PickedSongs;
+
+/** With an artist or song picked on the stats page: only the songs crediting that artist, or
+ * only that song, so an artist row counted from them opens to them alone. */
+export interface PickedSongs {
+  creditedWith?: number;
+  track?: number;
+}
