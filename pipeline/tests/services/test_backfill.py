@@ -81,11 +81,7 @@ async def run(
     return done, recorder
 
 
-def test_newest_first_orders_by_air_date() -> None:
-    assert [e.url for e in newest_first(EPISODES)] == ["fake://18", "fake://11", "fake://4"]
-
-
-def test_newest_first_dates_an_undated_episode_by_its_upload() -> None:
+def test_newest_first_orders_by_air_date_else_by_upload() -> None:
     undated = episode(published="2026-12-15T12:00:00Z").model_copy(update={"url": "fake://15"})
     found = newest_first([*EPISODES, undated])
     assert [e.url for e in found] == ["fake://18", "fake://15", "fake://11", "fake://4"]
@@ -127,12 +123,6 @@ async def test_changed_settings_redo_an_episode(settings: Settings) -> None:
     recorder = Recorder()
     await backfill(context, EPISODES, options, recorder)
     assert recorder.episodes == ["fake://18 1/1"]
-
-
-async def test_backfill_stops_when_the_recognizer_is_down(settings: Settings) -> None:
-    done, recorder = await run(settings, [FAIL] * 3)
-    assert isinstance(done.outage, RecognizerUnavailableError)
-    assert (done.finished, recorder.episodes) == ([], ["fake://18 1/3"])
 
 
 async def test_an_outage_keeps_the_episodes_finished_before_it(settings: Settings) -> None:

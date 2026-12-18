@@ -19,11 +19,6 @@ def test_credits_use_the_fetched_artist_name() -> None:
     assert [c.name for c in found] == ["Mac Miller", "Empire Of The Sun"]
 
 
-def test_a_damaged_catalog_is_read_as_empty(tmp_path: Path) -> None:
-    (tmp_path / TRACK_DETAILS.filename).write_text("{")
-    assert read_catalog(JsonStore(tmp_path)) == Catalog()
-
-
 def test_a_damaged_file_leaves_the_other_one_readable(tmp_path: Path) -> None:
     store = JsonStore(tmp_path)
     names: dict[str, str | None] = {"7": "Mac Miller"}

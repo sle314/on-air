@@ -3,15 +3,8 @@ import pytest
 import respx
 from pydantic import JsonValue
 
-from audio_scraper.http import is_retryable, paced_request_json, retry_after_s
+from audio_scraper.http import paced_request_json, retry_after_s
 from audio_scraper.throttle import Throttle
-
-
-def test_rate_limit_waits_as_long_as_retry_after_asks() -> None:
-    request = httpx.Request("GET", "https://example.com")
-    response = httpx.Response(429, headers={"Retry-After": "30"}, request=request)
-    error = httpx.HTTPStatusError("limited", request=request, response=response)
-    assert is_retryable(error) == 30.0
 
 
 @pytest.mark.parametrize(

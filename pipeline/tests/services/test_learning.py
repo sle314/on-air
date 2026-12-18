@@ -8,6 +8,7 @@ from yt_dlp.utils import DownloadError
 
 from audio_scraper.audio.ffmpeg import FFmpegError
 from audio_scraper.config import Settings
+from audio_scraper.context import Context
 from audio_scraper.domain.models import ClipResult, Episode, Match, TrackPlay
 from audio_scraper.fingerprint.index import FingerprintIndex, IndexEntry
 from audio_scraper.params import AnalysisParams
@@ -60,23 +61,17 @@ async def test_a_repeat_is_recognised_without_the_remote_recognizer(settings: Se
     assert recognizer.calls == 0
     assert [p.track.key for p in second.plays] == ["a", "b"]
     assert "- Clips recognised from our own index, without Shazam: 5" in render_report(second)
+    _, _, reanalysed = await run(settings, FIRST, [])
+    assert len(reanalysed.index) == 2
 
 
-async def test_reanalysing_an_episode_adds_nothing_twice(settings: Settings) -> None:
-    await run(settings, FIRST, SONGS)
-    _, _, context = await run(settings, FIRST, [])
-    assert len(context.index) == 2
-
-
-async def test_learn_from_runs_indexes_episodes_analysed_before(settings: Settings) -> None:
-    recognizer = FakeRecognizer(SONGS)
-    context = make_context(settings, FakeSource([FIRST]), recognizer)
-    await analyze_episode(context, FIRST, PARAMS, no_progress)
+def forget_index(settings: Settings) -> None:
     for indexed in settings.index_dir.glob("*"):
         indexed.unlink()
-    fresh = make_context(settings, FakeSource([FIRST]), FakeRecognizer([]))
-    assert (await learn_from_runs(fresh)).recordings == 2
-    assert (await learn_from_runs(fresh)).recordings == 0
+
+
+def fresh_context(settings: Settings) -> Context:
+    return make_context(settings, FakeSource([FIRST, SECOND]), FakeRecognizer([]))
 
 
 async def _analyse_both_with_shazam_only(settings: Settings) -> None:
@@ -86,12 +81,10 @@ async def _analyse_both_with_shazam_only(settings: Settings) -> None:
 
 
 async def _forget_and_relearn(settings: Settings, audio: object) -> Learned:
-    for indexed in settings.index_dir.glob("*"):
-        indexed.unlink()
+    forget_index(settings)
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(FakeSource, "audio", audio)
-        fresh = make_context(settings, FakeSource([FIRST, SECOND]), FakeRecognizer([]))
-        return await learn_from_runs(fresh)
+        return await learn_from_runs(fresh_context(settings))
 
 
 async def test_index_deletes_only_audio_it_downloaded(settings: Settings, music_file: Path) -> None:
@@ -164,14 +157,26 @@ async def test_a_song_played_twice_is_learned_once(settings: Settings) -> None:
     assert len(context.index) == 1
 
 
-def test_only_stretches_of_matching_clips_are_learned() -> None:
-    sequence = clips("a", "a", None, "a", "b", "a")
+@pytest.mark.parametrize(
+    ("sequence", "stretches"),
+    [
+        (
+            clips("a", "a", None, "a", "b", "a"),
+            [
+                (0, STEP_S + CLIP_S),
+                (3 * STEP_S, 3 * STEP_S + CLIP_S),
+                (5 * STEP_S, 5 * STEP_S + CLIP_S),
+            ],
+        ),
+        (clips("a", "a", "a")[::2], [(0, CLIP_S), (2 * STEP_S, 2 * STEP_S + CLIP_S)]),
+    ],
+    ids=["other-songs-between", "clip-missing-from-scan"],
+)
+def test_only_unbroken_stretches_of_matching_clips_are_learned(
+    sequence: list[ClipResult], stretches: list[tuple[float, float]]
+) -> None:
     whole = TrackPlay(track=track("a"), start_s=0, end_s=6 * STEP_S, hits=4)
-    assert matched_stretches(whole, sequence, STEP_S) == [
-        (0, STEP_S + CLIP_S),
-        (3 * STEP_S, 3 * STEP_S + CLIP_S),
-        (5 * STEP_S, 5 * STEP_S + CLIP_S),
-    ]
+    assert matched_stretches(whole, sequence, STEP_S) == stretches
 
 
 async def test_one_undecodable_stretch_does_not_stop_the_rest(
@@ -192,11 +197,11 @@ async def test_one_undecodable_stretch_does_not_stop_the_rest(
 async def test_a_play_the_index_answered_is_relearned_after_a_rebuild(settings: Settings) -> None:
     await run(settings, FIRST, SONGS)
     await run(settings, SECOND, [])
-    for indexed in settings.index_dir.glob("*"):
-        indexed.unlink()
-    fresh = make_context(settings, FakeSource([FIRST, SECOND]), FakeRecognizer([]))
+    forget_index(settings)
+    fresh = fresh_context(settings)
     assert (await learn_from_runs(fresh)).recordings == 2
     assert len(fresh.index) == 2
+    assert (await learn_from_runs(fresh)).recordings == 0
 
 
 def test_a_recording_shazam_had_to_help_with_is_learned(tmp_path: Path) -> None:
@@ -214,16 +219,6 @@ def test_a_recording_shazam_had_to_help_with_is_learned(tmp_path: Path) -> None:
     assert unlearned(index, Scanned(FIRST, [by_index, by_shazam], [whole], step_s=20)) == [whole]
 
 
-def test_a_clip_missing_from_the_scan_breaks_a_stretch() -> None:
-    sequence = clips("a", "a", "a")
-    del sequence[1]
-    whole = TrackPlay(track=track("a"), start_s=0, end_s=3 * STEP_S, hits=2)
-    assert matched_stretches(whole, sequence, STEP_S) == [
-        (0, CLIP_S),
-        (2 * STEP_S, 2 * STEP_S + CLIP_S),
-    ]
-
-
 def test_one_song_cannot_block_another_at_the_same_time() -> None:
     assert origin_of(FIRST, 120, "shazam:a") != origin_of(FIRST, 120, "shazam:b")
 
@@ -232,12 +227,12 @@ async def test_index_skips_a_run_it_cannot_read(
     settings: Settings, caplog: pytest.LogCaptureFixture
 ) -> None:
     await _analyse_both_with_shazam_only(settings)
-    for indexed in settings.index_dir.glob("*"):
-        indexed.unlink()
+    forget_index(settings)
     damaged = next(settings.runs_dir.glob("*/*/plays.json"))
     damaged.write_text("[{")
-    fresh = make_context(settings, FakeSource([FIRST, SECOND]), FakeRecognizer([]))
-    assert await learn_from_runs(fresh) == Learned(recordings=2, unreadable=1, unfetched=0)
+    assert await learn_from_runs(fresh_context(settings)) == Learned(
+        recordings=2, unreadable=1, unfetched=0
+    )
     assert [r.message for r in caplog.records if r.levelname == "WARNING"] == [
         "index_run_unreadable"
     ]
@@ -247,12 +242,10 @@ async def test_index_reads_a_damaged_clip_cache_as_missing(
     settings: Settings, caplog: pytest.LogCaptureFixture
 ) -> None:
     await _analyse_both_with_shazam_only(settings)
-    for indexed in settings.index_dir.glob("*"):
-        indexed.unlink()
+    forget_index(settings)
     damaged = next(settings.runs_dir.glob(f"*/*/{CLIPS.filename}"))
     damaged.write_text("[{")
-    fresh = make_context(settings, FakeSource([FIRST, SECOND]), FakeRecognizer([]))
-    assert (await learn_from_runs(fresh)).unreadable == 0
+    assert (await learn_from_runs(fresh_context(settings))).unreadable == 0
     assert [r.message for r in caplog.records if r.levelname == "WARNING"] == ["cache_file_damaged"]
 
 
@@ -303,11 +296,9 @@ async def test_a_play_is_not_settled_after_an_error_or_with_no_stretches(
 
 async def test_index_ignores_clips_left_by_runs_with_another_step(settings: Settings) -> None:
     await _analyse_both_with_shazam_only(settings)
-    for indexed in settings.index_dir.glob("*"):
-        indexed.unlink()
+    forget_index(settings)
     for cache in settings.runs_dir.glob("*/*/clips.json"):
         stale = ClipResult(offset_s=10, length_s=12, match=Match(track=track("z"), skew=0))
         cached = CLIPS.adapter.validate_json(cache.read_bytes())
         cache.write_bytes(CLIPS.adapter.dump_json([*cached, stale]))
-    fresh = make_context(settings, FakeSource([FIRST, SECOND]), FakeRecognizer([]))
-    assert (await learn_from_runs(fresh)).recordings == 4
+    assert (await learn_from_runs(fresh_context(settings))).recordings == 4

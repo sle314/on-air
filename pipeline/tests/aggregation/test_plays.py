@@ -8,10 +8,6 @@ from tests.factories import CLIP_S, STEP_S, clips
 PARAMS = AggregationParams(min_hits=2, max_gap=1)
 
 
-def plays(*sequence: str | None, params: AggregationParams = PARAMS) -> list[tuple[str, int]]:
-    return [(play.track.key, play.hits) for play in aggregate(clips(*sequence), params)]
-
-
 def test_consecutive_matches_become_one_play() -> None:
     found = aggregate(clips("a", "a", "a", "b", "b"), PARAMS)
     assert [(p.track.key, p.start_s, p.end_s, p.hits) for p in found] == [
@@ -20,69 +16,88 @@ def test_consecutive_matches_become_one_play() -> None:
     ]
 
 
-def test_tolerates_short_gaps_without_match() -> None:
-    assert plays("a", None, "a", None, None, "b", "b") == [("a", 2), ("b", 2)]
+WIDE = AggregationParams(min_hits=2, max_gap=3)
+DEFAULT = AggregationParams()
+DENSE = AggregationParams(min_hits=2, max_gap=3, min_density=0.5)
 
 
-def test_long_gap_splits_a_play() -> None:
-    assert plays("a", "a", None, None, None, "a", "a") == [("a", 2), ("a", 2)]
+@pytest.mark.parametrize(
+    ("sequence", "params", "expected"),
+    [
+        pytest.param(
+            ("a", None, "a", None, None, "b", "b"), PARAMS, [("a", 2), ("b", 2)], id="short-gaps"
+        ),
+        pytest.param(
+            ("a", "a", None, None, None, "a", "a"), PARAMS, [("a", 2), ("a", 2)], id="long-gap"
+        ),
+        pytest.param(("a", "a", "x", "b", "b"), PARAMS, [("a", 2), ("b", 2)], id="single-hit"),
+        pytest.param(("a", "a", "x", "a", "a"), PARAMS, [("a", 4)], id="false-match-joined"),
+        pytest.param(
+            ("a", "a", "x", "a", "a", "a", "x", "a"), WIDE, [("a", 6)], id="recurring-false-match"
+        ),
+        pytest.param(
+            ("a", "b", "a", "b", "a", "b"), WIDE, [("a", 3), ("b", 3)], id="alternating-overlap"
+        ),
+        pytest.param(("x", None, None, None, "x"), WIDE, [], id="sparse-recurring-match"),
+        pytest.param(
+            ("a", "a", "b", "b", "a", "a"),
+            PARAMS,
+            [("a", 2), ("b", 2), ("a", 2)],
+            id="short-confirmed-track-between",
+        ),
+        pytest.param(
+            ("a", "a", "b", "b", "a", "a"),
+            DEFAULT,
+            [("a", 2), ("b", 2), ("a", 2)],
+            id="track-between-with-default-params",
+        ),
+        pytest.param(
+            ("a", None, None, "b"),
+            AggregationParams(min_hits=1, max_gap=1),
+            [("a", 1), ("b", 1)],
+            id="min-hits-of-one",
+        ),
+        pytest.param((None, None), PARAMS, [], id="no-matches"),
+        pytest.param(
+            ("a", None, None, "a", None, None, "a", None, None, "a"),
+            DEFAULT,
+            [("a", 4)],
+            id="talked-over-every-third-clip",
+        ),
+        pytest.param(("a", None, None, "a"), DENSE, [("a", 2)], id="two-hits-dense-enough"),
+        pytest.param(("a", None, None, None, "a"), DENSE, [], id="two-hits-too-sparse"),
+    ],
+)
+def test_clips_become_plays(
+    sequence: tuple[str | None, ...], params: AggregationParams, expected: list[tuple[str, int]]
+) -> None:
+    assert [(p.track.key, p.hits) for p in aggregate(clips(*sequence), params)] == expected
 
 
-def test_single_hits_are_dropped() -> None:
-    assert plays("a", "a", "x", "b", "b") == [("a", 2), ("b", 2)]
-
-
-def test_play_interrupted_by_a_false_match_is_joined() -> None:
-    assert plays("a", "a", "x", "a", "a") == [("a", 4)]
-
-
-def test_false_matches_early_in_a_song_keep_its_start() -> None:
-    found = aggregate(clips("a", "x", "a", "y", "a", "a", "a", "a"), PARAMS)
-    assert [(p.track.key, p.start_s, p.hits) for p in found] == [("a", 0.0, 6)]
-
-
-def test_recurring_false_match_does_not_split_a_play() -> None:
-    wide = AggregationParams(min_hits=2, max_gap=3)
-    sequence = ("a", "a", "x", "a", "a", "a", "x", "a")
-    assert plays(*sequence, params=wide) == [("a", 6)]
-
-
-def test_alternating_matches_keep_both_tracks_as_overlapping_plays() -> None:
-    wide = AggregationParams(min_hits=2, max_gap=3)
-    assert plays("a", "b", "a", "b", "a", "b", params=wide) == [("a", 3), ("b", 3)]
-
-
-def test_next_song_starts_where_its_first_match_is() -> None:
-    found = aggregate(clips("a", "a", "a", "b", "a", "b", "b", "b"), AggregationParams())
-    assert [(p.track.key, p.start_s, p.hits) for p in found] == [("a", 0, 4), ("b", 3 * STEP_S, 4)]
-
-
-def test_sparse_recurring_match_is_not_a_play() -> None:
-    wide = AggregationParams(min_hits=2, max_gap=3)
-    assert plays("x", None, None, None, "x", params=wide) == []
-
-
-def test_short_confirmed_track_between_plays_is_kept() -> None:
-    assert plays("a", "a", "b", "b", "a", "a") == [("a", 2), ("b", 2), ("a", 2)]
-
-
-def test_min_hits_of_one_keeps_single_matches() -> None:
-    singles = AggregationParams(min_hits=1, max_gap=1)
-    assert plays("a", None, None, "b", params=singles) == [("a", 1), ("b", 1)]
-
-
-def test_no_matches_gives_no_plays() -> None:
-    assert plays(None, None) == []
-
-
-def test_talked_over_song_matched_every_third_clip_is_kept() -> None:
-    sparse = ("a", None, None, "a", None, None, "a", None, None, "a")
-    assert plays(*sparse, params=AggregationParams()) == [("a", 4)]
-
-
-def test_track_played_in_between_splits_a_play_with_default_params() -> None:
-    found = plays("a", "a", "b", "b", "a", "a", params=AggregationParams())
-    assert found == [("a", 2), ("b", 2), ("a", 2)]
+@pytest.mark.parametrize(
+    ("sequence", "params", "expected"),
+    [
+        pytest.param(
+            ("a", "x", "a", "y", "a", "a", "a", "a"),
+            PARAMS,
+            [("a", 0.0, 6)],
+            id="false-matches-early-keep-the-start",
+        ),
+        pytest.param(
+            ("a", "a", "a", "b", "a", "b", "b", "b"),
+            DEFAULT,
+            [("a", 0, 4), ("b", 3 * STEP_S, 4)],
+            id="next-song-starts-at-its-first-match",
+        ),
+    ],
+)
+def test_a_play_starts_where_it_really_does(
+    sequence: tuple[str | None, ...],
+    params: AggregationParams,
+    expected: list[tuple[str, float, int]],
+) -> None:
+    found = aggregate(clips(*sequence), params)
+    assert [(p.track.key, p.start_s, p.hits) for p in found] == expected
 
 
 def test_failed_clips_neither_split_nor_thin_a_play() -> None:
@@ -100,17 +115,3 @@ def test_inferred_clips_do_not_count_as_hits() -> None:
         for clip in sequence[1:3]
     ]
     assert [(p.track.key, p.hits) for p in aggregate(sequence, PARAMS)] == [("x", 2)]
-
-
-@pytest.mark.parametrize(
-    ("sequence", "expected"),
-    [
-        (("a", None, None, "a"), [("a", 2)]),
-        (("a", None, None, None, "a"), []),
-    ],
-)
-def test_two_hits_are_a_play_when_they_match_at_least_half_the_clips_they_span(
-    sequence: tuple[str | None, ...], expected: list[tuple[str, int]]
-) -> None:
-    params = AggregationParams(min_hits=2, max_gap=3, min_density=0.5)
-    assert plays(*sequence, params=params) == expected

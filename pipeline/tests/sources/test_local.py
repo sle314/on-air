@@ -58,7 +58,8 @@ async def test_a_moved_or_renamed_file_keeps_its_id(folder: Path, tmp_path: Path
     assert (await SOURCE.episode(str(moved))).external_id == before.external_id
 
 
-async def test_a_folder_lists_its_audio_files(folder: Path) -> None:
+async def test_a_folder_lists_its_readable_audio_files(folder: Path) -> None:
+    (folder / "broken.mp3").write_bytes(b"not really audio")
     titles = [found.title async for found in SOURCE.account_episodes(str(folder))]
     assert titles == ["first set", "Live at the Pier"]
 
@@ -88,9 +89,3 @@ def test_files_that_differ_only_in_the_middle_get_different_ids(tmp_path: Path) 
     first.write_bytes(silence)
     second.write_bytes(silence[: 3 << 19] + b"\x01" + silence[(3 << 19) + 1 :])
     assert content_id(first) != content_id(second)
-
-
-async def test_an_unreadable_file_is_left_out_of_the_listing(folder: Path) -> None:
-    (folder / "broken.mp3").write_bytes(b"not really audio")
-    titles = [found.title async for found in SOURCE.account_episodes(str(folder))]
-    assert titles == ["first set", "Live at the Pier"]

@@ -110,18 +110,27 @@ async def test_remembers_what_musicbrainz_doesnt_know(tmp_path) -> None:
     assert lookups.asked == []
 
 
-async def test_a_failed_lookup_is_asked_again_next_time(tmp_path) -> None:
+@pytest.mark.parametrize(
+    ("failing", "asked", "asked_again"),
+    [
+        (EKV, [ISRC, EKV], [EKV, "belgrade", "serbia"]),
+        ("belgrade", [ISRC, EKV, "belgrade"], ["belgrade", "serbia"]),
+    ],
+    ids=["artist", "area"],
+)
+async def test_a_failed_lookup_stops_there_and_is_asked_again_next_time(
+    tmp_path, failing: str, asked: list[str], asked_again: list[str]
+) -> None:
     store = JsonStore(tmp_path)
-    failing = FakeMusicBrainz(failing={EKV})
-    skipping = MusicBrainzFacts(store, failing)
+    broken = FakeMusicBrainz(failing={failing})
+    skipping = MusicBrainzFacts(store, broken)
     found = await skipping.song_facts([song(ISRC)])
+    assert (broken.asked, skipping.skipped) == (asked, 1)
     assert found[f"k{ISRC}"].artists[0].country is None
-    assert skipping.skipped == 1
     lookups = FakeMusicBrainz()
     complete = MusicBrainzFacts(store, lookups)
     found = await complete.song_facts([song(ISRC)])
-    assert complete.skipped == 0
-    assert lookups.asked == [EKV, "belgrade", "serbia"]
+    assert (lookups.asked, complete.skipped) == (asked_again, 0)
     assert found == {f"k{ISRC}": EKV_FACTS}
 
 
@@ -253,16 +262,13 @@ def test_an_artist_state_is_its_country_unless_that_state_is_gone(
     assert MusicBrainzData(artists={GONE: artist}).state(GONE) == state
 
 
-def test_an_isrc_given_to_several_recordings_takes_the_earliest() -> None:
-    data = MusicBrainzData(
-        recordings={
-            ISRC: [
-                musicbrainz_recording("late", released="2006"),
-                musicbrainz_recording("first", released="1986"),
-            ]
-        }
+def test_an_isrc_given_to_several_recordings_takes_the_earliest_dated_one() -> None:
+    undated = musicbrainz_recording("undated")
+    undated.pop("first-release-date")
+    late, first = (
+        musicbrainz_recording(m, released=y) for m, y in [("late", "2006"), ("first", "1986")]
     )
-    earliest = data.recording(song(ISRC))
+    earliest = MusicBrainzData(recordings={ISRC: [undated, late, first]}).recording(song(ISRC))
     assert earliest is not None
     assert earliest.id == "first"
 
@@ -284,24 +290,27 @@ def test_europe_and_the_world_are_not_an_artists_state(pseudo: str) -> None:
     assert data.state("started") == "RS"
 
 
-def test_an_area_climbs_to_what_contains_it_today_over_what_once_did() -> None:
-    town: Record = {
-        "id": "town",
-        "type": "City",
-        "relations": [
-            {"type": "part of", "direction": "backward", "ended": True, "area": {"id": "yu"}},
-            {"type": "part of", "direction": "backward", "ended": False, "area": {"id": "rs"}},
-        ],
-    }
-    data = MusicBrainzData(
-        artists={"band": {"id": "band", "country": "YU", "begin-area": {"id": "town"}}},
-        areas={
-            "town": town,
-            "rs": area("rs", "Country", ["RS"]),
-            "yu": area("yu", "Country", ["YU"]),
-        },
-    )
-    assert data.state("band") == "RS"
+ONCE_IN_YU: JsonValue = {
+    "type": "part of",
+    "direction": "backward",
+    "ended": True,
+    "area": {"id": "yu"},
+}
+
+
+@pytest.mark.parametrize(
+    ("other", "parent"),
+    [
+        ({"type": "part of", "direction": "backward", "ended": False, "area": {"id": "rs"}}, "rs"),
+        ({"type": "part of", "direction": "forward", "area": {"id": "suburb"}}, "yu"),
+    ],
+    ids=["today-over-once", "only-once"],
+)
+def test_an_area_climbs_to_what_contains_it_today_else_what_once_did(
+    other: JsonValue, parent: str
+) -> None:
+    town: Record = {"id": "town", "type": "City", "relations": [ONCE_IN_YU, other]}
+    assert Area.model_validate(town).parent == parent
 
 
 async def test_an_isrc_is_asked_in_its_plain_form_and_a_broken_one_is_searched(tmp_path) -> None:
@@ -311,29 +320,6 @@ async def test_an_isrc_is_asked_in_its_plain_form_and_a_broken_one_is_searched(t
     found = await MusicBrainzFacts(JsonStore(tmp_path), lookups).song_facts([lowercase, broken])
     assert lookups.asked[:2] == [ISRC, "search:Other"]
     assert found["low"] == EKV_FACTS
-
-
-async def test_a_failed_area_stops_the_climb_until_the_next_load(tmp_path) -> None:
-    store = JsonStore(tmp_path)
-    failing = FakeMusicBrainz(failing={"belgrade"})
-    skipping = MusicBrainzFacts(store, failing)
-    found = await skipping.song_facts([song(ISRC)])
-    assert (failing.asked, skipping.skipped) == ([ISRC, EKV, "belgrade"], 1)
-    assert found[f"k{ISRC}"].artists[0].country is None
-    assert await MusicBrainzFacts(store, FakeMusicBrainz()).song_facts([song(ISRC)]) == {
-        f"k{ISRC}": EKV_FACTS
-    }
-
-
-def test_an_isrc_takes_a_dated_recording_over_an_undated_one() -> None:
-    undated = musicbrainz_recording("undated")
-    undated.pop("first-release-date")
-    data = MusicBrainzData(
-        recordings={ISRC: [undated, musicbrainz_recording("dated", released="2006")]}
-    )
-    found = data.recording(song(ISRC))
-    assert found is not None
-    assert found.id == "dated"
 
 
 JOINT = Recording.model_validate(
@@ -348,29 +334,18 @@ JOINT = Recording.model_validate(
 )
 
 
-@pytest.mark.parametrize("artist", ["Mac Miller & Empire of the Sun", "Empire of the Sun"])
+@pytest.mark.parametrize(
+    ("artist", "found"),
+    [
+        ("Mac Miller & Empire of the Sun", True),
+        ("Empire of the Sun", True),
+        ("Mac Miller and Empire of the Sun", False),
+    ],
+)
 def test_a_song_credited_jointly_is_found_under_the_whole_credit_or_one_artist(
-    artist: str,
+    artist: str, *, found: bool
 ) -> None:
-    assert JOINT.is_song(Track(key="k", artist=artist, title="Song (Live)"))
-
-
-def test_a_jointly_credited_song_is_not_found_under_the_names_joined_otherwise() -> None:
-    assert not JOINT.is_song(
-        Track(key="k", artist="Mac Miller and Empire of the Sun", title="Song")
-    )
-
-
-def test_an_area_with_only_an_ended_link_climbs_to_what_once_contained_it() -> None:
-    town: Record = {
-        "id": "town",
-        "type": "City",
-        "relations": [
-            {"type": "part of", "direction": "backward", "ended": True, "area": {"id": "yu"}},
-            {"type": "part of", "direction": "forward", "area": {"id": "suburb"}},
-        ],
-    }
-    assert Area.model_validate(town).parent == "yu"
+    assert JOINT.is_song(Track(key="k", artist=artist, title="Song (Live)")) is found
 
 
 async def test_a_damaged_file_costs_only_its_own_answers(tmp_path) -> None:

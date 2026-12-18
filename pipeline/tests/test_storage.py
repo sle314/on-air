@@ -22,23 +22,22 @@ def test_a_damaged_file_is_unreadable_not_missing(tmp_path: Path) -> None:
         store.read(RUN)
 
 
-def test_json_store_round_trips_and_defaults(tmp_path: Path) -> None:
-    store = JsonStore(tmp_path / "run")
-    assert store.read(CLIPS) is None
-    store.write(CLIPS, clips("a", None))
-    assert store.read(CLIPS) == clips("a", None)
-
-
-def test_episode_dir_is_readable(tmp_path: Path) -> None:
-    found = episode().model_copy(update={"external_id": "/user/joki%C4%87a-1/"})
-    assert episode_dir(tmp_path, found) == tmp_path / "mixcloud" / "user__jokića-1"
-
-
-def test_json_store_leaves_no_partial_files_behind(tmp_path: Path) -> None:
+def test_json_store_round_trips_and_leaves_no_partial_files_behind(tmp_path: Path) -> None:
     store = JsonStore(tmp_path)
     store.write(CLIPS, clips("a"))
-    store.write(CLIPS, clips("b"))
+    store.write(CLIPS, clips("b", None))
+    assert store.read(CLIPS) == clips("b", None)
     assert [p.name for p in tmp_path.iterdir()] == ["clips.json"]
+
+
+@pytest.mark.parametrize(
+    ("external_id", "folder"),
+    [("/user/joki%C4%87a-1/", "user__jokića-1"), ("/user/../set..1/", "user__..__set..1")],
+    ids=["decoded", "dots-inside-kept"],
+)
+def test_episode_dir_is_readable(tmp_path: Path, external_id: str, folder: str) -> None:
+    found = episode().model_copy(update={"external_id": external_id})
+    assert episode_dir(tmp_path, found) == tmp_path / "mixcloud" / folder
 
 
 def test_a_damaged_cache_file_reads_as_missing_and_is_set_aside_not_overwritten(
@@ -100,8 +99,3 @@ def test_an_episode_id_never_names_a_folder_outside_its_source(
     unsafe = episode().model_copy(update={"external_id": external_id})
     with pytest.raises(UnsafeEpisodeIdError):
         episode_dir(tmp_path, unsafe)
-
-
-def test_an_episode_id_with_dots_inside_is_kept(tmp_path: Path) -> None:
-    dotted = episode().model_copy(update={"external_id": "/user/../set..1/"})
-    assert episode_dir(tmp_path, dotted) == tmp_path / "mixcloud" / "user__..__set..1"

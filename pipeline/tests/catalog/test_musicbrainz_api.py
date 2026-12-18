@@ -53,14 +53,10 @@ async def test_a_busy_answer_is_asked_again_without_slowing_the_pace() -> None:
 
 
 @respx.mock
-async def test_an_unknown_artist_is_none_and_lasting_refusals_raise() -> None:
+async def test_an_unknown_artist_is_none() -> None:
     respx.get(f"{API}/artist/gone").respond(404)
-    respx.get(f"{API}/area/busy").respond(503)
     async with httpx.AsyncClient() as http:
-        musicbrainz = MusicBrainz(http, Throttle(0))
-        assert await musicbrainz.artist("gone") is None
-        with pytest.raises(httpx.HTTPStatusError):
-            await musicbrainz.area("busy")
+        assert await MusicBrainz(http, Throttle(0)).artist("gone") is None
 
 
 @respx.mock

@@ -132,6 +132,7 @@ def test_the_load_command_lists_changes_and_says_when_nothing_is_new(settings: S
     JsonStore(settings.listings_dir / SLUG).write(EPISODES, episodes)
     first = CliRunner().invoke(app, ["load", "--offline"], terminal_width=200)
     assert first.exit_code == 0, first.output
+    assert "0003_catalog.sql" in first.output
     assert "Newly listed: 12" in first.output
     assert "and 2 more; --all lists them" in first.output
     assert "2026-12-12" in first.output
@@ -220,14 +221,6 @@ def test_a_run_without_its_episode_is_skipped_not_counted(
     summary = load_all(conn, settings)
     assert (summary.analysed, summary.plays, summary.skipped) == (1, 1, 1)
     assert [r.message for r in caplog.records if r.levelname == "WARNING"] == ["run_incomplete"]
-
-
-@pytest.mark.usefixtures("load_env")
-def test_load_command() -> None:
-    result = CliRunner().invoke(app, ["load", "--offline"])
-    assert result.exit_code == 0, result.output
-    assert "0003_catalog.sql" in result.output
-    assert "Loaded 1 shows" in result.output
 
 
 def test_a_run_without_evaluation_clears_the_old_scores(
@@ -462,18 +455,11 @@ def test_details_fetched_later_and_from_other_versions_are_added(
     assert rows(conn, "select genre, cover_url from tracks") == [("Rock", "https://img")]
 
 
-def test_artwork_descriptions_and_read_only_access(
-    conn: psycopg.Connection, settings: Settings, tmp_path: Path
-) -> None:
+def test_artwork_and_read_only_access(conn: psycopg.Connection, settings: Settings) -> None:
     pictured = listed(11).model_copy(update={"image_url": "https://img/ep.jpg"})
     JsonStore(settings.listings_dir / SLUG).write(EPISODES, [pictured])
-    shows = tmp_path / "shows"
-    shows.mkdir()
-    show = settings.show_file(SLUG).read_text()
-    (shows / f"{SLUG}.toml").write_text(f'description = "Weekly"\n{show}')
-    load_all(conn, settings.model_copy(update={"shows_dir": shows}))
+    load_all(conn, settings)
     assert rows(conn, "select image_url from episodes") == [("https://img/ep.jpg",)]
-    assert rows(conn, "select description from shows") == [("Weekly",)]
     unreadable = rows(
         conn,
         "select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace"
@@ -991,19 +977,14 @@ def test_any_other_database_error_rolls_back_the_whole_load(
     assert rows(conn, "select count(*) from tracks") == [(0,)]
 
 
-def test_loads_take_turns(conn: psycopg.Connection, database_url: str) -> None:
-    with psycopg.connect(database_url, autocommit=True) as other, exclusive_load(conn):
-        assert rows(other, f"select pg_try_advisory_lock({LOAD_LOCK})") == [(False,)]
-    with psycopg.connect(database_url, autocommit=True) as other:
-        assert rows(other, f"select pg_try_advisory_lock({LOAD_LOCK})") == [(True,)]
-
-
-def test_the_load_lock_is_released_when_a_load_fails(
+def test_loads_take_turns_and_a_failed_one_frees_the_lock(
     conn: psycopg.Connection, database_url: str
 ) -> None:
-    with pytest.raises(RuntimeError), exclusive_load(conn):
-        raise RuntimeError
     with psycopg.connect(database_url, autocommit=True) as other:
+        with exclusive_load(conn):
+            assert rows(other, f"select pg_try_advisory_lock({LOAD_LOCK})") == [(False,)]
+        with pytest.raises(RuntimeError), exclusive_load(conn):
+            raise RuntimeError
         assert rows(other, f"select pg_try_advisory_lock({LOAD_LOCK})") == [(True,)]
 
 

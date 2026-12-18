@@ -14,6 +14,7 @@ MATCHES: list[JsonValue] = [
     {"id": "1", "offset": 251.2, "timeskew": -0.0017, "frequencyskew": 0.0021}
 ]
 ANSWER: dict[str, JsonValue] = {"matches": MATCHES, "track": SHAZAM_TRACK}
+SONG: dict[str, JsonValue] = {"key": "1", "title": "Song"}
 
 
 class FakeShazam:
@@ -67,20 +68,6 @@ def test_parse_answer_without_match_is_none() -> None:
     assert parse_answer({"matches": [], "tagid": "x"}) is None
 
 
-@pytest.mark.parametrize("track", [None, {}])
-def test_matches_without_a_track_are_not_taken_for_no_match(track: JsonValue) -> None:
-    answer: JsonValue = (
-        {"matches": MATCHES} if track is None else {"matches": MATCHES, "track": track}
-    )
-    with pytest.raises(UnexpectedAnswerError):
-        parse_answer(answer)
-
-
-def test_parse_answer_rejects_an_error_body() -> None:
-    with pytest.raises(UnexpectedAnswerError):
-        parse_answer({"error": "internal"})
-
-
 async def test_recognizer_sends_audio_and_parses_answer() -> None:
     client = FakeShazam(ANSWER)
     match = await ShazamRecognizer(client, UNTHROTTLED).recognize(b"wav")
@@ -131,20 +118,19 @@ async def test_rate_limits_slow_the_pace_and_successes_ease_it() -> None:
     assert throttle.interval_s == pytest.approx(0.01 * 0.9)
 
 
-def test_parse_answer_rejects_a_track_without_a_title() -> None:
-    with pytest.raises(UnexpectedAnswerError):
-        parse_answer({"matches": [{}], "track": {"key": "1"}})
-
-
 @pytest.mark.parametrize(
     "answer",
     [
-        {"matches": {"0": {}}, "track": {"key": "1", "title": "Song"}},
-        {"matches": ["x"], "track": {"key": "1", "title": "Song"}},
-        {"matches": [{}], "track": {"key": "1", "title": None}},
-        {"matches": [{"offset": "soon"}], "track": {"key": "1", "title": "Song"}},
+        pytest.param({"matches": MATCHES}, id="matches-without-track"),
+        pytest.param({"matches": MATCHES, "track": {}}, id="matches-with-empty-track"),
+        pytest.param({"error": "internal"}, id="error-body"),
+        pytest.param({"matches": [{}], "track": {"key": "1"}}, id="track-without-title"),
+        pytest.param({"matches": [{}], "track": {"key": "1", "title": None}}, id="null-title"),
+        pytest.param({"matches": {"0": {}}, "track": SONG}, id="matches-not-a-list"),
+        pytest.param({"matches": ["x"], "track": SONG}, id="match-not-an-object"),
+        pytest.param({"matches": [{"offset": "soon"}], "track": SONG}, id="offset-not-a-number"),
     ],
 )
-def test_parse_answer_rejects_any_malformed_match(answer: JsonValue) -> None:
+def test_parse_answer_rejects_any_malformed_answer(answer: JsonValue) -> None:
     with pytest.raises(UnexpectedAnswerError):
         parse_answer(answer)

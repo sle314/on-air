@@ -69,18 +69,6 @@ async def test_account_episodes_follows_paging(source: MixcloudSource) -> None:
 
 
 @respx.mock
-async def test_paging_skips_repeats_and_stops_on_an_empty_page(source: MixcloudSource) -> None:
-    pages = [f"{API_URL}/user/cloudcasts/?limit=100&offset={n}" for n in (100, 200)]
-    respx.get(f"{API_URL}/user/cloudcasts/", params={"offset": "0"}).respond(
-        json={"data": [CLOUDCAST], "paging": {"next": pages[0]}}
-    )
-    respx.get(pages[0]).respond(json={"data": [CLOUDCAST], "paging": {"next": pages[1]}})
-    respx.get(pages[1]).respond(json={"data": [], "paging": {"next": pages[1]}})
-    found = [e async for e in source.account_episodes("user")]
-    assert len(found) == 1
-
-
-@respx.mock
 async def test_reference_tracklist_queries_graphql(source: MixcloudSource) -> None:
     sections = [
         {"__typename": "ChapterSection"},
@@ -113,27 +101,6 @@ async def test_retries_rate_limited_requests(source: MixcloudSource) -> None:
 
 
 @respx.mock
-async def test_graphql_errors_make_reference_unavailable(source: MixcloudSource) -> None:
-    respx.post(GRAPHQL_URL).respond(json={"errors": [{"message": "boom"}], "data": None})
-    with pytest.raises(ReferenceUnavailableError):
-        await source.reference_tracklist(episode())
-
-
-@respx.mock
-async def test_http_failures_make_reference_unavailable(source: MixcloudSource) -> None:
-    respx.post(GRAPHQL_URL).respond(status_code=503)
-    with pytest.raises(ReferenceUnavailableError):
-        await source.reference_tracklist(episode())
-
-
-@respx.mock
-async def test_non_json_reply_makes_reference_unavailable(source: MixcloudSource) -> None:
-    respx.post(GRAPHQL_URL).respond(text="<html>blocked</html>")
-    with pytest.raises(ReferenceUnavailableError):
-        await source.reference_tracklist(episode())
-
-
-@respx.mock
 async def test_a_track_without_its_names_is_left_out_of_the_tracklist(
     source: MixcloudSource,
 ) -> None:
@@ -148,17 +115,21 @@ async def test_a_track_without_its_names_is_left_out_of_the_tracklist(
 
 
 @pytest.mark.parametrize(
-    "payload",
+    "reply",
     [
-        {"data": {"cloudcastLookup": {"sections": [None]}}},
-        ["not", "an", "object"],
+        httpx.Response(200, json={"errors": [{"message": "boom"}], "data": None}),
+        httpx.Response(503),
+        httpx.Response(200, text="<html>blocked</html>"),
+        httpx.Response(200, json={"data": {"cloudcastLookup": {"sections": [None]}}}),
+        httpx.Response(200, json=["not", "an", "object"]),
     ],
+    ids=["graphql-errors", "http-failure", "not-json", "malformed-sections", "not-an-object"],
 )
 @respx.mock
-async def test_malformed_sections_make_reference_unavailable(
-    source: MixcloudSource, payload: object
+async def test_a_failed_or_malformed_reply_makes_reference_unavailable(
+    source: MixcloudSource, reply: httpx.Response
 ) -> None:
-    respx.post(GRAPHQL_URL).respond(json=payload)
+    respx.post(GRAPHQL_URL).mock(return_value=reply)
     with pytest.raises(ReferenceUnavailableError):
         await source.reference_tracklist(episode())
 

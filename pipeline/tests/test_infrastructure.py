@@ -17,9 +17,6 @@ from tests.conftest import TONE_SECONDS
 def test_clip_schedule_covers_audio_without_overrun() -> None:
     assert ClipSchedule.spanning(100, 30, 12).offsets == (0, 30, 60)
     assert ClipSchedule.spanning(5, 30, 12).offsets == (0,)
-
-
-def test_a_clip_ending_exactly_at_the_end_is_scheduled() -> None:
     assert ClipSchedule.spanning(72, 30, 12).offsets == (0, 30, 60)
     assert ClipSchedule.spanning(71.9, 30, 12).offsets == (0, 30)
 
@@ -37,14 +34,10 @@ async def test_the_schedule_spans_the_file_or_else_the_listed_length(
     assert (await ClipSchedule.for_audio(audio_file, 72, params)).offsets == (0, 30, 60)
 
 
-async def test_ffmpeg_probes_and_cuts_wav_clips(audio_file: Path) -> None:
+async def test_ffmpeg_probes_and_cuts_clips_shazam_can_sign(audio_file: Path) -> None:
     assert await probe_duration(audio_file) == pytest.approx(TONE_SECONDS, abs=0.1)
     clip = await extract_clip(audio_file, 10, 12)
     assert clip.startswith(b"fLaC")
-
-
-async def test_clips_decode_into_shazam_signatures(audio_file: Path) -> None:
-    clip = await extract_clip(audio_file, 10, 12)
     signature = await Recognizer().recognize_bytes(clip)
     assert signature.signature.samples > 0
 
@@ -73,15 +66,13 @@ def test_shazam_http_leaves_retrying_to_our_recognizer() -> None:
     assert create_shazam_http().retry_options.attempts == 1
 
 
-async def test_context_asks_the_index_before_shazam(settings: Settings) -> None:
+async def test_context_asks_the_index_before_shazam_and_links_go_to_the_most_specific_source(
+    settings: Settings, audio_file: Path
+) -> None:
     async with open_context(settings) as context:
         assert isinstance(context.recognizer, LocalFirst)
         assert context.recognizer.name == ShazamRecognizer.name
         assert len(context.index) == 0
-
-
-async def test_links_go_to_the_most_specific_source(settings: Settings, audio_file: Path) -> None:
-    async with open_context(settings) as context:
         chosen = [
             context.sources.for_url(url).name
             for url in (

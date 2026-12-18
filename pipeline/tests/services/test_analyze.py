@@ -23,7 +23,7 @@ async def run(settings: Settings, recognizer: FakeRecognizer, url: str = SCAN_UR
     return result, log
 
 
-async def test_analyze_builds_plays_and_evaluation(settings: Settings) -> None:
+async def test_analyze_builds_plays_evaluation_and_report(settings: Settings) -> None:
     result, log = await run(settings, FakeRecognizer(SCAN_ANSWERS))
     assert [(p.track.key, p.start_s, p.hits) for p in result.plays] == [("a", 0, 2), ("b", 60, 2)]
     assert result.evaluation is not None
@@ -34,6 +34,12 @@ async def test_analyze_builds_plays_and_evaluation(settings: Settings) -> None:
     assert len(store.read(CLIPS) or []) == 5
     assert len(store.read(PLAYS) or []) == 2
     assert store.read(EVALUATION) == result.evaluation
+    report = render_report(result)
+    assert "- Clips with a match: 4/5 (80%)" in report
+    assert "| 0:01:00 | Artist | Song b | 2 |" in report
+    assert "- Recall: 50% (1 found)" in report
+    assert "- X - Gone" in report
+    assert "- 0:01:00 Artist - Song b (2 hits)" in report
 
 
 async def test_analyze_resumes_from_cached_clips(settings: Settings) -> None:
@@ -45,26 +51,14 @@ async def test_analyze_resumes_from_cached_clips(settings: Settings) -> None:
     assert log == [(5, 5)]
 
 
-async def test_analyze_without_reference_skips_evaluation(settings: Settings) -> None:
-    result, _ = await run(settings, FakeRecognizer(SCAN_ANSWERS), "fake://no-reference")
-    assert result.evaluation is None
-    assert "Compared with" not in render_report(result)
-
-
-async def test_report_lists_tracklist_and_comparison(settings: Settings) -> None:
-    result, _ = await run(settings, FakeRecognizer(SCAN_ANSWERS))
-    report = render_report(result)
-    assert "- Clips with a match: 4/5 (80%)" in report
-    assert "| 0:01:00 | Artist | Song b | 2 |" in report
-    assert "- Recall: 50% (1 found)" in report
-    assert "- X - Gone" in report
-    assert "- 0:01:00 Artist - Song b (2 hits)" in report
-
-
-async def test_unavailable_reference_keeps_the_analysis(settings: Settings) -> None:
-    result, _ = await run(settings, FakeRecognizer(SCAN_ANSWERS), "fake://broken-reference")
+@pytest.mark.parametrize("url", ["fake://no-reference", "fake://broken-reference"])
+async def test_without_a_reference_the_analysis_is_kept_unevaluated(
+    settings: Settings, url: str
+) -> None:
+    result, _ = await run(settings, FakeRecognizer(SCAN_ANSWERS), url)
     assert result.evaluation is None
     assert len(result.plays) == 2
+    assert "Compared with" not in render_report(result)
 
 
 async def test_cache_keeps_results_for_other_clip_lengths(settings: Settings) -> None:

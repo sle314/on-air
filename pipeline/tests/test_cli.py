@@ -51,13 +51,6 @@ def fake_runtime(monkeypatch: pytest.MonkeyPatch, settings: Settings) -> Setting
     return settings
 
 
-def test_episodes_lists_show_and_missing_weeks(fake_runtime: Settings) -> None:
-    result = runner.invoke(app, ["episodes", "glazbeni-kurikulum"])
-    assert result.exit_code == 0, result.output
-    assert "2026-12-11" in result.output
-    assert (fake_runtime.listings_dir / "glazbeni-kurikulum" / "episodes.json").exists()
-
-
 def test_analyze_prints_and_saves_report(fake_runtime: Settings) -> None:
     result = runner.invoke(app, ["analyze", "fake://no-reference", "--step", "20"])
     assert result.exit_code == 0, result.output
@@ -90,36 +83,24 @@ def test_backfill_analyses_newest_first_and_summarises(fake_runtime: Settings) -
     assert "Indexed" not in result.output
 
 
-def test_backfill_catches_up_the_index_after_the_new_episodes(
-    fake_runtime: Settings, monkeypatch: pytest.MonkeyPatch, music_file: Path
+@pytest.mark.parametrize(("catch_up", "indexed"), [([], True), (["--no-catch-up-index"], False)])
+def test_backfill_catches_up_the_index_after_the_new_episodes_unless_told_not_to(
+    fake_runtime: Settings,
+    monkeypatch: pytest.MonkeyPatch,
+    music_file: Path,
+    catch_up: list[str],
+    *,
+    indexed: bool,
 ) -> None:
     monkeypatch.setattr(FakeSource, "audio_file", music_file)
     analysed_before_the_index(fake_runtime)
-    result = runner.invoke(app, ["backfill", "glazbeni-kurikulum", "--keep-audio"])
+    result = runner.invoke(app, ["backfill", "glazbeni-kurikulum", "--keep-audio", *catch_up])
     assert result.exit_code == 0, result.output
     said = " ".join(result.output.split())
-    assert said.index("episodes analysed") < said.index("Indexed 2 new recordings.")
-
-
-def test_backfill_fails_when_the_catch_up_cannot_read_a_run(fake_runtime: Settings) -> None:
-    scanned = episode().model_copy(update={"url": "fake://before-the-index"})
-    store = JsonStore(episode_dir(fake_runtime.runs_dir, scanned))
-    store.write(EPISODE, scanned)
-    (store.root / PLAYS.filename).write_text("{")
-    result = runner.invoke(app, ["backfill", "glazbeni-kurikulum", "--keep-audio"])
-    assert result.exit_code == 1, result.output
-    assert "Could not read 1 runs" in " ".join(result.output.split())
-
-
-def test_backfill_can_leave_the_index_catch_up_out(
-    fake_runtime: Settings, monkeypatch: pytest.MonkeyPatch, music_file: Path
-) -> None:
-    monkeypatch.setattr(FakeSource, "audio_file", music_file)
-    analysed_before_the_index(fake_runtime)
-    args = ["backfill", "glazbeni-kurikulum", "--keep-audio", "--no-catch-up-index"]
-    result = runner.invoke(app, args)
-    assert result.exit_code == 0, result.output
-    assert "Indexed" not in result.output
+    if indexed:
+        assert said.index("episodes analysed") < said.index("Indexed 2 new recordings.")
+    else:
+        assert "Indexed" not in said
 
 
 UNAVAILABLE = "video unavailable"
@@ -186,12 +167,15 @@ def test_index_reports_recordings_it_added(
     assert "Indexed 0 new recordings." in again.output
 
 
-def test_index_fails_when_a_run_cannot_be_read(fake_runtime: Settings) -> None:
+@pytest.mark.parametrize("command", [["index"], ["backfill", "glazbeni-kurikulum", "--keep-audio"]])
+def test_index_and_its_catch_up_fail_when_a_run_cannot_be_read(
+    fake_runtime: Settings, command: list[str]
+) -> None:
     scanned = episode().model_copy(update={"url": "fake://before-the-index"})
     store = JsonStore(episode_dir(fake_runtime.runs_dir, scanned))
     store.write(EPISODE, scanned)
     (store.root / PLAYS.filename).write_text("{")
-    result = runner.invoke(app, ["index"])
+    result = runner.invoke(app, command)
     assert result.exit_code == 1, result.output
     assert "Could not read 1 runs" in " ".join(result.output.split())
 
@@ -212,7 +196,7 @@ def test_index_only_warns_when_audio_cannot_be_fetched(
     assert "Could not fetch the audio of 1 episodes" in " ".join(result.output.split())
 
 
-def test_listing_is_kept_under_the_show_slug(
+def test_episodes_lists_missing_weeks_and_keeps_the_listing_under_the_show_slug(
     fake_runtime: Settings, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     shows = tmp_path / "shows"
@@ -221,7 +205,9 @@ def test_listing_is_kept_under_the_show_slug(
         (fake_runtime.shows_dir / "glazbeni-kurikulum.toml").read_text()
     )
     monkeypatch.setenv("AUDIO_SCRAPER_SHOWS_DIR", str(shows))
-    assert runner.invoke(app, ["episodes", "kurikulum"]).exit_code == 0
+    result = runner.invoke(app, ["episodes", "kurikulum"])
+    assert result.exit_code == 0, result.output
+    assert "2026-12-11" in result.output
     assert (fake_runtime.listings_dir / "glazbeni-kurikulum" / "episodes.json").exists()
 
 

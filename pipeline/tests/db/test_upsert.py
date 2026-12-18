@@ -35,7 +35,4 @@ def test_rows_beyond_one_statement_are_split(
     ids = upsert_many(conn, ARTISTS, rows)
     assert sorted(ids) == [(f"k{n}",) for n in range(5)]
     assert conn.execute("select count(*) from artists").fetchone() == (5,)
-
-
-def test_no_rows_ask_nothing(conn: psycopg.Connection) -> None:
     assert upsert_many(conn, ARTISTS, []) == {}

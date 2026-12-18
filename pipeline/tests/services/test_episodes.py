@@ -28,16 +28,14 @@ EPISODES = [
 ]
 
 
-async def test_show_episodes_filters_dates_and_sorts(settings: Settings) -> None:
+async def test_show_episodes_filters_dates_and_sorts_and_skipped_weeks_are_missing(
+    settings: Settings,
+) -> None:
     context = make_context(settings, FakeSource(EPISODES), FakeRecognizer([]))
     found = await show_episodes(context, SHOW)
     assert [e.aired_on for e in found] == [date(2026, 12, 4), date(2026, 12, 18)]
     assert all(e.external_id.startswith("/station/") for e in found)
-
-
-async def test_missing_air_dates_lists_skipped_weeks(settings: Settings) -> None:
-    context = make_context(settings, FakeSource(EPISODES), FakeRecognizer([]))
-    assert missing_air_dates(SHOW, await show_episodes(context, SHOW)) == [date(2026, 12, 11)]
+    assert missing_air_dates(SHOW, found) == [date(2026, 12, 11)]
 
 
 def test_missing_air_dates_needs_weekday_and_episodes() -> None:

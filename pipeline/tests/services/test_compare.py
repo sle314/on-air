@@ -1,7 +1,8 @@
 import pytest
 
 from audio_scraper.config import Settings
-from audio_scraper.services.analyze import analyze
+from audio_scraper.context import Context
+from audio_scraper.services.analyze import Analysis, analyze
 from audio_scraper.services.compare import NotAnalysedError, compare_episode
 from audio_scraper.storage import CLIPS, RUN, JsonStore, episode_dir
 from tests.conftest import make_context
@@ -11,15 +12,15 @@ from tests.fakes import FakeRecognizer, FakeSource, no_progress
 pytestmark = pytest.mark.usefixtures("fake_source_audio")
 
 
-async def test_asks_only_the_gaps_then_every_clip_never_twice(settings: Settings) -> None:
+async def analysed_and_context(settings: Settings) -> tuple[Analysis, Context]:
     source = FakeSource()
-    analysed = await analyze(
-        make_context(settings, source, FakeRecognizer(SCAN_ANSWERS)),
-        SCAN_URL,
-        SCAN_PARAMS,
-        no_progress,
-    )
-    context = make_context(settings, source, FakeRecognizer([]))
+    scan = make_context(settings, source, FakeRecognizer(SCAN_ANSWERS))
+    analysed = await analyze(scan, SCAN_URL, SCAN_PARAMS, no_progress)
+    return analysed, make_context(settings, source, FakeRecognizer([]))
+
+
+async def test_asks_only_the_gaps_then_every_clip_never_twice(settings: Settings) -> None:
+    analysed, context = await analysed_and_context(settings)
 
     gaps = FakeRecognizer(["c"])
     found = await compare_episode(context, analysed.episode, gaps, gaps_only=True)
@@ -38,14 +39,7 @@ async def test_asks_only_the_gaps_then_every_clip_never_twice(settings: Settings
 
 
 async def test_clips_of_another_length_are_asked_again(settings: Settings) -> None:
-    source = FakeSource()
-    analysed = await analyze(
-        make_context(settings, source, FakeRecognizer(SCAN_ANSWERS)),
-        SCAN_URL,
-        SCAN_PARAMS,
-        no_progress,
-    )
-    context = make_context(settings, source, FakeRecognizer([]))
+    analysed, context = await analysed_and_context(settings)
     first = FakeRecognizer(["a", "a", "b", "b", "c"])
     await compare_episode(context, analysed.episode, first, gaps_only=False)
     run_store = JsonStore(episode_dir(settings.runs_dir, analysed.episode))
@@ -71,14 +65,7 @@ async def test_an_episode_not_analysed_is_refused(settings: Settings) -> None:
 
 
 async def test_a_damaged_answer_cache_is_set_aside_and_asked_again(settings: Settings) -> None:
-    source = FakeSource()
-    analysed = await analyze(
-        make_context(settings, source, FakeRecognizer(SCAN_ANSWERS)),
-        SCAN_URL,
-        SCAN_PARAMS,
-        no_progress,
-    )
-    context = make_context(settings, source, FakeRecognizer([]))
+    analysed, context = await analysed_and_context(settings)
     compared = episode_dir(settings.compare_dir / "fake", analysed.episode)
     compared.mkdir(parents=True)
     (compared / CLIPS.filename).write_text("[{")

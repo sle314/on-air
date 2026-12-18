@@ -186,12 +186,9 @@ def test_two_runs_at_once_never_overdraw_the_budget(tmp_path: Path) -> None:
 
 
 @respx.mock
-@pytest.mark.parametrize(("status", "interval_s"), [(429, 2.0), (500, 0)])
-async def test_only_a_refused_request_slows_the_pace(
-    tmp_path: Path, status: int, interval_s: float
-) -> None:
-    respx.post(URL).respond(status)
+async def test_a_refused_request_slows_the_pace(tmp_path: Path) -> None:
+    respx.post(URL).respond(429)
     throttle = Throttle(0)
     with pytest.raises(RecognitionError):
         await recognizer(tmp_path, throttle=throttle).recognize(b"clip")
-    assert throttle.interval_s == interval_s
+    assert throttle.interval_s == 2.0

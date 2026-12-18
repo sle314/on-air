@@ -1,5 +1,5 @@
 import subprocess
-from collections.abc import Generator
+from collections.abc import Callable, Generator
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -53,18 +53,29 @@ def index(tmp_path: Path, samples: np.ndarray) -> FingerprintIndex:
     return index
 
 
+def quieter_and_noisier(clip: np.ndarray) -> np.ndarray:
+    hiss = np.random.default_rng(7).standard_normal(len(clip)).astype(np.float32)
+    return (0.3 * clip + 0.03 * float(np.std(clip)) * hiss).astype(np.float32)
+
+
+HALF_HOP_S = HOP / 2 / 16_000
+
+
+@pytest.mark.parametrize(
+    ("start", "change"),
+    [(17.3, None), (17.3, quieter_and_noisier), (17.3 + HALF_HOP_S, None)],
+    ids=["as-is", "quieter-noisier", "between-analysis-frames"],
+)
 def test_recognises_a_clip_from_inside_an_indexed_recording(
-    index: FingerprintIndex, samples: np.ndarray
+    index: FingerprintIndex,
+    samples: np.ndarray,
+    start: float,
+    change: Callable[[np.ndarray], np.ndarray] | None,
 ) -> None:
-    found = index.identify(seconds(samples, 17.3, 29.3))
+    clip = seconds(samples, start, start + 12)
+    found = index.identify(change(clip) if change else clip)
     assert found is not None
     assert found.track.key == "a"
-
-
-def test_never_matches_a_recording_it_has_not_indexed(
-    index: FingerprintIndex, samples: np.ndarray
-) -> None:
-    assert index.identify(seconds(samples, SONG_SECONDS + 10, SONG_SECONDS + 22)) is None
 
 
 @pytest.mark.usefixtures("index")
@@ -91,12 +102,16 @@ def test_picks_the_right_recording_among_several(
     assert found.track.key == "b"
 
 
-@pytest.mark.usefixtures("index")
-def test_empty_index_and_silence_give_nothing(tmp_path: Path, samples: np.ndarray) -> None:
+def test_unindexed_audio_an_empty_index_and_silence_give_nothing(
+    index: FingerprintIndex, tmp_path: Path, samples: np.ndarray
+) -> None:
+    assert index.identify(seconds(samples, SONG_SECONDS + 10, SONG_SECONDS + 22)) is None
     assert FingerprintIndex(tmp_path / "empty", MIN_SCORE).identify(seconds(samples, 0, 12)) is None
     silence = np.zeros(16_000 * 12, dtype=np.float32)
     assert len(landmarks(silence)) == 0
     assert FingerprintIndex.load(tmp_path, MIN_SCORE).identify(silence) is None
+    assert not index.add(entry("b", "ep@50"), silence)
+    assert len(index) == 1
     too_short = np.ones(FFT_SIZE - 1, dtype=np.float32)
     assert FingerprintIndex.load(tmp_path, MIN_SCORE).identify(too_short) is None
 
@@ -131,12 +146,6 @@ def test_forgets_a_recording_found_wrong(tmp_path: Path, samples: np.ndarray) ->
     reloaded = FingerprintIndex.load(tmp_path, MIN_SCORE)
     assert not reloaded.add(entry("a"), seconds(samples, 0, SONG_SECONDS))
     assert reloaded.tried_origins_of("a") == {"ep@0"}
-
-
-def test_audio_with_nothing_to_fingerprint_is_not_added(tmp_path: Path) -> None:
-    index = FingerprintIndex(tmp_path, MIN_SCORE)
-    assert not index.add(entry("a"), np.zeros(16_000 * 5, dtype=np.float32))
-    assert len(index) == 0
 
 
 def test_a_failed_save_while_forgetting_keeps_the_index_consistent(
@@ -177,24 +186,6 @@ def test_a_dropped_recording_left_on_disk_is_not_loaded(
     reloaded = FingerprintIndex.load(tmp_path, MIN_SCORE)
     assert len(reloaded) == 0
     assert reloaded.settled("ep@0")
-
-
-def test_recognises_a_quieter_noisier_copy(index: FingerprintIndex, samples: np.ndarray) -> None:
-    clip = seconds(samples, 17.3, 29.3)
-    hiss = np.random.default_rng(7).standard_normal(len(clip)).astype(np.float32)
-    quieter = 0.3 * clip + 0.03 * float(np.std(clip)) * hiss
-    found = index.identify(quieter.astype(np.float32))
-    assert found is not None
-    assert found.track.key == "a"
-
-
-def test_recognises_a_clip_starting_between_two_analysis_frames(
-    index: FingerprintIndex, samples: np.ndarray
-) -> None:
-    half_hop_s = HOP / 2 / 16_000
-    found = index.identify(seconds(samples, 17.3 + half_hop_s, 29.3 + half_hop_s))
-    assert found is not None
-    assert found.track.key == "a"
 
 
 def test_landmarks_keep_the_same_quarter_of_hashes_every_time(samples: np.ndarray) -> None:

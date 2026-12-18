@@ -36,6 +36,16 @@ def test_parse_title_date(title: str, expected: date | None) -> None:
         ("Uploaded late - 12.07. 2018", date(2018, 7, 17), date(2018, 7, 13)),
         ("No date", date(2026, 12, 12), date(2026, 12, 11)),
         ("No date, uploaded the evening before", date(2026, 12, 10), date(2026, 12, 11)),
+        ("Late upload keeps the stated day - 01.03.2024", date(2024, 4, 2), date(2024, 3, 1)),
+        ("Stated far from the upload - 05.01.2018", date(2024, 4, 2), date(2024, 3, 29)),
+        (
+            "Mistyped weekday, uploaded on the eve - 12.07.2018",
+            date(2018, 7, 19),
+            date(2018, 7, 13),
+        ),
+        ("Late upload with a day slip 2026-03-07", date(2026, 3, 20), date(2026, 3, 6)),
+        # Uploaded Monday 7 December with the next Friday's date typed by mistake.
+        ("Never after the upload - 11.12.2026.", date(2026, 12, 7), date(2026, 12, 4)),
     ],
 )
 def test_resolve_air_date_snaps_to_show_weekday(
@@ -53,27 +63,6 @@ def test_resolve_air_date_without_weekday_prefers_title() -> None:
 def test_weekly_dates_starts_on_first_matching_weekday() -> None:
     fridays = weekly_dates(date(2026, 12, 1), date(2026, 12, 31), FRIDAY)
     assert fridays == [date(2026, 12, d) for d in (4, 11, 18, 25)]
-
-
-def test_late_upload_keeps_stated_friday() -> None:
-    assert resolve_air_date("Show - 01.03.2024", date(2024, 4, 2), FRIDAY) == date(2024, 3, 1)
-
-
-def test_stated_date_far_from_upload_is_not_trusted() -> None:
-    assert resolve_air_date("Show - 05.01.2018", date(2024, 4, 2), FRIDAY) == date(2024, 3, 29)
-
-
-def test_mistyped_weekday_uploaded_on_the_eve_keeps_its_week() -> None:
-    assert resolve_air_date("Show - 12.07.2018", date(2018, 7, 19), FRIDAY) == date(2018, 7, 13)
-
-
-def test_late_upload_with_a_day_slip_keeps_the_nearest_show_day() -> None:
-    assert resolve_air_date("Show 2026-03-07", date(2026, 3, 20), FRIDAY) == date(2026, 3, 6)
-
-
-def test_a_show_day_in_the_title_cannot_be_after_the_upload() -> None:
-    # Uploaded Monday 7 December with the next Friday's date typed by mistake.
-    assert resolve_air_date("Show - 11.12.2026.", date(2026, 12, 7), FRIDAY) == date(2026, 12, 4)
 
 
 def test_without_a_weekday_a_future_title_date_is_ignored() -> None:

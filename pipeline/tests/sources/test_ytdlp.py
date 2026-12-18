@@ -128,14 +128,6 @@ async def test_a_playlist_listing_itself_is_followed_only_so_deep() -> None:
     assert asked == [loop] * (MAX_DEPTH + 1)
 
 
-async def test_audio_is_downloaded(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    async def download(url: str, target: Path, _info: Info | None = None) -> Path:
-        return target / url.rsplit("=", 1)[-1]
-
-    monkeypatch.setattr(source_module, "download_audio", download)
-    assert await SOURCE.audio(await SOURCE.episode(VIDEO), tmp_path) == tmp_path / "set1"
-
-
 class FrozenDatetime(datetime):
     @classmethod
     def now(cls, tz: tzinfo | None = None) -> FrozenDatetime:
@@ -187,7 +179,7 @@ class Counted:
         return self.site[url]
 
 
-async def test_an_episode_is_read_from_its_site_once(
+async def test_audio_is_downloaded_with_the_episode_read_from_its_site_once(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     given: list[Info | None] = []
@@ -200,7 +192,7 @@ async def test_an_episode_is_read_from_its_site_once(
     extract = Counted(SITE)
     source = YtDlpSource(extract, UNTHROTTLED)
     found = await source.episode(VIDEO)
-    await source.audio(found, tmp_path)
+    assert await source.audio(found, tmp_path) == tmp_path / "set1"
     await source.reference_tracklist(found)
     assert extract.asked == [VIDEO]
     assert given == [SITE[VIDEO]]

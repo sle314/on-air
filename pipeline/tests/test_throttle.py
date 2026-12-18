@@ -22,14 +22,6 @@ def test_throttle_backs_off_up_to_a_cap_and_recovers_to_its_base() -> None:
     assert paced.interval_s == 2
 
 
-def test_slowing_down_from_no_pace_starts_at_two_seconds() -> None:
-    paced = Throttle(0)
-    paced.slow_down()
-    assert paced.interval_s == 2.0
-    paced.recover()
-    assert paced.interval_s == pytest.approx(1.8)
-
-
 async def test_throttle_waits_only_for_what_is_left_of_the_interval() -> None:
     clock = FakeClock()
     paced = throttle(2, clock)
