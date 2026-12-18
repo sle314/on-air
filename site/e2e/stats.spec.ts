@@ -816,3 +816,10 @@ test("Clear both leaves focus in the artist field", async ({ page }) => {
   await expect(page).toHaveURL(/\/stats\?show=sample-show$/);
   await expect(page.getByLabel("Artist", { exact: true })).toBeFocused();
 });
+
+test("a picked artist the genre filter leaves out isn't called missing", async ({ page }) => {
+  await page.goto("/stats?show=sample-show&artist=queen&genre=Jazz");
+  await expect(page.getByLabel("Artist", { exact: true })).toHaveValue("Queen");
+  await expect(page.getByText(/^Nothing called/)).toHaveCount(0);
+  await expect(section(page, "Most played songs").getByRole("link")).toHaveCount(0);
+});

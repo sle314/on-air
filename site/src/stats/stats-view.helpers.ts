@@ -45,14 +45,14 @@ type StatsText = Translate<
 >;
 
 /** The most played lists narrowed to a picked song, or to a picked artist's songs, with the
- * artists credited on what is left counted from those songs alone; empty when a field names
- * something that didn't air, as its note says. */
+ * artists credited on what is left counted from those songs alone, of the songs the other
+ * filters keep; empty when a field names something that didn't air, as its note says. */
 export function playedLists(songs: SongStat[], artists: ArtistStat[], picked: Picked) {
   const kept =
     picked.unknown.artist || picked.unknown.song
       ? []
       : picked.song
-        ? [picked.song]
+        ? songs.filter((song) => song.recording === picked.song?.recording)
         : picked.artist
           ? songsBy(picked.artist, songs)
           : null;
@@ -86,7 +86,7 @@ export function statsView({
   t: StatsText;
   tc: CountryText;
 }) {
-  const { query, inRange, countedEpisodes, scopeSongs, songs, artists } = data;
+  const { query, inRange, countedEpisodes, scopeSongs, scopeArtists, songs, artists } = data;
   const without = (cleared: Partial<typeof query>) => statsHref({ ...query, ...cleared }, tab);
   const countries = namedCountries(
     [...countriesIn(songs, SONG_TABLE), ...countriesIn(artists, ARTIST_TABLE), ...query.countries],
@@ -94,9 +94,9 @@ export function statsView({
   );
   const ranged = Boolean(query.from || query.to);
   const input = highlightsInput(data);
-  // Looked up before the country filter, as songs are, so an artist it leaves out empties the
-  // lists under the country note instead of going unnoticed.
-  const named = findPicked(query.artist, query.song, songs, artists);
+  // Looked up among every song that aired, before the song and country filters, so a pick they
+  // leave out empties the lists under their notes instead of being called missing.
+  const named = findPicked(query.artist, query.song, scopeSongs, scopeArtists);
   const rowOptions = {
     show: show.id,
     scope: {

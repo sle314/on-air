@@ -22,6 +22,8 @@ export interface StatsData extends QueryScope {
   countedEpisodes: number;
   /** Every song of the scope, before the genre and release filters. */
   scopeSongs: SongStat[];
+  /** Every artist of the scope, counted before the genre and release filters. */
+  scopeArtists: ArtistStat[];
   /** The songs the genre and release filters keep; the country filter is applied per list. */
   songs: SongStat[];
   artists: ArtistStat[];
@@ -47,6 +49,7 @@ export async function loadStats(scope: QueryScope): Promise<StatsData> {
     ...scope,
     countedEpisodes: query.episodes?.length ?? inRange.length,
     scopeSongs,
+    scopeArtists,
     songs,
     artists: filtersSongs(query) ? artistsOfSongs(songs, scopeArtists) : scopeArtists,
   };

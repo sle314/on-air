@@ -46,6 +46,7 @@ function data(address: Record<string, string | string[]>, fields: Partial<StatsD
     counted: { show: 7 },
     countedEpisodes: query.episodes?.length ?? 2,
     scopeSongs: songs,
+    scopeArtists: artists,
     songs,
     artists,
     ...fields,
@@ -223,6 +224,14 @@ describe("playedLists", () => {
       ["Azra", 5, 2],
       ["EKV", 3, 1],
     ]);
+  });
+
+  it("finds a pick among every song, then lists only what the other filters keep", () => {
+    const picked = findPicked("azra", "Duet – Azra, EKV", songs, artists);
+    expect(picked.unknown).toEqual({ artist: false, song: false });
+    expect(playedLists([bohemian], [queen], picked)).toEqual({ songs: [], artists: [] });
+    const artistOnly = findPicked("azra", null, songs, artists);
+    expect(playedLists([bohemian], [queen], artistOnly)).toEqual({ songs: [], artists: [] });
   });
 
   it("lists nothing when a field names something that didn't air", () => {

@@ -6,7 +6,11 @@ export function FocusFieldStack({ children }: { children: ReactNode }) {
 }
 
 export function FocusNotFound({ children }: { children: string }) {
-  return <p className="text-sm text-muted-foreground">{children}</p>;
+  return (
+    <p role="status" className="text-sm text-muted-foreground">
+      {children}
+    </p>
+  );
 }
 
 export function FocusSection({ label, children }: { label: string; children: ReactNode }) {

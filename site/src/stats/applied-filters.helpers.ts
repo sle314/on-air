@@ -73,7 +73,8 @@ export function appliedFilters(
       filter(
         "artist",
         t("stats.applied.artist", { name: artist }),
-        { artist: null },
+        // The song as matched, so the most played song of that title can't take its place.
+        { artist: null, song },
         t("stats.applied.removeArtist", { name: artist }),
       ),
     song && filter("song", song, { song: null }),

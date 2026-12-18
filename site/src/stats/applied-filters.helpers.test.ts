@@ -80,7 +80,7 @@ describe("appliedFilters", () => {
     expect(set.filters.map((filter) => filter.text)).toEqual(["By Azra", "Balkan – Azra"]);
     expect(params(set.filters[0]?.removeHref ?? null)).toEqual([
       ["show", "sample-show"],
-      ["song", "balkan"],
+      ["song", "Balkan – Azra"],
     ]);
     expect(params(set.filters[1]?.removeHref ?? null)).toEqual([
       ["artist", "azra"],
