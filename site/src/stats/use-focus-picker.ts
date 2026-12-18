@@ -1,0 +1,104 @@
+import { useRouter } from "next/navigation";
+import {
+  type ChangeEvent,
+  type KeyboardEvent,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
+import {
+  artistPick,
+  type FocusChoices,
+  type FocusPick,
+  focusHref,
+  songPick,
+} from "@/stats/focus-picker.helpers";
+
+export function useFocusPicker(choices: FocusChoices, href: string) {
+  const { artist, song, songs } = choices;
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const [typed, setTyped] = useState({ artist: artist ?? "", song: song ?? "" });
+  const [shown, setShown] = useState({ artist, song });
+  if (shown.artist !== artist || shown.song !== song) {
+    setShown({ artist, song });
+    setTyped({ artist: artist ?? "", song: song ?? "" });
+  }
+  const songLabels = useMemo(() => songs.map((option) => option.label), [songs]);
+
+  const open = (pick: FocusPick) =>
+    startTransition(() => {
+      router.push(focusHref(href, pick), { scroll: false });
+    });
+
+  return {
+    pending,
+    typed,
+    songLabels,
+    bothPicked: Boolean(artist && song),
+    chooseArtist: (value: string, picked: boolean) => {
+      setTyped((now) => ({ ...now, artist: value }));
+      const pick = picked && artistPick(choices, value);
+      if (pick) open(pick);
+    },
+    chooseSong: (value: string, picked: boolean) => {
+      setTyped((now) => ({ ...now, song: value }));
+      const pick = picked && songPick(choices, value);
+      if (pick) open(pick);
+    },
+    enterArtist: () => {
+      const name = typed.artist.trim();
+      if (name) open({ artist: name });
+    },
+    enterSong: () => {
+      const name = typed.song.trim();
+      if (name) open({ artist, song: name });
+    },
+    clearArtist: () => {
+      setTyped((now) => ({ ...now, artist: "" }));
+      if (artist) open({ song });
+    },
+    clearSong: () => {
+      setTyped((now) => ({ ...now, song: "" }));
+      if (song) open({ artist });
+    },
+    clearBoth: () => {
+      setTyped({ artist: "", song: "" });
+      open({});
+    },
+  };
+}
+
+export function useNameInput(
+  id: string,
+  onChange: (value: string, picked: boolean) => void,
+  onEnter: () => void,
+) {
+  // Thousands of names: their options stay out of the page's markup until the field is used.
+  const [used, setUsed] = useState(false);
+  const fieldRef = useRef<HTMLInputElement>(null);
+  // A field focused before hydration missed its focus event.
+  useEffect(() => {
+    if (document.activeElement === fieldRef.current) setUsed(true);
+  }, []);
+  return {
+    fieldRef,
+    optionsId: `${id}-options`,
+    used,
+    markUsed: () => setUsed(true),
+    change: (event: ChangeEvent<HTMLInputElement>) => {
+      const input = event.nativeEvent;
+      // Typed letters and deletions are InputEvents; a list pick isn't one in Firefox
+      // and is replacement text in Chrome, so anything else came whole.
+      const typed =
+        input instanceof InputEvent &&
+        (input.inputType.startsWith("insertText") || input.inputType.startsWith("delete"));
+      onChange(event.target.value, !typed);
+    },
+    keyDown: (event: KeyboardEvent<HTMLInputElement>) => {
+      if (event.key === "Enter") onEnter();
+    },
+  };
+}
