@@ -8,6 +8,7 @@ import { TabLinks } from "@/shared/tab-links";
 import type { SearchParams } from "@/shared/urls";
 import { listShows } from "@/show/queries";
 import { ARTIST_TABLE, SONG_TABLE } from "@/show/table-specs";
+import { AppliedFilters } from "@/stats/applied-filters";
 import { HighlightsTab } from "@/stats/highlights-tab";
 import { playedTogether } from "@/stats/queries";
 import { loadScope, loadStats } from "@/stats/stats-data";
@@ -27,6 +28,7 @@ import {
   DateField,
   FilterRow,
   ReleasedYears,
+  ResultsHead,
   ShowPromptStack,
   StatsBody,
   StatsPageStack,
@@ -161,19 +163,26 @@ async function StatsView({ searchParams, tab }: Props) {
         }
       >
         <StatsResults>
-          {view.countedLine && (
-            <CountedLine>
-              {view.countedLine}
-              {view.clearEpisodesHref && (
-                <>
-                  {" · "}
-                  <ClearEpisodesLink href={view.clearEpisodesHref}>
-                    {t("stats.clear.episodes")}
-                  </ClearEpisodesLink>
-                </>
-              )}
-            </CountedLine>
-          )}
+          <ResultsHead>
+            <AppliedFilters
+              show={request.show.name}
+              filters={view.applied.filters}
+              clearAllHref={view.applied.clearAllHref}
+            />
+            {view.countedLine && (
+              <CountedLine>
+                {view.countedLine}
+                {view.clearEpisodesHref && (
+                  <>
+                    {" · "}
+                    <ClearEpisodesLink href={view.clearEpisodesHref}>
+                      {t("stats.clear.episodes")}
+                    </ClearEpisodesLink>
+                  </>
+                )}
+              </CountedLine>
+            )}
+          </ResultsHead>
           <TabLinks label={t("stats.tabs")} tabs={view.tabs} />
           {view.emptyNote ? (
             <ListNote>{view.emptyNote}</ListNote>

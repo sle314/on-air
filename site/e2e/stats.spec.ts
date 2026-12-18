@@ -76,6 +76,27 @@ test("stats count a show's episodes in a date range, then picked ones", async ({
   await expect(page.getByText("Counted from 3 analysed episodes")).toBeVisible();
 });
 
+test("chips name the filters in use and remove them one at a time or all at once", async ({
+  page,
+}) => {
+  await page.goto("/stats?show=sample-show&from=2026-01-01&genre=Rock&genre=Pop");
+  const applied = page.getByRole("list", { name: "Filters in use" });
+  await expect(applied.getByRole("listitem")).toHaveText([
+    "Sample Show",
+    "From Jan 1, 2026",
+    "Pop",
+    "Rock",
+    "Clear all",
+  ]);
+  await applied.getByRole("link", { name: "Remove Pop" }).click();
+  await expect(page).toHaveURL(/\/stats\?show=sample-show&from=2026-01-01&genre=Rock$/);
+  await expect(applied.getByRole("listitem")).toHaveCount(4);
+  await applied.getByRole("link", { name: "Clear all" }).click();
+  await expect(page).toHaveURL(/\/stats\?show=sample-show$/);
+  await expect(applied.getByRole("listitem")).toHaveText(["Sample Show"]);
+  await expect(page.getByLabel("From", { exact: true })).toHaveValue("");
+});
+
 test("Back restores the filters the page had before", async ({ page }) => {
   await page.goto("/stats?show=sample-show");
   await expect(page.getByText("Counted from 5 analysed episodes")).toBeVisible();
@@ -256,7 +277,11 @@ test("highlights have their own tab, which keeps the filters", async ({ page }) 
   await expect(page.getByRole("heading", { name: "Most played songs" })).toHaveCount(0);
 
   // React streams in a hidden copy of the filters before showing it.
-  await page.getByText("Only from Serbia", { exact: true }).filter({ visible: true }).click();
+  await page
+    .locator("form")
+    .getByText("Only from Serbia", { exact: true })
+    .filter({ visible: true })
+    .click();
   await page.getByRole("link", { name: "Clear countries" }).click();
   await expect(page).toHaveURL(/\/stats\/highlights\?show=sample-show$/);
   await expect(highlights.getByText("Songs aired once")).toBeVisible();

@@ -38,6 +38,10 @@ export function StatsResults({ children }: { children: ReactNode }) {
   return <div className="space-y-8">{children}</div>;
 }
 
+export function ResultsHead({ children }: { children: ReactNode }) {
+  return <div className="space-y-3">{children}</div>;
+}
+
 export function CountedLine({ children }: { children: ReactNode }) {
   return <p className="text-sm text-muted-foreground">{children}</p>;
 }

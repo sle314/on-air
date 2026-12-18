@@ -176,7 +176,16 @@
     "releasedFrom": "From",
     "releasedTo": "To",
     "releasedFromLabel": "Released from",
-    "releasedToLabel": "Released until"
+    "releasedToLabel": "Released until",
+    "applied": {
+      "label": "Filters in use",
+      "from": "From {date}",
+      "to": "Until {date}",
+      "episodes": "{count, plural, one {# picked episode} other {# picked episodes}}",
+      "released": "{range, select, both {Released {from}–{to}} from {Released from {from}} other {Released until {to}}}",
+      "remove": "Remove {filter}",
+      "clearAll": "Clear all"
+    }
   },
   "countries": {
     "former": {

@@ -6,6 +6,7 @@ import { countriesIn } from "@/list/table";
 import type { SearchParams } from "@/shared/urls";
 import type { ShowSummary } from "@/show/queries";
 import { ARTIST_TABLE, SONG_TABLE } from "@/show/table-specs";
+import { appliedFilters } from "@/stats/applied-filters.helpers";
 import { highlightsInput } from "@/stats/highlights-input";
 import type { ArtistStat, SongStat } from "@/stats/queries";
 import { genresOf } from "@/stats/song-filter";
@@ -27,6 +28,7 @@ export const CLEARS_ON_CHANGE = { show: ["e"] };
 type StatsText = Translate<
   | RowMessage
   | `stats.clear.${"from" | "to" | "episodes" | "countries" | "genres" | "released"}`
+  | `stats.applied.${"from" | "to" | "episodes" | "released" | "remove"}`
   | "stats.pickedEpisodes"
   | "stats.allEpisodes"
   | "stats.everyEpisode"
@@ -137,6 +139,7 @@ export function statsView({
             label: t("stats.clear.released"),
           }
         : undefined,
+    applied: appliedFilters(query, tab, t, tc),
     countedLine:
       inRange.length > 0
         ? query.episodes

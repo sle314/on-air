@@ -1,0 +1,63 @@
+import { type CountryText, countrySummary } from "@/countries/names";
+import { airDate } from "@/i18n/format";
+import type { Translate } from "@/i18n/index";
+import { type StatsQuery, type StatsTab, statsHref } from "@/stats/stats-query";
+
+export type AppliedText =
+  Translate<`stats.applied.${"from" | "to" | "episodes" | "released" | "remove"}`>;
+
+export interface AppliedFilter {
+  key: string;
+  text: string;
+  removeHref: string;
+  removeLabel: string;
+}
+
+const CLEARED: Partial<StatsQuery> = {
+  from: null,
+  to: null,
+  episodes: null,
+  countries: [],
+  except: false,
+  genres: [],
+  releasedFrom: null,
+  releasedTo: null,
+};
+
+function releasedText(query: StatsQuery, t: AppliedText) {
+  const { releasedFrom: from, releasedTo: to } = query;
+  if (from === null && to === null) return null;
+  const range = from !== null && to !== null ? "both" : from !== null ? "from" : "to";
+  return t("stats.applied.released", { range, from: String(from), to: String(to) });
+}
+
+/** Each filter set on a stats page, with a link to the page without it. */
+export function appliedFilters(query: StatsQuery, tab: StatsTab, t: AppliedText, tc: CountryText) {
+  const without = (cleared: Partial<StatsQuery>) => statsHref({ ...query, ...cleared }, tab);
+  const filter = (key: string, text: string, cleared: Partial<StatsQuery>): AppliedFilter => ({
+    key,
+    text,
+    removeHref: without(cleared),
+    removeLabel: t("stats.applied.remove", { filter: text }),
+  });
+  const released = releasedText(query, t);
+  const filters = [
+    query.from &&
+      filter("from", t("stats.applied.from", { date: airDate(query.from) }), { from: null }),
+    query.to && filter("to", t("stats.applied.to", { date: airDate(query.to) }), { to: null }),
+    query.episodes &&
+      filter("episodes", t("stats.applied.episodes", { count: query.episodes.length }), {
+        episodes: null,
+      }),
+    query.countries.length > 0 &&
+      filter("countries", countrySummary(query, tc), { countries: [], except: false }),
+    ...query.genres.map((genre) =>
+      filter(`genre-${genre}`, genre, { genres: query.genres.filter((kept) => kept !== genre) }),
+    ),
+    released && filter("released", released, { releasedFrom: null, releasedTo: null }),
+  ].filter((each): each is AppliedFilter => Boolean(each));
+  return {
+    filters,
+    clearAllHref: filters.length > 1 ? without(CLEARED) : null,
+  };
+}
