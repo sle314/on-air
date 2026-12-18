@@ -14,7 +14,7 @@ export function DetailsTrigger({
       {...props}
       className={cn(
         bar
-          ? "group flex h-full min-w-0 flex-1 flex-col"
+          ? "group flex h-full min-w-0 max-w-10 flex-1 flex-col"
           : "text-right underline decoration-muted-foreground/50 decoration-dotted underline-offset-4 hover:text-foreground data-popup-open:text-foreground",
       )}
     />

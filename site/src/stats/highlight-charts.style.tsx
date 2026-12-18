@@ -52,7 +52,7 @@ export function Swatch({ series }: { series: Series }) {
 }
 
 export function BarColumns({ children }: { children: ReactNode }) {
-  return <div className="flex h-28 items-end gap-0.5">{children}</div>;
+  return <div className="flex h-28 items-end justify-center gap-0.5">{children}</div>;
 }
 
 export function BarTrack({ children }: { children: ReactNode }) {
@@ -75,7 +75,7 @@ export function BarLabel({ children }: { children: string }) {
 /** A bar with nothing to open, laid out as an opening one's trigger is. */
 export function QuietBar({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="group flex h-full min-w-0 flex-1 flex-col" title={title} aria-hidden>
+    <div className="group flex h-full min-w-0 max-w-10 flex-1 flex-col" title={title} aria-hidden>
       {children}
     </div>
   );
