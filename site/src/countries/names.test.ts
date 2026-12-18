@@ -8,26 +8,20 @@ const t = createTranslator({ locale: "en", messages, namespace: "countries" });
 const codes = (countries: { code: string }[]) => countries.map((country) => country.code);
 
 describe("namedCountries", () => {
-  it("names each code once, sorted by name", () => {
+  it("names each code once, a former state from the messages and an unknown code by itself", () => {
     expect(namedCountries(["RS", "GB", "RS"], t)).toEqual([
       { code: "RS", name: "Serbia" },
       { code: "GB", name: "United Kingdom" },
     ]);
-  });
-
-  it("sorts accented names as the locale does, not by code point", () => {
-    expect(codes(namedCountries(["HR", "CI"], t))).toEqual(["CI", "HR"]);
-  });
-
-  it("names a former state from the messages and an unknown code by itself", () => {
     expect(namedCountries(["YU", "QQ"], t)).toEqual([
       { code: "QQ", name: "QQ" },
       { code: "YU", name: "Yugoslavia" },
     ]);
+    expect(namedCountries([], t)).toEqual([]);
   });
 
-  it("has nothing for no codes", () => {
-    expect(namedCountries([], t)).toEqual([]);
+  it("sorts accented names as the locale does, not by code point", () => {
+    expect(codes(namedCountries(["HR", "CI"], t))).toEqual(["CI", "HR"]);
   });
 });
 

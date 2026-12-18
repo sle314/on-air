@@ -52,16 +52,13 @@ describe("showTableView", () => {
     expect(showTableView({ ...table, raw: {}, all: artists.slice(0, 20) }, tc).sizes).toBeNull();
   });
 
-  it("keeps a sort and size off their defaults in the country filter", () => {
+  it("keeps a sort and size off their defaults in the country filter, offering a picked country no row has", () => {
     const view = showTableView({ ...table, raw: { sort: "name", size: "50" } }, tc);
     expect(view.countries?.keep).toEqual({ sort: "name", size: "50" });
     expect(view.countries?.offered.map((country) => country.code)).toEqual(["GB", "YU"]);
     expect(showTableView({ ...table, raw: {} }, tc).countries?.keep).toEqual({});
-  });
-
-  it("offers a picked country no row comes from, so it can be unticked", () => {
-    const view = showTableView({ ...table, raw: { country: "RS" } }, tc);
-    expect(view.countries?.offered.map((country) => country.code)).toContain("RS");
+    const picked = showTableView({ ...table, raw: { country: "RS" } }, tc);
+    expect(picked.countries?.offered.map((country) => country.code)).toContain("RS");
   });
 
   it("says why nothing is shown", () => {

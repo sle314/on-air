@@ -18,7 +18,7 @@ describe("countryFieldsView", () => {
 });
 
 describe("countryFilterFormView", () => {
-  it("keeps the given fields, in the form and in the address without the filter", () => {
+  it("keeps the given fields in the form and in the clearing address, if a country is picked", () => {
     const view = countryFilterFormView(
       "/x",
       { sort: "name", size: "50" },
@@ -34,9 +34,6 @@ describe("countryFilterFormView", () => {
     expect(countryFilterFormView("/x", {}, { countries: ["RS"], except: false }, t).clearHref).toBe(
       "/x",
     );
-  });
-
-  it("offers no clearing while no country is picked", () => {
     expect(
       countryFilterFormView("/x", {}, { countries: [], except: false }, t).clearHref,
     ).toBeNull();

@@ -1,56 +1,47 @@
 import { describe, expect, it } from "vitest";
 import { parseStatsQuery, statsHref } from "@/stats/stats-query";
 
+const unset = {
+  show: null,
+  from: null,
+  to: null,
+  episodes: null,
+  countries: [],
+  except: false,
+  artist: null,
+  song: null,
+  genres: [],
+  releasedFrom: null,
+  releasedTo: null,
+};
+
 describe("parseStatsQuery", () => {
-  it("reads a show, a range and picked episodes", () => {
-    expect(
-      parseStatsQuery({
-        show: "sample-show",
-        from: "2026-01-01",
-        to: "2026-06-30",
-        e: ["9", "10", "3", "9"],
-      }),
-    ).toEqual({
+  it("reads a show, a range given either way round and picked episodes", () => {
+    const range = { from: "2026-01-01", to: "2026-06-30" };
+    expect(parseStatsQuery({ show: "sample-show", ...range, e: ["9", "10", "3", "9"] })).toEqual({
+      ...unset,
       show: "sample-show",
-      from: "2026-01-01",
-      to: "2026-06-30",
+      ...range,
       episodes: [3, 9, 10],
-      countries: [],
-      except: false,
-      artist: null,
-      song: null,
-      genres: [],
-      releasedFrom: null,
-      releasedTo: null,
     });
+    expect(parseStatsQuery({ from: range.to, to: range.from })).toMatchObject(range);
   });
 
   it("drops what isn't a real day or id, and treats empty fields as unset", () => {
     expect(
       parseStatsQuery({ show: "", from: "2026-02-30", to: "soon", e: ["0", "x", "-1"] }),
-    ).toEqual({
-      show: null,
-      from: null,
-      to: null,
-      episodes: null,
-      countries: [],
-      except: false,
-      artist: null,
+    ).toEqual(unset);
+    expect(parseStatsQuery({ artist: "  Azra ", song: "  " })).toMatchObject({
+      artist: "Azra",
       song: null,
-      genres: [],
-      releasedFrom: null,
-      releasedTo: null,
     });
   });
 
-  it("reads the countries the lists keep", () => {
+  it("reads countries, genres, and release years only when whole", () => {
     expect(parseStatsQuery({ country: ["US", "GB", "x"], except: "1" })).toMatchObject({
       countries: ["GB", "US"],
       except: true,
     });
-  });
-
-  it("reads genres, and release years only when whole", () => {
     expect(
       parseStatsQuery({
         genre: ["Rock", " Jazz ", "Rock", ""],
@@ -85,48 +76,27 @@ describe("parseStatsQuery", () => {
     expect(kept).toEqual(genres.slice(0, 100).toSorted());
     expect(parseStatsQuery({ genre: [`${"c".repeat(300)}`] }).genres).toEqual(["c".repeat(200)]);
   });
-
-  it("swaps a range given backwards", () => {
-    expect(parseStatsQuery({ from: "2026-06-30", to: "2026-01-01" })).toMatchObject({
-      from: "2026-01-01",
-      to: "2026-06-30",
-    });
-  });
 });
 
 describe("statsHref", () => {
-  it("keeps only what is set, repeating picked episodes", () => {
-    expect(statsHref({ show: "sample-show", episodes: [3, 9] })).toBe(
+  it("keeps only what is set, repeating lists, and except only with countries", () => {
+    const picked = { show: "x", artist: "Azra", song: "Balkan – Azra" };
+    expect([
+      statsHref({}),
+      statsHref({ show: "sample-show", episodes: [3, 9] }),
+      statsHref({ show: "x", countries: ["GB", "US"], except: true }),
+      statsHref({ countries: [], except: true }),
+      statsHref({ show: "x", genres: ["Jazz", "Rock"], releasedFrom: 1970 }),
+      statsHref(picked),
+      statsHref(picked, "highlights"),
+    ]).toEqual([
+      "/stats",
       "/stats?show=sample-show&e=3&e=9",
-    );
-    expect(statsHref({})).toBe("/stats");
-  });
-
-  it("keeps the countries, and except only with countries", () => {
-    expect(statsHref({ show: "x", countries: ["GB", "US"], except: true })).toBe(
       "/stats?show=x&country=GB&country=US&except=1",
-    );
-    expect(statsHref({ countries: [], except: true })).toBe("/stats");
-  });
-
-  it("keeps genres and release years", () => {
-    expect(statsHref({ show: "x", genres: ["Jazz", "Rock"], releasedFrom: 1970 })).toBe(
+      "/stats",
       "/stats?show=x&genre=Jazz&genre=Rock&rfrom=1970",
-    );
-  });
-
-  it("keeps the picked artist and song on either tab", () => {
-    const query = { show: "x", artist: "Azra", song: "Balkan – Azra" };
-    expect(statsHref(query, "highlights")).toBe(
+      "/stats?show=x&artist=Azra&song=Balkan+%E2%80%93+Azra",
       "/stats/highlights?show=x&artist=Azra&song=Balkan+%E2%80%93+Azra",
-    );
-    expect(statsHref(query)).toBe("/stats?show=x&artist=Azra&song=Balkan+%E2%80%93+Azra");
-    expect(parseStatsQuery({ artist: "  Azra ", song: "  " })).toMatchObject({
-      artist: "Azra",
-      song: null,
-      genres: [],
-      releasedFrom: null,
-      releasedTo: null,
-    });
+    ]);
   });
 });

@@ -46,13 +46,11 @@ describe("songRow", () => {
     });
   });
 
-  it("falls back to the credit text when no artist is credited", () => {
-    const row = songRow({ ...song, artists: [] }, t);
-    expect(row.artists).toBeUndefined();
-    expect(row.detail).toBe("Khruangbin & Leon Bridges");
-  });
-
-  it("shows no count without plays, and takes a time and key instead", () => {
+  it("falls back to the credit text, and without plays takes a time and key for a count", () => {
+    expect(songRow({ ...song, artists: [] }, t)).toMatchObject({
+      artists: undefined,
+      detail: "Khruangbin & Leon Bridges",
+    });
     const row = songRow(song, t, { at: "appears at ~12:00", key: "720-7" });
     expect(row).toMatchObject({ at: "appears at ~12:00", key: "720-7", count: undefined });
   });
@@ -78,8 +76,9 @@ describe("artistRow", () => {
       detail: "2 songs · last Jan 9, 2026",
       count: "4 plays",
       node: { kind: "artist", id: 2 },
+      image: "https://upload.wikimedia.org/leon.jpg",
+      portrait: true,
     });
-    expect(row).toMatchObject({ image: "https://upload.wikimedia.org/leon.jpg", portrait: true });
   });
 });
 
@@ -94,7 +93,7 @@ describe("airingRow", () => {
 });
 
 describe("episodeRow", () => {
-  it("is titled by its date, links its show and offers to listen", () => {
+  it("is titled by its date, links its show and offers to listen at a web address only", () => {
     const row = episodeRow({ ...episode, showSlug: "sample-show", showName: "Sample Show" }, t);
     expect(row).toMatchObject({
       href: "/episodes/12-2026-01-09",
@@ -109,28 +108,23 @@ describe("episodeRow", () => {
       node: { kind: "episode", id: 12 },
     });
     expect(row.badge).toBeUndefined();
+    expect(episodeRow({ ...episode, url: "javascript:alert(1)" }, t).listen).toBeUndefined();
   });
 
-  it("doesn't repeat its show's name or its date under the date", () => {
-    const named = { ...episode, title: "Sample Show - 09012026" };
-    expect(
-      episodeRow({ ...named, showSlug: "sample-show", showName: "Sample Show" }, t).detail,
-    ).toBeUndefined();
-    expect(episodeRow(named, t, { showName: "Sample Show" }).detail).toBeUndefined();
-  });
-
-  it("leaves the show out of a list kept to that show", () => {
+  it("doesn't repeat what the list shows already: its show's name, its date or the show", () => {
     const inShow = { ...episode, showSlug: "sample-show", showName: "Sample Show" };
+    const title = "Sample Show - 09012026";
+    expect(episodeRow({ ...inShow, title }, t).detail).toBeUndefined();
+    expect(
+      episodeRow({ ...episode, title }, t, { showName: "Sample Show" }).detail,
+    ).toBeUndefined();
     expect(episodeRow(inShow, t, { show: 3 }).detailLink).toBeUndefined();
   });
 
-  it("marks a guest mix", () => {
+  it("marks a guest mix, opens only analysed episodes and badges the others", () => {
     expect(episodeRow({ ...episode, showSlug: null, showName: null }, t).detail).toBe(
       "Not part of a show · Glazbeni kurikulum #41",
     );
-  });
-
-  it("opens only analysed episodes and badges the others", () => {
     const pending = episodeRow({ ...episode, analysed: false }, t);
     expect(pending.node).toBeUndefined();
     expect(pending.badge).toEqual({ text: "Not analysed yet", variant: "outline" });
@@ -138,10 +132,6 @@ describe("episodeRow", () => {
       text: "Incomplete",
       variant: "secondary",
     });
-  });
-
-  it("offers no listen link for an address that isn't a web page", () => {
-    expect(episodeRow({ ...episode, url: "javascript:alert(1)" }, t).listen).toBeUndefined();
   });
 });
 
@@ -174,9 +164,7 @@ describe("subtitle", () => {
     expect(subtitle("Sample Show 2025", day, "Sample Show")).toBe("2025");
     expect(subtitle("Sample Show - 12.02.2026", day, "Sample Show")).toBe("12.02.2026");
     expect(subtitle("2001", day)).toBe("2001");
-  });
-
-  it("drops the name only as a whole word", () => {
+    // The show's name is dropped only as a whole word.
     expect(subtitle("Sample Showcase: Ana", day, "Sample Show")).toBe("Sample Showcase: Ana");
     expect(subtitle("Jazzmatazz special", day, "Jazz")).toBe("Jazzmatazz special");
     expect(subtitle("ЦЕЦА уживо", day, "Цеца")).toBe("уживо");

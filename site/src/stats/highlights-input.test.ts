@@ -27,7 +27,7 @@ const data = (query: string) => ({
 const titles = (found: SongStat[]) => found.map(({ title }) => title);
 
 describe("highlightsInput", () => {
-  it("keeps songs and artists by country but counts each artist's songs from anywhere", () => {
+  it("keeps songs and artists, the picked one too, by country but counts each artist's songs from anywhere", () => {
     const input = highlightsInput(data("country=HR&artist=Azra"));
     expect(titles(input.songs)).toEqual(["Balkan"]);
     expect(input.artists).toEqual([azra]);
@@ -36,9 +36,6 @@ describe("highlightsInput", () => {
       "Balkan",
       "Londonski",
     ]);
-  });
-
-  it("finds a picked artist only among those the country filter keeps", () => {
     expect(highlightsInput(data("country=HR&artist=Queen")).picked).toMatchObject({
       artist: null,
       unknown: { artist: true },

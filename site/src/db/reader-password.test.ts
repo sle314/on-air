@@ -22,13 +22,10 @@ describe("setting the site login's password", () => {
     expect(client.sent[0]).not.toContain("secret");
   });
 
-  it("sends the password itself where the server takes only that", async () => {
+  it("sends the password itself where the server takes only that, passing on any other refusal", async () => {
     const neon = server(new Error("Neon only supports being given plaintext passwords"));
     await setPassword(neon, (password) => `alter role r password ${password}`, "secret");
     expect(neon.sent.at(-1)).toBe("alter role r password 'secret'");
-  });
-
-  it("passes on any other refusal", async () => {
     const client = server(new Error("permission denied"));
     await expect(
       setPassword(client, (password) => `alter role r password ${password}`, "secret"),

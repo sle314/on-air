@@ -31,6 +31,11 @@ describe.skipIf(skipWithoutDatabase)("children of a row", () => {
 
   const open = (kind: "artist" | "song" | "episode", id: number, show?: number) =>
     childrenOf({ kind, id, scope: { show, ...ANY_SONG } }, t);
+  const queenIn = (scope: Partial<ChildScope>) =>
+    childrenOf(
+      { kind: "artist", id: artistId("queen"), scope: { show: showId, ...ANY_SONG, ...scope } },
+      t,
+    );
 
   it("finds a show by its id", async () => {
     expect((await getShowById(showId))?.slug).toBe("sample-show");
@@ -114,68 +119,42 @@ describe.skipIf(skipWithoutDatabase)("children of a row", () => {
       found?.rows.map((row) => row.title);
     const all = await open("artist", queen, showId);
     expect(titles(all)).toEqual(["Somebody To Love", "Somebody To Love (Live)"]);
-    const rock = await childrenOf(
-      { kind: "artist", id: queen, scope: { show: showId, ...ANY_SONG, genres: ["Rock"] } },
-      t,
-    );
+    const rock = await queenIn({ genres: ["Rock"] });
     expect(titles(rock)).toEqual(titles(all));
     expect(rock?.rows[0]?.node?.scope).toEqual({ show: showId, ...ANY_SONG, genres: ["Rock"] });
-    const jazz = await childrenOf(
-      { kind: "artist", id: queen, scope: { show: showId, ...ANY_SONG, genres: ["Jazz"] } },
-      t,
-    );
-    expect(jazz?.rows).toEqual([]);
-    const late = await childrenOf(
-      { kind: "artist", id: queen, scope: { show: showId, ...ANY_SONG, from: "2099-01-01" } },
-      t,
-    );
-    expect(late?.rows).toEqual([]);
+    expect((await queenIn({ genres: ["Jazz"] }))?.rows).toEqual([]);
+    expect((await queenIn({ from: "2099-01-01" }))?.rows).toEqual([]);
     // The live take has no known release year, so any year range leaves it out.
-    const released = await childrenOf(
-      { kind: "artist", id: queen, scope: { show: showId, ...ANY_SONG, releasedFrom: 1976 } },
-      t,
-    );
-    expect(titles(released)).toEqual(["Somebody To Love"]);
-    const tooEarly = await childrenOf(
-      { kind: "artist", id: queen, scope: { show: showId, ...ANY_SONG, releasedTo: 1975 } },
-      t,
-    );
-    expect(tooEarly?.rows).toEqual([]);
+    expect(titles(await queenIn({ releasedFrom: 1976 }))).toEqual(["Somebody To Love"]);
+    expect((await queenIn({ releasedTo: 1975 }))?.rows).toEqual([]);
   });
 
   it("keeps an artist's songs to a picked song, or to those crediting a picked artist", async () => {
-    const queen = artistId("queen");
-    const pickedBy = (picked: ChildScope) =>
-      childrenOf({ kind: "artist", id: queen, scope: picked }, t).then((found) =>
-        found?.rows.map((row) => row.title),
-      );
-    const scope = { show: showId, ...ANY_SONG };
-    const all = await childrenOf({ kind: "artist", id: queen, scope }, t);
+    const pickedBy = (picked: Partial<ChildScope>) =>
+      queenIn(picked).then((found) => found?.rows.map((row) => row.title));
+    const all = await queenIn({});
     const live = all?.rows.find((row) => row.title === "Somebody To Love (Live)")?.node?.id;
-    expect(await pickedBy({ ...scope, track: live })).toEqual(["Somebody To Love (Live)"]);
-    expect(await pickedBy({ ...scope, creditedWith: queen })).toEqual([
+    expect(await pickedBy({ track: live })).toEqual(["Somebody To Love (Live)"]);
+    expect(await pickedBy({ creditedWith: artistId("queen") })).toEqual([
       "Somebody To Love",
       "Somebody To Love (Live)",
     ]);
-    expect(await pickedBy({ ...scope, creditedWith: artistId("aretha-franklin") })).toEqual([]);
+    expect(await pickedBy({ creditedWith: artistId("aretha-franklin") })).toEqual([]);
   });
 
   it("keeps picked episodes to the show's, and a range to the air days in it", async () => {
-    const queen = artistId("queen");
     const live = episodeId("2026-01-09");
-    const scoped = (scope: Partial<ChildScope>) =>
-      childrenOf({ kind: "artist", id: queen, scope: { show: showId, ...ANY_SONG, ...scope } }, t);
-    const picked = await scoped({ episodes: [live, await sampleGuestMixId(), 999_999] });
+    const picked = await queenIn({ episodes: [live, await sampleGuestMixId(), 999_999] });
     expect(picked?.rows.map((row) => row.title)).toEqual(["Somebody To Love (Live)"]);
     expect(picked?.rows[0]?.node?.scope?.episodes).toEqual([live]);
-    const strangers = await scoped({ episodes: [999_999] });
+    const strangers = await queenIn({ episodes: [999_999] });
     expect(strangers?.rows[0]?.node?.scope?.episodes).toBeUndefined();
-    const wide = await scoped({ from: "2000-01-01", to: "2099-12-31" });
+    const wide = await queenIn({ from: "2000-01-01", to: "2099-12-31" });
     const range = wide?.rows[0]?.node?.scope;
     expect(range?.from).not.toBe("2000-01-01");
     expect(range?.to).not.toBe("2099-12-31");
     expect(wide?.rows.map((row) => row.title)).toEqual(
-      (await open("artist", queen, showId))?.rows.map((row) => row.title),
+      (await open("artist", artistId("queen"), showId))?.rows.map((row) => row.title),
     );
   });
 });

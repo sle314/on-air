@@ -20,7 +20,7 @@ describe.skipIf(skipWithoutDatabase)("songs", () => {
     tracks = await sampleTrackIds();
   });
 
-  it("opens the same song from any copy of a recording", async () => {
+  it("opens the same song from any copy, crediting only its identified artists", async () => {
     const [identified, nameOnly] = tracks("Texas Sun");
     expect(nameOnly).toBeDefined();
     const fromIdentified = await getSong(identified ?? 0);
@@ -30,11 +30,7 @@ describe.skipIf(skipWithoutDatabase)("songs", () => {
       songKey: "khruangbin leon bridges|texas sun",
     });
     expect(await getSong(999_999)).toBeUndefined();
-  });
-
-  it("credits a song's identified artists, without the combined name of an unsplit copy", async () => {
-    const song = await getSong(tracks("Texas Sun")[0] ?? 0);
-    const names = (await songArtists(song?.recording ?? "")).map((artist) => artist.name);
+    const names = (await songArtists(fromIdentified?.recording ?? "")).map((artist) => artist.name);
     expect(names).toEqual(["Khruangbin", "Leon Bridges"]);
   });
 
@@ -70,13 +66,10 @@ describe.skipIf(skipWithoutDatabase)("songs", () => {
     expect(onShow.map((e) => e.showSlug)).toEqual(["sample-show"]);
   });
 
-  it("gives song rows their cover and credited artists, linking both artists of a duet once", async () => {
+  it("gives song rows their cover and credited artists, linking both artists of a duet once, and no cover when no copy has one", async () => {
     const texasSun = (await songStats({ show })).find((s) => s.title === "Texas Sun");
     expect(texasSun?.artists.map((a) => a.name)).toEqual(["Khruangbin", "Leon Bridges"]);
     expect(texasSun).toMatchObject({ plays: 2, coverUrl: expect.stringMatching(/^https:/) });
-  });
-
-  it("gives a song no cover when no copy of it has one", async () => {
     const [giuliani] = tracks("Me and Giuliani Down by the School Yard");
     expect((await getSong(giuliani ?? 0))?.coverUrl).toBeNull();
     const row = (await songStats({ show })).find((s) => s.artist === "!!!");

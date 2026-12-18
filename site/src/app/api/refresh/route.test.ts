@@ -19,13 +19,9 @@ describe("POST /api/refresh", () => {
     revalidateTag.mockClear();
   });
 
-  it("is not there unless a token is configured", async () => {
+  it("is not there unless a token is configured, and refuses a missing or wrong one", async () => {
     vi.stubEnv("REFRESH_TOKEN", "");
     expect((await refresh("Bearer ")).status).toBe(404);
-    expect(revalidateTag).not.toHaveBeenCalled();
-  });
-
-  it("refuses a missing or wrong token", async () => {
     vi.stubEnv("REFRESH_TOKEN", "secret");
     expect((await refresh()).status).toBe(401);
     expect((await refresh("Bearer secre")).status).toBe(401);

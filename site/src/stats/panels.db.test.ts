@@ -47,6 +47,7 @@ describe.skipIf(skipWithoutDatabase)("highlights panels", () => {
     expect(texts(await rows({ panel: "decade", start: 1980 }))).toEqual([
       "Ne lomite mi bagrenje · Đorđe Balašević · 1 play",
     ]);
+    expect(await rows({ panel: "decade", start: 1950 })).toEqual([]);
     expect(texts(await rows({ panel: "artist", id: queen() }))).toEqual([
       "Somebody To Love · 2 plays",
       "Somebody To Love (Live) · 1 play",
@@ -92,9 +93,7 @@ describe.skipIf(skipWithoutDatabase)("highlights panels", () => {
     expect(texts(bySong)).toEqual(["Feb 13, 2026", "Nov 7, 2025"]);
     expect(await rows({ panel: "decade", start: 1980 }, "song=Red Right Hand")).toBeNull();
     expect(await rows({ panel: "alongside", rec: pair().rec })).toBeNull();
-  });
-
-  it("lists a picked artist's decade songs without a byline", async () => {
+    // A picked artist's decade songs need no byline.
     expect(texts(await rows({ panel: "decade", start: 1970 }, "artist=Queen"))).toEqual([
       "Somebody To Love · 2 plays",
     ]);
@@ -105,9 +104,5 @@ describe.skipIf(skipWithoutDatabase)("highlights panels", () => {
     expect(await rows({ panel: "artist", id: 999_999 })).toBeNull();
     expect(await rows({ panel: "song", rec: "isrc:NOPE" })).toBeNull();
     expect(await rows({ ...pair(), with: "isrc:NOPE" })).toBeNull();
-  });
-
-  it("lists nothing for a decade nothing aired from", async () => {
-    expect(await rows({ panel: "decade", start: 1950 })).toEqual([]);
   });
 });

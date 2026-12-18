@@ -4,15 +4,12 @@ import { percentOf } from "@/stats/percent";
 import messages from "../../messages/en.json";
 
 describe("percentOf", () => {
-  it("marks a share that would round to nothing as under the smallest shown", () => {
+  it("marks a share that would round to nothing as under the smallest shown, as the messages read it", () => {
     expect(percentOf(0.004)).toEqual({ share: 0.004, under: "yes" });
     expect(percentOf(0.005)).toEqual({ share: 0.005, under: "no" });
     expect(percentOf(0)).toEqual({ share: 0, under: "no" });
     expect(percentOf(0.0004, 0.001)).toEqual({ share: 0.0004, under: "yes" });
     expect(percentOf(0.004, 0.001)).toEqual({ share: 0.004, under: "no" });
-  });
-
-  it("reads as the percent messages show it", () => {
     const t = createTranslator({ locale: "en", messages, namespace: "highlights" });
     const whole = (share: number) => t("share", percentOf(share));
     expect(whole(0.004)).toBe("<1%");

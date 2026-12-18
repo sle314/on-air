@@ -26,8 +26,8 @@ const view = (fields: Partial<Artist> = {}) =>
   artistPageView({ artist: { ...artist, ...fields }, songs: [], t, tc });
 
 describe("artistPageView", () => {
-  it("credits a photo only when there is one", () => {
-    expect(view().credit).toBeNull();
+  it("credits a photo and lists its countries on one line, each only when it has some", () => {
+    expect(view()).toMatchObject({ credit: null, countries: null });
     expect(
       view({
         photo: {
@@ -39,10 +39,6 @@ describe("artistPageView", () => {
         },
       }).credit,
     ).toEqual({ key: "artist.photoFrom", host: "commons.wikimedia.org" });
-  });
-
-  it("lists its countries on one line, none when it has none", () => {
-    expect(view().countries).toBeNull();
     expect(view({ countries: ["RS", "YU"] }).countries).toBe("Serbia · former.YU");
   });
 

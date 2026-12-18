@@ -3,23 +3,18 @@ import { checkPages, elsewhere, type Fetched, pagesIn, problemOf, sitemapsIn } f
 
 const FINE: Fetched = { status: 200, body: "<html><main>Songs</main></html>" };
 
-describe("sitemapsIn", () => {
-  it("reads every sitemap line of robots.txt", () => {
+describe("reading the site's addresses", () => {
+  it("reads every sitemap line of robots.txt, or none", () => {
     const robots =
       "User-Agent: *\nAllow: /\nSitemap: https://a.org/sitemap/pages-0.xml\nsitemap: https://a.org/sitemap/songs-0.xml\n";
     expect(sitemapsIn(robots)).toEqual([
       "https://a.org/sitemap/pages-0.xml",
       "https://a.org/sitemap/songs-0.xml",
     ]);
-  });
-
-  it("finds none when robots.txt lists none", () => {
     expect(sitemapsIn("User-Agent: *\nAllow: /\n")).toEqual([]);
   });
-});
 
-describe("pagesIn", () => {
-  it("reads every address, decoding XML escapes", () => {
+  it("reads every address of a sitemap, decoding XML escapes", () => {
     const sitemap = `<?xml version="1.0"?><urlset>
       <url><loc>https://a.org/songs/rock-n-roll</loc></url>
       <url><loc> https://a.org/search?q=a&amp;b </loc></url>
@@ -29,23 +24,32 @@ describe("pagesIn", () => {
       "https://a.org/search?q=a&b",
     ]);
   });
+
+  it("finds pages on another site", () => {
+    const site = new URL("https://a.org");
+    expect(elsewhere(["https://a.org/x", "http://localhost:3000/y"], site)).toEqual([
+      "http://localhost:3000/y",
+    ]);
+  });
 });
 
 describe("problemOf", () => {
-  it("passes a page that rendered", () => {
-    expect(problemOf(FINE)).toBeUndefined();
-  });
-
-  it.each([
-    [{ status: 500, body: "" }, "status 500"],
-    [{ status: 308, body: "" }, "status 308"],
-    [
-      { status: 200, body: '<template data-dgst="NEXT_HTTP_ERROR_FALLBACK;404">' },
+  it("passes a page that rendered and names what went wrong with the others", () => {
+    expect(
+      [
+        FINE,
+        { status: 500, body: "" },
+        { status: 308, body: "" },
+        { status: 200, body: '<template data-dgst="NEXT_HTTP_ERROR_FALLBACK;404">' },
+        { status: 200, body: '<script>$RX("B:0","1234")</script>' },
+      ].map(problemOf),
+    ).toEqual([
+      undefined,
+      "status 500",
+      "status 308",
       "not found after streaming began",
-    ],
-    [{ status: 200, body: '<script>$RX("B:0","1234")</script>' }, "a part failed on the server"],
-  ])("reports %j", (page, problem) => {
-    expect(problemOf(page)).toBe(problem);
+      "a part failed on the server",
+    ]);
   });
 });
 
@@ -68,7 +72,7 @@ describe("checkPages", () => {
     expect(calls.filter((url) => url.endsWith("/a"))).toHaveLength(1);
   });
 
-  it("reports a fetch that keeps throwing by its message", async () => {
+  it("reports a fetch that keeps throwing by its message, and checks nothing without pages", async () => {
     const failures = await checkPages(
       ["https://a.org/a"],
       async () => {
@@ -77,18 +81,6 @@ describe("checkPages", () => {
       { retryAfterMs: 0 },
     );
     expect(failures).toEqual([{ url: "https://a.org/a", problem: "timed out" }]);
-  });
-
-  it("checks nothing when there are no pages", async () => {
     expect(await checkPages([], async () => FINE)).toEqual([]);
-  });
-});
-
-describe("elsewhere", () => {
-  it("finds pages on another site", () => {
-    const site = new URL("https://a.org");
-    expect(elsewhere(["https://a.org/x", "http://localhost:3000/y"], site)).toEqual([
-      "http://localhost:3000/y",
-    ]);
   });
 });

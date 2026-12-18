@@ -70,16 +70,11 @@ describe("showPageView", () => {
     expect(view.episodeRow(episode)).toMatchObject({ key: "episode-5", detailLink: undefined });
   });
 
-  it("names each list's pages", () => {
+  it("links the show's sections, names each list's pages and offers its songs' countries", () => {
     expect(overview([song])).toMatchObject({
       songsPagesLabel: 'table.pagesOf {"list":"show.topSongs"}',
       artistsPagesLabel: 'table.pagesOf {"list":"show.topArtists"}',
       episodesPagesLabel: 'table.pagesOf {"list":"show.latestEpisodes"}',
-    });
-  });
-
-  it("links the show's sections and offers its songs' countries", () => {
-    expect(overview([song])).toMatchObject({
       base: "/shows/a%20show",
       allSongsHref: "/shows/a%20show/songs",
       allArtistsHref: "/shows/a%20show/artists",
@@ -91,10 +86,14 @@ describe("showPageView", () => {
 });
 
 describe("the show's tabs", () => {
-  it("address each section", () => {
+  it("address each section, with rows that open within the show", () => {
     expect(showSongsPageView(show, t).base).toBe("/shows/a%20show/songs");
     expect(showArtistsPageView(show, t).base).toBe("/shows/a%20show/artists");
     expect(showEpisodesPageView(show, t).base).toBe("/shows/a%20show/episodes");
+    expect(showSongsPageView(show, t).toRow(song).node?.scope).toMatchObject({ show: 1 });
+    const artist = showArtistsPageView(show, t).toRow(artistStat("Azra"));
+    expect(artist.node?.scope).toMatchObject({ show: 1 });
+    expect(showEpisodesPageView(show, t).toRow(episode).node?.scope).toMatchObject({ show: 1 });
   });
 
   it("say why a list is empty: not analysed yet, or none found", () => {
@@ -102,12 +101,5 @@ describe("the show's tabs", () => {
     expect(showSongsPageView(show, t).emptyText).toBe("show.noSongs");
     expect(showArtistsPageView({ ...show, analysed: 0 }, t).emptyText).toBe("show.notAnalysed");
     expect(showArtistsPageView(show, t).emptyText).toBe("show.noArtists");
-  });
-
-  it("make rows that open within the show", () => {
-    expect(showSongsPageView(show, t).toRow(song).node?.scope).toMatchObject({ show: 1 });
-    const artist = showArtistsPageView(show, t).toRow(artistStat("Azra"));
-    expect(artist.node?.scope).toMatchObject({ show: 1 });
-    expect(showEpisodesPageView(show, t).toRow(episode).node?.scope).toMatchObject({ show: 1 });
   });
 });

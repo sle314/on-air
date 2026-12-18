@@ -17,13 +17,10 @@ const render = (node: ReactNode) =>
 const blocks = (html: string) => html.match(/data-slot="skeleton"/g)?.length ?? 0;
 
 describe("SkeletonGrid", () => {
-  it("renders rows × cols blocks", () => {
-    expect(blocks(renderToStaticMarkup(<SkeletonGrid rows={2} cols={4} />))).toBe(8);
+  it("renders rows × cols blocks, hidden from screen readers", () => {
+    const html = renderToStaticMarkup(<SkeletonGrid rows={2} cols={4} />);
+    expect(blocks(html)).toBe(8);
     expect(blocks(renderToStaticMarkup(<SkeletonGrid />))).toBe(1);
-  });
-
-  it("is hidden from screen readers", () => {
-    const html = renderToStaticMarkup(<SkeletonGrid rows={1} cols={3} />);
     expect(html).toMatch(/^<div aria-hidden="true"/);
     expect(html).not.toContain("Loading…");
   });
@@ -44,18 +41,15 @@ describe("LoadingPage", () => {
 });
 
 describe("Spinner", () => {
-  it("shows a hidden icon and says its label while active", () => {
+  it("shows a hidden icon and says its label while active, and stays mounted but silent while not", () => {
     const html = render(<Spinner label="Searching…" />);
     expect(html).toMatch(/^<output/);
     expect(html.match(/<svg[^>]*aria-hidden="true"/g)).toHaveLength(1);
     expect(html).toContain("Searching…");
     expect(render(<Spinner />)).toContain("Loading…");
-  });
-
-  it("stays mounted but silent and still while inactive", () => {
-    const html = render(<Spinner active={false} label="Searching…" />);
-    expect(html).toMatch(/^<output/);
-    expect(html).not.toContain("<svg");
-    expect(html).not.toContain("Searching…");
+    const inactive = render(<Spinner active={false} label="Searching…" />);
+    expect(inactive).toMatch(/^<output/);
+    expect(inactive).not.toContain("<svg");
+    expect(inactive).not.toContain("Searching…");
   });
 });

@@ -4,9 +4,12 @@ import { rowDetailView } from "@/list/row-view.helpers";
 const row = { key: "1", href: "/s/1", title: "Song" };
 
 describe("rowDetailView", () => {
-  it("hides a row with nothing under its title", () => {
+  it("hides a row with nothing under its title, else starts with whichever piece it has first", () => {
     expect(rowDetailView(row)).toEqual({ hidden: true, pieces: [] });
     expect(rowDetailView({ ...row, detail: "" }).hidden).toBe(true);
+    expect(rowDetailView({ ...row, detail: "2024" }).pieces).toEqual([
+      { key: "detail", separated: false, text: "2024" },
+    ]);
   });
 
   it("sets off every piece and artist after the first", () => {
@@ -34,11 +37,5 @@ describe("rowDetailView", () => {
         { key: "detail", separated: true, text: "2024" },
       ],
     });
-  });
-
-  it("starts with whichever piece the row has first", () => {
-    expect(rowDetailView({ ...row, detail: "2024" }).pieces).toEqual([
-      { key: "detail", separated: false, text: "2024" },
-    ]);
   });
 });

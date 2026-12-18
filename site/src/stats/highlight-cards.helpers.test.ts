@@ -14,15 +14,6 @@ const krug = songStat("Krug", {
   lastAired: "2026-02-13",
 });
 
-describe("songPanel", () => {
-  it("opens the episodes a song aired in", () => {
-    expect(songPanel(krug, t)).toEqual({
-      title: t("panel.episodesWith", { name: "Krug" }),
-      subject: { panel: "song", rec: "r1" },
-    });
-  });
-});
-
 describe("decadesCardView", () => {
   it("opens each decade's songs from its bar", () => {
     const [bar] = decadesCardView([{ start: 1980, plays: 3 }], t).bars;
@@ -34,13 +25,17 @@ describe("decadesCardView", () => {
 });
 
 describe("evergreensCardView", () => {
-  it("gives each song its airing span, plays and panel", () => {
+  it("gives each song its airing span, plays and the panel of the episodes it aired in", () => {
     const [entry] = evergreensCardView([krug], (count) => `${count} plays`, t);
     expect(entry).toEqual({
       song: krug,
       aired: t("span", { first: airDate("2024-05-01"), last: airDate("2026-02-13") }),
       value: "4 plays",
-      opens: songPanel(krug, t),
+      opens: {
+        title: t("panel.episodesWith", { name: "Krug" }),
+        subject: { panel: "song", rec: "r1" },
+      },
     });
+    expect(songPanel(krug, t)).toEqual(entry?.opens);
   });
 });

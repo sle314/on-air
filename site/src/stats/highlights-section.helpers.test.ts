@@ -75,9 +75,7 @@ describe("highlightsView", () => {
     const dated = view();
     expect(dated.decades?.map((decade) => decade.start)).toEqual([1980]);
     expect(dated.typicalYear).toBe(t("typicalYear", { year: "1982" }));
-    const undated = view({ songs: [bohemian] });
-    expect(undated.decades).toBeNull();
-    expect(undated.typicalYear).toBeNull();
+    expect(view({ songs: [bohemian] })).toMatchObject({ decades: null, typicalYear: null });
   });
 
   it("links favourite and deep-catalogue artists, each opening their songs", () => {
@@ -100,12 +98,15 @@ describe("highlightsView", () => {
     ]);
   });
 
-  it("lists the oldest songs with their release year, and the evergreens", () => {
+  it("lists the oldest songs and evergreens, and shares airings by country, genre and label", () => {
     const shown = view();
     expect(shown.oldest).toEqual([{ song: balkan }, { song: lose }]);
     expect(shown.oldestYear({ song: lose })).toBe("1988");
     expect(shown.evergreens).toEqual([balkan]);
     expect(shown.playCount(3)).toBe(tu("plays", { count: 3 }));
+    expect(shown.countries?.map((each) => each.name)).toEqual([tc("former.YU")]);
+    expect(shown.genres?.map((each) => [each.name, each.plays])).toEqual([["Rock", 5]]);
+    expect(shown.labels?.map((each) => each.name)).toEqual(["Jugoton"]);
   });
 
   it("pairs songs aired together, each pair opening the episodes with both", () => {
@@ -127,22 +128,16 @@ describe("highlightsView", () => {
     ]);
   });
 
-  it("shares airings by country, a former one by its own name, genre and label", () => {
-    const shown = view();
-    expect(shown.countries?.map((each) => each.name)).toEqual([tc("former.YU")]);
-    expect(shown.genres?.map((each) => [each.name, each.plays])).toEqual([["Rock", 5]]);
-    expect(shown.labels?.map((each) => each.name)).toEqual(["Jugoton"]);
-  });
-
   it("shows no card with nothing in it", () => {
-    const empty = view({ songs: [], artists: [] });
-    expect(empty.favourites).toBeNull();
-    expect(empty.catalogues).toBeNull();
-    expect(empty.oldest).toBeNull();
-    expect(empty.evergreens).toBeNull();
-    expect(empty.pairs).toBeNull();
-    expect(empty.countries).toBeNull();
-    expect(empty.genres).toBeNull();
-    expect(empty.labels).toBeNull();
+    expect(view({ songs: [], artists: [] })).toMatchObject({
+      favourites: null,
+      catalogues: null,
+      oldest: null,
+      evergreens: null,
+      pairs: null,
+      countries: null,
+      genres: null,
+      labels: null,
+    });
   });
 });

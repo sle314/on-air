@@ -11,15 +11,12 @@ const current = (pathname: string) =>
 const hrefs = (pathname: string) => siteNavLinks(pathname, labels).map((link) => link.href);
 
 describe("siteNavLinks", () => {
-  it("names each page in order", () => {
+  it("names each page in order, marking the page being read, a show's pages under shows", () => {
     expect(siteNavLinks("/", labels).map((link) => [link.key, link.label])).toEqual([
       ["shows", "Shows"],
       ["stats", "Stats"],
       ["incomplete", "Incomplete"],
     ]);
-  });
-
-  it("marks the page being read, a show's pages under shows", () => {
     expect(current("/")).toEqual(["shows"]);
     expect(current("/shows/the-show/songs")).toEqual(["shows"]);
     expect(current("/stats/highlights")).toEqual(["stats"]);

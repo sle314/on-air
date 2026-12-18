@@ -62,7 +62,7 @@ describe.skipIf(skipWithoutDatabase)("episodes", () => {
     expect(await getEpisode(999_999)).toBeUndefined();
   });
 
-  it("lists songs in the order they aired, each airing once", async () => {
+  it("lists songs in the order they aired, each airing once, none if not analysed", async () => {
     const songs = await tracklist(aired("2025-12-05"));
     expect(songs.map((s) => [s.startS, s.title])).toEqual([
       [0, "Texas Sun"],
@@ -74,9 +74,6 @@ describe.skipIf(skipWithoutDatabase)("episodes", () => {
     expect(new Set(songs.filter((s) => s.title === "Texas Sun").map((s) => s.trackId)).size).toBe(
       1,
     );
-  });
-
-  it("has no songs for an episode not analysed", async () => {
     expect(await tracklist(aired("2026-01-16"))).toEqual([]);
   });
 

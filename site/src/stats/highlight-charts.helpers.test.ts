@@ -30,7 +30,7 @@ describe("sharesView", () => {
     });
   });
 
-  it("sizes segments of the whole, or of their sum when that passes it", () => {
+  it("sizes segments of the whole, or of their sum when that passes it, and none for none", () => {
     const whole = sharesView([share("Serbia", 0.25)], t).segments;
     expect(whole).toEqual([
       {
@@ -42,9 +42,6 @@ describe("sharesView", () => {
     ]);
     const over = sharesView([share("Serbia", 1), share("Croatia", 1)], t).segments;
     expect(over.map((segment) => segment.width)).toEqual(["50%", "50%"]);
-  });
-
-  it("draws and lists nothing for no shares", () => {
     expect(sharesView([], t)).toEqual({ segments: [], entries: [] });
   });
 });
@@ -52,7 +49,7 @@ describe("sharesView", () => {
 describe("barsView", () => {
   const opens = { title: "Songs", subject: { panel: "decade", start: 1980 } } as const;
 
-  it("draws each bar's height of the tallest", () => {
+  it("draws each bar's height of the tallest, zero for all when nothing aired", () => {
     const view = barsView([
       { key: "a", short: "a", name: "a", title: "a", value: 4 },
       { key: "b", short: "b", name: "b", title: "b", value: 1 },
@@ -60,15 +57,12 @@ describe("barsView", () => {
       { key: "d", short: "d", name: "d", title: "d", value: 3 },
     ]);
     expect(view.map((bar) => bar.height)).toEqual(["100%", "25%", "0%", "75%"]);
-  });
-
-  it("gives every bar a zero height when nothing aired", () => {
-    const view = barsView([
+    const silent = barsView([
       { key: "a", short: "a", name: "a", title: "a", value: 0, opens },
       { key: "b", short: "b", name: "b", title: "b", value: 0 },
     ]);
-    expect(view.map((bar) => bar.height)).toEqual(["0%", "0%"]);
-    expect(JSON.stringify(view)).not.toContain("NaN");
+    expect(silent.map((bar) => bar.height)).toEqual(["0%", "0%"]);
+    expect(JSON.stringify(silent)).not.toContain("NaN");
   });
 
   it("opens only a bar with airings", () => {

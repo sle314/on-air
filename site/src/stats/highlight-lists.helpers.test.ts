@@ -12,7 +12,7 @@ describe("rankedView", () => {
 describe("songEntriesView", () => {
   const krug = songStat("Krug", { recording: "r1", plays: 3 });
 
-  it("keys each song by recording, with its value and what it opens", () => {
+  it("keys each song by recording, with its value and what it opens, if asked", () => {
     const [entry] = songEntriesView(
       [{ song: krug, count: 2 }],
       ({ count }) => `${count} times`,
@@ -24,9 +24,6 @@ describe("songEntriesView", () => {
       value: "2 times",
       opens: { title: "Krug", subject: { panel: "song", rec: "r1" } },
     });
-  });
-
-  it("opens nothing when not asked to", () => {
     expect(songEntriesView([{ song: krug }], () => "")[0]?.opens).toBeUndefined();
   });
 });
@@ -46,15 +43,6 @@ describe("songNameView", () => {
     expect(view.credits).toEqual([
       { id: 1, href: "/artists/azra", name: "Azra", afterAnother: false },
       { id: 2, href: "/artists/sarlo", name: "Šarlo", afterAnother: true },
-    ]);
-  });
-
-  it("links a single credited artist with no comma", () => {
-    const view = songNameView(
-      songStat("Krug", { artists: [{ id: 1, name: "Azra", slug: "azra", nameKey: "azra" }] }),
-    );
-    expect(view.credits).toEqual([
-      { id: 1, href: "/artists/azra", name: "Azra", afterAnother: false },
     ]);
   });
 

@@ -37,20 +37,18 @@ describe.skipIf(skipWithoutDatabase)("the site's read-only login", () => {
     expect(await query(loginUrl(name, "a new one"), "select 1 as ok")).toEqual([{ ok: 1 }]);
   });
 
-  it("refuses the admin's own role", async () => {
-    const own = new URL(admin);
-    await expect(ensureReader(admin, own.toString())).rejects.toThrow(UnsafeReaderError);
-  });
-
-  it.each([
-    ["a member of the pipeline's role", (name: string) => `grant audio_scraper to ${name}`],
-    ["one allowed to insert", (name: string) => `grant insert on plays to ${name}`],
-    ["one that may create databases", (name: string) => `alter role ${name} createdb`],
-  ])("refuses %s", async (_, grant) => {
-    const name = role();
-    await query(admin, `create role ${name} login password 'x'`);
-    await query(admin, grant(name));
-    await expect(ensureReader(admin, loginUrl(name, "y"))).rejects.toThrow(UnsafeReaderError);
+  it("refuses the admin's own role, a member of the pipeline's, or one that may write", async () => {
+    await expect(ensureReader(admin, new URL(admin).toString())).rejects.toThrow(UnsafeReaderError);
+    for (const grant of [
+      (name: string) => `grant audio_scraper to ${name}`,
+      (name: string) => `grant insert on plays to ${name}`,
+      (name: string) => `alter role ${name} createdb`,
+    ]) {
+      const name = role();
+      await query(admin, `create role ${name} login password 'x'`);
+      await query(admin, grant(name));
+      await expect(ensureReader(admin, loginUrl(name, "y"))).rejects.toThrow(UnsafeReaderError);
+    }
   });
 
   it("refuses a role owning objects in another database", async () => {

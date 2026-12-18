@@ -23,17 +23,13 @@ describe("fromSlug", () => {
 });
 
 describe("fromRef", () => {
-  it("finds the record an encoded ref names by its id", async () => {
-    const find = vi.fn(async (id: number) => ({ id }));
-    expect(await fromRef(params(encodeURIComponent("3-цеца")), find)).toEqual({ id: 3 });
-    expect(find).toHaveBeenCalledWith(3);
-  });
-
-  it("never looks up a ref that isn't an id", async () => {
+  it("finds the record an encoded ref names by its id, never looking up a ref that isn't one", async () => {
     const find = vi.fn(async (id: number) => ({ id }));
     for (const bad of ["abc", "%", "%E0%A4%A", "x-12", "0"]) {
       expect(await fromRef(params(bad), find)).toBeUndefined();
     }
     expect(find).not.toHaveBeenCalled();
+    expect(await fromRef(params(encodeURIComponent("3-цеца")), find)).toEqual({ id: 3 });
+    expect(find.mock.calls).toEqual([[3]]);
   });
 });

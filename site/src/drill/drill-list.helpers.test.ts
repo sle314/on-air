@@ -18,14 +18,11 @@ const view = (rows: ListRow[], options: Partial<Parameters<typeof drillListView>
   drillListView({ rows, start: 1, numbered: true, above: [], all: false, ...options });
 
 describe("openableNode", () => {
-  it("opens a row to what is under it unless that is already shown above", () => {
+  it("opens a row to what is under it unless that is already shown anywhere above", () => {
     const artist = row("a", { kind: "artist", id: 1 });
     expect(openableNode(artist, [])).toEqual({ kind: "artist", id: 1 });
     expect(openableNode(artist, ["song"])).toBeUndefined();
     expect(openableNode(row("b"), [])).toBeUndefined();
-  });
-
-  it("checks every kind above, not only the nearest", () => {
     const above = ["artist", "song"] as const;
     expect(openableNode(row("e", { kind: "episode", id: 3 }), above)).toBeUndefined();
     expect(openableNode(row("s", { kind: "song", id: 4 }), above)).toEqual({ kind: "song", id: 4 });
@@ -65,16 +62,13 @@ describe("rowControlSelector", () => {
 });
 
 describe("openedView", () => {
-  it("shows the rows with their note", () => {
+  it("shows the rows with their note, or says what is empty instead of an empty list", () => {
     const rows = [row("a")];
     expect(openedView({ rows, note: "Incomplete", empty: "None" })).toEqual({
       note: "Incomplete",
       rows,
       empty: "None",
     });
-  });
-
-  it("says what is empty instead of an empty list", () => {
     expect(openedView({ rows: [], empty: "No songs" })).toEqual({
       note: undefined,
       rows: null,

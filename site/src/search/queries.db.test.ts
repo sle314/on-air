@@ -11,11 +11,14 @@ const artists = async (query: string, filter = ANY) =>
   (await searchArtists(nameKey(query), filter)).rows.map((artist) => artist.name);
 
 describe.skipIf(skipWithoutDatabase)("search", () => {
-  it("finds songs however they are accented, cased or punctuated", async () => {
+  it("finds songs however they are accented, cased or punctuated, or under any copy's name", async () => {
     expect(await songs("BALASEVIC")).toEqual(["Đorđe Balašević / Ne lomite mi bagrenje"]);
     expect(await songs("djordje")).toEqual(["Đorđe Balašević / Ne lomite mi bagrenje"]);
     expect(await songs("кукавица")).toEqual(["Цеца / Кукавица"]);
     expect(await songs("giuliani down")).toEqual(["!!! / Me and Giuliani Down by the School Yard"]);
+    expect(await songs("remastered 2011")).toEqual(["Queen / Somebody To Love"]);
+    // An underscore is a letter here, not a LIKE wildcard.
+    expect(await songs("_")).toEqual([]);
   });
 
   it("matches across artist and title, most played first", async () => {
@@ -30,11 +33,7 @@ describe.skipIf(skipWithoutDatabase)("search", () => {
     ]);
   });
 
-  it("finds a recording under any copy's name", async () => {
-    expect(await songs("remastered 2011")).toEqual(["Queen / Somebody To Love"]);
-  });
-
-  it("counts every match and gives artists their songs", async () => {
+  it("counts every match, beyond the ones it shows, and gives artists their songs", async () => {
     const found = await searchSongs(nameKey("somebody to love"));
     expect(found.total).toBe(3);
     expect(found.rows[0]?.artists.map((a) => a.name)).toEqual(["Aretha Franklin"]);
@@ -46,9 +45,6 @@ describe.skipIf(skipWithoutDatabase)("search", () => {
       total: 2,
     });
     expect(await searchSongs(nameKey("nothing like this"))).toEqual({ rows: [], total: 0 });
-  });
-
-  it("counts every match, beyond the ones it shows", async () => {
     const songsShown = await searchSongs(nameKey("somebody to love"), ANY, 2);
     expect(songsShown.rows.map((song) => song.artist)).toEqual(["Aretha Franklin", "Queen"]);
     expect(songsShown.total).toBe(3);
@@ -92,9 +88,5 @@ describe.skipIf(skipWithoutDatabase)("search", () => {
     expect((await searchCountries(nameKey("balasevic"))).sort()).toEqual(["RS", "YU"]);
     expect((await searchCountries(nameKey("somebody to love"))).sort()).toEqual(["GB"]);
     expect((await searchCountries(nameKey("queen"))).sort()).toEqual(["AU", "GB"]);
-  });
-
-  it("treats an underscore as a letter, not a wildcard", async () => {
-    expect(await songs("_")).toEqual([]);
   });
 });

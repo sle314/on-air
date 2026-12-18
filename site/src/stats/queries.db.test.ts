@@ -53,8 +53,16 @@ describe.skipIf(skipWithoutDatabase)("stats for a scope", () => {
     expect(await aretha({})).toBe(2);
   });
 
-  it("gives song and artist rows their countries", async () => {
+  it("gives song and artist rows their countries and images, and songs their dates", async () => {
     const songs = await songStats({ show });
+    expect(songs.find((song) => song.title === "Red Right Hand")).toMatchObject({
+      firstAired: "2025-11-07",
+      lastAired: "2026-02-13",
+      firstReleased: null,
+    });
+    expect(songs.find((song) => song.title === "Ne lomite mi bagrenje")?.firstReleased).toBe(
+      "1985",
+    );
     const countries = (title: string) => songs.find((song) => song.title === title)?.countries;
     expect(countries("Ne lomite mi bagrenje")).toEqual(["RS", "YU"]);
     expect(countries("Texas Sun")).toEqual(["US"]);
@@ -85,27 +93,14 @@ describe.skipIf(skipWithoutDatabase)("stats for a scope", () => {
   });
 
   it("counts nothing for picks the rest of the scope leaves out", async () => {
-    const outsideRange = { show, from: "2026-01-01", episodes: [episodeId("2025-11-07")] };
-    expect(await songStats(outsideRange)).toEqual([]);
-    expect(await scopeEpisodes(outsideRange)).toEqual([]);
-    const guestMix = { show, episodes: [await sampleGuestMixId()] };
-    expect(await songStats(guestMix)).toEqual([]);
-    expect(await scopeEpisodes(guestMix)).toEqual([]);
-    const notAnalysed = { show, episodes: [episodeId("2026-01-16")] };
-    expect(await songStats(notAnalysed)).toEqual([]);
-    expect(await scopeEpisodes(notAnalysed)).toEqual([]);
-  });
-
-  it("dates each song's first and last airing and first release", async () => {
-    const songs = await songStats({ show });
-    expect(songs.find((song) => song.title === "Red Right Hand")).toMatchObject({
-      firstAired: "2025-11-07",
-      lastAired: "2026-02-13",
-      firstReleased: null,
-    });
-    expect(songs.find((song) => song.title === "Ne lomite mi bagrenje")?.firstReleased).toBe(
-      "1985",
-    );
+    for (const leftOut of [
+      { show, from: "2026-01-01", episodes: [episodeId("2025-11-07")] },
+      { show, episodes: [await sampleGuestMixId()] },
+      { show, episodes: [episodeId("2026-01-16")] },
+    ]) {
+      expect(await songStats(leftOut)).toEqual([]);
+      expect(await scopeEpisodes(leftOut)).toEqual([]);
+    }
   });
 
   it("pairs songs aired together in more than one episode, most often first", async () => {

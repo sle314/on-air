@@ -5,10 +5,10 @@ import { DrillList } from "@/drill/drill-list";
 import type { ListRow } from "@/list/rows";
 import messages from "../../messages/en.json";
 
-const render = (rows: ListRow[], start?: number, limit?: number) =>
+const render = (rows: ListRow[], start?: number, limit?: number, above?: ["song"]) =>
   renderToStaticMarkup(
     <NextIntlClientProvider locale="en" messages={messages}>
-      <DrillList rows={rows} start={start} limit={limit} under="Khruangbin" />
+      <DrillList rows={rows} start={start} limit={limit} above={above} under="Khruangbin" />
     </NextIntlClientProvider>,
   );
 
@@ -27,32 +27,23 @@ describe("DrillList", () => {
     expect(html).not.toContain("aria-controls");
   });
 
-  it("gives a row with nothing to open no button, keeping it aligned", () => {
-    const html = render([row("b")]);
-    expect(html).not.toContain("<button");
-    expect(html).toContain('href="/x/b"');
+  it("gives no button to a row with nothing to open or that would open back to what is above", () => {
+    for (const html of [
+      render([row("b")]),
+      render([row("b", { kind: "episode", id: 1 })], undefined, undefined, ["song"]),
+    ]) {
+      expect(html).not.toContain("<button");
+      expect(html).toContain('href="/x/b"');
+    }
   });
 
-  it("shows the first rows of a long list and offers the rest", () => {
+  it("shows the first rows of a long list, numbered from the first shown, and offers the rest", () => {
     const rows = Array.from({ length: 25 }, (_, index) => row(`r${index}`));
     const html = render(rows, 1, 20);
     expect(html.match(/<li/g)).toHaveLength(20);
     expect(html).toContain('aria-label="Show all 25 under Khruangbin"');
     expect(html).toContain(">Show all 25<");
     expect(render(rows.slice(0, 20), 1, 20)).not.toContain("Show all");
-  });
-
-  it("gives no button to a row that would open back to what is above it", () => {
-    const html = renderToStaticMarkup(
-      <NextIntlClientProvider locale="en" messages={messages}>
-        <DrillList rows={[row("e", { kind: "episode", id: 1 })]} above={["song"]} />
-      </NextIntlClientProvider>,
-    );
-    expect(html).not.toContain("<button");
-    expect(html).toContain('href="/x/e"');
-  });
-
-  it("numbers from the first row shown", () => {
     expect(render([row("a"), row("b")], 51)).toContain('<ol start="51"');
   });
 });

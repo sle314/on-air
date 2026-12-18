@@ -16,31 +16,21 @@ describe("offersSearch", () => {
 });
 
 describe("choiceRows", () => {
-  it("marks the picked choices", () => {
-    expect(choiceRows(options, ["jazz"], "").map((row) => [row.value, row.ticked])).toEqual([
-      ["rock", false],
-      ["pop", false],
-      ["jazz", true],
+  it("marks the picked choices, keying each checkbox by its tick", () => {
+    const rows = choiceRows(options, ["jazz"], "");
+    expect(rows.map((row) => [row.value, row.ticked, row.checkboxKey])).toEqual([
+      ["rock", false, "false"],
+      ["pop", false, "false"],
+      ["jazz", true, "true"],
     ]);
   });
 
-  it("keys each checkbox by its tick", () => {
-    expect(choiceRows(options, ["jazz"], "").map((row) => row.checkboxKey)).toEqual([
-      "false",
-      "false",
-      "true",
-    ]);
-  });
-
-  it("hides choices whose name lacks the typed text, ignoring case and spaces", () => {
+  it("hides choices whose name lacks the typed text, ignoring case and spaces, ticked ones too", () => {
     const hidden = (text: string) => choiceRows(options, [], text).map((row) => row.hidden);
     expect(hidden("")).toEqual([false, false, false]);
     expect(hidden("   ")).toEqual([false, false, false]);
     expect(hidden(" ROCK ")).toEqual([false, false, true]);
     expect(hidden("polka")).toEqual([true, true, true]);
-  });
-
-  it("keeps ticked choices in the list while hiding them", () => {
     const [rock] = choiceRows(options, ["rock"], "jazz");
     expect(rock).toMatchObject({ value: "rock", ticked: true, hidden: true });
   });

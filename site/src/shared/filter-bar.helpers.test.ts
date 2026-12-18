@@ -10,47 +10,34 @@ describe("typed", () => {
 });
 
 describe("whole", () => {
-  it("takes an empty field as whole", () => {
-    expect(whole({ type: "date", value: "" })).toBe(true);
-    expect(whole({ type: "number", value: "" })).toBe(true);
-  });
-
-  it("waits for a date's year to be typed out", () => {
-    expect(whole({ type: "date", value: "0002-05-01" })).toBe(false);
-    expect(whole({ type: "date", value: "1899-12-31" })).toBe(false);
-    expect(whole({ type: "date", value: "1900-01-01" })).toBe(true);
-    expect(whole({ type: "date", value: "2024-03-09" })).toBe(true);
-  });
-
-  it("waits for a year's four digits", () => {
-    expect(whole({ type: "number", value: "198" })).toBe(false);
-    expect(whole({ type: "number", value: "1980" })).toBe(true);
-  });
-
-  it("takes any other field as whole", () => {
-    expect(whole({ type: "text", value: "x" })).toBe(true);
+  it("waits for a date's year or a year's four digits; anything else, empty included, is whole", () => {
+    const fields = [
+      ["date", "", true],
+      ["number", "", true],
+      ["date", "0002-05-01", false],
+      ["date", "1899-12-31", false],
+      ["date", "1900-01-01", true],
+      ["date", "2024-03-09", true],
+      ["number", "198", false],
+      ["number", "1980", true],
+      ["text", "x", true],
+    ] as const;
+    expect(fields.map(([type, value]) => [type, value, whole({ type, value })])).toEqual(fields);
   });
 });
 
 describe("filterQuery", () => {
-  const entries: [string, string][] = [
-    ["show", "the-show"],
-    ["from", ""],
-    ["genre", "rock"],
-    ["genre", "jazz"],
-    ["rfrom", "19"],
-  ];
-  const never = () => false;
-
-  it("keeps filled fields in order, repeated names included", () => {
+  it("keeps filled fields in order, leaving out dropped ones, those being typed and files", () => {
+    const entries: [string, string][] = [
+      ["show", "the-show"],
+      ["from", ""],
+      ["genre", "rock"],
+      ["genre", "jazz"],
+      ["rfrom", "19"],
+    ];
+    const never = () => false;
     expect(filterQuery(entries, [], never)).toBe("show=the-show&genre=rock&genre=jazz&rfrom=19");
-  });
-
-  it("leaves out dropped fields and those still being typed", () => {
     expect(filterQuery(entries, ["genre"], (name) => name === "rfrom")).toBe("show=the-show");
-  });
-
-  it("leaves out files", () => {
     expect(filterQuery([["photo", new File([], "x.png")]], [], never)).toBe("");
   });
 });

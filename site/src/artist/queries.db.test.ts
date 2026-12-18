@@ -33,7 +33,7 @@ describe.skipIf(skipWithoutDatabase)("artists", () => {
     expect((await getArtist(artistId("artist")))?.countries).toEqual([]);
   });
 
-  it("gives an artist its photo and credit, and null when there is none", async () => {
+  it("gives an artist its photo and credit, else its first song's cover, else neither", async () => {
     expect((await getArtist(artistId("djordje-balasevic")))?.photo).toEqual({
       url: "https://upload.wikimedia.org/sample/400px-balasevic.jpg",
       pageUrl: "https://commons.wikimedia.org/wiki/File:Balasevic_sample.jpg",
@@ -41,16 +41,10 @@ describe.skipIf(skipWithoutDatabase)("artists", () => {
       licence: "CC BY-SA 3.0",
       licenceUrl: "https://creativecommons.org/licenses/by-sa/3.0",
     });
-    expect((await getArtist(artistId("цеца")))?.photo).toBeNull();
-  });
-
-  it("gives an artist the cover of its first song with one, for when it has no photo", async () => {
-    expect((await getArtist(artistId("цеца")))?.songCover).toBe(
-      "https://is1-ssl.mzstatic.com/image/thumb/sample/cc/400x400cc.jpg",
-    );
-  });
-
-  it("has neither photo nor cover for an artist whose songs have no cover", async () => {
+    expect(await getArtist(artistId("цеца"))).toMatchObject({
+      photo: null,
+      songCover: "https://is1-ssl.mzstatic.com/image/thumb/sample/cc/400x400cc.jpg",
+    });
     expect(await getArtist(artistId("artist"))).toMatchObject({
       name: "!!!",
       photo: null,
@@ -58,16 +52,16 @@ describe.skipIf(skipWithoutDatabase)("artists", () => {
     });
   });
 
-  it("gives an artist the show it aired in most", async () => {
-    expect((await getArtist(artistId("цеца")))?.mainShow).toBe("sample-show");
-  });
-
   it("has no page for an artist the site never credits", async () => {
     expect(await getArtist(artistId("khruangbin-leon-bridges"))).toBeUndefined();
   });
 
-  it("opens artists with non-Latin names or names that fold to nothing", async () => {
-    expect(await getArtist(artistId("цеца"))).toMatchObject({ nameKey: "цеца", plays: 2 });
+  it("opens artists with non-Latin names or names that fold to nothing, with their main show", async () => {
+    expect(await getArtist(artistId("цеца"))).toMatchObject({
+      nameKey: "цеца",
+      plays: 2,
+      mainShow: "sample-show",
+    });
     expect(await getArtist(artistId("artist"))).toMatchObject({ nameKey: "", plays: 1 });
   });
 

@@ -85,7 +85,7 @@ describe("letterOf", () => {
 });
 
 describe("parseTable", () => {
-  it("reads a valid state", () => {
+  it("reads a valid state, taking the first of repeated values", () => {
     expect(parseTable({ sort: "name", letter: "#", page: "3" }, ARTIST_TABLE)).toEqual({
       sort: "name",
       letter: "#",
@@ -94,6 +94,7 @@ describe("parseTable", () => {
       countries: [],
       except: false,
     });
+    expect(parseTable({ sort: ["name", "recent"] }, ARTIST_TABLE).sort).toBe("name");
   });
 
   it("falls back to defaults for anything unknown", () => {
@@ -116,11 +117,7 @@ describe("parseTable", () => {
     }
   });
 
-  it("takes the first of repeated values", () => {
-    expect(parseTable({ sort: ["name", "recent"] }, ARTIST_TABLE).sort).toBe("name");
-  });
-
-  it("reads every valid country once, sorted, and except only with countries", () => {
+  it("reads every valid country once, sorted, and except only with countries, if the table has them", () => {
     expect(
       parseTable({ country: ["YU", "RS", "rs", "SRB", "", "YU"], except: "1" }, SONG_TABLE),
     ).toMatchObject({ countries: ["RS", "YU"], except: true });
@@ -130,9 +127,6 @@ describe("parseTable", () => {
     });
     expect(parseTable({ except: "1" }, SONG_TABLE)).toMatchObject({ countries: [], except: false });
     expect(parseTable({ country: "GB", except: "yes" }, SONG_TABLE).except).toBe(false);
-  });
-
-  it("ignores countries for a table without them", () => {
     expect(parseTable({ country: "GB", except: "1" }, EPISODE_TABLE)).toMatchObject({
       countries: [],
       except: false,
@@ -150,12 +144,9 @@ describe("tablePage", () => {
     artist(6, "abba", 5, "2026-01-01"),
   ];
 
-  it("breaks ties fully for every sort", () => {
+  it("breaks ties fully for every sort, A–Z with the # rows together after z", () => {
     expect(ids(tablePage(artists, state("plays"), ARTIST_TABLE).rows)).toEqual([4, 3, 2, 6, 1, 5]);
     expect(ids(tablePage(artists, state("recent"), ARTIST_TABLE).rows)).toEqual([5, 3, 2, 6, 1, 4]);
-  });
-
-  it("sorts A–Z with the # rows together after z", () => {
     expect(ids(tablePage(artists, state("name"), ARTIST_TABLE).rows)).toEqual([2, 6, 1, 4, 3, 5]);
   });
 
@@ -247,11 +238,8 @@ describe("tablePage", () => {
 describe("tableHref", () => {
   const current = state("recent" as const, { letter: "a", page: 3 });
 
-  it("keeps defaults out of the address", () => {
+  it("starts a new sort or letter at page 1, keeping the rest but not defaults", () => {
     expect(tableHref("/x", state("plays"), {}, ARTIST_TABLE)).toBe("/x");
-  });
-
-  it("starts a new sort or letter at page 1 and keeps the rest", () => {
     expect(tableHref("/x", current, { sort: "name" }, ARTIST_TABLE)).toBe("/x?sort=name&letter=a");
     expect(tableHref("/x", current, { letter: null }, ARTIST_TABLE)).toBe("/x?sort=recent");
     expect(tableHref("/x", current, { page: 4 }, ARTIST_TABLE)).toBe(
@@ -315,12 +303,9 @@ describe("episode order", () => {
   const order = (sort: "newest" | "oldest") =>
     tablePage(episodes, state(sort), EPISODE_TABLE).rows.map((e) => e.id);
 
-  it("keeps same-day episodes in a fixed order both ways", () => {
+  it("keeps same-day episodes in a fixed order both ways, with no letters and no ranks", () => {
     expect(order("newest")).toEqual([3, 2, 1]);
     expect(order("oldest")).toEqual([1, 2, 3]);
-  });
-
-  it("has no letters and no ranks", () => {
     expect(parseTable({ letter: "a" }, EPISODE_TABLE).letter).toBeNull();
     expect(tablePage(episodes, state("newest"), EPISODE_TABLE).letters).toEqual([]);
     expect(isRanking(state("newest"), EPISODE_TABLE)).toBe(false);

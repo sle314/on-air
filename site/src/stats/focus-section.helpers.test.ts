@@ -82,26 +82,26 @@ describe("focusFieldView", () => {
 
   it("offers every artist and song, sorted, with nothing picked", () => {
     const view = field({}, [queen, azra]);
-    expect(view.artist).toBeNull();
-    expect(view.artists).toEqual(["Azra", "Queen"]);
+    expect(view).toMatchObject({ artist: null, artists: ["Azra", "Queen"] });
     expect(view.songs.map((option) => option.label)).toEqual([
       "Balkan – Azra",
       "Bohemian – Queen",
       "Lose – Azra",
     ]);
-    expect(view.songArtists).toEqual([]);
-    expect(view.missing).toEqual([]);
+    expect(view).toMatchObject({ songArtists: [], missing: [] });
   });
 
   it("keeps the song field to the picked artist's songs, and names the song's artists", () => {
     const view = field({ artist: "azra", song: "Balkan – Azra" });
-    expect(view.artist).toBe("Azra");
-    expect(view.song).toBe("Balkan – Azra");
+    expect(view).toMatchObject({
+      artist: "Azra",
+      song: "Balkan – Azra",
+      songArtists: ["Azra"],
+    });
     expect(view.songs).toEqual([
       { label: "Balkan – Azra", artist: "Azra" },
       { label: "Lose – Azra", artist: "Azra" },
     ]);
-    expect(view.songArtists).toEqual(["Azra"]);
     expect(view.href).not.toMatch(/[?&](artist|song)=/);
     expect(view.href).toMatch(/^\/stats\/highlights\?show=sample-show(&|$)/);
     expect(field({ artist: "azra" }, artists, "played").href).toBe("/stats?show=sample-show");
@@ -137,10 +137,11 @@ describe("focusHighlightsView", () => {
     });
 
   it("heads an artist with a link to their page, and a song with the song", () => {
-    expect(view(artistFocus).artistLink).toEqual({ href: "/artists/Azra", name: "Azra" });
-    expect(view(artistFocus).song).toBeNull();
-    expect(view(songFocus).artistLink).toBeNull();
-    expect(view(songFocus).song).toBe(balkan);
+    expect(view(artistFocus)).toMatchObject({
+      artistLink: { href: "/artists/Azra", name: "Azra" },
+      song: null,
+    });
+    expect(view(songFocus)).toMatchObject({ artistLink: null, song: balkan });
   });
 
   it("draws a bar for every year from the first to the last, empty ones included", () => {
@@ -159,7 +160,7 @@ describe("focusHighlightsView", () => {
     expect(view(songFocus).yearBars).toBeNull();
   });
 
-  it("sums up the plays, standing, release years and air dates", () => {
+  it("sums up the plays, standing, release years (when known) and air dates", () => {
     const figures = view(artistFocus).figures;
     expect(figures.map((figure) => figure.label)).toEqual([
       tg("plays"),
@@ -182,9 +183,6 @@ describe("focusHighlightsView", () => {
     expect(song(tg("rank"))?.note).toBe(tg("ofSongs", { count: 3 }));
     expect(song(tg("episodes"))?.value).toBe(tg("number", { value: 2 }));
     expect(song(tg("released"))?.value).toBe("1982");
-  });
-
-  it("leaves out the release years when none is known", () => {
     const unreleased: Focus = { kind: "song", song: bohemian, standing: songFocus.standing };
     expect(view(unreleased).figures.map((figure) => figure.label)).not.toContain(tg("released"));
   });
@@ -195,10 +193,7 @@ describe("focusHighlightsView", () => {
     expect(artist.decades?.map((decade) => decade.start)).toEqual([1980]);
     expect(artist.songPlays({ song: balkan })).toBe(tu("plays", { count: 3 }));
     expect(artist.songOpens(balkan).subject).toEqual({ panel: "song", rec: "r1" });
-    const song = view(songFocus);
-    expect(song.artistSongs).toBeNull();
-    expect(song.decades).toBeNull();
-    expect(song.lasting).toBeNull();
+    expect(view(songFocus)).toMatchObject({ artistSongs: null, decades: null, lasting: null });
   });
 
   it("lists the songs aired before, after and alongside, keeping only the counted songs", () => {

@@ -29,11 +29,8 @@ const params = (href: string | null) =>
   [...new URL(href ?? "/", "https://site.test").searchParams].toSorted();
 
 describe("appliedFilters", () => {
-  it("lists nothing, and offers no clear all, while only the show is picked", () => {
+  it("names each set filter in the order of the form, and nothing while only the show is picked", () => {
     expect(applied({})).toEqual({ filters: [], clearAllHref: null });
-  });
-
-  it("names each set filter in the order of the form", () => {
     const set = applied({
       from: "2026-01-01",
       to: "2026-02-13",
@@ -53,6 +50,8 @@ describe("appliedFilters", () => {
       "Released 1985–1990",
     ]);
     expect(set.filters[4]?.removeLabel).toBe("Remove Pop");
+    expect(applied({ rfrom: "1985" }).filters[0]?.text).toBe("Released from 1985");
+    expect(applied({ rto: "1990" }).filters[0]?.text).toBe("Released until 1990");
   });
 
   it("removes one filter, or one genre, and keeps the rest", () => {
@@ -70,12 +69,7 @@ describe("appliedFilters", () => {
     expect(params(byKey.countries ?? null).map(([name]) => name)).not.toContain("except");
   });
 
-  it("says which end of a release range is open", () => {
-    expect(applied({ rfrom: "1985" }).filters[0]?.text).toBe("Released from 1985");
-    expect(applied({ rto: "1990" }).filters[0]?.text).toBe("Released until 1990");
-  });
-
-  it("names a picked artist and song as matched, and removes each on its own", () => {
+  it("names a picked artist and song as matched, else by the address's text, removing each alone", () => {
     const set = applied({ artist: "azra", song: "balkan" });
     expect(set.filters.map((filter) => filter.text)).toEqual(["By Azra", "Balkan – Azra"]);
     expect(params(set.filters[0]?.removeHref ?? null)).toEqual([
@@ -86,21 +80,15 @@ describe("appliedFilters", () => {
       ["artist", "azra"],
       ["show", "sample-show"],
     ]);
-  });
-
-  it("names an artist or song that didn't air by the address's own text", () => {
     expect(applied({ artist: "nobody" }).filters[0]?.text).toBe("By nobody");
   });
 
-  it("clears every filter at once but keeps the show and the tab", () => {
+  it("clears every filter at once, keeping show and tab, unless one filter's remove does that", () => {
     const set = applied({ from: "2026-01-01", genre: "Pop", artist: "Azra" }, "highlights");
     expect(new URL(set.clearAllHref ?? "/", "https://site.test").pathname).toBe(
       "/stats/highlights",
     );
     expect(params(set.clearAllHref)).toEqual([["show", "sample-show"]]);
-  });
-
-  it("leaves clear all out when one filter's own remove does the same", () => {
     expect(applied({ genre: "Pop" }).clearAllHref).toBeNull();
   });
 });

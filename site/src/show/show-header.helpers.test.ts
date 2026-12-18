@@ -17,7 +17,7 @@ const show: ShowSummary = {
 };
 
 describe("showHeaderView", () => {
-  it("adds the incomplete episodes to the progress line only when there are any", () => {
+  it("adds incomplete episodes to the progress line only when there are any, with a tab per section", () => {
     expect(showHeaderView(show, t)).toMatchObject({
       progress: 'show.progress {"analysed":7,"listed":10}',
       incomplete: null,
@@ -25,9 +25,6 @@ describe("showHeaderView", () => {
     expect(showHeaderView({ ...show, incomplete: 2 }, t).incomplete).toBe(
       ' · show.incomplete {"count":2}',
     );
-  });
-
-  it("has a tab for the overview and each section", () => {
     expect(showHeaderView(show, t).tabs).toEqual([
       { segment: null, href: "/shows/a%20show", text: "tabs.overview" },
       { segment: "songs", href: "/shows/a%20show/songs", text: "tabs.songs" },

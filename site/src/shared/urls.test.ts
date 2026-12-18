@@ -9,16 +9,11 @@ import {
   webUrl,
 } from "@/shared/urls";
 
-describe("artist and song paths", () => {
-  it("are their slugs, percent-encoded", () => {
+describe("paths", () => {
+  it("carry the slug or query, percent-encoded", () => {
     expect(artistPath("nick-cave-the-bad-seeds")).toBe("/artists/nick-cave-the-bad-seeds");
     expect(songPath("queen-somebody-to-love-2")).toBe("/songs/queen-somebody-to-love-2");
     expect(artistPath("цеца")).toBe(`/artists/${encodeURIComponent("цеца")}`);
-  });
-});
-
-describe("searchPath", () => {
-  it("carries the query, percent-encoded", () => {
     expect(searchPath("queen")).toBe("/search?q=queen");
     expect(searchPath("a&b c")).toBe("/search?q=a%26b%20c");
     expect(searchPath("")).toBe("/search?q=");
@@ -49,18 +44,13 @@ describe("parseRef", () => {
   });
 });
 
-describe("imageUrl", () => {
-  it("loads artwork only over https", () => {
+describe("outside addresses", () => {
+  it("load artwork only over https, and link only to web pages", () => {
     const cover = "https://is1-ssl.mzstatic.com/image/thumb/x/400x400cc.jpg";
     expect(imageUrl(cover)).toBe(cover);
     for (const bad of ["http://example.com/a.jpg", "javascript:alert(1)", "not a url", null]) {
       expect(imageUrl(bad)).toBeNull();
     }
-  });
-});
-
-describe("webUrl", () => {
-  it("keeps web addresses and drops anything else", () => {
     expect(webUrl("https://www.mixcloud.com/sample/x/")).toBe("https://www.mixcloud.com/sample/x/");
     for (const bad of ["javascript:alert(1)", "data:text/html,x", "not a url"]) {
       expect(webUrl(bad)).toBeUndefined();

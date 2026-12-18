@@ -8,18 +8,10 @@ describe.skipIf(skipWithoutDatabase)("read-only database access", () => {
   const db = testDatabase();
   afterAll(() => db.$client.end());
 
-  it("reads the sample data as the site's login", async () => {
-    const counts = await Promise.all([db.$count(shows), db.$count(episodes), db.$count(plays)]);
-    expect(counts).toEqual([2, 7, 16]);
-  });
-
-  it("refuses writes", async () => {
+  it("refuses writes as the site's login, and through the site's client even as the admin", async () => {
     await expect(
       query(databaseUrl ?? "", "update shows set name = 'changed'"),
     ).rejects.toMatchObject({ code: "42501" });
-  });
-
-  it("never writes through the site's client, even as the admin", async () => {
     const admin = createDatabase(testAdminUrl());
     try {
       await expect(admin.execute(sql`update shows set name = 'changed'`)).rejects.toMatchObject({
@@ -30,7 +22,9 @@ describe.skipIf(skipWithoutDatabase)("read-only database access", () => {
     }
   });
 
-  it("reads both views with typed columns", async () => {
+  it("reads the sample data as the site's login, both views with typed columns", async () => {
+    const counts = await Promise.all([db.$count(shows), db.$count(episodes), db.$count(plays)]);
+    expect(counts).toEqual([2, 7, 16]);
     const shown = await db.select().from(recordings);
     const heard = await db.select().from(airings);
     expect(shown).toHaveLength(9);

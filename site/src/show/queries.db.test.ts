@@ -22,8 +22,15 @@ describe.skipIf(skipWithoutDatabase)("shows and their statistics", () => {
     showId = await sampleShowId();
   });
 
-  it("counts listed, analysed and incomplete episodes", async () => {
-    expect(show).toMatchObject({ name: "Sample Show", listed: 6, analysed: 5, incomplete: 1 });
+  it("counts listed, analysed and incomplete episodes, borrowing artwork when it has none", async () => {
+    expect(show).toMatchObject({
+      name: "Sample Show",
+      listed: 6,
+      analysed: 5,
+      incomplete: 1,
+      // From the latest episode that has some: the latest, 13022026, has none.
+      imageUrl: "https://thumbnailer.mixcloud.com/unsafe/600x600/sample/special.jpg",
+    });
     expect(await getShow("missing")).toBeUndefined();
   });
 
@@ -41,13 +48,6 @@ describe.skipIf(skipWithoutDatabase)("shows and their statistics", () => {
     expect(await songStats({ show: emptyId })).toEqual([]);
     expect(await artistStats({ show: emptyId })).toEqual([]);
     expect(await showEpisodeList(emptyId)).toEqual([]);
-  });
-
-  it("uses the artwork of the latest episode that has some when the show has none", () => {
-    // The latest episode, 13022026, has no artwork.
-    expect(show?.imageUrl).toBe(
-      "https://thumbnailer.mixcloud.com/unsafe/600x600/sample/special.jpg",
-    );
   });
 
   it("counts plays per recording, merging copies and keeping versions apart", async () => {
@@ -69,15 +69,11 @@ describe.skipIf(skipWithoutDatabase)("shows and their statistics", () => {
     });
   });
 
-  it("dates an undated episode by when it was published", async () => {
+  it("lists every song of the show once, dating an undated episode by when it was published", async () => {
     const songs = await songStats({ show: showId });
     expect(songs.find((song) => song.title === "Ne lomite mi bagrenje")?.lastAired).toBe(
       "2026-02-06",
     );
-  });
-
-  it("lists every song of the show once", async () => {
-    const songs = await songStats({ show: showId });
     expect(new Set(songs.map((song) => song.trackId)).size).toBe(songs.length);
     expect(songs.find((song) => song.title === "Кукавица")?.artists).toEqual([
       expect.objectContaining({ name: "Цеца", nameKey: "цеца" }),

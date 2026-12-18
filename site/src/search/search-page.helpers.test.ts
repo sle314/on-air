@@ -42,13 +42,10 @@ const view = (changes: Partial<Parameters<typeof searchPageView>[0]>) =>
   });
 
 describe("searchRequest", () => {
-  it("trims the query and searches from two letters", () => {
+  it("trims and cuts the query, searches from two letters and reads the country filter", () => {
     expect(searchRequest({ q: "  Az " })).toMatchObject({ query: "Az", searchable: true });
     expect(searchRequest({ q: "a" }).searchable).toBe(false);
     expect(searchRequest({}).query).toBe("");
-  });
-
-  it("cuts a long query and reads the country filter", () => {
     const request = searchRequest({ q: "a".repeat(150), country: "RS" });
     expect(request.query).toHaveLength(100);
     expect(request.filter.countries).toEqual(["RS"]);

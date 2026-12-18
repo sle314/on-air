@@ -36,19 +36,15 @@ const song: TracklistEntry = {
 };
 
 describe("episodePageView", () => {
-  it("links its show, none when it is outside one", () => {
-    expect(episodePageView(episode, [], t).show).toEqual({
-      href: "/shows/sample%20show",
-      name: "Sample Show",
+  it("links its show and where to listen, if it has a show and a web address", () => {
+    expect(episodePageView(episode, [], t)).toMatchObject({
+      show: { href: "/shows/sample%20show", name: "Sample Show" },
+      listen: {
+        href: "https://www.mixcloud.com/sample/episode-1/",
+        label: 'episode.listenTo {"date":"Mar 1, 2026","host":"Mixcloud"}',
+      },
     });
     expect(episodePageView({ ...episode, showSlug: null, showName: null }, [], t).show).toBeNull();
-  });
-
-  it("says where to listen to it, nowhere when its address isn't a web page", () => {
-    expect(episodePageView(episode, [], t).listen).toEqual({
-      href: "https://www.mixcloud.com/sample/episode-1/",
-      label: 'episode.listenTo {"date":"Mar 1, 2026","host":"Mixcloud"}',
-    });
     expect(episodePageView({ ...episode, url: "not a url" }, [], t).listen).toBeNull();
   });
 
@@ -63,8 +59,9 @@ describe("episodePageView", () => {
 describe("episodeRedirect", () => {
   const address = { id: 12, airDate: "2025-11-07" };
 
-  it("leaves an episode's own address alone", () => {
+  it("leaves an episode's own address, or one that doesn't exist, alone", () => {
     expect(episodeRedirect("12-2025-11-07", address)).toBeUndefined();
+    expect(episodeRedirect("12-2025-11-07", undefined)).toBeUndefined();
   });
 
   it("sends any other spelling of its address to its own", () => {
@@ -81,10 +78,6 @@ describe("episodeRedirect", () => {
     ]) {
       expect(episodeRedirect(ref, address)).toBe("/episodes/12-2025-11-07");
     }
-  });
-
-  it("decides nothing for an episode that doesn't exist", () => {
-    expect(episodeRedirect("12-2025-11-07", undefined)).toBeUndefined();
   });
 });
 

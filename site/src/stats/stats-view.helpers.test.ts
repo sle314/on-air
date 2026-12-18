@@ -54,19 +54,16 @@ function data(address: Record<string, string | string[]>, fields: Partial<StatsD
 }
 
 describe("statsRequest", () => {
-  it("finds the named show, and leaves it out when the address names none or an unknown one", () => {
-    expect(statsRequest({ show: "sample-show" }, [show], "played").show).toBe(show);
-    expect(statsRequest({}, [show], "played").show).toBeNull();
-    expect(statsRequest({ show: "gone" }, [show], "played").show).toBeNull();
-  });
-
-  it("sends the filters to the tab's page", () => {
-    expect(statsRequest({}, [show], "played")).toMatchObject({
+  it("finds the named show, none for an unknown one, and sends the filters to the tab's page", () => {
+    expect(statsRequest({ show: "sample-show" }, [show], "played")).toMatchObject({
+      show,
       action: "/stats",
     });
     expect(statsRequest({}, [show], "highlights")).toMatchObject({
+      show: null,
       action: "/stats/highlights",
     });
+    expect(statsRequest({ show: "gone" }, [show], "played").show).toBeNull();
   });
 });
 
@@ -79,13 +76,15 @@ describe("statsView", () => {
 
   it("offers no clear links while nothing is set", () => {
     const unset = view({}, "played");
-    expect(unset.fromClear).toBeUndefined();
-    expect(unset.toClear).toBeUndefined();
+    expect(unset).toMatchObject({
+      fromClear: undefined,
+      toClear: undefined,
+      countries: { clear: undefined },
+      genres: { summary: "Any genre" },
+      releasedClear: undefined,
+      countedLine: "Counted from 2 analysed episodes",
+    });
     expect(unset.episodes).toEqual({ clear: undefined, summary: "All 2 episodes" });
-    expect(unset.countries?.clear).toBeUndefined();
-    expect(unset.genres.summary).toBe("Any genre");
-    expect(unset.releasedClear).toBeUndefined();
-    expect(unset.countedLine).toBe("Counted from 2 analysed episodes");
   });
 
   it("clears each set filter by linking to the page without it", () => {
@@ -120,19 +119,24 @@ describe("statsView", () => {
     }
   });
 
-  it("marks the open tab", () => {
-    expect(view({}, "highlights").tabs.map((tab) => [tab.text, tab.current])).toEqual([
+  it("marks the open tab, and reads the highlights only there", () => {
+    const highlights = view({}, "highlights");
+    expect(highlights.tabs.map((tab) => [tab.text, tab.current])).toEqual([
       ["Most played", false],
       ["Highlights", true],
     ]);
+    expect(highlights.highlights?.songs).toEqual(songs);
+    expect(view({}, "played").highlights).toBeNull();
   });
 
   it("says why nothing is listed when no episode or song counts", () => {
     const none = statsView({ tab: "highlights", show, data: data({}, { inRange: [] }), t, tc });
-    expect(none.emptyNote).toBe("This show has no analysed episodes yet.");
-    expect(none.episodes).toBeNull();
-    expect(none.countedLine).toBeNull();
-    expect(none.highlights).toBeNull();
+    expect(none).toMatchObject({
+      emptyNote: "This show has no analysed episodes yet.",
+      episodes: null,
+      countedLine: null,
+      highlights: null,
+    });
     const ranged = statsView({
       tab: "played",
       show,
@@ -146,20 +150,16 @@ describe("statsView", () => {
   });
 
   it("names each played list's pager", () => {
-    const played = view({}, "played");
-    expect(played.songsPagesLabel).toBe("Pages of Most played songs");
-    expect(played.artistsPagesLabel).toBe("Pages of Most played artists");
+    expect(view({}, "played")).toMatchObject({
+      songsPagesLabel: "Pages of Most played songs",
+      artistsPagesLabel: "Pages of Most played artists",
+    });
   });
 
   it("asks for pairs among the kept songs only once a song or country filter is set", () => {
     expect(view({}, "highlights").pairsAmong).toBeNull();
     expect(view({ genre: "Rock" }, "highlights").pairsAmong).toEqual(["Balkan"]);
     expect(view({ country: "GB" }, "highlights").pairsAmong).toEqual([]);
-  });
-
-  it("reads the highlights only on their tab", () => {
-    expect(view({}, "highlights").highlights?.songs).toEqual(songs);
-    expect(view({}, "played").highlights).toBeNull();
   });
 
   it("offers the countries of the listed songs and artists, and none without any", () => {
@@ -235,8 +235,12 @@ describe("playedLists", () => {
   });
 
   it("lists nothing when a field names something that didn't air", () => {
-    expect(lists("nobody", null)).toEqual({ songs: [], artists: [] });
-    expect(lists("azra", "nothing")).toEqual({ songs: [], artists: [] });
+    for (const [artist, song] of [
+      ["nobody", null],
+      ["azra", "nothing"],
+    ] as const) {
+      expect(lists(artist, song)).toEqual({ songs: [], artists: [] });
+    }
   });
 
   it("keeps a picked song and its artists, counted from that song", () => {

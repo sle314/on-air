@@ -18,19 +18,14 @@ describe("keptSongs", () => {
     songStat("bare"),
   ];
 
-  it("keeps everything when nothing is set", () => {
+  it("keeps songs of any named genre, released within the years, or everything when nothing is set", () => {
     expect(keptSongs(songs, none)).toBe(songs);
-  });
-
-  it("keeps songs of any named genre", () => {
     expect(titles(keptSongs(songs, { ...none, genres: ["Rock", "Jazz"] }))).toEqual([
       "rock",
       "jazz",
     ]);
     expect(titles(keptSongs(songs, { ...none, genres: ["Soul"] }))).toEqual([]);
-  });
-
-  it("keeps songs released within the years, leaving out those with no year", () => {
+    // A song with no release year is left out of any range.
     expect(titles(keptSongs(songs, { ...none, releasedFrom: 1960 }))).toEqual(["rock"]);
     expect(titles(keptSongs(songs, { ...none, releasedTo: 1975 }))).toEqual(["rock", "jazz"]);
   });

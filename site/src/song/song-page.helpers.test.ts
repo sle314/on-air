@@ -70,7 +70,7 @@ describe("songPageView", () => {
     expect(several.versions).toHaveLength(1);
   });
 
-  it("opens the highlights of the show that played it most, the first by name on a tie", () => {
+  it("opens the highlights of the show that played it most, picking the song and its first artist", () => {
     const href = (episodes: SongEpisode[]) =>
       new URL(view({ episodes, artists: [azra] }).highlightsHref ?? "", "https://x").searchParams;
     expect(href([episode(1, "a", 1), episode(2, "b", 1), episode(3, "b", 1)]).get("show")).toBe(
@@ -78,22 +78,15 @@ describe("songPageView", () => {
     );
     expect(href([episode(1, "b", 2), episode(2, "a", 2)]).get("show")).toBe("a");
     expect(view({ episodes: [episode(1, null, 3)] }).highlightsHref).toBeNull();
+    const picked = href([episode(1, "a", 1)]);
+    expect([picked.get("artist"), picked.get("song")]).toEqual(["Azra", "Balkan – Azra"]);
   });
 
-  it("names the song and its first credited artist in the highlights' address", () => {
-    const href = view({ episodes: [episode(1, "a", 1)], artists: [azra] }).highlightsHref;
-    expect(new URL(href ?? "", "https://x").searchParams.get("artist")).toBe("Azra");
-    expect(new URL(href ?? "", "https://x").searchParams.get("song")).toBe("Balkan – Azra");
-  });
-
-  it("gives its countries and release year as one line, none when it has neither", () => {
+  it("gives its countries and release year as one line, and its album set off, each if known", () => {
     expect(view({}).origin).toBeNull();
     expect(
       view({ song: { ...song, countries: ["YU", "RS"], firstReleased: "1982-05" } }).origin,
     ).toBe('former.YU · Serbia · song.firstReleased {"year":"1982"}');
-  });
-
-  it("sets the album off before the plays only when there is one", () => {
     expect(view({}).album).toBeNull();
     expect(view({ song: { ...song, album: "Sunčana strana ulice" } }).album).toBe(
       'song.album {"album":"Sunčana strana ulice"} · ',

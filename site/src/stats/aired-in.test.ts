@@ -26,15 +26,12 @@ describe("airedIn", () => {
     episodes,
   );
 
-  it("lists each song's episodes newest first, with its plays in each", () => {
+  it("lists each song's counted episodes newest first, with its plays in each", () => {
     expect(aired.get("a")?.map(({ id, plays }) => [id, plays])).toEqual([
       [3, 2],
       [1, 1],
     ]);
     expect(aired.get("b")?.map(({ id }) => id)).toEqual([3, 2]);
-  });
-
-  it("leaves out episodes outside the ones counted", () => {
     expect(aired.has("c")).toBe(false);
   });
 

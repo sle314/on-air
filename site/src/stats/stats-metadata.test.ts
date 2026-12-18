@@ -13,7 +13,7 @@ describe("statsMetadata", () => {
     vi.unstubAllEnvs();
   });
 
-  it("lets a show's unfiltered stats be indexed, at their own address", async () => {
+  it("lets a show's unfiltered stats be indexed, at their own address, an unknown show at /stats", async () => {
     const statsMetadata = await metadataAt("https://radio.example");
     const played = statsMetadata({ show: "sample-show" }, "played", "Stats", SHOWS);
     expect(played).toEqual({
@@ -27,6 +27,9 @@ describe("statsMetadata", () => {
     expect(statsMetadata({ show: "sample-show", to: "" }, "played", "Stats", SHOWS).robots).toBe(
       undefined,
     );
+    expect(statsMetadata({ show: "nothing" }, "played", "Stats", SHOWS).alternates).toEqual({
+      canonical: "/stats",
+    });
   });
 
   it("keeps any other filter out of the index, pointing at the show's stats", async () => {
@@ -46,13 +49,6 @@ describe("statsMetadata", () => {
         robots: { index: false, follow: true },
       });
     }
-  });
-
-  it("points an unknown show at the bare stats page", async () => {
-    const statsMetadata = await metadataAt("https://radio.example");
-    expect(statsMetadata({ show: "nothing" }, "played", "Stats", SHOWS).alternates).toEqual({
-      canonical: "/stats",
-    });
   });
 
   it("names no address until the site knows its own", async () => {

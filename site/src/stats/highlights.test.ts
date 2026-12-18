@@ -40,7 +40,7 @@ describe("highlights", () => {
     expect(totals([songStat("d")], []).released).toBeNull();
   });
 
-  it("find favourites by plays per song, only once they have a few plays", () => {
+  it("find favourites by plays per song once they have a few plays, and deep catalogues", () => {
     const artists = [
       artist("Many songs", 8, 8),
       artist("Ekatarina Velika", 11, 5),
@@ -49,11 +49,8 @@ describe("highlights", () => {
       artist("Strokes", 4, 2),
     ];
     expect(names(favourites(artists))).toEqual(["Ekatarina Velika", "Suede", "Strokes"]);
-  });
-
-  it("find the deepest catalogues, leaving out one-song artists", () => {
-    const artists = [artist("Clash", 9, 8), artist("Azra", 7, 7), artist("One", 9, 1)];
-    expect(names(catalogues(artists))).toEqual(["Clash", "Azra"]);
+    const deep = [artist("Clash", 9, 8), artist("Azra", 7, 7), artist("One", 9, 1)];
+    expect(names(catalogues(deep))).toEqual(["Clash", "Azra"]);
   });
 
   it("find songs back after the longest stretch, never ones aired on one day", () => {
@@ -114,7 +111,7 @@ describe("highlights", () => {
     expect(shares(songs, (found) => [found.genre])).toEqual([]);
   });
 
-  it("keep pairs only when both songs are counted", () => {
+  it("keep pairs only when both songs are counted, at most a scrolling box's worth", () => {
     const songs = [songStat("a"), songStat("b")];
     const found = [
       { first: "a", second: "gone", episodes: 3 },
@@ -123,12 +120,11 @@ describe("highlights", () => {
     expect(pairs(found, songs).map(([a, b, count]) => [a.title, b.title, count])).toEqual([
       ["a", "b", 2],
     ]);
-  });
-
-  it("list at most a scrolling box's worth of pairs", () => {
     const many = Array.from({ length: LISTED + 5 }, (_, index) => songStat(`s${index}`));
-    const found = many.slice(1).map((song) => ({ first: "s0", second: song.title, episodes: 2 }));
-    const kept = pairs(found, many);
+    const manyFound = many
+      .slice(1)
+      .map((song) => ({ first: "s0", second: song.title, episodes: 2 }));
+    const kept = pairs(manyFound, many);
     expect(kept).toHaveLength(LISTED);
     expect(kept.at(-1)?.[1].title).toBe(`s${LISTED}`);
   });

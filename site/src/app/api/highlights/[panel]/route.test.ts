@@ -31,13 +31,10 @@ describe("GET /api/highlights", () => {
     );
   });
 
-  it("is not found for an address no popover has, without counting anything", async () => {
+  it("is not found for an address no popover has, without counting, or one the page couldn't have", async () => {
     expect((await get("episode", "?show=sample-show&id=1")).status).toBe(404);
     expect((await get("song", "?rec=a")).status).toBe(404);
     expect(panelRows).not.toHaveBeenCalled();
-  });
-
-  it("is not found for a popover the page couldn't have", async () => {
     panelRows.mockResolvedValue(null);
     expect((await get("artist", "?show=sample-show&id=999999")).status).toBe(404);
   });

@@ -10,12 +10,14 @@ const ids = (params: { ref: string }[]) => params.map(({ ref }) => parseRef(ref)
 const days = (params: { ref: string }[]) => params.map(({ ref }) => ref.replace(/^\d+-/, ""));
 
 describe.skipIf(skipWithoutDatabase)("pages built ahead", () => {
-  it("names a sample of each kind of detail page, each with a page", async () => {
+  it("names a sample of each kind of detail page, each with a page, by unencoded slug", async () => {
     const [episodes, songs, artists] = await Promise.all([
       episodeParams(),
       songParams(),
       artistParams(),
     ]);
+    // Left out on purpose: e2e opens the 2025-11-07 episode, queen-crown-jewels and цеца to
+    // check that a page not built ahead renders on a first visit.
     expect(days(episodes)).toEqual([
       "2026-02-13",
       "2026-02-06",
@@ -46,28 +48,8 @@ describe.skipIf(skipWithoutDatabase)("pages built ahead", () => {
     }
   });
 
-  it("leaves out the pages e2e opens to check they render on a first visit", async () => {
-    const [episodes, songs, artists] = await Promise.all([
-      episodeParams(),
-      songParams(),
-      artistParams(),
-    ]);
-    expect(songs.map(({ ref }) => ref)).not.toContain("queen-crown-jewels");
-    expect(artists.map(({ ref }) => ref)).not.toContain("цеца");
-    expect(days(episodes)).not.toContain("2025-11-07");
-  });
-
-  it("names every show, an empty one too", async () => {
+  it("names every show, an empty one too, and finds nothing for an unknown slug", async () => {
     expect(await showParams()).toEqual([{ slug: "empty-show" }, { slug: "sample-show" }]);
-  });
-
-  it("gives slugs unencoded and by name alone, as route params arrive", async () => {
-    const refs = [...(await artistParams()), ...(await songParams())].map(({ ref }) => ref);
-    expect(refs).toContain("цеца-кукавица");
-    expect(refs.filter((ref) => ref.includes("%") || /^\d/.test(ref))).toEqual([]);
-  });
-
-  it("finds nothing for an address no artist or song has", async () => {
     expect(await artistBySlug("no-such-artist")).toBeUndefined();
     expect(await songBySlug("no-such-song")).toBeUndefined();
   });

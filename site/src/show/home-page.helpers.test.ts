@@ -17,11 +17,8 @@ const show: ShowSummary = {
 };
 
 describe("homePageView", () => {
-  it("is empty without shows", () => {
+  it("links each show's card with its progress, empty without shows", () => {
     expect(homePageView([], t)).toEqual({ empty: true, cards: [] });
-  });
-
-  it("links each show's card with its progress", () => {
     expect(homePageView([show], t)).toEqual({
       empty: false,
       cards: [

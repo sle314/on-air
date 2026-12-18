@@ -44,7 +44,7 @@ const render = async (query: Record<string, string>) =>
   );
 
 describe("ShowTable", () => {
-  it("shows a page of 20 ranked from where the page starts, with page links above and below", async () => {
+  it("shows a page of 20 ranked from where the page starts, with page links above and below, unnumbered under a letter", async () => {
     const html = await render({ page: "2" });
     expect(html).toContain('<ol start="21"');
     expect(html.match(/href="\/artists\//g)).toHaveLength(20);
@@ -55,6 +55,9 @@ describe("ShowTable", () => {
     expect(html).toMatch(/aria-current="page" aria-label="Page 2"/);
     expect(html).toContain('aria-label="Pages"');
     expect(html).toContain('aria-label="Pages, after the list"');
+    const lettered = await render({ letter: "a", page: "2" });
+    expect(lettered).toContain("<ul");
+    expect(lettered).not.toContain("<ol");
   });
 
   it("offers page sizes, keeping the choice in the page links", async () => {
@@ -64,12 +67,6 @@ describe("ShowTable", () => {
     expect(html).toContain('href="/shows/x/artists?size=100"');
     expect(html).toContain('href="/shows/x/artists">20<');
     expect(html).toMatch(/<a rel="next"[^>]*href="\/shows\/x\/artists\?page=3&amp;size=50"/);
-  });
-
-  it("numbers nothing once a letter is chosen", async () => {
-    const html = await render({ letter: "a", page: "2" });
-    expect(html).toContain("<ul");
-    expect(html).not.toContain("<ol");
   });
 
   it("offers the rows' countries by name, keeping the sort and size", async () => {
@@ -84,12 +81,8 @@ describe("ShowTable", () => {
     expect(html).toContain('href="/shows/x/artists?sort=name&amp;country=YU&amp;size=50"');
   });
 
-  it("says when no row comes from the chosen countries", async () => {
-    const html = await render({ country: "RS" });
-    expect(html).toContain("Nothing from these countries.");
-  });
-
-  it("says when the table has nothing at all", async () => {
+  it("says when no row comes from the chosen countries, or the table has nothing at all", async () => {
+    expect(await render({ country: "RS" })).toContain("Nothing from these countries.");
     const html = renderToStaticMarkup(
       await ShowTable({
         searchParams: Promise.resolve({}),

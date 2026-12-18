@@ -4,7 +4,7 @@ import { photoCredit } from "@/artist/artist-photo.helpers";
 describe("photoCredit", () => {
   const page = "https://commons.wikimedia.org/wiki/File:Sample.jpg";
 
-  it("credits the author, else the site the photo is from", () => {
+  it("credits the author, else the site the photo is from, else plainly", () => {
     expect(photoCredit({ author: "Ana", pageUrl: page })).toEqual({
       key: "artist.photoBy",
       host: "commons.wikimedia.org",
@@ -13,9 +13,6 @@ describe("photoCredit", () => {
       key: "artist.photoFrom",
       host: "commons.wikimedia.org",
     });
-  });
-
-  it("falls back to a plain credit when the page address is unusable", () => {
     for (const bad of ["not a url", "javascript:alert(1)", ""]) {
       expect(photoCredit({ author: null, pageUrl: bad })).toEqual({
         key: "artist.photo",

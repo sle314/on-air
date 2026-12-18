@@ -15,7 +15,7 @@ describe("choicesView", () => {
 });
 
 describe("letterBarView", () => {
-  it("links only the letters that have rows, naming the # bucket", () => {
+  it("links only the letters that have rows, naming the # bucket, all current without one", () => {
     const view = letterBarView("#", ["a", "#"], (letter) => `/l/${letter}`, t);
     expect(view.all).toEqual({ href: "/l/null", current: false, text: "all" });
     expect(view.letters).toHaveLength(27);
@@ -29,9 +29,6 @@ describe("letterBarView", () => {
     });
     expect(view.letters[1]).toEqual({ letter: "b", linked: false, text: "B" });
     expect(view.letters[26]).toMatchObject({ linked: true, current: true, label: "other" });
-  });
-
-  it("marks all as current without a letter", () => {
     expect(letterBarView(null, [], String, t).all.current).toBe(true);
   });
 });
@@ -39,12 +36,9 @@ describe("letterBarView", () => {
 describe("paginationView", () => {
   const hrefFor = (page: number) => `/p/${page}`;
 
-  it("hides a single page", () => {
+  it("hides a single page and steps only where there is a page to go to", () => {
     expect(paginationView(1, 1, hrefFor, t).hidden).toBe(true);
     expect(paginationView(1, 2, hrefFor, t).hidden).toBe(false);
-  });
-
-  it("steps only where there is a page to go to", () => {
     expect(paginationView(1, 3, hrefFor, t).previous).toEqual({ href: null, text: "previous" });
     expect(paginationView(1, 3, hrefFor, t).next).toEqual({ href: "/p/2", text: "next" });
     expect(paginationView(3, 3, hrefFor, t).next.href).toBeNull();
