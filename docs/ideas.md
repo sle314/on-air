@@ -3,6 +3,12 @@
 Work I'd like to do some day, not yet planned. Newest at the top. When one is picked up, it
 moves to a plan in `docs/tasks/` and is crossed off here.
 
+## Check every page after a deploy — 2026-12-18
+
+- The build renders only a sample of the detail pages, so one that breaks on odd real data
+  fails for its first visitor instead of failing the build. After each deploy, open every
+  address in the sitemap once and report any that error.
+
 ## ~~Interesting general stats~~ — done 2026-12-16
 
 - Highlights at the top of `/stats`, following its show, date, episode and country filters:
