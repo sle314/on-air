@@ -65,6 +65,7 @@
         "src/episode/**/*.tsx",
         "src/seo/**/*.tsx",
         "src/show/**/*.tsx",
+        "src/drill/**/*.tsx",
         "!**/*.style.tsx",
         "!**/*.test.tsx"
       ],

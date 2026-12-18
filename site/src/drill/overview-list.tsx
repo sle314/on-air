@@ -1,16 +1,18 @@
 import { getTranslations } from "next-intl/server";
 import { CountryFilterForm } from "@/countries/country-filter";
-import { parseCountries } from "@/countries/filter";
-import { namedCountries } from "@/countries/names";
 import { DrillList } from "@/drill/drill-list";
+import {
+  OVERVIEW_SIZE,
+  overviewCountryFilterView,
+  overviewListView,
+} from "@/drill/overview-list.helpers";
+import { OverviewListStack, OverviewNote } from "@/drill/overview-list.style";
 import type { ListRow } from "@/list/rows";
-import { parseTable, type TableSpec, tablePage } from "@/list/table";
+import type { TableSpec } from "@/list/table";
 import { Pagination } from "@/list/table-controls";
 import { LoadingPage } from "@/loading/loading-page";
 import { SkeletonGrid } from "@/loading/skeleton-grid";
-import { type SearchParams, withQuery } from "@/shared/urls";
-
-export const OVERVIEW_SIZE = 10;
+import type { SearchParams } from "@/shared/urls";
 
 interface Props<Row, Sort extends string> {
   /** Awaited here, so only the list waits for the request and the page around it is built ahead. */
@@ -42,36 +44,24 @@ export async function OverviewList<Row, Sort extends string>({
     getTranslations("table"),
     getTranslations("countries"),
   ]);
-  const state = parseTable({ page: raw[param], country: raw.country, except: raw.except }, spec);
-  const view = tablePage(rows, state, spec, OVERVIEW_SIZE);
+  const view = overviewListView({ raw, param, base, rows, spec, toRow });
   return (
-    <div className="space-y-3">
-      {view.total === 0 && state.countries.length > 0 ? (
-        <p className="text-muted-foreground">{tc("nothing")}</p>
+    <OverviewListStack>
+      {view.nothingFromCountries ? (
+        <OverviewNote>{tc("nothing")}</OverviewNote>
       ) : (
-        <DrillList rows={view.rows.map(toRow)} start={view.start} numbered={numbered} />
+        <DrillList rows={view.rows} start={view.start} numbered={numbered} />
       )}
       <Pagination
         label={label}
         page={view.page}
         pages={view.pages}
-        hrefFor={(page) => overviewHref(base, raw, param, page)}
+        hrefFor={view.hrefFor}
         t={t}
         scroll={false}
       />
-    </div>
+    </OverviewListStack>
   );
-}
-
-/** The page's address with one list moved to another page; the other lists keep theirs. */
-export function overviewHref(base: string, raw: SearchParams, param: string, page: number): string {
-  const query = new URLSearchParams();
-  for (const [name, value] of Object.entries(raw)) {
-    if (name === param) continue;
-    for (const each of [value].flat()) if (each !== undefined) query.append(name, each);
-  }
-  if (page > 1) query.set(param, String(page));
-  return withQuery(base, query);
 }
 
 /** The country filter for an overview's lists; picking countries starts each list over. */
@@ -85,16 +75,10 @@ export async function OverviewCountryFilter({
   offered: string[];
 }) {
   const [raw, tc] = await Promise.all([searchParams, getTranslations("countries")]);
-  const filter = parseCountries(raw);
-  if (offered.length === 0 && filter.countries.length === 0) return null;
+  const view = overviewCountryFilterView(raw, offered, tc);
+  if (!view) return null;
   return (
-    <CountryFilterForm
-      action={base}
-      keep={{}}
-      offered={namedCountries([...offered, ...filter.countries], tc)}
-      filter={filter}
-      t={tc}
-    />
+    <CountryFilterForm action={base} keep={{}} offered={view.offered} filter={view.filter} t={tc} />
   );
 }
 
