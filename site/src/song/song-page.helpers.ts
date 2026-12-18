@@ -1,6 +1,7 @@
 import { type FormerText, localCountryName } from "@/countries/names";
 import type { CreditedArtist } from "@/db/sql";
 import type { Translate } from "@/i18n/index";
+import { locale } from "@/i18n/index";
 import { airingRow, artistLinks, type RowMessage, songRow } from "@/list/rows";
 import type { Song, SongEpisode, SongVersion } from "@/song/queries";
 import { songLabel } from "@/stats/focus";
@@ -17,7 +18,9 @@ function mostPlayedShow(episodes: SongEpisode[]): string | null {
     if (episode.showSlug)
       plays.set(episode.showSlug, (plays.get(episode.showSlug) ?? 0) + episode.plays);
   }
-  return [...plays].toSorted((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0] ?? null;
+  return (
+    [...plays].toSorted((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], locale))[0]?.[0] ?? null
+  );
 }
 
 export function songPageView({

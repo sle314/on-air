@@ -3,6 +3,7 @@ import type { ArtistSummary, CreditedArtist, SongSummary } from "@/db/sql";
 import type { EpisodeShow, EpisodeSummary } from "@/episode/queries";
 import { airDate, approximateTime } from "@/i18n/format";
 import type { Translate } from "@/i18n/index";
+import { locale } from "@/i18n/index";
 import { artistPath, episodePath, hostName, showPath, songPath, webUrl } from "@/shared/urls";
 
 export type NodeKind = "artist" | "song" | "episode";
@@ -190,10 +191,12 @@ export function subtitle(title: string, airDay: string, showName?: string): stri
 const SEPARATORS = /^[\s\-–—:|·,]+/;
 
 function withoutPrefix(title: string, prefix: string): string {
-  const head = title.slice(0, prefix.length).toLocaleLowerCase();
+  const head = title.slice(0, prefix.length).toLocaleLowerCase(locale);
   const tail = title.slice(prefix.length);
   const atWordEnd = tail === "" || SEPARATORS.test(tail);
-  return head === prefix.toLocaleLowerCase() && atWordEnd ? tail.replace(SEPARATORS, "") : title;
+  return head === prefix.toLocaleLowerCase(locale) && atWordEnd
+    ? tail.replace(SEPARATORS, "")
+    : title;
 }
 
 /** Whether text is just the given ISO day, written day-first or year-first, with or without

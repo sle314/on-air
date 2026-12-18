@@ -1,6 +1,7 @@
 import type { getTranslations } from "next-intl/server";
 import { airDate } from "@/i18n/format";
 import type { Translate } from "@/i18n/index";
+import { locale } from "@/i18n/index";
 import { nameKey } from "@/search/fold";
 import { artistPath } from "@/shared/urls";
 import { type Focus, type Picked, songLabel } from "@/stats/focus";
@@ -18,7 +19,7 @@ type FocusText = Awaited<ReturnType<typeof getTranslations<"highlights.focus">>>
 type FigureText = Awaited<ReturnType<typeof getTranslations<"highlights.figure">>>;
 type UnitText = Translate<"plays">;
 
-const byName = (a: string, b: string) => a.localeCompare(b);
+const byName = (a: string, b: string) => a.localeCompare(b, locale);
 
 export function focusFieldView(
   query: StatsQuery,

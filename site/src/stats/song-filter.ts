@@ -1,4 +1,5 @@
 import type { SongFilter } from "@/db/scope";
+import { locale } from "@/i18n/index";
 import { releaseYear } from "@/stats/highlights";
 import type { ArtistStat, SongStat } from "@/stats/queries";
 
@@ -51,5 +52,5 @@ export function genresOf(songs: SongStat[]): string[] {
   for (const { genre } of songs) {
     if (genre) found.add(genre);
   }
-  return [...found].sort((a, b) => a.localeCompare(b));
+  return [...found].sort((a, b) => a.localeCompare(b, locale));
 }

@@ -1,3 +1,4 @@
+import { locale } from "@/i18n/index";
 export interface SongOption {
   /** "Title – Artist", as the song field shows it. */
   label: string;
@@ -26,10 +27,10 @@ export function named<T>(
   nameOf: (option: T) => string,
   value: string,
 ): T | undefined {
-  const wanted = value.trim().toLocaleLowerCase();
+  const wanted = value.trim().toLocaleLowerCase(locale);
   return (
     options.find((option) => nameOf(option) === value) ??
-    options.find((option) => nameOf(option).toLocaleLowerCase() === wanted)
+    options.find((option) => nameOf(option).toLocaleLowerCase(locale) === wanted)
   );
 }
 
