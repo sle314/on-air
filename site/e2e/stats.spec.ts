@@ -753,8 +753,11 @@ test("stats keep only the picked genres, counting artists from those songs", asy
 
 test("a filter's clear button is easy to tap without moving its label", async ({ page }) => {
   await page.goto("/stats?show=sample-show&from=2026-01-10");
-  const top = async (name: string) =>
-    (await page.getByLabel(name, { exact: true }).boundingBox())?.y;
+  const top = async (name: string) => {
+    const field = page.getByLabel(name, { exact: true });
+    await expect(field).toBeVisible();
+    return (await field.boundingBox())?.y;
+  };
   expect(await top("From")).toBe(await top("To"));
   const box = await page
     .getByRole("link", { name: "Clear the start date", exact: true })
