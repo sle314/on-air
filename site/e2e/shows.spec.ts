@@ -1,17 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { section, serveImages } from "./sections";
 
-test("the home page lists shows and opens one", async ({ page }) => {
-  await page.goto("/");
-  await page.getByRole("link", { name: /Sample Show/ }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Sample Show" })).toBeVisible();
-  await expect(page.getByText("5 of 6 episodes analysed · 1 incomplete")).toBeVisible();
-  await expect(page.getByRole("link", { name: "Red Right Hand" })).toBeVisible();
-  const artists = section(page, "Most played artists");
-  await expect(artists.getByRole("link", { name: "Leon Bridges" })).toBeVisible();
-});
-
-test("a show with nothing listed yet says so", async ({ page }) => {
+test("the home page lists shows, and opens each with its episodes", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("main").getByRole("link")).toHaveText([/Empty Show/, /Sample Show/]);
   await page.getByRole("link", { name: /Empty Show/ }).click();
@@ -22,6 +12,25 @@ test("a show with nothing listed yet says so", async ({ page }) => {
   ).toBeVisible();
   await expect(page.getByText("No episode of this show has been analysed yet.")).toBeVisible();
   await expect(page.getByText("No episodes listed yet.")).toBeVisible();
+
+  await page.goBack();
+  await page.getByRole("link", { name: /Sample Show/ }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Sample Show" })).toBeVisible();
+  await expect(page.getByText("5 of 6 episodes analysed · 1 incomplete")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Red Right Hand" })).toBeVisible();
+  const artists = section(page, "Most played artists");
+  await expect(artists.getByRole("link", { name: "Leon Bridges" })).toBeVisible();
+
+  await page.getByRole("link", { name: "All episodes" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Sample Show" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Episodes", exact: true })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  await page.getByRole("link", { name: "Jan 9, 2026", exact: true }).click();
+  await expect(page.getByText("Possibly incomplete: some songs may be missing.")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Кукавица" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^What’s under/ })).toHaveCount(0);
 });
 
 test("song rows show their artwork and link each credited artist", async ({ page }) => {
@@ -32,13 +41,6 @@ test("song rows show their artwork and link each credited artist", async ({ page
   await expect(texasSun.locator("img")).toHaveAttribute("src", /sample\/kb\/400x400cc\.jpg$/);
   await texasSun.getByRole("link", { name: "Khruangbin" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Khruangbin" })).toBeVisible();
-});
-
-test("an unknown show is not found", async ({ page }) => {
-  await page.goto("/shows/missing");
-  await expect(page.getByRole("heading", { name: "Not found" })).toBeVisible();
-  // Streamed pages have already sent 200, so the page itself keeps search engines away.
-  await expect(page.locator('meta[name="robots"]').first()).toHaveAttribute("content", /noindex/);
 });
 
 test("the theme toggle cycles system, light and dark", async ({ page }) => {
@@ -60,49 +62,7 @@ test("the theme toggle cycles system, light and dark", async ({ page }) => {
   await expect(html).toHaveClass(/dark/);
 });
 
-test("an episode lists its songs and marks missing clips", async ({ page }) => {
-  await page.goto("/shows/sample-show");
-  await page.getByRole("link", { name: "All episodes" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Sample Show" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Episodes", exact: true })).toHaveAttribute(
-    "aria-current",
-    "page",
-  );
-  await page.getByRole("link", { name: "Jan 9, 2026", exact: true }).click();
-  await expect(page.getByText("Possibly incomplete: some songs may be missing.")).toBeVisible();
-  await expect(page.getByRole("link", { name: "Кукавица" })).toBeVisible();
-  await expect(page.getByRole("button", { name: /^What’s under/ })).toHaveCount(0);
-});
-
-test("an episode not analysed says so", async ({ page }) => {
-  await page.goto("/shows/sample-show/episodes");
-  await page.getByRole("link", { name: "Jan 16, 2026", exact: true }).click();
-  await expect(page.getByText("has not been analysed yet")).toBeVisible();
-});
-
-test("an episode opens under its own address only", async ({ page }) => {
-  await page.goto("/shows/sample-show/episodes");
-  const own = await page.locator('main a[href$="-2025-11-07"]').first().getAttribute("href");
-  if (!own) throw new Error("the episode has no link");
-  const id = own.replace(/^\/episodes\/(\d+)-.*$/, "$1");
-  for (const other of [`/episodes/${id}`, `/episodes/${id}-2025-11-08`, `${own}-x`]) {
-    await page.goto(other);
-    await expect(page).toHaveURL(new RegExp(`${own}$`));
-    await expect(
-      page.getByRole("heading", { level: 1, name: "Sample Show - 07112025" }),
-    ).toBeVisible();
-  }
-  for (const other of [`/episodes/${id}`, `/episodes/${id}-2025-11-08`, `${own}-x`]) {
-    const redirect = await page.request.get(other, { maxRedirects: 0 });
-    expect(redirect.status()).toBe(308);
-    expect(redirect.headers().location).toMatch(new RegExp(`${own}$`));
-  }
-  const response = await page.goto(own);
-  expect(response?.request().redirectedFrom()).toBeNull();
-  await expect(page).toHaveURL(new RegExp(`${own}$`));
-});
-
-test("the episodes tab lists episodes newest or oldest first, each with a listen link", async ({
+test("the episodes tab lists episodes either way round, each under its own address only", async ({
   page,
 }) => {
   await page.goto("/shows/sample-show/episodes");
@@ -120,4 +80,25 @@ test("the episodes tab lists episodes newest or oldest first, each with a listen
   await page.getByRole("link", { name: "Oldest first" }).click();
   await expect(page).toHaveURL(/\?sort=oldest$/);
   await expect(rows.first()).toContainText("Nov 7, 2025");
+  const own = await page.locator('main a[href$="-2025-11-07"]').first().getAttribute("href");
+  if (!own) throw new Error("the episode has no link");
+
+  await page.getByRole("link", { name: "Jan 16, 2026", exact: true }).click();
+  await expect(page.getByText("has not been analysed yet")).toBeVisible();
+
+  const id = own.replace(/^\/episodes\/(\d+)-.*$/, "$1");
+  const others = [`/episodes/${id}`, `/episodes/${id}-2025-11-08`, `${own}-x`];
+  for (const other of others) {
+    await page.goto(other);
+    await expect(page).toHaveURL(new RegExp(`${own}$`));
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Sample Show - 07112025" }),
+    ).toBeVisible();
+    const redirect = await page.request.get(other, { maxRedirects: 0 });
+    expect(redirect.status()).toBe(308);
+    expect(redirect.headers().location).toMatch(new RegExp(`${own}$`));
+  }
+  const response = await page.goto(own);
+  expect(response?.request().redirectedFrom()).toBeNull();
+  await expect(page).toHaveURL(new RegExp(`${own}$`));
 });

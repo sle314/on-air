@@ -13,12 +13,12 @@ test("searching from the header finds songs and artists", async ({ page }) => {
   ).toBeVisible();
 });
 
-test("a query too short to search says so", async ({ page }) => {
-  await page.goto("/search?q=!");
-  await expect(page.getByText("Type at least two letters or digits.")).toBeVisible();
-});
-
-test("a search with no match says so", async ({ page }) => {
-  await page.goto("/search?q=zzzz");
-  await expect(page.getByText("Nothing played matches that.")).toBeVisible();
+test("a query too short to search, or with no match, says so", async ({ page }) => {
+  for (const [query, note] of [
+    ["!", "Type at least two letters or digits."],
+    ["zzzz", "Nothing played matches that."],
+  ] as const) {
+    await page.goto(`/search?q=${query}`);
+    await expect(page.getByText(note)).toBeVisible();
+  }
 });

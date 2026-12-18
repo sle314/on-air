@@ -1,7 +1,10 @@
 import { expect, test } from "@playwright/test";
 import { filterCountries, section, serveImages } from "./sections";
 
-test("the songs tab keeps the songs from a former state", async ({ page }) => {
+test("the songs tab keeps the songs from a former state, and they show where they come from", async ({
+  page,
+}) => {
+  await serveImages(page, "https://upload.wikimedia.org/**");
   await page.goto("/shows/sample-show/songs?sort=title");
   const rows = page.getByRole("main").getByRole("button", { name: /^What’s under/ });
   await filterCountries(page, ["Yugoslavia"]);
@@ -14,24 +17,7 @@ test("the songs tab keeps the songs from a former state", async ({ page }) => {
   await expect(page.getByText("From any country")).toBeVisible();
   await expect(rows).toHaveCount(8);
   await expect(page.getByRole("main").getByRole("link", { name: "Red Right Hand" })).toBeVisible();
-});
 
-test("the artists tab leaves out the chosen countries", async ({ page }) => {
-  await page.goto("/shows/sample-show/artists");
-  const main = page.getByRole("main");
-  await expect(main.getByRole("link", { name: "Queen" })).toBeVisible();
-  await filterCountries(page, ["United Kingdom", "United States"], { except: true });
-  await expect(page.getByText("From anywhere but United Kingdom and United States")).toBeVisible();
-  for (const name of ["Queen", "Khruangbin", "Leon Bridges"]) {
-    await expect(main.getByRole("link", { name, exact: true })).toHaveCount(0);
-  }
-  await expect(main.getByRole("link", { name: "Цеца" })).toBeVisible();
-  await expect(main.getByRole("link", { name: "Đorđe Balašević" })).toBeVisible();
-});
-
-test("a song and an artist show where they come from", async ({ page }) => {
-  await serveImages(page, "https://upload.wikimedia.org/**");
-  await page.goto("/shows/sample-show/songs?country=YU");
   await page.getByRole("link", { name: "Ne lomite mi bagrenje" }).click();
   await expect(page.getByText("Serbia · Yugoslavia · First released 1985")).toBeVisible();
   await page.getByRole("link", { name: "Đorđe Balašević" }).first().click();
@@ -49,6 +35,19 @@ test("a song and an artist show where they come from", async ({ page }) => {
     "href",
     "https://commons.wikimedia.org/wiki/File:Balasevic_sample.jpg",
   );
+});
+
+test("the artists tab leaves out the chosen countries", async ({ page }) => {
+  await page.goto("/shows/sample-show/artists");
+  const main = page.getByRole("main");
+  await expect(main.getByRole("link", { name: "Queen" })).toBeVisible();
+  await filterCountries(page, ["United Kingdom", "United States"], { except: true });
+  await expect(page.getByText("From anywhere but United Kingdom and United States")).toBeVisible();
+  for (const name of ["Queen", "Khruangbin", "Leon Bridges"]) {
+    await expect(main.getByRole("link", { name, exact: true })).toHaveCount(0);
+  }
+  await expect(main.getByRole("link", { name: "Цеца" })).toBeVisible();
+  await expect(main.getByRole("link", { name: "Đorđe Balašević" })).toBeVisible();
 });
 
 test("stats keep both lists to the chosen countries", async ({ page }) => {

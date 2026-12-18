@@ -43,24 +43,20 @@ test("a song page describes the song, with its cover, for search and sharing", a
   });
 });
 
-test("robots keep crawlers out of search results and the API", async ({ request }) => {
+test("robots and sitemaps guide crawlers, and headers keep browsers from guessing or framing", async ({
+  request,
+}) => {
   const robots = await (await request.get("/robots.txt")).text();
   expect(robots).toContain("Disallow: /search");
   expect(robots).toContain("Disallow: /api/");
-});
 
-test("pages are sent with headers that keep browsers from guessing or framing them", async ({
-  request,
-}) => {
-  const response = await request.get("/");
-  expect(response.headers()["x-content-type-options"]).toBe("nosniff");
-  expect(response.headers()["x-frame-options"]).toBe("DENY");
-  expect(response.headers()["x-powered-by"]).toBeUndefined();
-});
-
-test("the sitemap is split by kind of page", async ({ request }) => {
-  const response = await request.get("/sitemap/pages-0.xml");
-  expect(response.status()).toBe(200);
-  expect(response.headers()["content-type"]).toContain("xml");
+  const sitemap = await request.get("/sitemap/pages-0.xml");
+  expect(sitemap.status()).toBe(200);
+  expect(sitemap.headers()["content-type"]).toContain("xml");
   expect((await request.get("/sitemap/nothing-0.xml")).status()).toBe(404);
+
+  const home = await request.get("/");
+  expect(home.headers()["x-content-type-options"]).toBe("nosniff");
+  expect(home.headers()["x-frame-options"]).toBe("DENY");
+  expect(home.headers()["x-powered-by"]).toBeUndefined();
 });

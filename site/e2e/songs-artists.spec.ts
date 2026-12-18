@@ -17,32 +17,41 @@ test("a song links to its artists and the episodes that played it", async ({ pag
   await expect(page.getByRole("link", { name: "Texas Sun" })).toBeVisible();
 });
 
-test("a non-Latin artist URL opens as linked", async ({ page }) => {
+test("song and artist addresses open as linked, the build's or not, and others are not found", async ({
+  page,
+}) => {
   await page.goto("/shows/sample-show");
   await section(page, "Most played artists").getByRole("link", { name: "Цеца" }).click();
   await expect(page).toHaveURL(/\/artists\/%D1%86%D0%B5%D1%86%D0%B0$/);
   await expect(page.getByRole("heading", { level: 1, name: "Цеца" })).toBeVisible();
-});
 
-test("pages the build left out still open", async ({ page }) => {
   await page.goto("/shows/sample-show/episodes");
   const oldest = await page.locator('main a[href$="-2025-11-07"]').first().getAttribute("href");
   if (!oldest) throw new Error("the oldest episode has no link");
   const pages = [
-    { path: "/songs/queen-crown-jewels", title: "Crown Jewels" },
-    { path: "/artists/%D1%86%D0%B5%D1%86%D0%B0", title: "Цеца" },
-    { path: oldest, title: "Sample Show - 07112025" },
+    { path: "/songs/queen-crown-jewels", title: "Crown Jewels", outsideShows: true },
+    { path: "/artists/queen-2", title: "Queen", outsideShows: true },
+    { path: "/artists/%D1%86%D0%B5%D1%86%D0%B0", title: "Цеца", outsideShows: false },
+    { path: oldest, title: "Sample Show - 07112025", outsideShows: false },
   ];
-  for (const { path, title } of pages) {
+  for (const { path, title, outsideShows } of pages) {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
+    if (outsideShows) {
+      await expect(page.getByRole("link", { name: "See its highlights" })).toHaveCount(0);
+    }
   }
-});
 
-test("addresses that name nothing are not found", async ({ page }) => {
-  for (const path of ["/songs/no-such-song", "/artists/no-such-artist", "/episodes/0-x"]) {
+  for (const path of [
+    "/songs/no-such-song",
+    "/artists/no-such-artist",
+    "/episodes/0-x",
+    "/shows/missing",
+  ]) {
     await page.goto(path);
     await expect(page.getByRole("heading", { name: "Not found" })).toBeVisible();
+    // Streamed pages have already sent 200, so the page itself keeps search engines away.
+    await expect(page.locator('meta[name="robots"]').first()).toHaveAttribute("content", /noindex/);
   }
 });
 

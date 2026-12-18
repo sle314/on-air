@@ -43,7 +43,7 @@ test("rows opened on a show stay within that show", async ({ page }) => {
   expect(children.every((url) => /\?show=\d+$/.test(url))).toBe(true);
 });
 
-test("an episode not analysed has nothing to open, and an incomplete one says so", async ({
+test("an episode not analysed has nothing to open; an incomplete one says so, linking the gaps", async ({
   page,
 }) => {
   await page.goto("/shows/sample-show/episodes");
@@ -53,6 +53,11 @@ test("an episode not analysed has nothing to open, and an incomplete one says so
   await expect(page.getByText("Possibly incomplete: some songs may be missing.")).toBeVisible();
   await expect(page.getByRole("link", { name: "Кукавица" })).toBeVisible();
   await expect(page.getByRole("button", { name: "What’s under Кукавица" })).toHaveCount(0);
+
+  await page.getByRole("link", { name: "Jan 9, 2026", exact: true }).first().click();
+  await page.getByRole("link", { name: "All possibly incomplete episodes" }).click();
+  await expect(page.getByRole("heading", { name: "Possibly incomplete episodes" })).toBeVisible();
+  await expect(page.getByText("Not checked at 9:00, 33:00, 34:00")).toBeVisible();
 });
 
 test("a row that fails to load offers to try again from the keyboard", async ({ page }) => {
@@ -91,14 +96,6 @@ test("a row left while loading shows its rows on coming back", async ({ page }) 
   release();
   await page.goBack();
   await expect(top.getByRole("link", { name: "Nov 7, 2025", exact: true })).toBeVisible();
-});
-
-test("an incomplete episode links to the list of unchecked audio", async ({ page }) => {
-  await page.goto("/shows/sample-show/episodes");
-  await page.getByRole("link", { name: "Jan 9, 2026", exact: true }).first().click();
-  await page.getByRole("link", { name: "All possibly incomplete episodes" }).click();
-  await expect(page.getByRole("heading", { name: "Possibly incomplete episodes" })).toBeVisible();
-  await expect(page.getByText("Not checked at 9:00, 33:00, 34:00")).toBeVisible();
 });
 
 test("rows opened on most played close when the filters change", async ({ page }) => {

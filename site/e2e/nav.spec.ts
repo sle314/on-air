@@ -12,12 +12,3 @@ test("the main pages are a click away from anywhere, the current one marked", as
   );
   await expect(nav.getByRole("link", { name: "Shows" })).not.toHaveAttribute("aria-current");
 });
-
-test("on a phone the links show only their icons and keep their names", async ({ page }) => {
-  await page.setViewportSize({ width: 375, height: 700 });
-  await page.goto("/");
-  const stats = page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Stats" });
-  await expect(stats.getByText("Stats")).toHaveCSS("position", "absolute");
-  await stats.click();
-  await expect(page).toHaveURL(/\/stats$/);
-});
