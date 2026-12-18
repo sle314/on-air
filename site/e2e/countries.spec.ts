@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { filterCountries, section } from "./sections";
+import { filterCountries, section, serveImages } from "./sections";
 
 test("the songs tab keeps the songs from a former state", async ({ page }) => {
   await page.goto("/shows/sample-show/songs?sort=title");
@@ -30,6 +30,7 @@ test("the artists tab leaves out the chosen countries", async ({ page }) => {
 });
 
 test("a song and an artist show where they come from", async ({ page }) => {
+  await serveImages(page, "https://upload.wikimedia.org/**");
   await page.goto("/shows/sample-show/songs?country=YU");
   await page.getByRole("link", { name: "Ne lomite mi bagrenje" }).click();
   await expect(page.getByText("Serbia · Yugoslavia · First released 1985")).toBeVisible();

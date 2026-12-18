@@ -1,8 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { section } from "./sections";
-
-const PIXEL =
-  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
+import { section, serveImages } from "./sections";
 
 test("the home page lists shows and opens one", async ({ page }) => {
   await page.goto("/");
@@ -28,10 +25,7 @@ test("a show with nothing listed yet says so", async ({ page }) => {
 });
 
 test("song rows show their artwork and link each credited artist", async ({ page }) => {
-  // The fixtures' cover addresses are made up; serve one so the image stays on the page.
-  await page.route("https://is1-ssl.mzstatic.com/**", (route) =>
-    route.fulfill({ contentType: "image/png", body: Buffer.from(PIXEL, "base64") }),
-  );
+  await serveImages(page, "https://is1-ssl.mzstatic.com/**");
   await page.goto("/shows/sample-show");
   const songs = section(page, "Most played songs");
   const texasSun = songs.getByRole("listitem").filter({ hasText: "Texas Sun" });

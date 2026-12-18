@@ -22,3 +22,14 @@ export async function filterCountries(
   if (except) await page.getByRole("radio", { name: "All but these countries" }).check();
   await page.getByRole("button", { name: "Filter" }).click();
 }
+
+const PIXEL =
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
+
+/** The fixtures' image addresses are made up, and an image that fails to load removes itself;
+ * serve a pixel for them so a test can find the image. */
+export async function serveImages(page: Page, url: string) {
+  await page.route(url, (route) =>
+    route.fulfill({ contentType: "image/png", body: Buffer.from(PIXEL, "base64") }),
+  );
+}
