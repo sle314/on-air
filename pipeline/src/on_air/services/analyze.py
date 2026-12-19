@@ -33,6 +33,7 @@ from on_air.storage import (
     PLAYS,
     RUN,
     JsonStore,
+    UnreadableArtifactError,
     episode_dir,
 )
 
@@ -60,7 +61,7 @@ async def analyze(
     episode = await source.episode(url)
     # Looked up on its own, an episode has no show to date it by: keep the air date its show's
     # listing gave it.
-    listed = JsonStore(episode_dir(context.settings.runs_dir, episode)).read(EPISODE)
+    listed = _saved_episode(JsonStore(episode_dir(context.settings.runs_dir, episode)))
     if listed and listed.aired_on and not episode.aired_on:
         episode = episode.model_copy(update={"aired_on": listed.aired_on})
     return await analyze_episode(context, episode, params, progress)
@@ -106,6 +107,15 @@ async def analyze_episode(
     return Analysis(
         episode=episode, audio=audio, clips=tuple(clips), plays=tuple(plays), evaluation=evaluation
     )
+
+
+def _saved_episode(store: JsonStore) -> Episode | None:
+    """A damaged episode.json is rewritten by the analysis, so it only loses its air date."""
+    try:
+        return store.read(EPISODE)
+    except UnreadableArtifactError:
+        LOG.warning("episode_unreadable", extra={"path": str(store.root)}, exc_info=True)
+        return None
 
 
 async def _reference(source: Source, episode: Episode) -> list[ReferenceTrack]:

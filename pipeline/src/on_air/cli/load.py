@@ -40,11 +40,11 @@ def load_command(
     # the new schema never meets the old one meanwhile.
     with load_connection(database_url) as conn:
         local = is_local(conn)
-        applied = migrate(conn) if local else pending(conn)
+        migrations = migrate(conn) if local else pending(conn)
     # A hosted database is migrated only by the deploy, once the migration has passed its checks.
-    if applied and not local:
+    if migrations and not local:
         console.print(
-            f"[red]This database still needs migrations: {', '.join(applied)}. Push them, let"
+            f"[red]This database still needs migrations: {', '.join(migrations)}. Push them, let"
             " the deploy apply them once they pass the checks, then load again.[/red]"
         )
         raise typer.Exit(1)
@@ -53,8 +53,8 @@ def load_command(
         catalog, facts = asyncio.run(catalog_and_facts(settings, store, offline=offline))
     with load_connection(database_url) as conn:
         summary = load_all(conn, settings, catalog, facts, keep_facts=facts is None)
-    if applied:
-        console.print(f"Applied migrations: {', '.join(applied)}")
+    if migrations:
+        console.print(f"Applied migrations: {', '.join(migrations)}")
     console.print(
         f"Loaded {summary.shows} shows, {summary.episodes} listed episodes,"
         f" {summary.analysed} analysed episodes and {summary.plays} plays."

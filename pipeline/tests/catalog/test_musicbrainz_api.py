@@ -56,6 +56,21 @@ async def test_a_busy_answer_is_asked_again_without_slowing_the_pace() -> None:
 
 
 @respx.mock
+async def test_a_dropped_connection_or_passing_server_error_is_asked_again() -> None:
+    route = respx.get(f"{API}/isrc/{ISRC}").mock(
+        side_effect=[
+            httpx.ConnectError("reset"),
+            httpx.Response(502, headers={"Retry-After": "0"}),
+            httpx.Response(200, json={"recordings": [musicbrainz_recording("rec-1")]}),
+        ]
+    )
+    async with httpx.AsyncClient() as http:
+        found = await MusicBrainz(http, Throttle(0)).recordings(ISRC)
+    assert [raw["id"] for raw in found] == ["rec-1"]
+    assert route.call_count == 3
+
+
+@respx.mock
 async def test_an_unknown_artist_is_none() -> None:
     respx.get(f"{API}/artist/gone").respond(404)
     async with httpx.AsyncClient() as http:

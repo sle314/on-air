@@ -89,7 +89,13 @@ async def test_scan_stops_when_the_recognizer_keeps_failing(settings: Settings) 
     resumed = FakeRecognizer([None, None, None, "b"])
     result, _ = await run(settings, resumed)
     assert resumed.calls == 4
-    assert result.clips[0].track is not None
+    assert [clip.track.key if clip.track else None for clip in result.clips] == [
+        "a",
+        None,
+        None,
+        None,
+        "b",
+    ]
 
 
 async def test_stride_skips_clips_inside_a_song_and_never_caches_them(settings: Settings) -> None:
@@ -113,6 +119,9 @@ async def test_analysing_a_url_keeps_the_air_date_its_show_gave_the_episode(
     again, _ = await run(settings, FakeRecognizer([]))
     assert again.episode.aired_on == date(2026, 1, 4)
     assert store.read(EPISODE) == again.episode
+    (store.root / EPISODE.filename).write_text("{")
+    damaged, _ = await run(settings, FakeRecognizer([]))
+    assert damaged.episode.aired_on is None
 
 
 async def test_a_rerun_without_reference_drops_the_old_evaluation(settings: Settings) -> None:

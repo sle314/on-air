@@ -1,9 +1,12 @@
 import asyncio
+import logging
 from collections.abc import Mapping
 from pathlib import Path
 
 from yt_dlp import YoutubeDL
 from yt_dlp.utils import DownloadError, match_filter_func
+
+LOG = logging.getLogger(__name__)
 
 # A live stream never ends, so its download never would either.
 NOT_LIVE = match_filter_func("!is_live")
@@ -43,6 +46,7 @@ def _download(url: str, target_dir: Path, info: Mapping[str, object] | None) -> 
                 result = downloader.process_ie_result(dict(info), download=True)
             except DownloadError:
                 # Addresses in an earlier lookup expire; a fresh one is tried below.
+                LOG.info("download_info_stale", extra={"url": url}, exc_info=True)
                 result = None
         if result is None:
             result = downloader.extract_info(url, download=True)

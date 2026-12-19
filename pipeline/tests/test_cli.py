@@ -55,7 +55,8 @@ def test_analyze_prints_and_saves_report(fake_runtime: Settings) -> None:
     result = runner.invoke(app, ["analyze", "fake://no-reference", "--step", "20"])
     assert result.exit_code == 0, result.output
     assert "Song b" in result.output
-    assert list(fake_runtime.runs_dir.rglob("report.md"))
+    [report] = fake_runtime.runs_dir.rglob("report.md")
+    assert "Song b" in report.read_text()
 
 
 @pytest.mark.parametrize("option", ["--step", "--clip", "--min-hits"])

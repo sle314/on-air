@@ -52,7 +52,8 @@ MB_ARTIST_SEARCHES = Artifact(
     "musicbrainz/artist-searches.json", TypeAdapter(dict[str, list[dict[str, JsonValue]]])
 )
 MB_AREAS = Artifact("musicbrainz/areas.json", TypeAdapter(dict[str, dict[str, JsonValue] | None]))
-# Set-aside answer files a complete online fetch has followed; any other keeps facts as loaded.
+# Damaged answer files set aside that a later complete fetch has asked again; while any other
+# is still set aside, a load keeps the facts as they are.
 SETTLED_DAMAGE = Artifact("damaged-settled.json", TypeAdapter(list[str]))
 
 

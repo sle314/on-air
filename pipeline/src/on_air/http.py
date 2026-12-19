@@ -12,6 +12,7 @@ from on_air.throttle import Throttle
 USER_AGENT = "Mozilla/5.0 (compatible; on-air)"
 NAMED_USER_AGENT = "on-air/0.1 (personal radio tracklist project)"
 RETRYABLE_STATUS = frozenset({429, 500, 502, 503, 504})
+LOCAL_HOSTS = frozenset(["localhost", "127.0.0.1", "::1"])
 TIMEOUT_S = 30
 
 

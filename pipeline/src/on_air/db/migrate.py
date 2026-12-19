@@ -2,8 +2,9 @@ from importlib.resources import files
 
 from psycopg import Connection
 
+from on_air.http import LOCAL_HOSTS
+
 MIGRATIONS = files("on_air.db") / "migrations"
-LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1"}
 LOCAL_ADDRESSES = {"", "127.0.0.1", "::1"}
 
 

@@ -4,10 +4,9 @@ import httpx
 from pydantic import SecretStr
 
 from on_air.config import Settings
-from on_air.http import post
+from on_air.http import LOCAL_HOSTS, post
 
 LOG = logging.getLogger(__name__)
-LOCAL_HOSTS = frozenset(["localhost", "127.0.0.1", "::1"])
 
 
 def refresh_site(settings: Settings) -> bool | None:

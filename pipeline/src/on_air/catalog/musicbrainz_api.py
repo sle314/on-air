@@ -16,13 +16,17 @@ MAX_ATTEMPTS = 6
 MAX_PAUSE_S = 60.0
 
 
+# Answers that say MusicBrainz is busy or briefly down, never that the request is wrong.
+_PASSING = frozenset({500, 502, 503, 504})
+
+
 def _is_busy(error: BaseException) -> bool | float:
     """MusicBrainz answers 503 when the whole service is busy, whatever our pace, so such a
-    request waits longer each time and is asked again, while the pace stays the same."""
-    if not (
-        isinstance(error, httpx.HTTPStatusError)
-        and error.response.status_code == httpx.codes.SERVICE_UNAVAILABLE
-    ):
+    request waits longer each time and is asked again, while the pace stays the same; as is
+    one that failed on the way or met a passing server error."""
+    if isinstance(error, httpx.TransportError):
+        return True
+    if not (isinstance(error, httpx.HTTPStatusError) and error.response.status_code in _PASSING):
         return False
     wait_s = retry_after_s(error.response)
     return min(wait_s, MAX_PAUSE_S) if wait_s else True
@@ -83,8 +87,8 @@ class MusicBrainz:
         response = await self._http.get(
             f"{API}/{path}", params=params, headers=named_client_headers()
         )
-        if response.status_code == httpx.codes.SERVICE_UNAVAILABLE:
-            LOG.info("musicbrainz_busy", extra={"path": path})
+        if response.status_code in _PASSING:
+            LOG.info("musicbrainz_busy", extra={"path": path, "status": response.status_code})
             response.raise_for_status()
         return response
 
