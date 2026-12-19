@@ -165,11 +165,11 @@ describe.skipIf(skipWithoutDatabase)("stats for a scope", () => {
   it("counts the episodes each song opened and closed, by when its airing started", async () => {
     const songs = await songStats({ show });
     const named = new Map(songs.map((song) => [song.recording, `${song.artist} / ${song.title}`]));
-    const ends = (await episodeEnds({ show })).map(({ recording, opened, closed }) => [
-      named.get(recording),
-      opened,
-      closed,
-    ]);
+    const endsIn = async (scope: Parameters<typeof episodeEnds>[0]) =>
+      (await episodeEnds(scope))
+        .map(({ recording, opened, closed }) => [named.get(recording), opened, closed])
+        .toSorted();
+    const ends = await endsIn({ show });
     expect(ends.toSorted()).toEqual(
       [
         ["!!! / Me and Giuliani Down by the School Yard", 1, 0],
@@ -182,7 +182,10 @@ describe.skipIf(skipWithoutDatabase)("stats for a scope", () => {
         ["Цеца / Кукавица", 0, 2],
       ].toSorted(),
     );
-    expect(await episodeEnds({ show, from: "2026-02-13" })).toHaveLength(2);
+    expect(await endsIn({ show, from: "2026-02-13" })).toEqual([
+      ["Queen / Somebody To Love", 1, 0],
+      ["Цеца / Кукавица", 0, 1],
+    ]);
     expect(await episodeEnds({ show, episodes: [] })).toEqual([]);
   });
 });

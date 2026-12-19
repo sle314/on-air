@@ -93,7 +93,9 @@ describe.skipIf(skipWithoutDatabase)("songs", () => {
     const song = async (title: string) => getSong(tracks(title)[0] ?? 0);
     expect(await song("Ne lomite mi bagrenje")).toMatchObject({ firstReleasedIn: "YU" });
     expect(await song("Texas Sun")).toMatchObject({ countries: ["US"], firstReleasedIn: "GB" });
-    expect(await song("Кукавица")).toMatchObject({ firstReleasedIn: null });
+    for (const twin of tracks("Кукавица")) {
+      expect(await getSong(twin)).toMatchObject({ firstReleasedIn: null });
+    }
   });
 
   it("lists the most aired songs first, ties by address", async () => {
