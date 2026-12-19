@@ -23,7 +23,10 @@ and recorded in `schema_migrations`. The site never defines tables; it pulls the
    it reads only in a later push, once the code that stopped reading it is live. A column
    that `load` fills stays empty until the next hosted load: push the site code that reads
    it after that load, or make the site cope with it empty.
-3. **Grants.** New tables are readable by the site's role through default privileges. A new
+3. **Grants.** On the hosted database migrations run as the pipeline's own login
+   (`audio-scraper pipeline-login`), which owns the schema but can't create roles: a new role
+   has to be made by hand with the admin login first. New tables are readable by the site's
+   role through default privileges, set for both logins. A new
    **view** is not: add `grant select on <view> to audio_scraper_reader;` (see
    `0006_airings.sql`). Because of those default privileges every new table is readable by
    the site's login the moment it is created, so a table holding anything the public site

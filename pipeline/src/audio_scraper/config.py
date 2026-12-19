@@ -19,6 +19,8 @@ class Settings(BaseSettings):
     shows_dir: Path = Path("shows")
     recognizer_interval_s: float = 2.0
     database_url: SecretStr = SecretStr(LOCAL_DATABASE_URL)
+    # Only for `pipeline-login`, which gives database_url's login the schema.
+    admin_database_url: SecretStr | None = None
     # Clips of songs never indexed score at most ~4; repeats score ~130 (median).
     index_min_score: int = 20
     # Every Nth clip the index answers is checked with Shazam too; 0 turns it off.

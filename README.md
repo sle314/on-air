@@ -26,6 +26,7 @@ uv run audio-scraper load                           # results into Postgres; saf
                                                     # says what's new (--all lists every change)
 uv run audio-scraper load --offline                 # the same, without fetching song details
 uv run audio-scraper migrate                        # only the migrations, loading nothing
+uv run audio-scraper pipeline-login                 # give a login of its own the schema (hosting)
 uv run audio-scraper compare <link>... [--gaps]     # ask ACRCloud too, and show what each found
 ```
 
@@ -317,9 +318,16 @@ connects, neither of which survives the pooled address.
 
 1. **Neon:** create a project in Frankfurt (AWS `eu-central-1`, next to the site's `fra1` in
    `site/vercel.json`) and copy the owner's direct address.
-2. **Load:** copy `pipeline/.env.hosted.example` to `pipeline/.env.hosted`, fill in that
-   address, and run `uv run --env-file .env.hosted audio-scraper load` from `pipeline/`. It
-   migrates the empty database and loads everything; plain `load` keeps going to the local one.
+2. **Load:** copy `pipeline/.env.hosted.example` to `pipeline/.env.hosted`. Put the owner's
+   address in `AUDIO_SCRAPER_ADMIN_DATABASE_URL`, and in `AUDIO_SCRAPER_DATABASE_URL` the same
+   address with the pipeline's own login, `audio_scraper_pipeline`, and a long random
+   password of your choosing. From `pipeline/`, run
+   `uv run --env-file .env.hosted audio-scraper pipeline-login` once: it migrates the database
+   as the owner, then makes that login and hands it every table, view and function, so
+   loading and migrating never need the owner, who can also manage roles and databases. Run
+   it again to change the password. Then remove the admin address from the file, and
+   `uv run --env-file .env.hosted audio-scraper load` loads everything; plain `load` keeps
+   going to the local one.
 3. **The site's login:** copy `site/.env.hosted.example` to `site/.env.hosted`, choose a long
    password for the site's login, and run `pnpm db:reader:hosted` from `site/`.
 4. **Vercel:** import the repository with `site` as its root directory and these environment
@@ -345,8 +353,8 @@ connects, neither of which survives the pooled address.
    `engines` says.
    Before each build, a job of its own runs `audio-scraper migrate` against Neon, so a
    push that needs a new table or column doesn't wait for your next load. Give it the
-   owner's direct address as a fourth secret, `MIGRATE_DATABASE_URL`, with
-   `sslmode=verify-full` (the address in `pipeline/.env.hosted` works as it is); without
+   pipeline's login from step 2 as a fourth secret, `MIGRATE_DATABASE_URL`: the
+   `AUDIO_SCRAPER_DATABASE_URL` in `pipeline/.env.hosted`, as it is; without
    it the step is skipped with a warning. If a load holds the database for more than five
    minutes, the deploy fails and says so; re-run it once the load is done. The site still
    live meets the new schema before its own new code does, so a migration must keep the
@@ -362,6 +370,12 @@ connects, neither of which survives the pooled address.
    visitor. Set the site's address as a repository variable with
    `gh variable set SITE_URL`; without it the check is skipped with a warning. To check by
    hand: `node site/scripts/check-pages.ts https://<site>`.
+8. **Rate limit:** the lists that open in place (`/api/children`, `/api/highlights`) answer
+   any address, so a script trying many could keep the database busy. In Vercel, the
+   project's **Firewall → Configure → New Rule**: if **Request Path** starts with `/api/`,
+   then **Rate Limit**, fixed window, 60 seconds, 120 requests, keyed by IP, answering
+   **Too Many Requests**; then **Publish**. Someone clicking can't come near that. Hobby
+   includes one such rule and a million allowed requests a month.
 
 **Redeploying and rolling back.** To deploy again, re-run the failed run in Actions, or
 run `gh workflow run deploy` to check and deploy the tip of `main`. Don't run
