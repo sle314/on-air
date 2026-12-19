@@ -52,20 +52,20 @@ class MusicBrainzFacts:
         self._store = store
         self._lookups = lookups
         self._chosen = chosen
-        self.skipped = 0
+        self.complete = True
 
     async def song_facts(self, tracks: Iterable[Track]) -> dict[str, SongFacts]:
         songs = list(tracks)
         data = read_musicbrainz(self._store)
         if self._lookups and not await _refresh(self._store, songs, self._lookups, data):
-            self.skipped += 1
+            self.complete = False
         return {track.key: facts for track in songs if (facts := data.song_facts(track))}
 
     async def artist_facts(self, names: Iterable[str]) -> dict[str, ArtistFacts]:
         wanted = {name_key(name): name for name in names if name_key(name)}
         data = read_musicbrainz(self._store, self._chosen)
         if self._lookups and not await _refresh_names(self._store, wanted, self._lookups, data):
-            self.skipped += 1
+            self.complete = False
         return {key: facts for key, name in wanted.items() if (facts := data.artist_facts(name))}
 
 

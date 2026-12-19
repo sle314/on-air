@@ -88,7 +88,7 @@ async def test_a_failed_query_is_not_saved_and_is_asked_again(
     store = JsonStore(tmp_path)
     refused = WikidataCountries(store, Refusing({}))
     assert await refused.artist_countries([artist("Q1")]) == {}
-    assert refused.skipped == 1
+    assert not refused.complete
     assert store.read(WIKIDATA_PLACES) is None
     assert [r.message for r in caplog.records] == ["wikidata_places_skipped"]
     lookups = Lookups({"Q1": [place("P495", "RS")]})

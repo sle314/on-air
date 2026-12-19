@@ -138,12 +138,12 @@ async def test_a_failed_lookup_stops_there_and_is_asked_again_next_time(
     broken = FakeMusicBrainz(failing={failing})
     skipping = MusicBrainzFacts(store, broken)
     found = await skipping.song_facts([song(ISRC)])
-    assert (broken.asked, skipping.skipped) == (asked, 1)
+    assert (broken.asked, skipping.complete) == (asked, False)
     assert found[f"k{ISRC}"].artists[0].country is None
     lookups = FakeMusicBrainz()
     complete = MusicBrainzFacts(store, lookups)
     found = await complete.song_facts([song(ISRC)])
-    assert (lookups.asked, complete.skipped) == (asked_again, 0)
+    assert (lookups.asked, complete.complete) == (asked_again, True)
     assert found == {f"k{ISRC}": EKV_FACTS}
 
 
@@ -154,7 +154,7 @@ async def test_lookups_failing_in_a_row_leave_the_rest_for_the_next_load(tmp_pat
     await facts.song_facts([song(isrc) for isrc in isrcs])
     assert down.asked[:MAX_FAILURES_IN_A_ROW] == isrcs[:MAX_FAILURES_IN_A_ROW]
     assert not set(isrcs[MAX_FAILURES_IN_A_ROW:]) & set(down.asked)
-    assert facts.skipped == 1
+    assert not facts.complete
 
 
 async def test_artists_saved_before_links_were_asked_for_are_asked_again(tmp_path) -> None:
@@ -500,10 +500,10 @@ async def test_an_interrupted_run_keeps_what_it_was_told(tmp_path) -> None:
     assert read_musicbrainz(store).recordings.keys() == set(isrcs[:2])
 
 
-async def test_a_failed_search_by_name_counts_as_skipped(tmp_path) -> None:
+async def test_a_failed_search_by_name_leaves_the_facts_incomplete(tmp_path) -> None:
     facts = MusicBrainzFacts(JsonStore(tmp_path), FakeMusicBrainz(failing={"name:Azra"}))
     assert await facts.artist_facts(["Azra"]) == {}
-    assert facts.skipped == 1
+    assert not facts.complete
 
 
 @pytest.mark.parametrize(

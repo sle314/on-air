@@ -166,7 +166,7 @@ async def test_facts_stay_as_loaded_until_a_complete_fetch_follows_damage(
     _, facts = await catalog_and_facts(settings, JsonStore(settings.catalog_dir), offline=True)
     assert facts is None
 
-    online(monkeypatch, FakeDetails({}), NoFacts(skipped=1))
+    online(monkeypatch, FakeDetails({}), NoFacts(complete=False))
     _, facts = await catalog_and_facts(settings, JsonStore(settings.catalog_dir), offline=False)
     assert facts is None
 

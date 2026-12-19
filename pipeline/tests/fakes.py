@@ -134,11 +134,11 @@ class FakeArtists:
 
 
 class NoFacts:
-    """Fact sources that know nothing, recording what they were asked about, and count as
-    many failed lookups as told."""
+    """Fact sources that know nothing, recording what they were asked about, and complete
+    unless told otherwise."""
 
-    def __init__(self, *, skipped: int = 0) -> None:
-        self.skipped = skipped
+    def __init__(self, *, complete: bool = True) -> None:
+        self.complete = complete
         self.songs: list[Track] = []
         self.names: list[str] = []
         self.pictured: list[ArtistFacts] = []

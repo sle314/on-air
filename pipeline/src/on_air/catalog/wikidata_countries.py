@@ -42,7 +42,7 @@ class WikidataCountries:
     def __init__(self, store: JsonStore, lookups: WikidataPlaceLookups | None) -> None:
         self._store = store
         self._lookups = lookups
-        self.skipped = 0
+        self.complete = True
 
     async def artist_countries(self, artists: Iterable[ArtistFacts]) -> dict[str, str]:
         places = self._store.read_cache(WIKIDATA_PLACES) or {}
@@ -74,4 +74,4 @@ class WikidataCountries:
                     autosave.changed()
         except httpx.HTTPError, ValidationError:
             LOG.warning("wikidata_places_skipped", exc_info=True)
-            self.skipped += 1
+            self.complete = False

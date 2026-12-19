@@ -62,7 +62,7 @@ class KnownFacts:
 
 
 class SongFactsSource(Protocol):
-    skipped: int
+    complete: bool
 
     async def song_facts(self, tracks: Iterable[Track]) -> dict[str, SongFacts]:
         """What is known about each song, by track key."""
@@ -70,7 +70,7 @@ class SongFactsSource(Protocol):
 
 
 class ArtistFactsSource(Protocol):
-    skipped: int
+    complete: bool
 
     async def artist_facts(self, names: Iterable[str]) -> dict[str, ArtistFacts]:
         """What is known about artists by name alone, by folded name; only a name that
@@ -79,7 +79,7 @@ class ArtistFactsSource(Protocol):
 
 
 class ArtistImageSource(Protocol):
-    skipped: int
+    complete: bool
 
     async def artist_images(self, artists: Iterable[ArtistFacts]) -> dict[str, ArtistImage]:
         """A photo for each artist that has one, by one of its ids as "service:id"."""
@@ -87,7 +87,7 @@ class ArtistImageSource(Protocol):
 
 
 class ArtistCountrySource(Protocol):
-    skipped: int
+    complete: bool
 
     async def artist_countries(self, artists: Iterable[ArtistFacts]) -> dict[str, str]:
         """The state today of each artist with no country that this source can place, by
@@ -123,7 +123,7 @@ async def gather_facts(
 
 @dataclass(frozen=True, slots=True)
 class FactSources:
-    """Each source counts in skipped the lookups that failed, to be asked again next time."""
+    """A source whose lookups failed is not complete: they are asked again next time."""
 
     songs: SongFactsSource
     artists: ArtistFactsSource
@@ -133,4 +133,4 @@ class FactSources:
     @property
     def complete(self) -> bool:
         sources = (self.songs, self.artists, self.images, self.countries)
-        return not any(source.skipped for source in sources)
+        return all(source.complete for source in sources)
