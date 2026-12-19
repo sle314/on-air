@@ -15,6 +15,7 @@ export function HighlightsTab({
   inTurn,
   episodes,
   inRange,
+  focusAmong,
 }: {
   query: StatsQuery;
   scope: StatsScope;
@@ -23,6 +24,7 @@ export function HighlightsTab({
   inTurn: SongTurn[];
   episodes: number;
   inRange: ScopeEpisode[];
+  focusAmong: string[] | null;
 }) {
   const { songs, artistSongs, artists, picked } = input;
   const { focus } = picked;
@@ -31,7 +33,13 @@ export function HighlightsTab({
     // Keyed so a filter change, a client navigation, drops rows loaded for the old filters.
     <PanelScope key={base} base={base}>
       {focus ? (
-        <FocusHighlights focus={focus} scope={scope} inRange={inRange} songs={artistSongs} />
+        <FocusHighlights
+          focus={focus}
+          scope={scope}
+          inRange={inRange}
+          songs={artistSongs}
+          among={focusAmong}
+        />
       ) : (
         <Highlights
           songs={songs}

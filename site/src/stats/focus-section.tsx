@@ -72,9 +72,12 @@ export async function FocusHighlights({
   scope,
   inRange,
   songs,
+  among,
 }: {
   focus: Focus;
   scope: StatsScope;
+  /** The songs the filters keep, to list among; null when they keep every song. */
+  among: string[] | null;
   /** The analysed episodes of the range, which tell which episodes aired in a row. */
   inRange: ScopeEpisode[];
   songs: SongStat[];
@@ -88,8 +91,8 @@ export async function FocusHighlights({
   const recordings = focusRecordings(focus);
   const [years, alongside, around, links, ends] = await Promise.all([
     airingsByYear(scope, recordings.counted),
-    airedAlongside(scope, recordings.counted, LISTED),
-    recordings.song ? neighbours(scope, recordings.song, LISTED) : null,
+    airedAlongside(scope, recordings.counted, among, LISTED),
+    recordings.song ? neighbours(scope, recordings.song, among, LISTED) : null,
     episodeLinks(scope),
     episodeEnds(scope),
   ]);

@@ -174,6 +174,9 @@ describe("statsView", () => {
     expect(view({}, "highlights").pairsAmong).toBeNull();
     expect(view({ genre: "Rock" }, "highlights").pairsAmong).toEqual(["Balkan"]);
     expect(view({ country: "GB" }, "highlights").pairsAmong).toEqual([]);
+    expect(view({}, "highlights").focusAmong).toBeNull();
+    expect(view({ genre: "Rock" }, "highlights").focusAmong).toEqual(["Balkan"]);
+    expect(view({ country: "GB" }, "highlights").focusAmong).toBeNull();
   });
 
   it("offers the countries of the listed songs and artists, and none without any", () => {

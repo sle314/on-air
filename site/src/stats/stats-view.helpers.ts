@@ -189,6 +189,8 @@ export function statsView({
     emptyNote,
     highlights: emptyNote === null && tab === "highlights" ? input : null,
     // Unfiltered, every song of the scope pairs, so the query needs no list to keep.
+    // A picked song's neighbours count every country, as its own songs do.
+    focusAmong: filtersSongs(query) ? input.artistSongs.map((song) => song.recording) : null,
     pairsAmong:
       filtersSongs(query) || query.countries.length > 0
         ? input.songs.map((song) => song.recording)

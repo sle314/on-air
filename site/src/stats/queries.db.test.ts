@@ -142,7 +142,7 @@ describe.skipIf(skipWithoutDatabase)("stats for a scope", () => {
       { year: 2025, count: 2 },
       { year: 2026, count: 1 },
     ]);
-    const around = await neighbours({ show }, hand, 10);
+    const around = await neighbours({ show }, hand, null, 10);
     expect(name(around.before)).toEqual([
       ["Somebody To Love – Queen", 2],
       ["Texas Sun – Khruangbin & Leon Bridges", 1],
@@ -151,13 +151,19 @@ describe.skipIf(skipWithoutDatabase)("stats for a scope", () => {
       ["Texas Sun – Khruangbin & Leon Bridges", 1],
       ["Кукавица – Цеца", 1],
     ]);
-    expect(name(await airedAlongside({ show }, [hand], 10))).toEqual([
+    expect(name(await airedAlongside({ show }, [hand], null, 10))).toEqual([
       ["Somebody To Love – Queen", 2],
     ]);
-    expect(await airedAlongside({ show }, [], 10)).toEqual([]);
-    const limited = await neighbours({ show }, hand, 1);
+    expect(await airedAlongside({ show }, [hand], [hand], 10)).toEqual([]);
+    expect(await airedAlongside({ show }, [], null, 10)).toEqual([]);
+    const limited = await neighbours({ show }, hand, null, 1);
     expect(name(limited.before)).toEqual([["Somebody To Love – Queen", 2]]);
     expect(name(limited.after)).toHaveLength(1);
+    // Kept to one song, a list of one still finds it below the top.
+    const texas = songs.find((song) => song.title === "Texas Sun")?.recording ?? "";
+    const filtered = await neighbours({ show }, hand, [texas], 1);
+    expect(name(filtered.before)).toEqual([["Texas Sun – Khruangbin & Leon Bridges", 1]]);
+    expect(name(filtered.after)).toEqual([["Texas Sun – Khruangbin & Leon Bridges", 1]]);
     const links = (await episodeLinks({ show }))
       .filter((link) => link.recording === hand)
       .toSorted((a, b) => a.episode - b.episode);

@@ -1,4 +1,4 @@
-import { sql } from "drizzle-orm";
+import { type SQL, sql } from "drizzle-orm";
 import { cacheLoadedData } from "@/db/cache";
 import { rows } from "@/db/client";
 import type { StatsScope } from "@/db/scope";
@@ -205,15 +205,18 @@ export interface SongCount {
   count: number;
 }
 
-/** Other songs aired in at least two of the episodes `recordings` aired in, by how many;
- * one shared episode says nothing, as every song of a long episode would share it. */
+/** Other songs aired in at least two of the episodes `recordings` aired in, by how many, of
+ * the `among` recordings only when given; one shared episode says nothing, as every song of a
+ * long episode would share it. */
 export async function airedAlongside(
   scope: StatsScope,
   recordings: string[],
+  among: string[] | null,
   limit: number,
 ): Promise<SongCount[]> {
   "use cache";
   cacheLoadedData();
+  const kept = among === null ? sql`true` : inList(sql`recording`, among);
   return rows<SongCount>(sql`
     with ${airedOnce(scope)}
     select recording, count(*)::int as count
@@ -222,6 +225,7 @@ export async function airedAlongside(
         select episode_id from aired where ${inList(sql`recording`, recordings)}
     )
       and not ${inList(sql`recording`, recordings)}
+      and ${kept}
     group by recording
     having count(*) >= 2
     order by count desc, recording
@@ -250,14 +254,18 @@ export interface Neighbours {
   after: SongCount[];
 }
 
-/** The songs aired right before and right after `recording`, most often first. */
+/** The songs aired right before and right after `recording`, most often first, of the
+ * `among` recordings only when given. The order is the episode's own, so a filter never makes
+ * a song a neighbour that had another between them. */
 export async function neighbours(
   scope: StatsScope,
   recording: string,
+  among: string[] | null,
   limit: number,
 ): Promise<Neighbours> {
   "use cache";
   cacheLoadedData();
+  const kept = (side: SQL) => (among === null ? sql`true` : inList(side, among));
   const found = await rows<SongCount & { side: "before" | "after" }>(sql`
     with ordered as (
         select
@@ -271,20 +279,28 @@ export async function neighbours(
               and e.id in (select episode_id from airings where recording = ${recording})
         ))
         window running as (partition by a.episode_id order by a.start_s, a.recording)
+    ), counted as (
+        select 'before' as side, before as recording, count(*)::int as count
+        -- A song aired twice in a row would otherwise be its own neighbour.
+        from ordered
+        where recording = ${recording} and before <> ${recording} and ${kept(sql`before`)}
+        group by before
+        union all
+        select 'after', after, count(*)::int
+        from ordered
+        where recording = ${recording} and after <> ${recording} and ${kept(sql`after`)}
+        group by after
     )
-    select 'before' as side, before as recording, count(*)::int as count
-    -- A song aired twice in a row would otherwise be its own neighbour.
-    from ordered where recording = ${recording} and before <> ${recording}
-    group by before
-    union all
-    select 'after', after, count(*)::int
-    from ordered where recording = ${recording} and after <> ${recording}
-    group by after
+    select side, recording, count
+    from (
+        select *, row_number() over (partition by side order by count desc, recording) as place
+        from counted
+    ) ranked
+    where place <= ${limit}
     order by count desc, recording`);
   const side = (name: "before" | "after") =>
     found
       .filter((row) => row.side === name)
-      .slice(0, limit)
       .map(({ recording: r, count }) => ({ recording: r, count }));
   return { before: side("before"), after: side("after") };
 }
