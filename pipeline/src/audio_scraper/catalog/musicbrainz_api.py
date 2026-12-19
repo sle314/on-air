@@ -37,7 +37,8 @@ class MusicBrainz:
 
     async def recordings(self, isrc: str) -> list[Record]:
         answer = await self._get(f"isrc/{isrc}", inc="artist-credits+releases")
-        return _records(answer, "recordings")
+        # Saved with the key even when there are none, so the answer never looks out of date.
+        return [{"releases": [], **record} for record in _records(answer, "recordings")]
 
     async def artist(self, mbid: str) -> Record | None:
         return await self._get(f"artist/{mbid}", inc="url-rels")
