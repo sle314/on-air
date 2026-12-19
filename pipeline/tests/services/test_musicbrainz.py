@@ -492,6 +492,8 @@ async def test_a_failed_search_by_name_counts_as_skipped(tmp_path) -> None:
         ([musicbrainz_release("1990", "DE")], None),
         ([{"date": "1986", "country": "RS"}], "RS"),
         ([], None),
+        ([musicbrainz_release("1986", "GB"), musicbrainz_release("1986-02-01", "US")], None),
+        ([musicbrainz_release("1986-03-01", "GB"), musicbrainz_release("1987", "US")], "GB"),
     ],
     ids=[
         "earliest",
@@ -503,6 +505,8 @@ async def test_a_failed_search_by_name_counts_as_skipped(tmp_path) -> None:
         "first-missing",
         "no-events",
         "no-releases",
+        "a-year-and-a-day-in-it",
+        "a-day-in-the-year",
     ],
 )
 def test_a_recording_is_first_released_where_only_its_earliest_releases_came_out(
@@ -510,6 +514,14 @@ def test_a_recording_is_first_released_where_only_its_earliest_releases_came_out
 ) -> None:
     raw = musicbrainz_recording("r", released="1986", releases=releases)
     assert Recording.model_validate(raw).first_released_in == place
+
+
+def test_a_release_dated_by_its_year_alone_leaves_a_dated_first_release_unplaced() -> None:
+    releases = [musicbrainz_release("1986-03-01", "GB"), musicbrainz_release("1986", "US")]
+    raw = musicbrainz_recording("r", released="1986-03-01", releases=releases)
+    assert Recording.model_validate(raw).first_released_in is None
+    raw = musicbrainz_recording("r", released="1986-03-01", releases=releases[:1])
+    assert Recording.model_validate(raw).first_released_in == "GB"
 
 
 async def test_isrcs_asked_before_releases_were_asked_for_are_asked_again(tmp_path) -> None:

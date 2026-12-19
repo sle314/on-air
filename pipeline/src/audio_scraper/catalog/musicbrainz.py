@@ -1,7 +1,6 @@
 from collections import defaultdict
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
-from datetime import date
 from functools import cached_property
 from typing import Protocol
 
@@ -49,13 +48,14 @@ class Release(Lenient):
     country: str | None = None
     events: list[ReleaseEvent] = Field(default_factory=list, alias="release-events")
 
-    def where_and_when(self) -> list[tuple[date, str | None]]:
-        """Each dated time and place it came out, the release's own when it lists none."""
+    def where_and_when(self) -> list[tuple[str, str | None]]:
+        """Each dated time and place it came out, the release's own when it lists none, dated
+        as MusicBrainz dates it: "1985", "1985-05" or "1985-05-12"."""
         found = [
             (event.when, event.area.codes[0] if event.area and event.area.codes else None)
             for event in self.events
         ] or [(self.when, self.country)]
-        return [(day, place) for when, place in found if (day := release_day(when))]
+        return [(when, place) for when, place in found if when and release_day(when)]
 
 
 class Recording(Lenient):
@@ -70,11 +70,17 @@ class Recording(Lenient):
         """The state its first release came out in, Yugoslavia and Czechoslovakia included.
         None when unsure: releases that day came out in several places, or worldwide, or
         the releases listed miss the first one."""
-        first = release_day(self.first_release_date)
+        first = self.first_release_date
         events = [event for release in self.releases for event in release.where_and_when()]
-        if first is None or not events or min(day for day, _ in events) != first:
+        if not first or release_day(first) is None or not events:
             return None
-        places = {place for day, place in events if day == first}
+        # Compared at the first release's precision: a release dated by its year alone can't
+        # be placed before or after one dated to the day in that year.
+        if any(len(when) < len(first) and first.startswith(when) for when, _ in events):
+            return None
+        if min(when[: len(first)] for when, _ in events) != first:
+            return None
+        places = {place for when, place in events if when[: len(first)] == first}
         place = places.pop() if len(places) == 1 else None
         return place if place and place not in _NOT_RELEASE_STATES else None
 
