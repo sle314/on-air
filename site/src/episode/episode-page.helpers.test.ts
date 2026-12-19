@@ -31,6 +31,7 @@ const song: TracklistEntry = {
   artist: "Azra",
   songKey: "azra balkan",
   coverUrl: null,
+  edition: null,
   artists: [],
   startS: 120,
 };

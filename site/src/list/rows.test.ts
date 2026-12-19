@@ -13,6 +13,7 @@ const song = {
   artist: "Khruangbin & Leon Bridges",
   songKey: "khruangbin leon bridges|texas sun",
   coverUrl: "https://is1-ssl.mzstatic.com/kb.jpg",
+  edition: null,
   artists: [
     { id: 1, name: "Khruangbin", nameKey: "khruangbin", slug: "khruangbin" },
     { id: 2, name: "Leon Bridges", nameKey: "leon bridges", slug: "leon-bridges-2" },
@@ -53,6 +54,11 @@ describe("songRow", () => {
     });
     const row = songRow(song, t, { at: "appears at ~12:00", key: "720-7" });
     expect(row).toMatchObject({ at: "appears at ~12:00", key: "720-7", count: undefined });
+  });
+
+  it("names its album and year first when another recording has the same title", () => {
+    const twin = { ...song, edition: "Živa Pička, 2009", lastAired: "2026-01-09" };
+    expect(songRow(twin, t).detail).toBe("Živa Pička, 2009 · last Jan 9, 2026");
   });
 });
 

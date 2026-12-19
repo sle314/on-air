@@ -76,6 +76,7 @@ export function songRow(
     at: options.at,
     artists: linked.length > 0 ? linked : undefined,
     detail: joined(
+      song.edition ?? undefined,
       linked.length > 0 ? undefined : song.artist,
       song.lastAired ? t("show.lastAired", { date: airDate(song.lastAired) }) : undefined,
     ),

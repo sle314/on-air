@@ -84,7 +84,26 @@ RED_RIGHT_HAND = track(
     genre="Alternative",
     label="Mute",
 )
-CECA = track("cc", "Цеца", "Кукавица", isrc="RSA010600001", apple_artist_id="40981218")
+CECA = track(
+    "cc",
+    "Цеца",
+    "Кукавица",
+    isrc="RSA010600001",
+    apple_artist_id="40981218",
+    album="Идентитет",
+    released="2006",
+)
+# The same title recorded again under its own ISRC, aired only in the guest mix: the two
+# count apart, each named by its album.
+CECA_LIVE = track(
+    "cl",
+    "Цеца",
+    "Кукавица",
+    isrc="RSA011300001",
+    apple_artist_id="40981218",
+    album="Live",
+    released="2013",
+)
 # Without a cover, and its artist without a photo, so pages fall back to placeholders.
 BANGS = track(
     "bg",
@@ -157,7 +176,10 @@ RUNS: dict[Episode, tuple[list[TrackPlay], tuple[float, ...]]] = {
         [at(SOMEBODY, 60, 252), at(RED_RIGHT_HAND, 1200, 1392), at(CECA, 3000, 3192)],
         (),
     ),
-    UNLISTED: ([at(COVER_VERSION, 0, 192), at(NAMESAKE, 600, 792)], (300.0,)),
+    UNLISTED: (
+        [at(COVER_VERSION, 0, 192), at(NAMESAKE, 600, 792), at(CECA_LIVE, 1200, 1392)],
+        (300.0,),
+    ),
 }
 
 
@@ -181,6 +203,7 @@ MB_RECORDINGS_BY_ISRC = {
     "RSA010600001": [mb_recording("mb-cc", "2006", ("mb-ceca", "Ceca"))],
     "YUA018500001": [mb_recording("mb-db", "1985", ("mb-db", "Đorđe Balašević"))],
     "GBUM70000001": [],
+    "RSA011300001": [],
     "AUQ000000001": [mb_recording("mb-qn", "2001", ("mb-queen-au", "Queen"))],
 }
 MB_ARTISTS_BY_ID = {

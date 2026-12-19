@@ -15,6 +15,7 @@ const song: SongMatch = {
   artist: "Azra",
   songKey: "azra balkan",
   coverUrl: null,
+  edition: null,
   artists: [],
   plays: 3,
 };

@@ -31,6 +31,7 @@ const song: SongStat = {
   artist: "Azra",
   songKey: "azra balkan",
   coverUrl: null,
+  edition: null,
   artists: [],
   recording: "r1",
   countries: ["HR"],

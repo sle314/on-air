@@ -45,6 +45,7 @@ const song = (
   artist: songKey,
   songKey,
   coverUrl: null,
+  edition: null,
   artists: credited.map((nameKey, index) => ({
     id: index + 1,
     name: nameKey,

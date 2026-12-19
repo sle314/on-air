@@ -59,7 +59,7 @@ describe.skipIf(skipWithoutDatabase)("artists", () => {
   it("opens artists with non-Latin names or names that fold to nothing, with their main show", async () => {
     expect(await getArtist(artistId("цеца"))).toMatchObject({
       nameKey: "цеца",
-      plays: 2,
+      plays: 3,
       mainShow: "sample-show",
     });
     expect(await getArtist(artistId("artist"))).toMatchObject({ nameKey: "", plays: 1 });
@@ -93,11 +93,7 @@ describe.skipIf(skipWithoutDatabase)("artists", () => {
   });
 
   it("lists the most aired artists first, ties by address", async () => {
-    expect(await mostAiredArtistSlugs(3)).toEqual([
-      "nick-cave-the-bad-seeds",
-      "queen",
-      "aretha-franklin",
-    ]);
+    expect(await mostAiredArtistSlugs(3)).toEqual(["nick-cave-the-bad-seeds", "queen", "цеца"]);
     expect((await mostAiredArtistSlugs(100)).toSorted()).toEqual(
       (await creditedArtistSlugs()).toSorted(),
     );

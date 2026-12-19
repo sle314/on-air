@@ -14,11 +14,19 @@ describe.skipIf(skipWithoutDatabase)("search", () => {
   it("finds songs however they are accented, cased or punctuated, or under any copy's name", async () => {
     expect(await songs("BALASEVIC")).toEqual(["Đorđe Balašević / Ne lomite mi bagrenje"]);
     expect(await songs("djordje")).toEqual(["Đorđe Balašević / Ne lomite mi bagrenje"]);
-    expect(await songs("кукавица")).toEqual(["Цеца / Кукавица"]);
+    expect(await songs("кукавица")).toEqual(["Цеца / Кукавица", "Цеца / Кукавица"]);
     expect(await songs("giuliani down")).toEqual(["!!! / Me and Giuliani Down by the School Yard"]);
     expect(await songs("remastered 2011")).toEqual(["Queen / Somebody To Love"]);
     // An underscore is a letter here, not a LIKE wildcard.
     expect(await songs("_")).toEqual([]);
+  });
+
+  it("names the album and year of songs only where another recording has the same title", async () => {
+    const editions = async (query: string) =>
+      (await searchSongs(nameKey(query), ANY)).rows.map((song) => song.edition);
+    expect((await editions("кукавица")).toSorted()).toEqual(["Live, 2013", "Идентитет, 2006"]);
+    expect(await editions("texas sun")).toEqual([null]);
+    expect(await editions("somebody to love live")).toEqual([null]);
   });
 
   it("matches across artist and title, most played first", async () => {

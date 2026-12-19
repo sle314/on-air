@@ -35,9 +35,9 @@ describe.skipIf(skipWithoutDatabase)("pages built ahead", () => {
     expect(artists.map(({ ref }) => ref)).toEqual([
       "nick-cave-the-bad-seeds",
       "queen",
+      "цеца",
       "aretha-franklin",
       "khruangbin",
-      "leon-bridges",
     ]);
     for (const id of ids(episodes)) expect(await getEpisode(id)).toBeDefined();
     for (const { ref } of songs) {

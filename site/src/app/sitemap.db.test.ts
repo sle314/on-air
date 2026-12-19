@@ -65,6 +65,7 @@ describe.skipIf(skipWithoutDatabase)("sitemap", () => {
         `${site}/songs/queen-somebody-to-love`,
         `${site}/songs/queen-somebody-to-love-live`,
         `${site}/songs/%D1%86%D0%B5%D1%86%D0%B0-%D0%BA%D1%83%D0%BA%D0%B0%D0%B2%D0%B8%D1%86%D0%B0`,
+        `${site}/songs/%D1%86%D0%B5%D1%86%D0%B0-%D0%BA%D1%83%D0%BA%D0%B0%D0%B2%D0%B8%D1%86%D0%B0-2`,
         `${site}/artists/aretha-franklin`,
         `${site}/artists/artist`,
         `${site}/artists/djordje-balasevic`,

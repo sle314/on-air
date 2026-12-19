@@ -40,5 +40,26 @@
     "start_s": 600.0,
     "end_s": 792.0,
     "hits": 3
+  },
+  {
+    "track": {
+      "key": "shazam:cl",
+      "title": "Кукавица",
+      "artist": "Цеца",
+      "isrc": "RSA011300001",
+      "album": "Live",
+      "label": null,
+      "released": "2013",
+      "url": null,
+      "genre": null,
+      "cover_url": "https://is1-ssl.mzstatic.com/image/thumb/sample/cl/400x400cc.jpg",
+      "preview_url": null,
+      "apple_track_id": null,
+      "apple_album_id": null,
+      "apple_artist_id": "40981218"
+    },
+    "start_s": 1200.0,
+    "end_s": 1392.0,
+    "hits": 3
   }
 ]

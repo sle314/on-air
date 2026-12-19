@@ -9,6 +9,7 @@ export const songStat = (title: string, fields: Partial<SongStat> = {}): SongSta
   artist: "Artist",
   songKey: title,
   coverUrl: null,
+  edition: null,
   artists: [],
   countries: [],
   plays: 1,

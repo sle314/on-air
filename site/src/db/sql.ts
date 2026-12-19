@@ -107,13 +107,23 @@ export const SONG_SLUG = sql`(
     select s.slug from recording_slugs s where s.recording = r.recording
 ) as slug`;
 
+/** The album and year of the display copy, only when another recording has the very same
+ * artist and title (a live take or a reissue under its own ISRC), so the two can be told apart. */
+const EDITION = sql`
+    case when exists (
+        select from tracks twin
+        where twin.version_key = display.version_key and twin.song_key = display.song_key
+            and twin.recording <> r.recording and display.version_key <> ''
+    ) then nullif(concat_ws(', ', nullif(display.album, ''), left(display.released, 4)), '')
+    end as edition`;
+
 /** What every song row shows: its display copy's title, credit, slug key and cover, and its
  * credited artists. `r` is a `recordings` row and `display` its display copy in `tracks`; a
- * grouped query must group by `r.recording` too. */
+ * grouped query must group by `r.recording` and `display.id` too. */
 export const SONG_COLUMNS = sql`
     r.track_id::int as "trackId", ${SONG_SLUG}, r.title, r.artist,
     display.song_key as "songKey", r.cover_url as "coverUrl",
-    ${artistsOf(sql`r.recording`)} as artists`;
+    ${artistsOf(sql`r.recording`)} as artists, ${EDITION}`;
 
 /** The earliest known release of any copy of the recording `r`: "1985", "1985-05" or
  * "1985-05-12". */
@@ -138,6 +148,8 @@ export interface SongSummary {
   songKey: string;
   coverUrl: string | null;
   artists: CreditedArtist[];
+  /** Album and year, e.g. "Živa Pička, 2009", when another recording shares the title. */
+  edition: string | null;
 }
 
 /** The cover of the first song of the artist `ar` that has one, standing in for a photo. */

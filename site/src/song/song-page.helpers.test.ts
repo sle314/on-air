@@ -41,6 +41,7 @@ const version: SongVersion = {
   artist: "Azra",
   songKey: "azra balkan live",
   coverUrl: null,
+  edition: null,
   artists: [],
   plays: 4,
 };
