@@ -11,7 +11,11 @@
       "Edit(**/.env.admin)",
       "Edit(**/.env.hosted)",
       "Bash(git push)",
-      "Bash(git push *)"
+      "Bash(git push *)",
+      "Bash(git -C * push)",
+      "Bash(git -C * push *)",
+      "Bash(git -c * push)",
+      "Bash(git -c * push *)"
     ]
   },
   "hooks": {
