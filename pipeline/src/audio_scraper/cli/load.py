@@ -44,8 +44,8 @@ def load_command(
     # A hosted database is migrated only by the deploy, once the migration has passed its checks.
     if applied and not local:
         console.print(
-            f"[red]This database still needs migrations: {', '.join(applied)}. Push them and let"
-            " the deploy apply them, or run `audio-scraper migrate`, then load again.[/red]"
+            f"[red]This database still needs migrations: {', '.join(applied)}. Push them, let"
+            " the deploy apply them once they pass the checks, then load again.[/red]"
         )
         raise typer.Exit(1)
     # No connection is held while fetching, so a slow fetch never holds the load lock either.
