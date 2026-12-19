@@ -5,6 +5,7 @@ import {
   BarLabel,
   BarsTable,
   BarTrack,
+  BarValue,
   QuietBar,
   ShareBar,
   ShareName,
@@ -71,7 +72,7 @@ export function Bars({
           bar.opens ? (
             <PanelDetails
               key={bar.key}
-              trigger={<BarShape height={bar.height} short={bar.short} />}
+              trigger={<BarShape height={bar.height} short={bar.short} shown={bar.shown} />}
               title={bar.opens.title}
               subject={bar.opens.subject}
               label={bar.title}
@@ -79,7 +80,7 @@ export function Bars({
             />
           ) : (
             <QuietBar key={bar.key} title={bar.title}>
-              <BarShape height={bar.height} short={bar.short} />
+              <BarShape height={bar.height} short={bar.short} shown={bar.shown} />
             </QuietBar>
           ),
         )}
@@ -104,9 +105,18 @@ export function Bars({
   );
 }
 
-function BarShape({ height, short }: { height: string; short: string }) {
+function BarShape({
+  height,
+  short,
+  shown,
+}: {
+  height: string;
+  short: string;
+  shown: string | null;
+}) {
   return (
     <>
+      {shown !== null && <BarValue>{shown}</BarValue>}
       <BarTrack>
         <BarFill height={height} />
       </BarTrack>

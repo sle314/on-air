@@ -146,6 +146,7 @@ describe("ageBars", () => {
         short: "2026",
         name: "2026",
         title: t("yearAge", { year: "2026", age: 1 }),
+        shown: "1 yr",
         value: 1,
       },
     ]);

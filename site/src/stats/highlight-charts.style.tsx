@@ -68,8 +68,22 @@ export function BarFill({ height }: { height: string }) {
   );
 }
 
+/** Every bar has one, empty or not, so all are drawn in the same height; a year under a
+ * narrow month's bar runs past it into its unlabelled neighbours. */
 export function BarLabel({ children }: { children: string }) {
-  return <span className="pt-1 text-center text-[10px] text-muted-foreground">{children}</span>;
+  return (
+    <span className="h-4 shrink-0 whitespace-nowrap pt-1 text-center text-[10px] leading-none text-muted-foreground">
+      {children}
+    </span>
+  );
+}
+
+export function BarValue({ children }: { children: string }) {
+  return (
+    <span className="h-4 shrink-0 whitespace-nowrap text-center text-[10px] text-muted-foreground tabular-nums">
+      {children}
+    </span>
+  );
 }
 
 /** A bar with nothing to open, laid out as an opening one's trigger is. */

@@ -21,6 +21,8 @@ export interface Bar {
   name: string;
   /** Shown on hover, e.g. "1980s: 12 airings". */
   title: string;
+  /** Printed on the bar, when its height alone says too little, e.g. "14 yrs". */
+  shown?: string;
   value: number;
   opens?: Opened;
 }
@@ -66,6 +68,7 @@ export function barsView(bars: Bar[]) {
   const most = Math.max(...bars.map((bar) => bar.value));
   return bars.map((bar) => ({
     ...bar,
+    shown: bar.shown ?? null,
     height: most > 0 ? `${(bar.value / most) * 100}%` : "0%",
     opens: bar.opens && bar.value > 0 ? bar.opens : null,
   }));
@@ -105,5 +108,7 @@ export const ageBars = (found: YearAge[], t: HighlightText): Bar[] =>
     short: String(year),
     name: String(year),
     title: t("yearAge", { year: String(year), age }),
+    // Ages differ by a year or two, which heights alone hardly show.
+    shown: t("ageShort", { age }),
     value: age,
   }));
