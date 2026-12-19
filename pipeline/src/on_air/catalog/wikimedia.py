@@ -215,7 +215,7 @@ class WikimediaImages:
                 for batch in batched(names, FILES_PER_QUERY, strict=False):
                     files.update(await lookups.files(batch))
                     autosave.changed()
-        except httpx.HTTPError:
+        except httpx.HTTPError, ValidationError:
             LOG.warning("wikimedia_lookup_skipped", exc_info=True)
             self.skipped += 1
 

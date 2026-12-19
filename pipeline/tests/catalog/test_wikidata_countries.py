@@ -59,7 +59,7 @@ def artist(item: str | None, country: str | None = None) -> ArtistFacts:
     return ArtistFacts(name="Someone", ids=ids, country=country)
 
 
-async def test_asks_only_about_artists_with_no_country_once(tmp_path) -> None:
+async def test_asks_only_about_artists_with_no_country_until_one_state_is_found(tmp_path) -> None:
     store = JsonStore(tmp_path)
     lookups = Lookups({"Q1": [place("P495", "RS")], "Q2": [place("P27", "HR")]})
     artists = [artist("Q1"), artist("Q2", country="SI"), artist("Q3"), artist(None)]
@@ -67,6 +67,11 @@ async def test_asks_only_about_artists_with_no_country_once(tmp_path) -> None:
     assert found == {"wikidata:Q1": "RS"}
     assert lookups.asked == [["Q1", "Q3"]]
     assert store.read(WIKIDATA_PLACES) == {"Q1": [place("P495", "RS")], "Q3": []}
+    # Q3 had nothing yet, so it is asked again; Q1's state stands.
+    later = Lookups({"Q3": [place("P27", "SI")]})
+    found = await WikidataCountries(store, later).artist_countries(artists)
+    assert found == {"wikidata:Q1": "RS", "wikidata:Q3": "SI"}
+    assert later.asked == [["Q3"]]
     again = Lookups({})
     assert await WikidataCountries(store, again).artist_countries(artists) == found
     assert again.asked == []

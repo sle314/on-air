@@ -4,6 +4,7 @@ from functools import partial
 from itertools import batched
 
 import httpx
+from pydantic import ValidationError
 
 from on_air.answers import Lenient, Record
 from on_air.catalog.countries import GONE_STATES
@@ -53,9 +54,10 @@ class WikidataCountries:
             }
         )
         if self._lookups:
-            await self._refresh(
-                self._lookups, [item for item in items if item not in places], places
-            )
+            # One that gave no state is asked again: Wikidata items are filled in, and merged
+            # ones answer nothing under their old id.
+            unsettled = [item for item in items if not state_today(places.get(item, []))]
+            await self._refresh(self._lookups, unsettled, places)
         return {
             f"wikidata:{item}": state
             for item in items
@@ -70,6 +72,6 @@ class WikidataCountries:
                 for batch in batched(unasked, ITEMS_PER_QUERY, strict=False):
                     places.update(await lookups.places(batch))
                     autosave.changed()
-        except httpx.HTTPError:
+        except httpx.HTTPError, ValidationError:
             LOG.warning("wikidata_places_skipped", exc_info=True)
             self.skipped += 1

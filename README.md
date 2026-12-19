@@ -120,6 +120,7 @@ An artist MusicBrainz knows but places nowhere gets its state from Wikidata, thr
 MusicBrainz links it to (saved in `pipeline/data/catalog/wikimedia/places.json`): its own country
 (origin, citizenship) when that names one state that exists today, else the state today of where
 it began (where a band formed, where a person was born), again only when that is one state.
+An item that gave no state is asked again on each load, as Wikidata gets filled in.
 For the artists this misses, `on-air no-country` lists those with no country after the last
 load, and [`pipeline/artists.toml`](pipeline/artists.toml), kept by hand, gives one its MusicBrainz
 artist (used before any search, for an artist no song of its own ties) or its country outright
