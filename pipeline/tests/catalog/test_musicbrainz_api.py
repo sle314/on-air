@@ -4,11 +4,11 @@ import httpx
 import pytest
 import respx
 
-from audio_scraper.catalog.musicbrainz_api import API, MAX_ATTEMPTS, MusicBrainz
-from audio_scraper.domain.models import Track
-from audio_scraper.services.musicbrainz import MusicBrainzFacts
-from audio_scraper.storage import MB_RECORDINGS, JsonStore
-from audio_scraper.throttle import Throttle
+from on_air.catalog.musicbrainz_api import API, MAX_ATTEMPTS, MusicBrainz
+from on_air.domain.models import Track
+from on_air.services.musicbrainz import MusicBrainzFacts
+from on_air.storage import MB_RECORDINGS, JsonStore
+from on_air.throttle import Throttle
 from tests.factories import ISRC, musicbrainz_found, musicbrainz_recording
 
 
@@ -49,7 +49,7 @@ async def test_a_busy_answer_is_asked_again_without_slowing_the_pace() -> None:
     assert [raw["id"] for raw in found] == ["rec-1"]
     assert route.call_count == 3
     assert throttle.interval_s == 0.01
-    assert route.calls.last.request.headers["User-Agent"].startswith("audio-scraper/")
+    assert route.calls.last.request.headers["User-Agent"].startswith("on-air/")
     assert route.calls.last.request.url.params["inc"] == "artist-credits+releases"
 
 

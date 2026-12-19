@@ -4,17 +4,17 @@ from pathlib import Path
 
 import pytest
 
-from audio_scraper.answers import Record
-from audio_scraper.catalog.facts import (
+from on_air.answers import Record
+from on_air.catalog.facts import (
     FactSources,
     KnownFacts,
 )
-from audio_scraper.catalog.store import read_catalog
-from audio_scraper.config import Settings
-from audio_scraper.domain.models import Track
-from audio_scraper.services import catalog as catalog_service
-from audio_scraper.services.catalog import catalog_and_facts, played_tracks, refresh_catalog
-from audio_scraper.storage import ARTIST_NAMES, MB_ARTISTS, MB_RECORDINGS, PLAYS, JsonStore
+from on_air.catalog.store import read_catalog
+from on_air.config import Settings
+from on_air.domain.models import Track
+from on_air.services import catalog as catalog_service
+from on_air.services.catalog import catalog_and_facts, played_tracks, refresh_catalog
+from on_air.storage import ARTIST_NAMES, MB_ARTISTS, MB_RECORDINGS, PLAYS, JsonStore
 from tests.factories import play, track
 from tests.fakes import FakeArtists, FakeDetails, NoFacts
 

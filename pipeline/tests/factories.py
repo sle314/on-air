@@ -5,13 +5,13 @@ import psycopg
 from psycopg import sql
 from pydantic import JsonValue
 
-from audio_scraper.answers import Record
-from audio_scraper.catalog.facts import ArtistImage
-from audio_scraper.config import Settings
-from audio_scraper.domain.models import ClipResult, Episode, Match, ReferenceTrack, Track, TrackPlay
-from audio_scraper.params import AnalysisParams
-from audio_scraper.runs import RunRecord
-from audio_scraper.storage import EPISODE, PLAYS, RUN, JsonStore, episode_dir
+from on_air.answers import Record
+from on_air.catalog.facts import ArtistImage
+from on_air.config import Settings
+from on_air.domain.models import ClipResult, Episode, Match, ReferenceTrack, Track, TrackPlay
+from on_air.params import AnalysisParams
+from on_air.runs import RunRecord
+from on_air.storage import EPISODE, PLAYS, RUN, JsonStore, episode_dir
 
 CLIP_S = 12.0
 STEP_S = 30.0

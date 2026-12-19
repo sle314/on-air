@@ -4,12 +4,12 @@ from pathlib import Path
 
 import httpx
 
-from audio_scraper.catalog.facts import ArtistFacts, ArtistImage, SongFacts
-from audio_scraper.catalog.shazam import TrackDetailsError
-from audio_scraper.domain.models import Episode, Match, ReferenceTrack, Track
-from audio_scraper.recognition.base import RecognitionError
-from audio_scraper.sources.base import ReferenceUnavailableError
-from audio_scraper.throttle import Throttle
+from on_air.catalog.facts import ArtistFacts, ArtistImage, SongFacts
+from on_air.catalog.shazam import TrackDetailsError
+from on_air.domain.models import Episode, Match, ReferenceTrack, Track
+from on_air.recognition.base import RecognitionError
+from on_air.sources.base import ReferenceUnavailableError
+from on_air.throttle import Throttle
 from tests.factories import episode, track
 
 FAIL = "!fail"

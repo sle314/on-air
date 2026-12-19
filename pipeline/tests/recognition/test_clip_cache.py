@@ -2,8 +2,8 @@ from pathlib import Path
 
 import pytest
 
-from audio_scraper.recognition.clip_cache import ClipCache
-from audio_scraper.storage import CLIPS, JsonStore
+from on_air.recognition.clip_cache import ClipCache
+from on_air.storage import CLIPS, JsonStore
 from tests.factories import clips
 
 

@@ -1,13 +1,13 @@
 import pytest
 
-from audio_scraper.audio.ffmpeg import FFmpegError
-from audio_scraper.config import Settings
-from audio_scraper.domain.models import ClipStatus, Match
-from audio_scraper.recognition.base import RecognizerUnavailableError
-from audio_scraper.services import analyze as analyze_module
-from audio_scraper.services.analyze import analyze
-from audio_scraper.services.report import render_report
-from audio_scraper.storage import CLIPS, EVALUATION, PLAYS, RUN, JsonStore, episode_dir
+from on_air.audio.ffmpeg import FFmpegError
+from on_air.config import Settings
+from on_air.domain.models import ClipStatus, Match
+from on_air.recognition.base import RecognizerUnavailableError
+from on_air.services import analyze as analyze_module
+from on_air.services.analyze import analyze
+from on_air.services.report import render_report
+from on_air.storage import CLIPS, EVALUATION, PLAYS, RUN, JsonStore, episode_dir
 from tests.conftest import make_context
 from tests.factories import SCAN_ANSWERS, SCAN_PARAMS, SCAN_URL, reference, track
 from tests.fakes import FAIL, FakeRecognizer, FakeSource, no_progress

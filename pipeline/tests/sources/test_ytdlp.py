@@ -6,20 +6,20 @@ import pytest
 from pydantic import JsonValue
 from yt_dlp.utils import DownloadError
 
-from audio_scraper.audio import download as download_module
-from audio_scraper.domain.models import Episode, ReferenceTrack
-from audio_scraper.services.first_seen import FirstSeenDates
-from audio_scraper.sources.base import ReferenceUnavailableError
-from audio_scraper.sources.ytdlp import mapping
-from audio_scraper.sources.ytdlp import source as source_module
-from audio_scraper.sources.ytdlp.mapping import Info, to_episode, to_reference_tracks
-from audio_scraper.sources.ytdlp.source import (
+from on_air.audio import download as download_module
+from on_air.domain.models import Episode, ReferenceTrack
+from on_air.services.first_seen import FirstSeenDates
+from on_air.sources.base import ReferenceUnavailableError
+from on_air.sources.ytdlp import mapping
+from on_air.sources.ytdlp import source as source_module
+from on_air.sources.ytdlp.mapping import Info, to_episode, to_reference_tracks
+from on_air.sources.ytdlp.source import (
     MAX_DEPTH,
     YtDlpSource,
     extract_info,
     extract_options,
 )
-from audio_scraper.storage import EPISODES, JsonStore
+from on_air.storage import EPISODES, JsonStore
 from tests.fakes import UNTHROTTLED, FakeClock
 
 VIDEO = "https://www.youtube.com/watch?v=set1"

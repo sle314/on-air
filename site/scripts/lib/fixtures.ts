@@ -38,7 +38,7 @@ export async function loadSampleDatabase(adminUrl: string, name: string): Promis
   );
   const databaseUrl = withDatabase(adminUrl, name);
   try {
-    execFileSync("uv", ["run", "--project", "../pipeline", "audio-scraper", "load", "--offline"], {
+    execFileSync("uv", ["run", "--project", "../pipeline", "on-air", "load", "--offline"], {
       cwd: SITE,
       // The load's summary goes to stderr too, so a skipped run is explained where it fails.
       stdio: ["ignore", process.stderr, "inherit"],

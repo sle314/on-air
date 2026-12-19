@@ -1,6 +1,6 @@
 ---
 name: add-site-query
-description: Use before adding or changing a database query in the audio-scraper site (a `queries.ts` in a feature folder of site/src/), or any page data that comes from Postgres. Covers plain SQL through Drizzle, caching until the next load, counting airings, and the database test each query needs.
+description: Use before adding or changing a database query in the on-air site (a `queries.ts` in a feature folder of site/src/), or any page data that comes from Postgres. Covers plain SQL through Drizzle, caching until the next load, counting airings, and the database test each query needs.
 ---
 
 # Adding a site query

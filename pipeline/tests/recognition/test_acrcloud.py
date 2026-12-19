@@ -7,15 +7,15 @@ import pytest
 import respx
 from pydantic import SecretStr
 
-from audio_scraper.recognition.acrcloud import (
+from on_air.recognition.acrcloud import (
     ACRCloudRecognizer,
     BudgetSpentError,
     Credentials,
     RequestBudget,
 )
-from audio_scraper.recognition.base import RecognitionError, RecognizerUnavailableError
-from audio_scraper.storage import Artifact, JsonStore, UnreadableArtifactError
-from audio_scraper.throttle import Throttle
+from on_air.recognition.base import RecognitionError, RecognizerUnavailableError
+from on_air.storage import Artifact, JsonStore, UnreadableArtifactError
+from on_air.throttle import Throttle
 
 HOST = "identify-eu-west-1.acrcloud.com"
 URL = f"https://{HOST}/v1/identify"

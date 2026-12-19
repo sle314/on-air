@@ -1,9 +1,9 @@
 from pathlib import Path
 
-from audio_scraper.domain.models import ClipResult
-from audio_scraper.fingerprint.index import FingerprintIndex
-from audio_scraper.recognition.local import IndexRecognizer
-from audio_scraper.recognition.lookup import ClipLookup
+from on_air.domain.models import ClipResult
+from on_air.fingerprint.index import FingerprintIndex
+from on_air.recognition.local import IndexRecognizer
+from on_air.recognition.lookup import ClipLookup
 from tests.fakes import FAIL, FakeRecognizer
 
 

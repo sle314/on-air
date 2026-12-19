@@ -2,11 +2,11 @@ from pathlib import Path
 
 import pytest
 
-from audio_scraper.audio.ffmpeg import decode_samples, extract_clip
-from audio_scraper.domain.models import ClipResult, ClipStatus, Match
-from audio_scraper.fingerprint.index import FingerprintIndex, IndexEntry
-from audio_scraper.recognition.index_answers import answered_by_index
-from audio_scraper.recognition.local import IndexRecognizer, LocalFirst
+from on_air.audio.ffmpeg import decode_samples, extract_clip
+from on_air.domain.models import ClipResult, ClipStatus, Match
+from on_air.fingerprint.index import FingerprintIndex, IndexEntry
+from on_air.recognition.index_answers import answered_by_index
+from on_air.recognition.local import IndexRecognizer, LocalFirst
 from tests.factories import track
 from tests.fakes import FAIL, FakeRecognizer
 

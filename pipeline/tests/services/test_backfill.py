@@ -5,11 +5,11 @@ from pathlib import Path
 import pytest
 from yt_dlp.utils import DownloadError
 
-from audio_scraper.config import Settings
-from audio_scraper.domain.models import Episode
-from audio_scraper.params import AnalysisParams
-from audio_scraper.recognition.base import RecognizerUnavailableError
-from audio_scraper.services.backfill import (
+from on_air.config import Settings
+from on_air.domain.models import Episode
+from on_air.params import AnalysisParams
+from on_air.recognition.base import RecognizerUnavailableError
+from on_air.services.backfill import (
     FAILURES,
     GIVE_UP_AFTER,
     BackfillOptions,
@@ -18,7 +18,7 @@ from audio_scraper.services.backfill import (
     backfill,
     newest_first,
 )
-from audio_scraper.storage import RUN, JsonStore, episode_dir
+from on_air.storage import RUN, JsonStore, episode_dir
 from tests.conftest import make_context
 from tests.factories import episode
 from tests.fakes import FAIL, FakeRecognizer, FakeSource

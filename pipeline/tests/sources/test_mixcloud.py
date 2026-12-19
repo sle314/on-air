@@ -4,10 +4,10 @@ import httpx
 import pytest
 import respx
 
-from audio_scraper.sources.base import ReferenceUnavailableError
-from audio_scraper.sources.mixcloud.client import API_URL, GRAPHQL_URL, MixcloudClient
-from audio_scraper.sources.mixcloud.mapping import key_from_url
-from audio_scraper.sources.mixcloud.source import MixcloudSource
+from on_air.sources.base import ReferenceUnavailableError
+from on_air.sources.mixcloud.client import API_URL, GRAPHQL_URL, MixcloudClient
+from on_air.sources.mixcloud.mapping import key_from_url
+from on_air.sources.mixcloud.source import MixcloudSource
 from tests.factories import episode
 from tests.fakes import UNTHROTTLED, FakeClock
 

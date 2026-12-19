@@ -1,5 +1,5 @@
 [project]
-name = "audio-scraper"
+name = "on-air"
 version = "0.1.0"
 description = "Finds the songs played in audio episodes and builds per-show tracklists."
 requires-python = ">=3.14"
@@ -21,7 +21,7 @@ dependencies = [
 ]
 
 [project.scripts]
-audio-scraper = "audio_scraper.cli:app"
+on-air = "on_air.cli:app"
 
 [build-system]
 requires = ["uv_build>=0.9.26,<0.10.0"]
@@ -61,7 +61,7 @@ ignore = [
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "PLR2004", "ANN", "INP001", "ASYNC240"]
-"src/audio_scraper/cli/**" = ["PLR0913"]  # each command-line option is a Typer parameter
+"src/on_air/cli/**" = ["PLR0913"]  # each command-line option is a Typer parameter
 
 [tool.ty.environment]
 python-version = "3.14"
@@ -69,7 +69,7 @@ python-version = "3.14"
 [tool.pytest]
 minversion = "9.0"
 testpaths = ["tests"]
-addopts = ["--strict-markers", "--strict-config", "--numprocesses=auto", "--cov=audio_scraper", "--cov-report=term-missing:skip-covered"]
+addopts = ["--strict-markers", "--strict-config", "--numprocesses=auto", "--cov=on_air", "--cov-report=term-missing:skip-covered"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 

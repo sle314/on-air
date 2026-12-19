@@ -67,7 +67,7 @@ jobs:
           fi
           # An address copied from a Mac's .env.hosted names macOS's certificate bundle.
           [ -e /etc/ssl/cert.pem ] || sudo ln -s /etc/ssl/certs/ca-certificates.crt /etc/ssl/cert.pem
-          uv run --frozen --no-sync audio-scraper migrate
+          uv run --frozen --no-sync on-air migrate
         env:
           AUDIO_SCRAPER_DATABASE_URL: ${{ secrets.MIGRATE_DATABASE_URL }}
           PGSSLROOTCERT: /etc/ssl/certs/ca-certificates.crt

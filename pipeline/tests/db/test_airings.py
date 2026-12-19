@@ -2,9 +2,9 @@ import psycopg
 import pytest
 from tests.factories import listed, released, rows, write_run
 
-from audio_scraper.config import Settings
-from audio_scraper.db.load import load_all
-from audio_scraper.domain.models import TrackPlay
+from on_air.config import Settings
+from on_air.db.load import load_all
+from on_air.domain.models import TrackPlay
 
 ISRC = "GBUM71405411"
 

@@ -22,22 +22,22 @@ from tests.factories import (
 from tests.fakes import FakeArtists, FakeDetails, NoFacts
 from typer.testing import CliRunner
 
-from audio_scraper.catalog.facts import (
+from on_air.catalog.facts import (
     ArtistFacts,
     FactSources,
     KnownFacts,
     SongFacts,
 )
-from audio_scraper.catalog.store import Catalog
-from audio_scraper.cli import app
-from audio_scraper.config import Settings
-from audio_scraper.db.catalog import TrackWriter
-from audio_scraper.db.load import load_all
-from audio_scraper.db.lock import LOAD_LOCK, exclusive_load
-from audio_scraper.db.migrate import MIGRATIONS, is_local, is_local_address, migrate
-from audio_scraper.evaluation.score import evaluate
-from audio_scraper.services import catalog as catalog_service
-from audio_scraper.storage import (
+from on_air.catalog.store import Catalog
+from on_air.cli import app
+from on_air.config import Settings
+from on_air.db.catalog import TrackWriter
+from on_air.db.load import load_all
+from on_air.db.lock import LOAD_LOCK, exclusive_load
+from on_air.db.migrate import MIGRATIONS, is_local, is_local_address, migrate
+from on_air.evaluation.score import evaluate
+from on_air.services import catalog as catalog_service
+from on_air.storage import (
     ARTIST_NAMES,
     EPISODE,
     EPISODES,
@@ -1166,7 +1166,7 @@ def test_a_failed_migration_keeps_the_earlier_ones_and_is_tried_again(
 ) -> None:
     (tmp_path / "0001_first.sql").write_text("create table first (id int);")
     (tmp_path / "0002_broken.sql").write_text("create table second (id int); select 1 / 0;")
-    monkeypatch.setattr("audio_scraper.db.migrate.MIGRATIONS", tmp_path)
+    monkeypatch.setattr("on_air.db.migrate.MIGRATIONS", tmp_path)
     with psycopg.connect(database_url, autocommit=True) as conn:
         with pytest.raises(psycopg.errors.DivisionByZero):
             migrate(conn)
@@ -1192,7 +1192,7 @@ def test_the_migrate_command_applies_only_what_is_missing(database_url: str) -> 
 def test_the_migrate_command_gives_up_while_a_load_holds_the_database(
     database_url: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr("audio_scraper.cli.migrate.LOAD_WAIT", timedelta(milliseconds=200))
+    monkeypatch.setattr("on_air.cli.migrate.LOAD_WAIT", timedelta(milliseconds=200))
     with psycopg.connect(database_url, autocommit=True) as loading, exclusive_load(loading):
         result = CliRunner().invoke(app, ["migrate"])
         assert result.exit_code == 1, result.output
@@ -1204,7 +1204,7 @@ def test_the_migrate_command_gives_up_while_a_load_holds_the_database(
 def test_a_load_never_migrates_a_hosted_database(
     database_url: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr("audio_scraper.cli.load.is_local", lambda _conn: False)
+    monkeypatch.setattr("on_air.cli.load.is_local", lambda _conn: False)
     refused = CliRunner().invoke(app, ["load", "--offline"])
     assert refused.exit_code == 1, refused.output
     assert "still needs migrations: 0001_initial.sql" in refused.output

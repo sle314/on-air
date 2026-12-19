@@ -3,8 +3,8 @@ import pytest
 import respx
 from pydantic import JsonValue
 
-from audio_scraper.http import paced_request_json, retry_after_s
-from audio_scraper.throttle import Throttle
+from on_air.http import paced_request_json, retry_after_s
+from on_air.throttle import Throttle
 
 
 @pytest.mark.parametrize(

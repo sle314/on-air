@@ -1,4 +1,4 @@
-# Working on audio-scraper
+# Working on on-air
 
 Finds the songs played in radio shows and DJ mixes (mainly Mixcloud) and shows per-show
 tracklists and statistics. `README.md` explains how everything works; read the part you are
@@ -41,7 +41,7 @@ what it can't fix: fix it before moving on.
 Project skills in `.claude/skills/`. Load the matching one before starting that work:
 
 - **`add-migration`**: before any change to the database schema (tables, columns, views,
-  grants) or `pipeline/src/audio_scraper/db/migrations/`.
+  grants) or `pipeline/src/on_air/db/migrations/`.
 - **`add-site-query`**: before adding or changing a site query (`site/src/<feature>/queries.ts`).
 
 `site/AGENTS.md` is written by `next dev`; leave it as it is. This Next.js is newer than
@@ -54,7 +54,7 @@ most training data: read `site/node_modules/next/dist/docs/` before using a Next
 - **Files are the source of truth.** `analyze` writes JSON under `pipeline/data/runs/`; `load`
   upserts it into Postgres and is safe to repeat. Fix data by fixing the pipeline and
   reloading, never by editing rows by hand.
-- **Migrations are plain SQL** in `pipeline/src/audio_scraper/db/migrations/`, applied by
+- **Migrations are plain SQL** in `pipeline/src/on_air/db/migrations/`, applied by
   `load` (local databases only), `migrate`, and the deploy before each build. Add a new numbered file; never edit one already applied. Don't use drizzle-kit
   generate or migrate: Drizzle only reads.
 - **The site's schema is pulled, not written.** After a migration, `pnpm db:pull` updates
@@ -67,7 +67,7 @@ most training data: read `site/node_modules/next/dist/docs/` before using a Next
 
 ## Outside services
 
-- Go through the shared HTTP client (`pipeline/src/audio_scraper/http.py`: timeout, user
+- Go through the shared HTTP client (`pipeline/src/on_air/http.py`: timeout, user
   agent, retries) and the throttle (`throttle.py`), which backs off when a service refuses.
 - Never get around a service's limits: no extra accounts, rotating IPs, or unofficial
   wrappers to beat rate limits or trials (Shazam, ACRCloud and any other).

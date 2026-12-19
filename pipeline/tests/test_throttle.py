@@ -2,9 +2,9 @@ from pathlib import Path
 
 import pytest
 
-from audio_scraper.config import Settings
-from audio_scraper.context import shazam_throttle
-from audio_scraper.throttle import SharedPace, Throttle
+from on_air.config import Settings
+from on_air.context import shazam_throttle
+from on_air.throttle import SharedPace, Throttle
 from tests.fakes import FakeClock
 
 

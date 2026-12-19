@@ -4,17 +4,17 @@ import httpx
 import pytest
 import respx
 
-from audio_scraper.catalog import wikimedia
-from audio_scraper.catalog.facts import ArtistFacts
-from audio_scraper.catalog.wikimedia import (
+from on_air.catalog import wikimedia
+from on_air.catalog.facts import ArtistFacts
+from on_air.catalog.wikimedia import (
     COMMONS_API,
     WIKIDATA_SPARQL,
     Record,
     Wikimedia,
     WikimediaImages,
 )
-from audio_scraper.storage import WIKIDATA_PORTRAITS, WIKIMEDIA_FILES, JsonStore
-from audio_scraper.throttle import Throttle
+from on_air.storage import WIKIDATA_PORTRAITS, WIKIMEDIA_FILES, JsonStore
+from on_air.throttle import Throttle
 from tests.factories import IMAGE
 from tests.fakes import FakeClock
 
@@ -106,7 +106,7 @@ async def test_asks_about_many_artists_and_files_at_once() -> None:
     assert files == {"Balasevic_2009.jpg": file_page(), "Gone.jpg": None}
     titles = commons.calls.last.request.url.params["titles"]
     assert titles == "File:Balasevic_2009.jpg|File:Gone.jpg"
-    assert commons.calls.last.request.headers["User-Agent"].startswith("audio-scraper/")
+    assert commons.calls.last.request.headers["User-Agent"].startswith("on-air/")
 
 
 async def test_a_refused_batch_keeps_what_came_before_and_is_asked_again(tmp_path) -> None:

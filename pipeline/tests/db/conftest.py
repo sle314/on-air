@@ -7,8 +7,8 @@ import pytest
 from psycopg import sql
 from psycopg.conninfo import make_conninfo
 
-from audio_scraper.config import LOCAL_DATABASE_URL
-from audio_scraper.db.migrate import migrate
+from on_air.config import LOCAL_DATABASE_URL
+from on_air.db.migrate import migrate
 
 
 @pytest.fixture(scope="session")

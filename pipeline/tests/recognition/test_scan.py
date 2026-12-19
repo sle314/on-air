@@ -1,5 +1,5 @@
-from audio_scraper.domain.models import ClipResult, ClipStatus
-from audio_scraper.recognition.scan import scan
+from on_air.domain.models import ClipResult, ClipStatus
+from on_air.recognition.scan import scan
 from tests.factories import clips
 
 

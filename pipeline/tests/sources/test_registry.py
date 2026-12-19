@@ -1,6 +1,6 @@
 import pytest
 
-from audio_scraper.sources.registry import SourceRegistry, UnsupportedSourceError
+from on_air.sources.registry import SourceRegistry, UnsupportedSourceError
 from tests.fakes import FakeSource
 
 

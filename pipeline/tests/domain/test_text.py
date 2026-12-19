@@ -1,6 +1,6 @@
 import pytest
 
-from audio_scraper.domain.text import artist_match_key, fold, format_clock, normalize_name
+from on_air.domain.text import artist_match_key, fold, format_clock, normalize_name
 
 
 def test_fold_strips_accents_and_case() -> None:

@@ -1,7 +1,7 @@
 import fcntl
 from pathlib import Path
 
-from audio_scraper.locks import file_lock
+from on_air.locks import file_lock
 
 
 def test_a_free_lock_is_taken_without_waiting(tmp_path: Path) -> None:

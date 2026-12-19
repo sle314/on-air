@@ -4,12 +4,12 @@ from pathlib import Path
 
 import pytest
 
-from audio_scraper.config import Settings
-from audio_scraper.domain.models import Episode
-from audio_scraper.params import AnalysisParams
-from audio_scraper.services.analyze import analyze
-from audio_scraper.services.backfill import BackfillOptions, backfill
-from audio_scraper.sources.local import LocalSource, content_id
+from on_air.config import Settings
+from on_air.domain.models import Episode
+from on_air.params import AnalysisParams
+from on_air.services.analyze import analyze
+from on_air.services.backfill import BackfillOptions, backfill
+from on_air.sources.local import LocalSource, content_id
 from tests.conftest import TONE_SECONDS, make_context
 from tests.fakes import FakeRecognizer, no_progress
 

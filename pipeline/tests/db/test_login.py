@@ -8,8 +8,8 @@ from psycopg.conninfo import make_conninfo
 from tests.factories import rows
 from typer.testing import CliRunner
 
-from audio_scraper.cli import app
-from audio_scraper.db.login import READER_GROUP
+from on_air.cli import app
+from on_air.db.login import READER_GROUP
 
 OWNERS = """
 select distinct owner::regrole::text from (

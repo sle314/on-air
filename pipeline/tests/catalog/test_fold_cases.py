@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from audio_scraper.domain.text import name_key
+from on_air.domain.text import name_key
 
 # The site folds search input the same way; its tests read the same cases.
 FIXTURE = Path(__file__).parent.parent / "fixtures" / "fold_cases.json"

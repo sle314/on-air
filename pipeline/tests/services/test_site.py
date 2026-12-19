@@ -5,8 +5,8 @@ import pytest
 import respx
 from pydantic import SecretStr
 
-from audio_scraper.config import Settings
-from audio_scraper.services.site import refresh_site
+from on_air.config import Settings
+from on_air.services.site import refresh_site
 
 REFRESH_URL = "https://site.example/api/refresh"
 

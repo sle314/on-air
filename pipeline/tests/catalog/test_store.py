@@ -1,7 +1,7 @@
 from pathlib import Path
 
-from audio_scraper.catalog.store import Catalog, read_catalog
-from audio_scraper.storage import ARTIST_NAMES, TRACK_DETAILS, JsonStore
+from on_air.catalog.store import Catalog, read_catalog
+from on_air.storage import ARTIST_NAMES, TRACK_DETAILS, JsonStore
 from tests.factories import track
 
 

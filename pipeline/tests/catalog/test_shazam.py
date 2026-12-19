@@ -2,7 +2,7 @@ import pytest
 from pydantic import JsonValue
 from shazamio.exceptions import BadContentType
 
-from audio_scraper.catalog.shazam import ShazamDetails, TrackDetailsError
+from on_air.catalog.shazam import ShazamDetails, TrackDetailsError
 from tests.factories import SHAZAM_TRACK
 from tests.fakes import UNTHROTTLED
 

@@ -3,7 +3,7 @@ from datetime import date
 
 import pytest
 
-from audio_scraper.domain.dates import parse_title_date, resolve_air_date, weekly_dates
+from on_air.domain.dates import parse_title_date, resolve_air_date, weekly_dates
 
 FRIDAY = calendar.FRIDAY
 

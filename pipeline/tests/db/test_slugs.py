@@ -1,6 +1,6 @@
 import pytest
 
-from audio_scraper.db.slugs import slug_of, unique_slugs
+from on_air.db.slugs import slug_of, unique_slugs
 
 
 @pytest.mark.parametrize(

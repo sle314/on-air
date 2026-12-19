@@ -3,14 +3,14 @@ from pathlib import Path
 import pytest
 from shazamio_core import Recognizer
 
-from audio_scraper.audio import ffmpeg, schedule
-from audio_scraper.audio.ffmpeg import FFmpegError, extract_clip, probe_duration
-from audio_scraper.audio.schedule import ClipSchedule
-from audio_scraper.config import Settings
-from audio_scraper.context import create_shazam_http, open_context
-from audio_scraper.params import AnalysisParams
-from audio_scraper.recognition.local import LocalFirst
-from audio_scraper.recognition.shazam import ShazamRecognizer
+from on_air.audio import ffmpeg, schedule
+from on_air.audio.ffmpeg import FFmpegError, extract_clip, probe_duration
+from on_air.audio.schedule import ClipSchedule
+from on_air.config import Settings
+from on_air.context import create_shazam_http, open_context
+from on_air.params import AnalysisParams
+from on_air.recognition.local import LocalFirst
+from on_air.recognition.shazam import ShazamRecognizer
 from tests.conftest import TONE_SECONDS
 
 

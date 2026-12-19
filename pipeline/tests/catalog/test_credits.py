@@ -1,7 +1,7 @@
 import pytest
 
-from audio_scraper.catalog.credits import Credit, credited, recording_key, version_key
-from audio_scraper.domain.models import Track
+from on_air.catalog.credits import Credit, credited, recording_key, version_key
+from on_air.domain.models import Track
 from tests.factories import track
 
 

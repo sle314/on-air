@@ -4,13 +4,13 @@ import httpx
 import pytest
 from pydantic import JsonValue
 
-from audio_scraper.answers import Record
-from audio_scraper.catalog.facts import ArtistFacts, SongFacts
-from audio_scraper.catalog.musicbrainz import Area, MusicBrainzData, Recording
-from audio_scraper.domain.models import Track
-from audio_scraper.domain.text import name_key
-from audio_scraper.services.musicbrainz import MusicBrainzFacts, read_musicbrainz
-from audio_scraper.storage import MB_AREAS, MB_ARTISTS, MB_RECORDINGS, JsonStore
+from on_air.answers import Record
+from on_air.catalog.facts import ArtistFacts, SongFacts
+from on_air.catalog.musicbrainz import Area, MusicBrainzData, Recording
+from on_air.domain.models import Track
+from on_air.domain.text import name_key
+from on_air.services.musicbrainz import MusicBrainzFacts, read_musicbrainz
+from on_air.storage import MB_AREAS, MB_ARTISTS, MB_RECORDINGS, JsonStore
 from tests.factories import (
     EKV,
     ISRC,

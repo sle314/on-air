@@ -1,8 +1,8 @@
 import pytest
 
-from audio_scraper.aggregation.plays import aggregate
-from audio_scraper.domain.models import ClipStatus
-from audio_scraper.params import AggregationParams
+from on_air.aggregation.plays import aggregate
+from on_air.domain.models import ClipStatus
+from on_air.params import AggregationParams
 from tests.factories import CLIP_S, STEP_S, clips
 
 PARAMS = AggregationParams(min_hits=2, max_gap=1)

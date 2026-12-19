@@ -8,14 +8,14 @@ import pytest
 from tests.conftest import SONG_SECONDS
 from tests.factories import track
 
-from audio_scraper.fingerprint import index as index_module
-from audio_scraper.fingerprint.index import (
+from on_air.fingerprint import index as index_module
+from on_air.fingerprint.index import (
     FORMAT_FILE,
     SETTLED_FILE,
     FingerprintIndex,
     IndexEntry,
 )
-from audio_scraper.fingerprint.landmarks import (
+from on_air.fingerprint.landmarks import (
     FFT_SIZE,
     FORMAT,
     HOP,

@@ -3,10 +3,10 @@ from pydantic import JsonValue
 from shazamio.exceptions import BadContentType, FailedDecodeJson, RateLimited
 from shazamio_core import SignatureError
 
-from audio_scraper.recognition.base import RecognitionError
-from audio_scraper.recognition.shazam import ShazamRecognizer
-from audio_scraper.recognition.shazam_answer import UnexpectedAnswerError, parse_answer
-from audio_scraper.throttle import Throttle
+from on_air.recognition.base import RecognitionError
+from on_air.recognition.shazam import ShazamRecognizer
+from on_air.recognition.shazam_answer import UnexpectedAnswerError, parse_answer
+from on_air.throttle import Throttle
 from tests.factories import SHAZAM_TRACK
 from tests.fakes import UNTHROTTLED
 

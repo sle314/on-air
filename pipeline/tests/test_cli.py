@@ -9,17 +9,17 @@ import respx
 from typer.testing import CliRunner
 from yt_dlp.utils import DownloadError
 
-from audio_scraper.cli import analyze as analyze_cli
-from audio_scraper.cli import app, runtime
-from audio_scraper.cli.logs import ExtraFormatter
-from audio_scraper.config import Settings
-from audio_scraper.context import Context
-from audio_scraper.domain.models import ClipResult, Episode, Match
-from audio_scraper.params import AnalysisParams
-from audio_scraper.recognition.base import RecognizerUnavailableError
-from audio_scraper.runs import RunRecord
-from audio_scraper.services import backfill as backfill_service
-from audio_scraper.storage import CLIPS, EPISODE, PLAYS, RUN, JsonStore, episode_dir
+from on_air.cli import analyze as analyze_cli
+from on_air.cli import app, runtime
+from on_air.cli.logs import ExtraFormatter
+from on_air.config import Settings
+from on_air.context import Context
+from on_air.domain.models import ClipResult, Episode, Match
+from on_air.params import AnalysisParams
+from on_air.recognition.base import RecognizerUnavailableError
+from on_air.runs import RunRecord
+from on_air.services import backfill as backfill_service
+from on_air.storage import CLIPS, EPISODE, PLAYS, RUN, JsonStore, episode_dir
 from tests.conftest import make_context
 from tests.factories import episode, play, track
 from tests.fakes import FakeRecognizer, FakeSource

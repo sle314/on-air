@@ -1,8 +1,8 @@
 from datetime import UTC, datetime
 from pathlib import Path
 
-from audio_scraper.services.first_seen import FirstSeenDates
-from audio_scraper.storage import EPISODE, EPISODES, JsonStore, episode_dir
+from on_air.services.first_seen import FirstSeenDates
+from on_air.storage import EPISODE, EPISODES, JsonStore, episode_dir
 from tests.factories import episode
 
 EARLY = datetime(2026, 10, 1, tzinfo=UTC)

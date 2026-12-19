@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from audio_scraper.domain.shows import Show, TitleRule
+from on_air.domain.shows import Show, TitleRule
 from tests.factories import episode
 
 SHOWS_DIR = Path(__file__).parents[2] / "shows"

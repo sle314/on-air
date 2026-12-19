@@ -2,7 +2,7 @@ from datetime import date
 
 import pytest
 
-from audio_scraper.catalog.countries import release_day, song_countries
+from on_air.catalog.countries import release_day, song_countries
 
 
 @pytest.mark.parametrize(

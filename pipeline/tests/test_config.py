@@ -1,6 +1,6 @@
 import pytest
 
-from audio_scraper.config import Settings
+from on_air.config import Settings
 
 
 def test_the_database_password_never_shows(monkeypatch: pytest.MonkeyPatch) -> None:

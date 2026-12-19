@@ -6,16 +6,16 @@ import numpy as np
 import pytest
 from yt_dlp.utils import DownloadError
 
-from audio_scraper.audio.ffmpeg import FFmpegError
-from audio_scraper.config import Settings
-from audio_scraper.context import Context
-from audio_scraper.domain.models import ClipResult, Episode, Match, TrackPlay
-from audio_scraper.fingerprint.index import FingerprintIndex, IndexEntry
-from audio_scraper.params import AnalysisParams
-from audio_scraper.recognition.index_answers import answered_by_dropped
-from audio_scraper.services import learning as learning_module
-from audio_scraper.services.analyze import analyze_episode
-from audio_scraper.services.learning import (
+from on_air.audio.ffmpeg import FFmpegError
+from on_air.config import Settings
+from on_air.context import Context
+from on_air.domain.models import ClipResult, Episode, Match, TrackPlay
+from on_air.fingerprint.index import FingerprintIndex, IndexEntry
+from on_air.params import AnalysisParams
+from on_air.recognition.index_answers import answered_by_dropped
+from on_air.services import learning as learning_module
+from on_air.services.analyze import analyze_episode
+from on_air.services.learning import (
     Learned,
     Scanned,
     learn,
@@ -24,8 +24,8 @@ from audio_scraper.services.learning import (
     origin_of,
     unlearned,
 )
-from audio_scraper.services.report import render_report
-from audio_scraper.storage import CLIPS
+from on_air.services.report import render_report
+from on_air.storage import CLIPS
 from tests.conftest import make_context
 from tests.factories import CLIP_S, STEP_S, clips, episode, play, track
 from tests.fakes import FakeRecognizer, FakeSource, no_progress

@@ -1,3 +1,7 @@
+# The project, and so the volume holding the dev database, keeps its old name wherever the
+# folder is.
+name: audio-scraper
+
 services:
   db:
     image: postgres:18-alpine

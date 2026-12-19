@@ -6,13 +6,13 @@ from pathlib import Path
 import pytest
 import stamina
 
-from audio_scraper.config import Settings
-from audio_scraper.context import Context
-from audio_scraper.fingerprint.index import FingerprintIndex
-from audio_scraper.recognition.base import Recognizer
-from audio_scraper.recognition.local import IndexRecognizer, LocalFirst
-from audio_scraper.sources.base import Source
-from audio_scraper.sources.registry import SourceRegistry
+from on_air.config import Settings
+from on_air.context import Context
+from on_air.fingerprint.index import FingerprintIndex
+from on_air.recognition.base import Recognizer
+from on_air.recognition.local import IndexRecognizer, LocalFirst
+from on_air.sources.base import Source
+from on_air.sources.registry import SourceRegistry
 from tests.fakes import FakeSource
 
 TONE_SECONDS = 100

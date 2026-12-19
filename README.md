@@ -1,4 +1,4 @@
-# audio-scraper
+# on-air
 
 Finds the songs played in audio episodes (radio shows, DJ mixes) and builds per-show tracklists
 and statistics.
@@ -17,18 +17,18 @@ Requires [uv](https://docs.astral.sh/uv/) (the version range is `required-versio
 docker compose up -d db                             # Postgres 18 on localhost:5440
 cd pipeline
 uv sync
-uv run audio-scraper episodes glazbeni-kurikulum   # every episode of a show, and missing weeks
-uv run audio-scraper analyze <link-or-file>         # tracklist, compared with the published one
-uv run audio-scraper backfill glazbeni-kurikulum   # every episode, newest first; resumable;
+uv run on-air episodes glazbeni-kurikulum   # every episode of a show, and missing weeks
+uv run on-air analyze <link-or-file>         # tracklist, compared with the published one
+uv run on-air backfill glazbeni-kurikulum   # every episode, newest first; resumable;
                                                     # then catches up the index
-uv run audio-scraper index                          # fingerprint songs of analysed episodes
-uv run audio-scraper load                           # results into Postgres; safe to repeat
+uv run on-air index                          # fingerprint songs of analysed episodes
+uv run on-air load                           # results into Postgres; safe to repeat
                                                     # says what's new (--all lists every change)
-uv run audio-scraper load --offline                 # the same, without fetching song details
-uv run audio-scraper migrate                        # only the migrations, loading nothing
-uv run audio-scraper no-country                     # artists still without a country
-uv run audio-scraper pipeline-login                 # give a login of its own the schema (hosting)
-uv run audio-scraper compare <link>... [--gaps]     # ask ACRCloud too, and show what each found
+uv run on-air load --offline                 # the same, without fetching song details
+uv run on-air migrate                        # only the migrations, loading nothing
+uv run on-air no-country                     # artists still without a country
+uv run on-air pipeline-login                 # give a login of its own the schema (hosting)
+uv run on-air compare <link>... [--gaps]     # ask ACRCloud too, and show what each found
 ```
 
 `compare` tries ACRCloud (paid; 14-day trial) on episodes Shazam has already analysed: every clip
@@ -74,7 +74,7 @@ does only that). An index fingerprinted an older way is moved to `stale-format-<
 run, keeping the recordings it was told to drop; the catch-up then fingerprints the analysed
 episodes again.
 
-`load` applies the SQL migrations in `src/audio_scraper/db/migrations/` (to a database on this
+`load` applies the SQL migrations in `src/on_air/db/migrations/` (to a database on this
 computer; a hosted one is migrated only by the deploy or `migrate`, and `load` stops while it
 still needs any) and upserts every show, listed episode and finished run, then says what changed since the last load: new shows, newly
 listed and newly analysed episodes, and episodes analysed again whose songs changed (the first
@@ -108,7 +108,7 @@ leading "The"). An artist no song of its own ties that way is the one credited u
 other songs found by ISRC, else the one a search by name finds, only when MusicBrainz ranks it
 clearly above any namesake; a credit of several artists as one ("Neil Young & Crazy Horse") gets a
 state only when they all share it. A wrong country is worse than none, so an unsure name gets none.
-For the artists this misses, `audio-scraper no-country` lists those with no country after the last
+For the artists this misses, `on-air no-country` lists those with no country after the last
 load, and [`pipeline/artists.toml`](pipeline/artists.toml), kept by hand, gives one its MusicBrainz
 artist (used before any search, for an artist no song of its own ties) or its country outright
 (for one MusicBrainz doesn't know or files under no place); the next load uses it.
@@ -146,7 +146,7 @@ create role site login password '…' in role audio_scraper_reader;
 ### Layout
 
 ```
-src/audio_scraper/
+src/on_air/
 ├── domain/        models, shows, date and text rules; no I/O
 ├── sources/       Source protocol + registry; mixcloud/, ytdlp/ and local file sources
 ├── audio/         download (yt-dlp), ffmpeg, clip schedule
@@ -338,11 +338,11 @@ connects, neither of which survives the pooled address.
    address in `AUDIO_SCRAPER_ADMIN_DATABASE_URL`, and in `AUDIO_SCRAPER_DATABASE_URL` the same
    address with the pipeline's own login, `audio_scraper_pipeline`, and a long random
    password of your choosing. From `pipeline/`, run
-   `uv run --env-file .env.hosted audio-scraper pipeline-login` once: it migrates the database
+   `uv run --env-file .env.hosted on-air pipeline-login` once: it migrates the database
    as the owner, then makes that login and hands it every table, view and function, so
    loading and migrating never need the owner, who can also manage roles and databases. Run
    it again to change the password. Then remove the admin address from the file, and
-   `uv run --env-file .env.hosted audio-scraper load` loads everything; plain `load` keeps
+   `uv run --env-file .env.hosted on-air load` loads everything; plain `load` keeps
    going to the local one.
 3. **The site's login:** copy `site/.env.hosted.example` to `site/.env.hosted`, choose a long
    password for the site's login, and run `pnpm db:reader:hosted` from `site/`.
@@ -367,7 +367,7 @@ connects, neither of which survives the pooled address.
    environment itself, with no branch limit, and the deploy fails for want of secrets.
    Set the project's Node.js Version (Settings → Build and Deployment) to 26.x, as
    `engines` says.
-   Before each build, a job of its own runs `audio-scraper migrate` against Neon, so a
+   Before each build, a job of its own runs `on-air migrate` against Neon, so a
    push that needs a new table or column doesn't wait for your next load. Give it the
    pipeline's login from step 2 as a fourth secret, `MIGRATE_DATABASE_URL`: the
    `AUDIO_SCRAPER_DATABASE_URL` in `pipeline/.env.hosted`, as it is; without

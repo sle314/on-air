@@ -4,10 +4,10 @@ import httpx
 import pytest
 import respx
 
-from audio_scraper.catalog import apple
-from audio_scraper.catalog.apple import LOOKUP_URL, AppleArtists
-from audio_scraper.services.catalog import refresh_catalog
-from audio_scraper.storage import ARTIST_NAMES, JsonStore
+from on_air.catalog import apple
+from on_air.catalog.apple import LOOKUP_URL, AppleArtists
+from on_air.services.catalog import refresh_catalog
+from on_air.storage import ARTIST_NAMES, JsonStore
 from tests.factories import track
 from tests.fakes import UNTHROTTLED, FakeClock, FakeDetails
 

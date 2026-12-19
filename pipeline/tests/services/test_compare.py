@@ -1,10 +1,10 @@
 import pytest
 
-from audio_scraper.config import Settings
-from audio_scraper.context import Context
-from audio_scraper.services.analyze import Analysis, analyze
-from audio_scraper.services.compare import NotAnalysedError, compare_episode
-from audio_scraper.storage import CLIPS, RUN, JsonStore, episode_dir
+from on_air.config import Settings
+from on_air.context import Context
+from on_air.services.analyze import Analysis, analyze
+from on_air.services.compare import NotAnalysedError, compare_episode
+from on_air.storage import CLIPS, RUN, JsonStore, episode_dir
 from tests.conftest import make_context
 from tests.factories import SCAN_ANSWERS, SCAN_PARAMS, SCAN_URL
 from tests.fakes import FakeRecognizer, FakeSource, no_progress

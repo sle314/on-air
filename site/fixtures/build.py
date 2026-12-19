@@ -5,10 +5,10 @@ import shutil
 from datetime import UTC, date, datetime
 from pathlib import Path
 
-from audio_scraper.domain.models import Episode, Track, TrackPlay
-from audio_scraper.params import AnalysisParams
-from audio_scraper.runs import RunRecord
-from audio_scraper.storage import (
+from on_air.domain.models import Episode, Track, TrackPlay
+from on_air.params import AnalysisParams
+from on_air.runs import RunRecord
+from on_air.storage import (
     ARTIST_NAMES,
     EPISODE,
     EPISODES,

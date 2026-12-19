@@ -4,11 +4,11 @@ from pathlib import Path
 
 import pytest
 
-from audio_scraper.config import Settings
-from audio_scraper.domain.shows import Show, TitleRule
-from audio_scraper.services.episodes import listed_episodes, missing_air_dates, show_episodes
-from audio_scraper.storage import EPISODES as EPISODES_FILE
-from audio_scraper.storage import JsonStore
+from on_air.config import Settings
+from on_air.domain.shows import Show, TitleRule
+from on_air.services.episodes import listed_episodes, missing_air_dates, show_episodes
+from on_air.storage import EPISODES as EPISODES_FILE
+from on_air.storage import JsonStore
 from tests.conftest import make_context
 from tests.factories import episode
 from tests.fakes import FakeRecognizer, FakeSource

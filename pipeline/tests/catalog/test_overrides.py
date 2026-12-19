@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from audio_scraper.catalog.overrides import ArtistOverrides
+from on_air.catalog.overrides import ArtistOverrides
 
 AZRA = "0b6b1cb5-3b54-4e1f-9c39-a3c0c6a62d1c"
 

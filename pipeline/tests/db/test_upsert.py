@@ -1,8 +1,8 @@
 import psycopg
 import pytest
 
-from audio_scraper.db import upsert as upserts
-from audio_scraper.db.upsert import ARTISTS, Table, upsert, upsert_many
+from on_air.db import upsert as upserts
+from on_air.db.upsert import ARTISTS, Table, upsert, upsert_many
 
 SHOW = {"slug": "s", "name": "Show", "source": "mixcloud", "account": "a", "weekday": None}
 MERGING = Table("shows", ("slug",))

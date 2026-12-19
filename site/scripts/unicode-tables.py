@@ -12,7 +12,7 @@ import sys
 import unicodedata
 from pathlib import Path
 
-from audio_scraper.domain.text import fold
+from on_air.domain.text import fold
 
 OUTPUT = Path(__file__).parent.parent / "src" / "search" / "unicode.generated.ts"
 WORD = re.compile(r"\w")
