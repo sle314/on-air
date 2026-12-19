@@ -1015,11 +1015,12 @@ def test_artists_get_former_states_they_began_or_released_songs_in(
             released("a", "Azra", "Balkan", isrc="YUA018000001"),
             released("b", "Balašević", "Song", isrc="YUA018500001"),
             released("c", "Idem", "New", isrc="HRA012000001"),
+            released("d", "Balašević & Sting", "Duet", isrc="YUA018800001", apple_artist_id="1"),
         ],
     )
 
-    def song(released: str, artist: ArtistFacts) -> SongFacts:
-        return SongFacts(first_released=released, artists=(artist,))
+    def song(released: str, *artists: ArtistFacts) -> SongFacts:
+        return SongFacts(first_released=released, artists=artists)
 
     azra = ArtistFacts(name="Azra", ids={"musicbrainz": "azra"}, country="HR", began="1977")
     facts = KnownFacts(
@@ -1027,10 +1028,16 @@ def test_artists_get_former_states_they_began_or_released_songs_in(
         songs={
             "b": song("1985", ArtistFacts(name="Balašević", country="RS")),
             "c": song("2020", ArtistFacts(name="Idem", country="HR", began="2010")),
+            # A guest from elsewhere takes no former state of the song's.
+            "d": song(
+                "1988",
+                ArtistFacts(name="Balašević", country="RS"),
+                ArtistFacts(name="Sting", country="GB"),
+            ),
         },
         artists={"azra": azra},
     )
-    load_all(conn, settings, facts=facts)
+    load_all(conn, settings, Catalog(artist_names={"1": "Balašević"}), facts=facts)
     countries = """
         select a.name, ac.country, ac.former from artist_countries ac
         join artists a on a.id = ac.artist_id order by a.name, ac.former, ac.country"""
@@ -1040,6 +1047,7 @@ def test_artists_get_former_states_they_began_or_released_songs_in(
         ("Balašević", "RS", False),
         ("Balašević", "YU", True),
         ("Idem", "HR", False),
+        ("Sting", "GB", False),
     ]
     ids = "select external_id from artist_external_ids where provider = 'musicbrainz'"
     assert rows(conn, ids) == [("azra",)]

@@ -57,7 +57,13 @@ async def analyze(
     context: Context, url: str, params: AnalysisParams, progress: Progress
 ) -> Analysis:
     source = context.sources.for_url(url)
-    return await analyze_episode(context, await source.episode(url), params, progress)
+    episode = await source.episode(url)
+    # Looked up on its own, an episode has no show to date it by: keep the air date its show's
+    # listing gave it.
+    listed = JsonStore(episode_dir(context.settings.runs_dir, episode)).read(EPISODE)
+    if listed and listed.aired_on and not episode.aired_on:
+        episode = episode.model_copy(update={"aired_on": listed.aired_on})
+    return await analyze_episode(context, episode, params, progress)
 
 
 async def analyze_episode(

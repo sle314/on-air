@@ -1,3 +1,5 @@
+from datetime import date
+
 import pytest
 
 from on_air.audio.ffmpeg import FFmpegError
@@ -7,7 +9,7 @@ from on_air.recognition.base import RecognizerUnavailableError
 from on_air.services import analyze as analyze_module
 from on_air.services.analyze import analyze
 from on_air.services.report import render_report
-from on_air.storage import CLIPS, EVALUATION, PLAYS, RUN, JsonStore, episode_dir
+from on_air.storage import CLIPS, EPISODE, EVALUATION, PLAYS, RUN, JsonStore, episode_dir
 from tests.conftest import make_context
 from tests.factories import SCAN_ANSWERS, SCAN_PARAMS, SCAN_URL, reference, track
 from tests.fakes import FAIL, FakeRecognizer, FakeSource, no_progress
@@ -100,6 +102,17 @@ async def test_stride_skips_clips_inside_a_song_and_never_caches_them(settings: 
     assert "- Clips skipped inside a song: 1" in render_report(result)
     store = JsonStore(episode_dir(settings.runs_dir, result.episode))
     assert len(store.read(CLIPS) or []) == 4
+
+
+async def test_analysing_a_url_keeps_the_air_date_its_show_gave_the_episode(
+    settings: Settings,
+) -> None:
+    first, _ = await run(settings, FakeRecognizer(SCAN_ANSWERS))
+    store = JsonStore(episode_dir(settings.runs_dir, first.episode))
+    store.write(EPISODE, first.episode.model_copy(update={"aired_on": date(2026, 1, 4)}))
+    again, _ = await run(settings, FakeRecognizer([]))
+    assert again.episode.aired_on == date(2026, 1, 4)
+    assert store.read(EPISODE) == again.episode
 
 
 async def test_a_rerun_without_reference_drops_the_old_evaluation(settings: Settings) -> None:

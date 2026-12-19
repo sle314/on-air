@@ -24,11 +24,13 @@ INSERT_ARTIST_ID = (
 CREDITED_ARTISTS = """
     select distinct a.id, a.name from artists a join track_artists ta on ta.artist_id = a.id
 """
-FORMER_STATES_OF_SONGS = """
-    select distinct ta.artist_id, rc.country from recording_countries rc
-    join tracks t on t.recording = rc.recording
-    join track_artists ta on ta.track_id = t.id
-    where rc.former
+RELEASES_OF_ARTISTS = """
+    select distinct ta.artist_id, first.released from track_artists ta
+    join tracks t on t.id = ta.track_id
+    join (
+        select recording, min(first_released) as released from tracks group by recording
+    ) first on first.recording = t.recording
+    where first.released is not null
 """
 RECORDING_STATES = """
     select t.recording, t.first_released, a.country from tracks t
@@ -165,17 +167,23 @@ def _set_recording_countries(conn: Connection) -> None:
 
 
 def _set_artist_countries(conn: Connection, began: Mapping[int, date]) -> None:
-    """Each artist's state today, plus a former state it began in or released songs in."""
-    from_songs: defaultdict[int, set[str]] = defaultdict(set)
-    for artist_id, country in conn.execute(FORMER_STATES_OF_SONGS).fetchall():
-        from_songs[artist_id].add(country)
+    """Each artist's state today, plus a former state it began in or released songs in: its
+    own state's, never a co-credited artist's."""
+    released: defaultdict[int, set[str]] = defaultdict(set)
+    for artist_id, first_released in conn.execute(RELEASES_OF_ARTISTS).fetchall():
+        released[artist_id].add(first_released)
     conn.execute("delete from artist_countries")
     rows = []
     for artist_id, state in conn.execute(
         "select id, country from artists where country is not null"
     ).fetchall():
         countries = song_countries({state}, began.get(artist_id))
-        countries |= dict.fromkeys(from_songs[artist_id], True)
+        for first_released in released[artist_id]:
+            countries |= {
+                country: former
+                for country, former in song_countries({state}, release_day(first_released)).items()
+                if former
+            }
         rows += [(artist_id, country, former) for country, former in countries.items()]
     with conn.cursor() as cursor:
         cursor.executemany(

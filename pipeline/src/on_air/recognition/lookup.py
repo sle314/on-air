@@ -30,8 +30,9 @@ class ClipLookup:
         self._failures_in_a_row = 0
 
     async def __call__(self, offset_s: float) -> ClipResult:
+        # A known result says nothing of the recognizer now, so it doesn't break a run of
+        # failures: a rerun past an outage's scattered failures still stops.
         if known := self._known.get(offset_s):
-            self._failures_in_a_row = 0
             return known
         result = await self._recognize(offset_s)
         self._failures_in_a_row = self._failures_in_a_row + 1 if result.failed else 0
