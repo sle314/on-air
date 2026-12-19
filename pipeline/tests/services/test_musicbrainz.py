@@ -16,7 +16,7 @@ from on_air.catalog.musicbrainz import (
 )
 from on_air.domain.models import Track
 from on_air.domain.text import name_key
-from on_air.services.musicbrainz import MusicBrainzFacts, read_musicbrainz
+from on_air.services.musicbrainz import MAX_FAILURES_IN_A_ROW, MusicBrainzFacts, read_musicbrainz
 from on_air.storage import MB_AREAS, MB_ARTISTS, MB_RECORDINGS, JsonStore
 from tests.factories import (
     EKV,
@@ -145,6 +145,16 @@ async def test_a_failed_lookup_stops_there_and_is_asked_again_next_time(
     found = await complete.song_facts([song(ISRC)])
     assert (lookups.asked, complete.skipped) == (asked_again, 0)
     assert found == {f"k{ISRC}": EKV_FACTS}
+
+
+async def test_lookups_failing_in_a_row_leave_the_rest_for_the_next_load(tmp_path) -> None:
+    isrcs = [f"GBAAA000000{n}" for n in range(6)]
+    down = FakeMusicBrainz(failing=set(isrcs))
+    facts = MusicBrainzFacts(JsonStore(tmp_path), down)
+    await facts.song_facts([song(isrc) for isrc in isrcs])
+    assert down.asked[:MAX_FAILURES_IN_A_ROW] == isrcs[:MAX_FAILURES_IN_A_ROW]
+    assert not set(isrcs[MAX_FAILURES_IN_A_ROW:]) & set(down.asked)
+    assert facts.skipped == 1
 
 
 async def test_artists_saved_before_links_were_asked_for_are_asked_again(tmp_path) -> None:

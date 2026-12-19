@@ -22,6 +22,8 @@ from on_air.storage import (
 
 LOG = logging.getLogger(__name__)
 
+MAX_FAILURES_IN_A_ROW = 3
+
 
 def read_musicbrainz(store: JsonStore, chosen: Mapping[str, str] | None = None) -> MusicBrainzData:
     """Each file is read on its own, so a damaged one costs only its own answers. chosen
@@ -139,8 +141,10 @@ async def _ask_each[T](
     stop_at_failure: bool = False,
 ) -> bool:
     """Saves the answers as they come; a failed request is logged and skipped. False when
-    any failed."""
+    any failed. Several failing in a row, each after its retries, mean MusicBrainz is down:
+    the rest wait for the next load rather than each spending its retries too."""
     complete = True
+    failures_in_a_row = 0
     with Autosave(partial(save, answers)) as autosave:
         for key, ask in asks:
             try:
@@ -149,10 +153,12 @@ async def _ask_each[T](
                 LOG.warning(
                     "musicbrainz_lookup_skipped", extra={"kind": kind, "key": key}, exc_info=True
                 )
-                if stop_at_failure:
+                failures_in_a_row += 1
+                if stop_at_failure or failures_in_a_row >= MAX_FAILURES_IN_A_ROW:
                     return False
                 complete = False
                 continue
+            failures_in_a_row = 0
             autosave.changed()
     return complete
 
