@@ -93,6 +93,18 @@ describe("newcomers", () => {
     ]);
     expect(newcomers([])).toEqual([]);
   });
+
+  it("leaves out songs that first aired before the range or the picked episodes", () => {
+    const inRange = [
+      songStat("a", { recording: "a", firstAired: "2026-01-09" }),
+      songStat("b", { recording: "b", firstAired: "2026-02-13" }),
+    ];
+    const firstEver = new Map([
+      ["a", "2025-11-07"],
+      ["b", "2026-02-13"],
+    ]);
+    expect(newcomers(inRange, firstEver)).toEqual([{ month: "2026-02", songs: 1 }]);
+  });
 });
 
 describe("agesByYear", () => {

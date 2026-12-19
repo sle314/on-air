@@ -98,10 +98,16 @@ function longestRun(found: number[]): { start: number; length: number } {
   return best;
 }
 
-/** How many songs aired for the first time each month, oldest first, empty months included. */
-export function newcomers(songs: SongStat[]): MonthCount[] {
+/** How many songs aired for the first time each month, oldest first, empty months included.
+ * `firstEver` holds each song's first airing over every date, so a song that had aired
+ * before the range or the picked episodes isn't new in them. */
+export function newcomers(
+  songs: SongStat[],
+  firstEver: ReadonlyMap<string, string> = new Map(),
+): MonthCount[] {
   const counts = new Map<string, number>();
   for (const song of songs) {
+    if ((firstEver.get(song.recording) ?? song.firstAired) !== song.firstAired) continue;
     const month = song.firstAired.slice(0, 7);
     counts.set(month, (counts.get(month) ?? 0) + 1);
   }

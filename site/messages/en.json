@@ -249,7 +249,7 @@
     "streaksNote": "Aired in the most episodes in a row",
     "inARow": "{count, number} in a row",
     "newcomers": "Newcomers",
-    "newcomersNote": "Songs aired for the first time each month; in the first month, every song is new",
+    "newcomersNote": "Songs aired for the first time each month; in the very first month, every song is new",
     "monthColumn": "Month",
     "newSongsColumn": "New songs",
     "monthNewcomers": "{month}: {count, plural, one {# new song} other {# new songs}}",

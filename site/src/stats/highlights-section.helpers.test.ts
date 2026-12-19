@@ -68,6 +68,7 @@ const view = (
     songs: found.songs ?? [balkan, lose, bohemian],
     artists: found.artists ?? [azra, queen],
     together: found.together ?? [],
+    firstEver: new Map(),
     episodes,
     inRange,
     links: found.links ?? [],

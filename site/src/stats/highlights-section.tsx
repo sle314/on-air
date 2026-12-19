@@ -10,7 +10,7 @@ import {
 import { Shares } from "@/stats/highlight-charts";
 import { Card, Glance } from "@/stats/highlight-layout";
 import { Entry, Ranked, SongEntries, SongName } from "@/stats/highlight-lists";
-import { highlightsView } from "@/stats/highlights-section.helpers";
+import { firstAirings, highlightsView } from "@/stats/highlights-section.helpers";
 import {
   HighlightCards,
   HighlightsBox,
@@ -26,6 +26,7 @@ import {
   type SongPair,
   type SongStat,
   type StatsScope,
+  songStats,
 } from "@/stats/queries";
 
 export async function Highlights({
@@ -43,13 +44,14 @@ export async function Highlights({
   scope: StatsScope;
   inRange: ScopeEpisode[];
 }) {
-  const [t, tf, tu, tc, links, ends] = await Promise.all([
+  const [t, tf, tu, tc, links, ends, everyDate] = await Promise.all([
     getTranslations("highlights"),
     getTranslations("highlights.figure"),
     getTranslations("units"),
     getTranslations("countries"),
     episodeLinks(scope),
     episodeEnds(scope),
+    songStats({ show: scope.show }),
   ]);
   const view = highlightsView({
     songs,
@@ -59,6 +61,7 @@ export async function Highlights({
     inRange,
     links,
     ends,
+    firstEver: firstAirings(everyDate),
     t,
     tf,
     tu,

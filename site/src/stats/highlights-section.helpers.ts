@@ -49,6 +49,7 @@ export function highlightsView({
   inRange,
   links,
   ends,
+  firstEver,
   t,
   tf,
   tu,
@@ -62,6 +63,8 @@ export function highlightsView({
   inRange: ScopeEpisode[];
   links: EpisodeLink[];
   ends: SongEnds[];
+  /** Each song's first airing over every date, by recording. */
+  firstEver: ReadonlyMap<string, string>;
   t: HighlightText;
   tf: FigureText;
   tu: UnitText;
@@ -69,7 +72,7 @@ export function highlightsView({
 }) {
   const counted = totals(songs, artists);
   const year = typicalYear(songs);
-  const newSongs = charted(newcomers(songs));
+  const newSongs = charted(newcomers(songs, firstEver));
   const ages = charted(agesByYear(links, inRange, songs));
   const songsOf = (artist: ArtistStat): Opened => ({
     title: t("panel.songsBy", { name: artist.name }),
@@ -167,3 +170,7 @@ export function highlightsView({
     labels: shown(shares(songs, (song) => [song.label])),
   };
 }
+
+/** Each song's first airing, by recording. */
+export const firstAirings = (songs: SongStat[]) =>
+  new Map(songs.map((song) => [song.recording, song.firstAired]));
