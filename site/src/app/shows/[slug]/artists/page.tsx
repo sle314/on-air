@@ -6,9 +6,10 @@ import { showParams } from "@/routes/params";
 import { canonical } from "@/shared/canonical";
 import { type SearchParams, showSectionPath } from "@/shared/urls";
 import { showFromParams } from "@/show/from-params";
-import { showArtistsPageView, showScope } from "@/show/show-page.helpers";
+import { showArtistsPageView } from "@/show/show-page.helpers";
 import { ShowTable, ShowTableLoading } from "@/show/show-table";
 import { ARTIST_TABLE } from "@/show/table-specs";
+import { showRangeScope } from "@/stats/counted-scope";
 import { artistStats } from "@/stats/queries";
 
 interface Props {
@@ -38,7 +39,7 @@ export default async function ShowArtistsPage({ params, searchParams }: Props) {
     <Suspense fallback={<ShowTableLoading />}>
       <ShowTable
         searchParams={searchParams}
-        rows={(range) => artistStats(showScope(show.id, range))}
+        rows={async (range) => artistStats(await showRangeScope(show.id, range))}
         spec={ARTIST_TABLE}
         sortLabels={{
           plays: t("table.sorts.plays"),

@@ -1,4 +1,5 @@
 import type { StatsScope } from "@/db/scope";
+import type { DateRange } from "@/shared/date-range";
 import { type ScopeEpisode, scopeEpisodes } from "@/stats/queries";
 
 export interface CountedScope {
@@ -35,4 +36,15 @@ function snapped(inRange: ScopeEpisode[], from: string | undefined, to: string |
     from: from === undefined ? undefined : oldest,
     to: to === undefined ? undefined : newest,
   };
+}
+
+/** What a show's table counts over a range of air dates, its ends moved in to episodes. */
+export async function showRangeScope(show: number, range: DateRange): Promise<StatsScope> {
+  const { counted } = await countedScope(
+    show,
+    range.from ?? undefined,
+    range.to ?? undefined,
+    null,
+  );
+  return counted;
 }
