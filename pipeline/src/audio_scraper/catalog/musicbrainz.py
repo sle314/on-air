@@ -214,14 +214,18 @@ class MusicBrainzData:
     def _credited_by_name(self) -> dict[str, set[tuple[str, ...]]]:
         # Read once: recordings are all asked before any artist is looked up by name.
         found: defaultdict[str, set[tuple[str, ...]]] = defaultdict(set)
+        # Only the recording each ISRC stands for, as songs take it: another one under the same
+        # ISRC may credit a namesake, which the search's clear-lead check would have caught.
         for answer in self.recordings.values():
-            for recording in map(Recording.model_validate, answer):
-                for credit in recording.credits:
-                    for named in {credit.name, credit.artist.name}:
-                        found[artist_match_key(named)].add((credit.artist.id,))
-                if len(recording.credits) > 1:
-                    every = tuple(credit.artist.id for credit in recording.credits)
-                    found[artist_match_key(recording.credit_line)].add(every)
+            recording = _earliest(map(Recording.model_validate, answer))
+            if recording is None:
+                continue
+            for credit in recording.credits:
+                for named in {credit.name, credit.artist.name}:
+                    found[artist_match_key(named)].add((credit.artist.id,))
+            if len(recording.credits) > 1:
+                every = tuple(credit.artist.id for credit in recording.credits)
+                found[artist_match_key(recording.credit_line)].add(every)
         return found
 
     def needs_name_search(self, name: str) -> bool:

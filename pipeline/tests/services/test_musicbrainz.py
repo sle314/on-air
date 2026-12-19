@@ -293,6 +293,15 @@ def test_a_name_credited_to_two_artists_is_taken_for_neither_nor_searched() -> N
     assert not data.needs_name_search("Pips")
 
 
+def test_only_the_recording_a_song_takes_from_its_isrc_credits_artists_by_name() -> None:
+    namesake = musicbrainz_recording("later", ("us", "Nirvana"), released="1991")
+    ours = musicbrainz_recording("first", ("uk", "Nirvana UK"), released="1968")
+    data = MusicBrainzData(recordings={"ISRC1": [namesake, ours]})
+    assert data.credited_as("Nirvana UK") == {("uk",)}
+    assert data.credited_as("Nirvana") == set()
+    assert data.needs_name_search("Nirvana")
+
+
 def test_a_name_found_by_search_is_matched_across_spellings() -> None:
     data = MusicBrainzData(
         artist_searches={
