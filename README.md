@@ -100,16 +100,17 @@ track's first release date (`tracks.first_released`) and the state that first re
 in (`tracks.first_released_in`: only when every release that day came out in one state,
 Yugoslavia or Czechoslovakia included, and the releases listed reach back to the first one;
 none for a worldwide release). MusicBrainz often has the song as a reissue's or compilation's
-recording, first out years later: when the scan's year is earlier, that year is the first
-release and it is placed nowhere. A song found by search (up to 100 recordings; one saved from
-when searches asked for 25 and found that many is asked again) takes the first released of the
-studio takes (not a live one, a DJ mix or a video unless its title says so), within a year
-the one on the most releases. Then `load` sets each recording's countries
-(`recording_countries`): its artists' states, plus Yugoslavia or Czechoslovakia when the song
-first came out while its artists' state was part of it (an EKV song from 1986 is Serbia and
-Yugoslavia; a song from 2015 by a Croatian band is only Croatia). Our artist is the one MusicBrainz
-credits on the same song under the same name, compared loosely (case, accents, "&" or "and", a
-leading "The"). An artist no song of its own ties that way is the one credited under its name on
+recording, first out years later: when the scan's year is earlier, or MusicBrainz has no date,
+that year (from 1900 to this one) is the first release and it is placed nowhere. A song found by
+search (up to 100 recordings; one saved from when searches asked for 25 and found that many is
+asked again) takes the first released of the studio takes (not a live one, a DJ mix or a video,
+by its description or its own title, unless our title says so), within a year the one on the
+most releases. Then `load` sets each recording's countries (`recording_countries`): its artists'
+states, plus Yugoslavia or Czechoslovakia when the song first came out while its artists' state
+was part of it; an artist takes such a former state only from its own state (an EKV song from
+1986 is Serbia and Yugoslavia; a song from 2015 by a Croatian band is only Croatia). Our artist
+is the one MusicBrainz credits on the same song under the same name, compared loosely (case,
+accents, "&" or "and", a leading "The"). An artist no song of its own ties that way is the one credited under its name on
 other songs found by ISRC, else the one a search by name finds, only when MusicBrainz ranks it
 clearly above any namesake; a credit of several artists as one ("Neil Young & Crazy Horse") gets a
 state only when they all share it. A wrong country is worse than none, so an unsure name gets none.

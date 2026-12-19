@@ -576,6 +576,13 @@ def test_a_search_skips_other_takes_and_within_a_year_takes_the_most_released() 
     assert picked("The Universal", found) == "single"
     assert picked("The Universal", found[:1]) is None
     assert picked("The Universal (Live)", found[:1]) == "budokan"
+    # A take its own title calls live, with nothing in its disambiguation, is one too.
+    wembley = {**take("wembley", "1986", 9), "title": "The Universal - Live at Wembley"}
+    assert picked("The Universal", [wembley]) is None
+    assert picked("The Universal (uživo)", [take("beograd", "1984", 1, "uživo, Beograd")]) == (
+        "beograd"
+    )
+    assert picked("The Universal", [take("beograd", "1984", 1, "uživo, Beograd")]) is None
 
 
 @pytest.mark.parametrize(
@@ -586,8 +593,10 @@ def test_a_search_skips_other_takes_and_within_a_year_takes_the_most_released() 
         ("1999", ("1994", "IT")),
         (None, ("1994", "IT")),
         ("n/a", ("1994", "IT")),
+        ("1", ("1994", "IT")),
+        ("2999", ("1994", "IT")),
     ],
-    ids=["earlier-scan", "same-year", "later-scan", "no-scan", "not-a-year"],
+    ids=["earlier-scan", "same-year", "later-scan", "no-scan", "not-a-year", "year-1", "future"],
 )
 def test_a_scan_dated_before_the_recording_first_came_out_gives_the_year_and_no_place(
     scanned: str | None, first_release: tuple[str, str | None]
@@ -600,6 +609,14 @@ def test_a_scan_dated_before_the_recording_first_came_out_gives_the_year_and_no_
     found = data.song_facts(song(ISRC).model_copy(update={"released": scanned}))
     assert found is not None
     assert (found.first_released, found.first_released_in) == first_release
+
+
+def test_a_scan_year_dates_a_recording_musicbrainz_has_no_date_for() -> None:
+    undated = musicbrainz_recording("r", (EKV, "EKV"), released="")
+    data = MusicBrainzData(recordings={ISRC: [undated]})
+    found = data.song_facts(song(ISRC).model_copy(update={"released": "1975"}))
+    assert found is not None
+    assert (found.first_released, found.first_released_in) == ("1975", None)
 
 
 def test_a_release_dated_by_its_year_alone_leaves_a_dated_first_release_unplaced() -> None:

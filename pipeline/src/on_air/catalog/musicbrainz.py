@@ -1,6 +1,7 @@
 from collections import defaultdict
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from functools import cached_property
 from typing import Protocol
 
@@ -26,9 +27,13 @@ _NOT_RELEASE_STATES = _NOT_STATES - FORMER_STATES.keys()
 SEARCH_LIMIT = 100
 SEARCHED_FOR = "searched-for"
 _EARLIER_SEARCH_LIMIT = 25
-# Words in a recording's disambiguation that make it another take of the song than the one
-# first released, unless our own title says it is one: "live, 1974-06-16: Toronto".
-_OTHER_TAKES = frozenset(["live", "dj", "video", "demo", "instrumental", "karaoke", "remix"])
+# Words in a recording's disambiguation or title that make it another take of the song than
+# the one first released, unless our own title says it is one: "live, 1974-06-16: Toronto".
+_OTHER_TAKES = frozenset(
+    ["live", "uzivo", "dj", "video", "demo", "instrumental", "karaoke", "remix"]
+)
+# A scan's year before this is a placeholder, not a release.
+_FIRST_RECORD_YEAR = 1900
 
 
 class CreditedArtist(Lenient):
@@ -99,7 +104,8 @@ class Recording(Lenient):
         take, mix or video unless our title names one."""
         if not self.title or plain_title(self.title) != plain_title(track.title):
             return False
-        other_takes = _OTHER_TAKES & set(words(fold(self.disambiguation)).split())
+        described = words(fold(f"{self.disambiguation} {self.title}")).split()
+        other_takes = _OTHER_TAKES & set(described)
         if other_takes - set(words(fold(track.title)).split()):
             return False
         ours = name_key(track.artist)
@@ -306,8 +312,9 @@ class MusicBrainzData:
             return None
         first, where = recording.first_release_date, recording.first_released_in
         # The recording found is often a reissue's or a compilation's, with a first release
-        # of its own: a year on the scan before it means an earlier one, placed nowhere.
-        if _year_before(track.released, first):
+        # of its own: a year on the scan before it, or one where it has none, means an
+        # earlier one, placed nowhere.
+        if _scan_comes_first(track.released, first):
             first, where = track.released, None
         return SongFacts(
             ids={SERVICE: recording.id},
@@ -392,9 +399,11 @@ def _first_out(recording: Recording) -> tuple[str, int, str]:
     return when[:4], -len(recording.releases), when
 
 
-def _year_before(year: str | None, first: str | None) -> bool:
+def _scan_comes_first(year: str | None, first: str | None) -> bool:
     scanned, out = release_day(year), release_day(first)
-    return bool(scanned and out and scanned.year < out.year)
+    if scanned is None or not _FIRST_RECORD_YEAR <= scanned.year <= datetime.now(UTC).year:
+        return False
+    return out is None or scanned.year < out.year
 
 
 def _is_state(area: Area) -> bool:
