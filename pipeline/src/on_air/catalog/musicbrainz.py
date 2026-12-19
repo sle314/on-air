@@ -280,11 +280,14 @@ class MusicBrainzData:
     def recording(self, track: Track) -> Recording | None:
         """The earliest released recording the track's ISRC was given to, else the earliest
         found under its artist and title."""
+        return _earliest(self._candidates(track))
+
+    def _candidates(self, track: Track) -> list[Recording]:
         isrc = isrc_of(track)
         if isrc and (by_isrc := self.recordings.get(isrc)):
-            return _earliest(Recording.model_validate(raw) for raw in by_isrc)
+            return [Recording.model_validate(raw) for raw in by_isrc]
         found = (Recording.model_validate(raw) for raw in self.searches.get(search_key(track), []))
-        return _earliest(recording for recording in found if recording.is_song(track))
+        return [recording for recording in found if recording.is_song(track)]
 
     def needs_isrc_lookup(self, isrc: str) -> bool:
         """Not asked yet, or asked before recordings were asked for their releases too."""
@@ -315,10 +318,15 @@ class MusicBrainzData:
         return Artist.model_validate(raw) if raw else None
 
     def song_facts(self, track: Track) -> SongFacts | None:
-        recording = self.recording(track)
+        candidates = self._candidates(track)
+        recording = _earliest(candidates)
         if recording is None:
             return None
-        first, where = recording.first_release_date, recording.first_released_in
+        # The recording on the most releases names the song, but the song came out on the
+        # earliest day of that year any of them did: a single months before the album may
+        # still have come out in a state that ended in between.
+        out = _first_dated(candidates, recording)
+        first, where = out.first_release_date, out.first_released_in
         # The recording found is often a reissue's or a compilation's, with a first release
         # of its own: a year on the scan before it, or one where it has none, means an
         # earlier one, placed nowhere.
@@ -405,6 +413,19 @@ def _earliest(recordings: Iterable[Recording]) -> Recording | None:
 def _first_out(recording: Recording) -> tuple[str, int, str]:
     when = recording.first_release_date or "9999"
     return when[:4], -len(recording.releases), when
+
+
+def _first_dated(candidates: Iterable[Recording], chosen: Recording) -> Recording:
+    """The one of the chosen recording's year that came out first, a full date before a year
+    alone."""
+    year = (chosen.first_release_date or "")[:4]
+    same_year = [c for c in candidates if year and (c.first_release_date or "")[:4] == year]
+    return min(same_year, key=_dated, default=chosen)
+
+
+def _dated(recording: Recording) -> str:
+    # "~" sorts after digits, so "1991" alone comes after any day in 1991.
+    return (recording.first_release_date or "").ljust(len("1991-01-01"), "~")
 
 
 def _scan_comes_first(year: str | None, first: str | None) -> bool:

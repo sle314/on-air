@@ -108,7 +108,8 @@ an ISRC is searched by its artist and its title without the parts naming a versi
 search (up to 100 recordings; one saved from when searches asked for 25 and found that many is
 asked again) takes the first released of the studio takes (not a live one, a DJ mix or a video,
 by its description or its own title, unless our title says so), within a year the one on the
-most releases. Then `load` sets each recording's countries (`recording_countries`): its artists'
+most releases; its first release is still the earliest day of that year any of them came out (a
+single months before the album). Then `load` sets each recording's countries (`recording_countries`): its artists'
 states, plus Yugoslavia or Czechoslovakia when the song first came out while its artists' state
 was part of it; an artist takes such a former state only from its own state (an EKV song from
 1986 is Serbia and Yugoslavia; a song from 2015 by a Croatian band is only Croatia). Our artist

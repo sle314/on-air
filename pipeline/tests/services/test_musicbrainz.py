@@ -375,6 +375,21 @@ def test_an_isrc_given_to_several_recordings_takes_the_earliest_dated_one() -> N
     assert earliest.id == "first"
 
 
+def test_a_song_came_out_on_the_earliest_day_of_its_year_any_recording_did() -> None:
+    single = musicbrainz_recording(
+        "single", released="1991-03-01", releases=[musicbrainz_release("1991-03-01", "YU")]
+    )
+    album = musicbrainz_recording(
+        "album", released="1991-09-01", releases=[musicbrainz_release("1991-09-01", "HR")] * 30
+    )
+    year_only = musicbrainz_recording("year-only", released="1991")
+    data = MusicBrainzData(recordings={ISRC: [album, year_only, single]})
+    facts = data.song_facts(song(ISRC))
+    assert facts is not None
+    assert facts.ids == {"musicbrainz": "album"}
+    assert (facts.first_released, facts.first_released_in) == ("1991-03-01", "YU")
+
+
 @pytest.mark.parametrize("pseudo", ["XE", "XW"])
 def test_europe_and_the_world_are_not_an_artists_state(pseudo: str) -> None:
     data = MusicBrainzData(
