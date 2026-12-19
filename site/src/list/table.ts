@@ -14,7 +14,7 @@ type Compare<Row> = (a: Row, b: Row) => number;
 
 export interface TableSpec<Row, Sort extends string> {
   /** The first is the default. */
-  sorts: readonly Sort[];
+  sorts: readonly [Sort, ...Sort[]];
   order: Record<Sort, Compare<Row>>;
   /** The folded key whose first character files a row under a letter; none for no letters. */
   letterKey?: (row: Row) => string;
@@ -157,7 +157,7 @@ export function pageNumbers(page: number, pages: number): (number | "gap")[] {
   );
 }
 
-const defaultSort = <Row, Sort extends string>(spec: TableSpec<Row, Sort>) => spec.sorts[0] as Sort;
+const defaultSort = <Row, Sort extends string>(spec: TableSpec<Row, Sort>) => spec.sorts[0];
 
 export const byOrder =
   <Row>(...compares: Compare<Row>[]): Compare<Row> =>

@@ -18,6 +18,10 @@ type ShowPageText = Translate<
   | "show.topSongs"
   | "show.topArtists"
   | "show.latestEpisodes"
+  | "episodes.empty"
+  | "table.byArtist"
+  | "table.byName"
+  | `table.sorts.${"plays" | "recent" | "title" | "artist" | "name" | "newest" | "oldest"}`
 >;
 
 /** Why a show's list is empty: nothing analysed yet, or nothing of that kind found. */
@@ -78,6 +82,13 @@ export function showSongsPageView(show: ShowSummary, t: ShowPageText) {
     base: showSectionPath(show.slug, "songs"),
     toRow: (song: SongStat, range: DateRange) => showRows(show, t, range).songRow(song),
     emptyText: nothingPlayed(show, "show.noSongs", t),
+    sortLabels: {
+      plays: t("table.sorts.plays"),
+      recent: t("table.sorts.recent"),
+      title: t("table.sorts.title"),
+      artist: t("table.sorts.artist"),
+    },
+    letterLabel: t("table.byArtist"),
   };
 }
 
@@ -86,6 +97,12 @@ export function showArtistsPageView(show: ShowSummary, t: ShowPageText) {
     base: showSectionPath(show.slug, "artists"),
     toRow: (artist: ArtistStat, range: DateRange) => showRows(show, t, range).artistRow(artist),
     emptyText: nothingPlayed(show, "show.noArtists", t),
+    sortLabels: {
+      plays: t("table.sorts.plays"),
+      recent: t("table.sorts.recent"),
+      name: t("table.sorts.name"),
+    },
+    letterLabel: t("table.byName"),
   };
 }
 
@@ -93,5 +110,7 @@ export function showEpisodesPageView(show: ShowSummary, t: ShowPageText) {
   return {
     base: showSectionPath(show.slug, "episodes"),
     toRow: showRows(show, t).episodeRow,
+    emptyText: t("episodes.empty"),
+    sortLabels: { newest: t("table.sorts.newest"), oldest: t("table.sorts.oldest") },
   };
 }

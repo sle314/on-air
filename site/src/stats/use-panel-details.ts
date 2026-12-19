@@ -1,7 +1,7 @@
 import { type RefObject, useEffect, useRef, useState } from "react";
 import { type PanelSubject, panelUrl } from "@/stats/panel-request";
 import type { PanelRow } from "@/stats/panel-row";
-import { usePanelBase } from "@/stats/panel-scope";
+import { usePanelBase } from "@/stats/use-panel-scope";
 
 export type Load =
   | { state: "idle" | "loading" }

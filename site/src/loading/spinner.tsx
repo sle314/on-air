@@ -1,4 +1,5 @@
 import { useTranslations } from "next-intl";
+import { spinnerView } from "@/loading/spinner.helpers";
 import { SpinnerIcon, SpinnerLabel, SpinnerStatus } from "@/loading/spinner.style";
 
 /** Shows that an action is under way. Keep it mounted and toggle `active`: screen readers
@@ -15,10 +16,11 @@ export function Spinner({
   muted?: boolean;
 }) {
   const t = useTranslations("status");
+  const view = spinnerView({ active, label }, t);
   return (
     <SpinnerStatus>
       {active && <SpinnerIcon gapAfter={gapAfter} muted={muted} />}
-      <SpinnerLabel>{active ? (label ?? t("loading")) : ""}</SpinnerLabel>
+      <SpinnerLabel>{view.text}</SpinnerLabel>
     </SpinnerStatus>
   );
 }

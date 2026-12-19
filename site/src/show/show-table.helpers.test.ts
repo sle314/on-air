@@ -8,6 +8,7 @@ import messages from "../../messages/en.json";
 
 const t = createTranslator({ locale: "en", messages });
 const tc = createTranslator({ locale: "en", messages, namespace: "countries" });
+const tt = createTranslator({ locale: "en", messages, namespace: "table" });
 
 const artists = Array.from({ length: 30 }, (_, index) =>
   artistStat(`Artist ${index + 1}`, {
@@ -29,7 +30,7 @@ const table = {
 
 describe("showTableView", () => {
   it("links every sort and page from the address's state", () => {
-    const view = showTableView({ ...table, raw: { sort: "name", page: "2" } }, tc);
+    const view = showTableView({ ...table, raw: { sort: "name", page: "2" } }, tc, tt);
     expect(view.empty).toBe(false);
     expect(view.sorts.current).toBe("name");
     expect(view.sorts.choices.map((choice) => choice.href)).toEqual([
@@ -47,32 +48,37 @@ describe("showTableView", () => {
 
   it("offers page sizes only above the smallest", () => {
     expect(
-      showTableView({ ...table, raw: {} }, tc).sizes?.choices.map((choice) => choice.text),
+      showTableView({ ...table, raw: {} }, tc, tt).sizes?.choices.map((choice) => choice.text),
     ).toEqual(["20", "50", "100"]);
-    expect(showTableView({ ...table, raw: {}, all: artists.slice(0, 20) }, tc).sizes).toBeNull();
+    expect(
+      showTableView({ ...table, raw: {}, all: artists.slice(0, 20) }, tc, tt).sizes,
+    ).toBeNull();
   });
 
   it("keeps a sort and size off their defaults in the country filter, offering a picked country no row has", () => {
-    const view = showTableView({ ...table, raw: { sort: "name", size: "50" } }, tc);
+    const view = showTableView({ ...table, raw: { sort: "name", size: "50" } }, tc, tt);
     expect(view.countries?.keep).toEqual({ sort: "name", size: "50" });
     expect(view.countries?.offered.map((country) => country.code)).toEqual(["GB", "YU"]);
-    expect(showTableView({ ...table, raw: {} }, tc).countries?.keep).toEqual({});
-    const picked = showTableView({ ...table, raw: { country: "RS" } }, tc);
+    expect(showTableView({ ...table, raw: {} }, tc, tt).countries?.keep).toEqual({});
+    const picked = showTableView({ ...table, raw: { country: "RS" } }, tc, tt);
     expect(picked.countries?.offered.map((country) => country.code)).toContain("RS");
   });
 
   it("keys the rows by their date range, so rows opened in another range close", () => {
-    expect(showTableView({ ...table, raw: {} }, tc).rangeKey).toBe("~");
+    expect(showTableView({ ...table, raw: {} }, tc, tt).rangeKey).toBe("~");
     expect(
-      showTableView({ ...table, raw: { from: "2020-01-01", to: "2021-01-01" } }, tc).rangeKey,
+      showTableView({ ...table, raw: { from: "2020-01-01", to: "2021-01-01" } }, tc, tt).rangeKey,
     ).toBe("2020-01-01~2021-01-01");
   });
 
   it("says why nothing is shown", () => {
-    const fromNowhere = showTableView({ ...table, raw: { country: "RS" } }, tc);
-    expect(fromNowhere).toMatchObject({ nothingShown: true, nothingFromCountries: true });
-    const noLetter = showTableView({ ...table, raw: { letter: "z" } }, tc);
-    expect(noLetter).toMatchObject({ nothingShown: true, nothingFromCountries: false });
-    expect(showTableView({ ...table, raw: {}, all: [] }, tc).empty).toBe(true);
+    const fromNowhere = showTableView({ ...table, raw: { country: "RS" } }, tc, tt);
+    expect(fromNowhere.emptyNote).toBe(tc("nothing"));
+    const noLetter = showTableView({ ...table, raw: { letter: "z" } }, tc, tt);
+    expect(noLetter.emptyNote).toBe(tt("emptyLetter"));
+    const noRows = showTableView({ ...table, raw: { from: "2020-01-01" }, all: [] }, tc, tt);
+    expect(noRows).toMatchObject({ empty: false, emptyNote: tt("emptyDates") });
+    expect(showTableView({ ...table, raw: {} }, tc, tt).emptyNote).toBeNull();
+    expect(showTableView({ ...table, raw: {}, all: [] }, tc, tt).empty).toBe(true);
   });
 });

@@ -35,7 +35,7 @@ export default async function SearchPage({ searchParams }: Props) {
   const view = searchPageView({ query, filter, songs, artists, countries, t, tc });
   return (
     <SearchPageStack>
-      <ListPageTitle>{query ? t("search.results", { query }) : t("search.title")}</ListPageTitle>
+      <ListPageTitle>{view.title}</ListPageTitle>
       {view.countryFilter && (
         <CountryFilterForm
           action="/search"

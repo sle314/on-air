@@ -54,6 +54,11 @@ describe("searchRequest", () => {
 });
 
 describe("searchPageView", () => {
+  it("titles the page after the query, or plainly before one is typed", () => {
+    expect(view({}).title).toBe('search.results {"query":"azra"}');
+    expect(view({ query: "" }).title).toBe("search.title");
+  });
+
   it("offers the country filter only when there are countries to pick or picked", () => {
     expect(view({}).countryFilter).toBeNull();
     expect(view({ countries: ["RS"] }).countryFilter).toEqual({

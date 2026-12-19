@@ -1,4 +1,5 @@
 import { type CountryText, namedCountries } from "@/countries/names";
+import type { Translate } from "@/i18n/index";
 import type { ListRow } from "@/list/rows";
 import {
   isRanking,
@@ -39,7 +40,8 @@ export function showTableView<Row, Sort extends string>(
     base: string;
     toRow: (row: Row, range: DateRange) => ListRow;
   },
-  tc: CountryText,
+  tc: CountryText & Translate<"nothing">,
+  t: Translate<"emptyDates" | "emptyLetter">,
 ) {
   const state = parseTable(raw, spec);
   const page = tablePage(all, state, spec);
@@ -106,9 +108,14 @@ export function showTableView<Row, Sort extends string>(
       pages: page.pages,
       hrefFor: (number: number) => href({ page: number }),
     },
-    nothingShown: page.total === 0,
-    nothingInDates: page.empty,
-    nothingFromCountries: page.matched === 0,
+    emptyNote:
+      page.total > 0
+        ? null
+        : page.empty
+          ? t("emptyDates")
+          : page.matched === 0
+            ? tc("nothing")
+            : t("emptyLetter"),
     rows: page.rows.map((row) => toRow(row, state)),
     // Opened rows hold children counted over the range they opened in.
     rangeKey: `${state.from ?? ""}~${state.to ?? ""}`,

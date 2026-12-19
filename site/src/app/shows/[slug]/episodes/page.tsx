@@ -40,10 +40,10 @@ export default async function ShowEpisodesPage({ params, searchParams }: Props) 
         searchParams={searchParams}
         rows={() => showEpisodeList(show.id)}
         spec={EPISODE_TABLE}
-        sortLabels={{ newest: t("table.sorts.newest"), oldest: t("table.sorts.oldest") }}
+        sortLabels={view.sortLabels}
         base={view.base}
         toRow={view.toRow}
-        emptyText={t("episodes.empty")}
+        emptyText={view.emptyText}
       />
     </Suspense>
   );

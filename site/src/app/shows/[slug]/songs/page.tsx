@@ -41,13 +41,8 @@ export default async function ShowSongsPage({ params, searchParams }: Props) {
         searchParams={searchParams}
         rows={async (range) => songStats(await showRangeScope(show.id, range))}
         spec={SONG_TABLE}
-        sortLabels={{
-          plays: t("table.sorts.plays"),
-          recent: t("table.sorts.recent"),
-          title: t("table.sorts.title"),
-          artist: t("table.sorts.artist"),
-        }}
-        letterLabel={t("table.byArtist")}
+        sortLabels={view.sortLabels}
+        letterLabel={view.letterLabel}
         base={view.base}
         toRow={view.toRow}
         emptyText={view.emptyText}

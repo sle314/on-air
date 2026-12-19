@@ -38,7 +38,7 @@ describe("artistPageView", () => {
           licenceUrl: null,
         },
       }).credit,
-    ).toEqual({ key: "artist.photoFrom", host: "commons.wikimedia.org" });
+    ).toEqual({ key: "artist.photoFrom", host: "commons.wikimedia.org", author: "" });
     expect(view({ countries: ["RS", "YU"] }).countries).toBe("Serbia · former.YU");
   });
 

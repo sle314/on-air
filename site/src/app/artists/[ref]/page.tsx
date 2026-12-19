@@ -54,7 +54,7 @@ export default async function ArtistPage({ params }: Props) {
                 photo={photo}
                 name={artist.name}
                 credit={t.rich(view.credit.key, {
-                  author: photo.author ?? "",
+                  author: view.credit.author,
                   host: view.credit.host,
                   link: (chunks) => <OutLink href={photo.pageUrl}>{chunks}</OutLink>,
                 })}

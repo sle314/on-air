@@ -16,7 +16,9 @@ export function searchRequest(raw: SearchParams) {
   return { query, key, searchable: [...key].length >= 2, filter: parseCountries(raw) };
 }
 
-type SearchText = Translate<RowMessage | "search.none" | "search.shown">;
+type SearchText = Translate<
+  RowMessage | "search.none" | "search.shown" | "search.results" | "search.title"
+>;
 
 export function searchPageView({
   query,
@@ -36,6 +38,7 @@ export function searchPageView({
   tc: CountryText & Translate<"nothing">;
 }) {
   return {
+    title: query ? t("search.results", { query }) : t("search.title"),
     countryFilter:
       countries.length > 0 || filter.countries.length > 0
         ? { keep: { q: query }, offered: namedCountries([...countries, ...filter.countries], tc) }

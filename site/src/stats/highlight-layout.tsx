@@ -1,5 +1,5 @@
-import { type ReactNode, useId } from "react";
-import { type Figure, glanceView } from "@/stats/highlight-layout.helpers";
+import type { ReactNode } from "react";
+import type { Figure } from "@/stats/highlight-layout.helpers";
 import {
   BoxTitle,
   CardBox,
@@ -15,6 +15,7 @@ import {
   GlanceRow,
   GlanceStack,
 } from "@/stats/highlight-layout.style";
+import { useCard, useGlance } from "@/stats/use-highlight-layout";
 
 export function Card({
   title,
@@ -25,7 +26,7 @@ export function Card({
   note?: string;
   children: ReactNode;
 }) {
-  const heading = useId();
+  const { heading } = useCard();
   return (
     <CardBox labelledBy={heading}>
       <div>
@@ -48,13 +49,12 @@ export function Glance({
   figures: Figure[];
   beside?: ReactNode[] | ReactNode;
 }) {
-  const heading = useId();
-  const view = glanceView(beside);
+  const view = useGlance(beside);
   return (
     <GlanceStack>
       <GlanceRow>
-        <GlanceBox labelledBy={heading} sharesRow={view.sharesRow}>
-          <BoxTitle id={heading}>{title}</BoxTitle>
+        <GlanceBox labelledBy={view.heading} sharesRow={view.sharesRow}>
+          <BoxTitle id={view.heading}>{title}</BoxTitle>
           <GlanceFigures sharesRow={view.sharesRow}>
             {figures.map((figure) => (
               <GlanceFigure key={figure.label}>

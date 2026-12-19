@@ -44,7 +44,7 @@ export async function ShowTable<Row, Sort extends string>({
     getTranslations("countries"),
   ]);
   const all = await rows(tableRange(raw, spec));
-  const view = showTableView({ raw, all, spec, sortLabels, base, toRow }, tc);
+  const view = showTableView({ raw, all, spec, sortLabels, base, toRow }, tc, t);
   if (view.empty) return <ListNote>{emptyText}</ListNote>;
   return (
     <TableStack>
@@ -94,14 +94,8 @@ export async function ShowTable<Row, Sort extends string>({
         hrefFor={view.pages.hrefFor}
         t={t}
       />
-      {view.nothingShown ? (
-        <ListNote>
-          {view.nothingInDates
-            ? t("emptyDates")
-            : view.nothingFromCountries
-              ? tc("nothing")
-              : t("emptyLetter")}
-        </ListNote>
+      {view.emptyNote ? (
+        <ListNote>{view.emptyNote}</ListNote>
       ) : (
         <DrillList
           key={view.rangeKey}
