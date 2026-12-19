@@ -85,8 +85,11 @@ class BackfillProgress(Protocol):
 
 
 def _disposable(context: Context, result: Analysis, options: BackfillOptions) -> bool:
+    """Kept while clips failed, for the next run to retry; unless the file itself is damaged,
+    when the next run is better off downloading it again."""
     ours = downloaded(result.audio, context.settings.audio_dir)
-    return ours and result.failed_clips == 0 and not options.keep_audio
+    retried_from_it = result.failed_clips > 0 and result.undecodable_clips == 0
+    return ours and not retried_from_it and not options.keep_audio
 
 
 def newest_first(episodes: Sequence[Episode]) -> list[Episode]:

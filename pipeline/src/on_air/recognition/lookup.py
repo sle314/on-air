@@ -28,25 +28,28 @@ class ClipLookup:
         self._recognizer = recognizer
         self._known = known
         self._failures_in_a_row = 0
+        self.undecodable = 0
 
     async def __call__(self, offset_s: float) -> ClipResult:
         # A known result says nothing of the recognizer now, so it doesn't break a run of
         # failures: a rerun past an outage's scattered failures still stops.
         if known := self._known.get(offset_s):
             return known
-        result = await self._recognize(offset_s)
+        try:
+            clip = await extract_clip(self._audio, offset_s, self._clip_s)
+        except FFmpegError:
+            # Failed, not no match: a damaged file can be downloaded again, and a cached no match
+            # would outlive it. Not the recognizer's failure, so no run of failures grows.
+            LOG.warning("clip_undecodable", extra={"offset_s": offset_s}, exc_info=True)
+            self.undecodable += 1
+            return ClipResult(offset_s=offset_s, length_s=self._clip_s, status=ClipStatus.FAILED)
+        result = await self._recognize(clip, offset_s)
         self._failures_in_a_row = self._failures_in_a_row + 1 if result.failed else 0
         if self._failures_in_a_row >= MAX_FAILURES_IN_A_ROW:
             raise RecognizerUnavailableError(self._recognizer.name)
         return result
 
-    async def _recognize(self, offset_s: float) -> ClipResult:
-        try:
-            clip = await extract_clip(self._audio, offset_s, self._clip_s)
-        except FFmpegError:
-            # Damaged audio stays damaged: retrying cannot help, so it counts as no match.
-            LOG.warning("clip_undecodable", extra={"offset_s": offset_s}, exc_info=True)
-            return ClipResult(offset_s=offset_s, length_s=self._clip_s)
+    async def _recognize(self, clip: bytes, offset_s: float) -> ClipResult:
         try:
             match = await self._recognizer.recognize(clip)
         except RecognitionError:

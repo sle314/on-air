@@ -5,9 +5,11 @@ from pathlib import Path
 import pytest
 from yt_dlp.utils import DownloadError
 
+from on_air.audio.ffmpeg import FFmpegError
 from on_air.config import Settings
 from on_air.domain.models import Episode
 from on_air.params import AnalysisParams
+from on_air.recognition import lookup
 from on_air.recognition.base import RecognizerUnavailableError
 from on_air.services.backfill import (
     FAILURES,
@@ -107,6 +109,24 @@ async def test_episode_with_failed_clips_keeps_audio_and_is_redone(settings: Set
     (result,) = done.finished
     assert result.audio.exists()
     _, recorder = await run(settings, [None], limit=1)
+    assert recorder.episodes == ["fake://18 1/1"]
+
+
+async def test_audio_that_cant_be_cut_is_dropped_to_be_downloaded_again(
+    settings: Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    cut = lookup.extract_clip
+
+    async def damaged(_path: Path, _offset_s: float, _length_s: float) -> bytes:
+        raise FFmpegError
+
+    monkeypatch.setattr(lookup, "extract_clip", damaged)
+    done, _ = await run(settings, [], limit=1)
+    (result,) = done.finished
+    assert (result.failed_clips, result.undecodable_clips) == (CLIPS_PER_EPISODE,) * 2
+    assert not result.audio.exists()
+    monkeypatch.setattr(lookup, "extract_clip", cut)
+    _, recorder = await run(settings, ["a"] * CLIPS_PER_EPISODE, limit=1)
     assert recorder.episodes == ["fake://18 1/1"]
 
 

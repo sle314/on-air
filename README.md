@@ -220,7 +220,9 @@ Requests through the shared client (`http.py`) are tried up to 5 times on timeou
 and server errors, waiting as long as a `Retry-After` asks.
 
 The backfill keeps an episode's audio when any of its clips failed, so it can be analysed
-again without downloading; `--keep-audio` keeps all of it.
+again without downloading, unless ffmpeg couldn't cut clips from the file: then it is deleted and
+the next run downloads it again, and those clips count as failed, never as no song;
+`--keep-audio` keeps all of it.
 
 Settings can be overridden with `AUDIO_SCRAPER_*` environment variables or a `.env` file, e.g.
 `AUDIO_SCRAPER_ANALYSIS__STEP_S=20`.

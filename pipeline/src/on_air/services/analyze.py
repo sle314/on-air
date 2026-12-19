@@ -48,6 +48,8 @@ class Analysis(Model):
     clips: tuple[ClipResult, ...]
     plays: tuple[TrackPlay, ...]
     evaluation: Evaluation | None = None
+    # Failed clips the audio file itself couldn't give: a fresh download may.
+    undecodable_clips: int = 0
 
     @property
     def failed_clips(self) -> int:
@@ -76,9 +78,8 @@ async def analyze_episode(
     store.write(EPISODE, episode)
     audio = await source.audio(episode, context.settings.audio_dir)
     schedule = await ClipSchedule.for_audio(audio, episode.duration_s, params)
-    clips = revoke_dropped(
-        await _recognize(context, store, audio, schedule, progress), context.index
-    )
+    recognized, undecodable = await _recognize(context, store, audio, schedule, progress)
+    clips = revoke_dropped(recognized, context.index)
     plays = aggregate(clips, params.aggregation)
     # Until the new run.json is written, the episode counts as not analysed, so a run cut
     # short here is never loaded as new plays under the old run.
@@ -105,7 +106,12 @@ async def analyze_episode(
         # Indexing only speeds up later scans; `on-air index` catches up on it.
         LOG.warning("index_learning_skipped", extra={"url": episode.url}, exc_info=True)
     return Analysis(
-        episode=episode, audio=audio, clips=tuple(clips), plays=tuple(plays), evaluation=evaluation
+        episode=episode,
+        audio=audio,
+        clips=tuple(clips),
+        plays=tuple(plays),
+        evaluation=evaluation,
+        undecodable_clips=undecodable,
     )
 
 
@@ -133,7 +139,7 @@ async def _reference(source: Source, episode: Episode) -> list[ReferenceTrack]:
 
 async def _recognize(
     context: Context, store: JsonStore, audio: Path, schedule: ClipSchedule, progress: Progress
-) -> list[ClipResult]:
+) -> tuple[list[ClipResult], int]:
     """Resume from cached clip results, so an interrupted run never queries a clip twice.
     Only recognized clips are cached: failed ones are retried and skipped ones re-derived."""
     cached = (c for c in _cached_clips(store) if not answered_by_dropped(c, context.index))
@@ -149,7 +155,7 @@ async def _recognize(
                 counted.add(clip.offset_s)
                 progress(len(counted), total)
             cache.keep(clip)
-    return [results[offset] for offset in schedule.offsets]
+    return [results[offset] for offset in schedule.offsets], lookup.undecodable
 
 
 def _cached_clips(store: JsonStore) -> list[ClipResult]:
