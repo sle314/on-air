@@ -89,6 +89,13 @@ describe.skipIf(skipWithoutDatabase)("songs", () => {
     expect(queen).toMatchObject({ countries: ["GB"], firstReleased: "1976-11-12" });
   });
 
+  it("gives where a song's earliest release came out, if known", async () => {
+    const song = async (title: string) => getSong(tracks(title)[0] ?? 0);
+    expect(await song("Ne lomite mi bagrenje")).toMatchObject({ firstReleasedIn: "YU" });
+    expect(await song("Texas Sun")).toMatchObject({ countries: ["US"], firstReleasedIn: "GB" });
+    expect(await song("Кукавица")).toMatchObject({ firstReleasedIn: null });
+  });
+
   it("lists the most aired songs first, ties by address", async () => {
     expect(await mostAiredSongSlugs(3)).toEqual([
       "nick-cave-the-bad-seeds-red-right-hand",

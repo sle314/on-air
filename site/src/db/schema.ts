@@ -21,6 +21,7 @@ export const tracks = pgTable("tracks", {
 	songKey: text("song_key"),
 	versionKey: text("version_key"),
 	firstReleased: text("first_released"),
+	firstReleasedIn: text("first_released_in"),
 }, (table) => [
 	index("tracks_recording").using("btree", table.recording.asc().nullsLast().op("text_ops")),
 	index("tracks_version_key").using("btree", table.versionKey.asc().nullsLast().op("text_ops")),

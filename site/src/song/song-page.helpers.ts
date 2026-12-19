@@ -8,7 +8,13 @@ import { songLabel } from "@/stats/focus";
 import { statsHref } from "@/stats/stats-query";
 
 type SongPageText = Translate<
-  RowMessage | "song.album" | "units.episodes" | "song.allVersions" | "song.firstReleased"
+  | RowMessage
+  | "song.album"
+  | "units.episodes"
+  | "song.allVersions"
+  | "song.firstReleased"
+  | "song.firstReleasedIn"
+  | "song.firstReleasedYearIn"
 >;
 
 /** The show whose episodes played the song most, for opening its highlights there. */
@@ -21,6 +27,19 @@ function mostPlayedShow(episodes: SongEpisode[]): string | null {
   return (
     [...plays].toSorted((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], locale))[0]?.[0] ?? null
   );
+}
+
+/** When and where the song first came out; where only when that differs from its countries. */
+function firstRelease(song: Song, t: SongPageText, tc: FormerText): string[] {
+  const year = song.firstReleased?.slice(0, 4);
+  const elsewhere =
+    song.firstReleasedIn && !song.countries.includes(song.firstReleasedIn)
+      ? localCountryName(song.firstReleasedIn, tc)
+      : null;
+  if (year && elsewhere) return [t("song.firstReleasedYearIn", { year, country: elsewhere })];
+  if (year) return [t("song.firstReleased", { year })];
+  if (elsewhere) return [t("song.firstReleasedIn", { country: elsewhere })];
+  return [];
 }
 
 export function songPageView({
@@ -43,9 +62,7 @@ export function songPageView({
   const show = mostPlayedShow(episodes);
   const origin = [
     ...song.countries.map((code) => localCountryName(code, tc)),
-    ...(song.firstReleased
-      ? [t("song.firstReleased", { year: song.firstReleased.slice(0, 4) })]
-      : []),
+    ...firstRelease(song, t, tc),
   ];
   return {
     artists:

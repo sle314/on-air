@@ -11,6 +11,19 @@
             "name": "Queen"
           }
         }
+      ],
+      "releases": [
+        {
+          "date": "1976-11-12",
+          "release-events": [
+            {
+              "date": "1976-11-12",
+              "area": {
+                "iso-3166-1-codes": ["GB"]
+              }
+            }
+          ]
+        }
       ]
     }
   ],
@@ -33,6 +46,19 @@
             "name": "Leon Bridges"
           }
         }
+      ],
+      "releases": [
+        {
+          "date": "2019-02-12",
+          "release-events": [
+            {
+              "date": "2019-02-12",
+              "area": {
+                "iso-3166-1-codes": ["GB"]
+              }
+            }
+          ]
+        }
       ]
     }
   ],
@@ -48,7 +74,8 @@
             "name": "Ceca"
           }
         }
-      ]
+      ],
+      "releases": []
     }
   ],
   "YUA018500001": [
@@ -62,6 +89,19 @@
             "id": "mb-db",
             "name": "Đorđe Balašević"
           }
+        }
+      ],
+      "releases": [
+        {
+          "date": "1985",
+          "release-events": [
+            {
+              "date": "1985",
+              "area": {
+                "iso-3166-1-codes": ["YU"]
+              }
+            }
+          ]
         }
       ]
     }
@@ -80,7 +120,8 @@
             "name": "Queen"
           }
         }
-      ]
+      ],
+      "releases": []
     }
   ]
 }

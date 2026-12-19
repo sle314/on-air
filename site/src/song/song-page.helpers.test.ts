@@ -17,6 +17,7 @@ const song: Song = {
   songKey: "azra balkan",
   countries: [],
   firstReleased: null,
+  firstReleasedIn: null,
 };
 
 const episode = (id: number, showSlug: string | null, plays: number): SongEpisode => ({
@@ -88,6 +89,18 @@ describe("songPageView", () => {
     expect(
       view({ song: { ...song, countries: ["YU", "RS"], firstReleased: "1982-05" } }).origin,
     ).toBe('former.YU · Serbia · song.firstReleased {"year":"1982"}');
+  });
+
+  it("says where it first came out only when that is none of its countries", () => {
+    const first = (firstReleasedIn: string, firstReleased: string | null = "1982-05") =>
+      view({ song: { ...song, countries: ["RS", "YU"], firstReleased, firstReleasedIn } }).origin;
+    expect(first("YU")).toBe('Serbia · former.YU · song.firstReleased {"year":"1982"}');
+    expect(first("DE")).toBe(
+      'Serbia · former.YU · song.firstReleasedYearIn {"year":"1982","country":"Germany"}',
+    );
+    expect(first("DE", null)).toBe(
+      'Serbia · former.YU · song.firstReleasedIn {"country":"Germany"}',
+    );
     expect(view({}).album).toBeNull();
     expect(view({ song: { ...song, album: "Sunčana strana ulice" } }).album).toBe(
       'song.album {"album":"Sunčana strana ulice"} · ',

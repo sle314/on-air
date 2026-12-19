@@ -183,25 +183,42 @@ RUNS: dict[Episode, tuple[list[TrackPlay], tuple[float, ...]]] = {
 }
 
 
-def mb_recording(mbid: str, released: str, *artists: tuple[str, str]) -> dict:
+def mb_recording(
+    mbid: str, released: str, *artists: tuple[str, str], first_in: str | None = None
+) -> dict:
+    """first_in is the state its first release came out in."""
     credits = [
         {"name": name, "artist": {"id": artist, "name": name}}
         for artist, name in artists
     ]
-    return {"id": mbid, "first-release-date": released, "artist-credit": credits}
+    events = [{"date": released, "area": {"iso-3166-1-codes": [first_in]}}]
+    releases = [{"date": released, "release-events": events}] if first_in else []
+    return {
+        "id": mbid,
+        "first-release-date": released,
+        "artist-credit": credits,
+        "releases": releases,
+    }
 
 
 # What MusicBrainz would say: Balašević is filed under Yugoslavia and started in Novi Sad,
-# which lies in Serbia, so his 1985 song is Serbia and Yugoslavia.
+# which lies in Serbia, so his 1985 song is Serbia and Yugoslavia, where it first came out.
+# Texas Sun, by two American artists, first came out in the UK.
 MB_RECORDINGS_BY_ISRC = {
-    "GBUM71405411": [mb_recording("mb-q1", "1976-11-12", ("mb-queen", "Queen"))],
+    "GBUM71405411": [mb_recording(
+            "mb-q1", "1976-11-12", ("mb-queen", "Queen"), first_in="GB"
+        )],
     "US38W1945606": [
         mb_recording(
-            "mb-kb", "2019-02-12", ("mb-kb", "Khruangbin"), ("mb-lb", "Leon Bridges")
+            "mb-kb",
+            "2019-02-12",
+            ("mb-kb", "Khruangbin"),
+            ("mb-lb", "Leon Bridges"),
+            first_in="GB",
         )
     ],
     "RSA010600001": [mb_recording("mb-cc", "2006", ("mb-ceca", "Ceca"))],
-    "YUA018500001": [mb_recording("mb-db", "1985", ("mb-db", "Đorđe Balašević"))],
+    "YUA018500001": [mb_recording("mb-db", "1985", ("mb-db", "Đorđe Balašević"), first_in="YU")],
     "GBUM70000001": [],
     "RSA011300001": [],
     "AUQ000000001": [mb_recording("mb-qn", "2001", ("mb-queen-au", "Queen"))],

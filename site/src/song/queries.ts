@@ -34,6 +34,8 @@ export interface Song {
   countries: string[];
   /** The earliest known release of any copy: "1985", "1985-05" or "1985-05-12". */
   firstReleased: string | null;
+  /** The country that earliest release came out in, when known. */
+  firstReleasedIn: string | null;
 }
 
 /** The song a track belongs to, shown as its recording's display copy: any copy's id finds it.
@@ -45,7 +47,12 @@ export async function getSong(trackId: number): Promise<Song | undefined> {
     select
         r.recording, r.track_id::int as "trackId", ${SONG_SLUG}, r.title, r.artist, r.album,
         r.cover_url as "coverUrl", display.song_key as "songKey", ${COUNTRIES},
-        ${FIRST_RELEASED}
+        ${FIRST_RELEASED}, (
+            select released.first_released_in from tracks released
+            where released.recording = r.recording and released.first_released is not null
+            order by released.first_released, released.id
+            limit 1
+        ) as "firstReleasedIn"
     from tracks copy
     join recordings r on r.recording = copy.recording
     join tracks display on display.id = r.track_id
