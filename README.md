@@ -101,7 +101,8 @@ in (`tracks.first_released_in`: only when every release that day came out in one
 Yugoslavia or Czechoslovakia included, and the releases listed reach back to the first one;
 none for a worldwide release). MusicBrainz often has the song as a reissue's or compilation's
 recording, first out years later: when the scan's year is earlier, that year is the first
-release and it is placed nowhere. A song found by search takes the first released of the
+release and it is placed nowhere. A song found by search (up to 100 recordings; one saved from
+when searches asked for 25 and found that many is asked again) takes the first released of the
 studio takes (not a live one, a DJ mix or a video unless its title says so), within a year
 the one on the most releases. Then `load` sets each recording's countries
 (`recording_countries`): its artists' states, plus Yugoslavia or Czechoslovakia when the song

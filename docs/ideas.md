@@ -3,7 +3,7 @@
 Work I'd like to do some day, not yet planned. Newest at the top. When one is picked up, it
 moves to a plan in `docs/tasks/` and is crossed off here.
 
-## A wider MusicBrainz search for songs it knows no ISRC of — 2026-12-19
+## ~~A wider MusicBrainz search for songs it knows no ISRC of~~ — done 2026-12-19
 
 - A song MusicBrainz doesn't know by ISRC is searched by artist and title, 25 recordings at a
   time, and for well-known songs the studio original is often not among them: Queen's "Don't
@@ -12,6 +12,8 @@ moves to a plan in `docs/tasks/` and is crossed off here.
   or so saved searches again once, as ISRCs were asked again for their releases.
 - Then a "released abroad first" card on the stats highlights could be tried again: songs
   first released in a state that is none of their own, the most aired first.
+- Done: searches ask for 100, and the 105 saved ones that came back full at 25 are asked
+  again on the next load. Tried live: "Don't Stop Me Now" now gets 1978, "Song 2" 1997.
 
 ## ~~First releases from the original recording, not a reissue~~ — done 2026-12-19
 

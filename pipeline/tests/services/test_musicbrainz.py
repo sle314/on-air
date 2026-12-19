@@ -6,7 +6,14 @@ from pydantic import JsonValue
 
 from on_air.answers import Record
 from on_air.catalog.facts import ArtistFacts, SongFacts
-from on_air.catalog.musicbrainz import Area, MusicBrainzData, Recording
+from on_air.catalog.musicbrainz import (
+    SEARCH_LIMIT,
+    SEARCHED_FOR,
+    Area,
+    MusicBrainzData,
+    Recording,
+    search_key,
+)
 from on_air.domain.models import Track
 from on_air.domain.text import name_key
 from on_air.services.musicbrainz import MusicBrainzFacts, read_musicbrainz
@@ -523,6 +530,21 @@ def test_a_recording_is_first_released_where_only_its_earliest_releases_came_out
 ) -> None:
     raw = musicbrainz_recording("r", released="1986", releases=releases)
     assert Recording.model_validate(raw).first_released_in == place
+
+
+@pytest.mark.parametrize(
+    ("saved", "asked"),
+    [(None, True), (24, False), (25, True), (0, False)],
+    ids=["never", "everything-found", "cut-short", "nothing-found"],
+)
+def test_a_search_is_asked_again_only_when_it_found_as_many_as_it_once_asked_for(
+    saved: int | None, *, asked: bool
+) -> None:
+    track = Track(key="z", artist="EKV", title="Zemlja")
+    searches = {} if saved is None else {search_key(track): [musicbrainz_recording("r")] * saved}
+    assert MusicBrainzData(searches=searches).needs_search(track) is asked
+    wider = [{SEARCHED_FOR: SEARCH_LIMIT, **musicbrainz_recording("r")}] * 25
+    assert not MusicBrainzData(searches={search_key(track): wider}).needs_search(track)
 
 
 def test_a_search_skips_other_takes_and_within_a_year_takes_the_most_released() -> None:

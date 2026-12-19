@@ -4,6 +4,7 @@ import httpx
 import pytest
 import respx
 
+from on_air.catalog.musicbrainz import SEARCH_LIMIT, SEARCHED_FOR
 from on_air.catalog.musicbrainz_api import API, MAX_ATTEMPTS, MusicBrainz
 from on_air.domain.models import Track
 from on_air.services.musicbrainz import MusicBrainzFacts
@@ -18,9 +19,10 @@ async def test_searches_by_quoted_title_and_artist() -> None:
     track = Track(key="k", artist='Say "Hi"', title="A\\B")
     async with httpx.AsyncClient() as http:
         found = await MusicBrainz(http, Throttle(0)).search(track)
-    assert [raw["id"] for raw in found] == ["r"]
-    query = route.calls.last.request.url.params["query"]
-    assert query == 'recording:"A\\\\B" AND artist:"Say \\"Hi\\""'
+    assert [(raw["id"], raw[SEARCHED_FOR]) for raw in found] == [("r", SEARCH_LIMIT)]
+    params = route.calls.last.request.url.params
+    assert params["query"] == 'recording:"A\\\\B" AND artist:"Say \\"Hi\\""'
+    assert params["limit"] == str(SEARCH_LIMIT)
 
 
 @respx.mock

@@ -21,6 +21,11 @@ CLEAR_LEAD = 10
 _NOT_STATES = GONE_STATES | {"XE", "XW"}
 # Gone states but the ones a song's countries name.
 _NOT_RELEASE_STATES = _NOT_STATES - FORMER_STATES.keys()
+# How many recordings a search asks for, kept on each one it finds: a saved answer filling
+# the 25 searches once asked for may have missed the song's first recording.
+SEARCH_LIMIT = 100
+SEARCHED_FOR = "searched-for"
+_EARLIER_SEARCH_LIMIT = 25
 # Words in a recording's disambiguation that make it another take of the song than the one
 # first released, unless our own title says it is one: "live, 1974-06-16: Toronto".
 _OTHER_TAKES = frozenset(["live", "dj", "video", "demo", "instrumental", "karaoke", "remix"])
@@ -280,10 +285,16 @@ class MusicBrainzData:
         return any("releases" not in raw for raw in self.recordings[isrc])
 
     def needs_search(self, track: Track) -> bool:
-        """MusicBrainz doesn't know the ISRC, or there is none, and it wasn't searched yet."""
+        """MusicBrainz doesn't know the ISRC, or there is none, and it wasn't searched yet, or
+        only for fewer recordings than it found."""
         isrc = isrc_of(track)
         known = isrc is not None and (isrc not in self.recordings or bool(self.recordings[isrc]))
-        return not known and search_key(track) not in self.searches
+        if known:
+            return False
+        found = self.searches.get(search_key(track))
+        return found is None or (
+            len(found) >= _EARLIER_SEARCH_LIMIT and not any(SEARCHED_FOR in raw for raw in found)
+        )
 
     def artist(self, mbid: str) -> Artist | None:
         raw = self.artists.get(mbid)

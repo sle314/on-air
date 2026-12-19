@@ -4,6 +4,7 @@ import httpx
 import stamina
 
 from on_air.answers import Record
+from on_air.catalog.musicbrainz import SEARCH_LIMIT, SEARCHED_FOR
 from on_air.domain.models import Track
 from on_air.http import json_of, named_client_headers, retry_after_s
 from on_air.throttle import Throttle
@@ -13,7 +14,6 @@ LOG = logging.getLogger(__name__)
 API = "https://musicbrainz.org/ws/2"
 MAX_ATTEMPTS = 6
 MAX_PAUSE_S = 60.0
-SEARCH_LIMIT = 25
 
 
 def _is_busy(error: BaseException) -> bool | float:
@@ -49,7 +49,7 @@ class MusicBrainz:
     async def search(self, track: Track) -> list[Record]:
         query = f"recording:{_phrase(track.title)} AND artist:{_phrase(track.artist)}"
         answer = await self._get("recording", query=query)
-        return _records(answer, "recordings")
+        return [{SEARCHED_FOR: SEARCH_LIMIT, **raw} for raw in _records(answer, "recordings")]
 
     async def find_artist(self, name: str) -> list[Record]:
         return _records(await self._get("artist", query=f"artist:{_phrase(name)}"), "artists")
