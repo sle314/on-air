@@ -5,6 +5,9 @@ Exit code 2 makes Claude Code show stderr to the agent, so it fixes problems as 
 instead of meeting them all at the commit hook.
 """
 
+# Runs on whatever `python3` is first on the PATH, which can be an older system one.
+from __future__ import annotations
+
 import json
 import os
 import subprocess

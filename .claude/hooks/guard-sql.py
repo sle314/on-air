@@ -6,6 +6,10 @@ scratch databases) is fine when that run names it; any other database, or none a
 as the dev database, since that is what `psql` and the scripts reach by default.
 """
 
+# The hook may run on an older system Python, where a type like `str | None` fails at import
+# and the guard would let everything through.
+from __future__ import annotations
+
 import json
 import os
 import re
@@ -90,7 +94,9 @@ DOCKER_GROUPS = {"compose", "volume", "system"}
 DOWN_VOLUMES_FLAG = re.compile(r"(?:--volumes|-[a-z]*v[a-z]*)\b")
 REMOVES = {"rm", "remove"}
 WORD_BREAKS = re.compile(r"[\s;|&()'\"`]+")
-FAIL_CLOSED_PROGRAMS = SQL_CLIENTS | SHELLS | DOCKER_PROGRAMS | {"dropdb", "eval", "xargs"}
+FAIL_CLOSED_PROGRAMS = (
+    SQL_CLIENTS | SHELLS | DOCKER_PROGRAMS | {"dropdb", "pg_restore", "eval", "xargs"}
+)
 
 SQL_REASON = (
     "Destructive SQL against the dev database (audio_scraper) is blocked. Fix data by fixing"
@@ -203,6 +209,10 @@ def parse_options(args: list[str]) -> tuple[list[tuple[str, str]], list[str]]:
         else:
             positionals.append(arg)
     return options, positionals
+
+
+def unreadable(path: Path) -> bool:
+    return not path.is_file()
 
 
 def read_file(path: Path) -> str:
@@ -409,28 +419,59 @@ def client_destroys(
         nesting,
         backslash_strings=turns_off_conforming_strings(" ".join(segment.words)),
     )
-    for flag, value in options:
-        if flag == "c":
-            substituted = [read_file(cwd / name) for name in sql_file_names(value)]
-            if any(session.destroys(text) for text in [value, *substituted]):
-                return True
-        elif flag == "v":
-            if session.code_destroys("body", value.partition("=")[2]):
-                return True
-        elif flag == "f" and value != "-":
-            path = cwd / value
-            if session.destroys(read_file(path), path.parent):
-                return True
-        elif flag == "o" and session.pipe_destroys(value):
-            return True
+    if any(option_destroys(session, flag, value, cwd) for flag, value in options):
+        return True
+    # A file the guard can't read, such as one the command writes first or one named after a
+    # `cd`, could hold anything.
+    if not all_throwaway(session.databases) and any(
+        unreadable(cwd / name) for name in segment.stdin_files
+    ):
+        return True
     stdin = stdin_texts(segment, cwd) + piped_texts(upstream, cwd)
     return any(session.destroys(text) for text in stdin)
+
+
+def option_destroys(session: Session, flag: str, value: str, cwd: Path) -> bool:
+    if flag == "c":
+        substituted = [read_file(cwd / name) for name in sql_file_names(value)]
+        return any(session.destroys(text) for text in [value, *substituted])
+    if flag == "v":
+        return session.code_destroys("body", value.partition("=")[2])
+    if flag == "f" and value != "-":
+        path = cwd / value
+        if unreadable(path) and not all_throwaway(session.databases):
+            return True
+        return session.destroys(read_file(path), path.parent)
+    return flag == "o" and session.pipe_destroys(value)
+
+
+def restores_over_dev_database(args: list[str]) -> bool:
+    """Whether `pg_restore` drops objects (`--clean`) in a database that isn't a throwaway.
+    Without a database it only prints the script."""
+    clean = False
+    databases: list[str] = []
+    rest = iter(args)
+    for arg in rest:
+        if arg == "--clean":
+            clean = True
+        elif arg.startswith("--dbname"):
+            _, has_value, value = arg.partition("=")
+            databases.append(value if has_value else next(rest, ""))
+        elif arg.startswith("-") and not arg.startswith("--"):
+            flags, _, attached = arg[1:].partition("d")
+            clean = clean or "c" in flags
+            if "d" in arg[1:]:
+                databases.append(attached or next(rest, ""))
+    return clean and bool(databases) and not all_throwaway(databases)
 
 
 def drops_dev_database(args: list[str]) -> bool:
     options, positionals = parse_options(args)
     dropped = [value for flag, value in options if flag == "d"] + positionals
     return not dropped or not all(map(is_throwaway, dropped))
+
+
+DROPPERS = {"dropdb": drops_dev_database, "pg_restore": restores_over_dev_database}
 
 
 def shell_command(args: list[str]) -> str | None:
@@ -449,8 +490,8 @@ def segment_denial(
 ) -> str | None:
     for index, word in enumerate(segment.words):
         program = Path(word).name
-        if program == "dropdb":
-            return SQL_REASON if drops_dev_database(segment.words[index + 1 :]) else None
+        if (drops := DROPPERS.get(program)) is not None:
+            return SQL_REASON if drops(segment.words[index + 1 :]) else None
         if program in SQL_CLIENTS:
             destroys = client_destroys(segment, index, upstream, cwd, nesting)
             return SQL_REASON if destroys else None
@@ -470,7 +511,7 @@ def mentions(command: str, programs: set[str]) -> bool:
 
 
 def mentions_sql_client(command: str) -> bool:
-    return mentions(command, SQL_CLIENTS | {"dropdb"})
+    return mentions(command, SQL_CLIENTS | {"dropdb", "pg_restore"})
 
 
 def docker_command(program: str, args: list[str]) -> list[str]:

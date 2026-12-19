@@ -238,8 +238,37 @@ def test_guard_reads_sql_files(tmp_path: Path, sql: str, database: str, decision
     assert guard_decision(f"psql {database} < {script}") == decision
 
 
-def test_guard_allows_a_sql_file_that_does_not_exist(tmp_path: Path) -> None:
-    assert guard_decision(f"psql {DEV} -f {tmp_path / 'missing.sql'}") == "allow"
+@pytest.mark.parametrize(
+    ("command", "decision"),
+    [
+        ("psql {dev} -f {missing}", "deny"),
+        ("psql {dev} < {missing}", "deny"),
+        ("echo 'drop table plays' > {missing} && psql {dev} -f {missing}", "deny"),
+        ("psql -d audio_scraper_fixtures -f {missing}", "allow"),
+        ("psql -d audio_scraper_fixtures < {missing}", "allow"),
+    ],
+)
+def test_guard_denies_a_sql_file_it_cannot_read_unless_the_database_is_a_throwaway(
+    tmp_path: Path, command: str, decision: str
+) -> None:
+    missing = tmp_path / "missing.sql"
+    assert guard_decision(command.format(dev=DEV, missing=missing)) == decision
+
+
+@pytest.mark.parametrize(
+    ("command", "decision"),
+    [
+        ("pg_restore --clean -d audio_scraper dump.backup", "deny"),
+        ("pg_restore -c -d audio_scraper dump.backup", "deny"),
+        ("pg_restore -cd audio_scraper dump.backup", "deny"),
+        ("pg_restore --clean --dbname=audio_scraper dump.backup", "deny"),
+        ("pg_restore -d audio_scraper dump.backup", "allow"),
+        ("pg_restore --clean -d audio_scraper_fixtures dump.backup", "allow"),
+        ("pg_restore --clean dump.backup", "allow"),
+    ],
+)
+def test_guard_denies_a_clean_restore_over_the_dev_database(command: str, decision: str) -> None:
+    assert guard_decision(command) == decision
 
 
 @pytest.mark.parametrize(
@@ -453,6 +482,8 @@ def guard() -> ModuleType:
     assert spec
     assert spec.loader
     module = importlib.util.module_from_spec(spec)
+    # Dataclasses look their module up by name to read its postponed annotations.
+    sys.modules[spec.name] = module
     spec.loader.exec_module(module)
     return module
 
