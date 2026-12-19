@@ -143,7 +143,7 @@ def online(monkeypatch: pytest.MonkeyPatch, details: FakeDetails, sources: NoFac
     async def fake_catalog(
         _settings: Settings, _store: JsonStore
     ) -> AsyncGenerator[tuple[FakeDetails, FakeArtists, FactSources]]:
-        facts = FactSources(songs=sources, artists=sources, images=sources)
+        facts = FactSources(songs=sources, artists=sources, images=sources, countries=sources)
         yield details, FakeArtists({"9": "Nine"}), facts
 
     monkeypatch.setattr(catalog_service, "open_catalog", fake_catalog)

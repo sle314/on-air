@@ -11,6 +11,7 @@ from on_air.catalog.facts import FactSources
 from on_air.catalog.musicbrainz_api import MusicBrainz
 from on_air.catalog.overrides import ArtistOverrides
 from on_air.catalog.shazam import ShazamDetails
+from on_air.catalog.wikidata_countries import WikidataCountries
 from on_air.catalog.wikimedia import Wikimedia, WikimediaImages
 from on_air.config import Settings
 from on_air.fingerprint.index import FingerprintIndex
@@ -79,18 +80,19 @@ MUSICBRAINZ_INTERVAL_S = 1.0
 def fact_sources(
     store: JsonStore, http: httpx.AsyncClient | None, chosen: Mapping[str, str] | None = None
 ) -> FactSources:
-    """The services song facts and artist photos come from; the only place that names them.
+    """The services song facts, artist photos and places come from; the only place that names them.
     Without a client, only their saved answers are used. chosen are MusicBrainz artists
     picked by hand, by folded name."""
     musicbrainz = MusicBrainzFacts(
         store, MusicBrainz(http, Throttle(MUSICBRAINZ_INTERVAL_S)) if http else None, chosen
     )
+    # One client for photos and places, so the two share Wikimedia's pace.
+    wikimedia = Wikimedia(http, Throttle(WIKIMEDIA_INTERVAL_S)) if http else None
     return FactSources(
         songs=musicbrainz,
         artists=musicbrainz,
-        images=WikimediaImages(
-            store, Wikimedia(http, Throttle(WIKIMEDIA_INTERVAL_S)) if http else None
-        ),
+        images=WikimediaImages(store, wikimedia),
+        countries=WikidataCountries(store, wikimedia),
     )
 
 

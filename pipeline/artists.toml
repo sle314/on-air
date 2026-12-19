@@ -6,6 +6,6 @@
 # search finds no one or several of, and no song of theirs ties to MusicBrainz's.
 [musicbrainz]
 
-# Name = ISO 3166 code of the artist's state today ("HR", "RS"), for an artist MusicBrainz
-# doesn't know or files under no place. It wins over what MusicBrainz says.
+# Name = ISO 3166 code of the artist's state today ("HR", "RS"), for an artist neither
+# MusicBrainz nor Wikidata places. It wins over what either says.
 [country]

@@ -51,12 +51,14 @@ class ArtistImage(_Fact):
 @dataclass(frozen=True)
 class KnownFacts:
     """Song facts by track key, facts about artists no song ties to by folded name, artist
-    photos by "service:id", and countries set by hand by folded name, which win."""
+    photos by "service:id", countries set by hand by folded name, which win, and states by
+    "service:id" for artists the other facts place nowhere."""
 
     songs: Mapping[str, SongFacts] = field(default_factory=dict)
     images: Mapping[str, ArtistImage] = field(default_factory=dict)
     artists: Mapping[str, ArtistFacts] = field(default_factory=dict)
     countries: Mapping[str, str] = field(default_factory=dict)
+    places: Mapping[str, str] = field(default_factory=dict)
 
 
 class SongFactsSource(Protocol):
@@ -84,6 +86,15 @@ class ArtistImageSource(Protocol):
         ...
 
 
+class ArtistCountrySource(Protocol):
+    skipped: int
+
+    async def artist_countries(self, artists: Iterable[ArtistFacts]) -> dict[str, str]:
+        """The state today of each artist with no country that this source can place, by
+        one of its ids as "service:id"."""
+        ...
+
+
 def id_keys(ids: Mapping[str, str]) -> list[str]:
     return [f"{service}:{value}" for service, value in sorted(ids.items())]
 
@@ -94,7 +105,8 @@ async def gather_facts(
     sources: FactSources,
 ) -> KnownFacts:
     """Song facts first; then, by name, artists those don't name the way we do, e.g. "Bob
-    Marley" credited on a song as "Bob Marley & The Wailers"; then their photos."""
+    Marley" credited on a song as "Bob Marley & The Wailers"; then their photos, and states
+    for those of them the facts place nowhere."""
     played = list(tracks)
     found = await sources.songs.song_facts(played)
     named = [artist for song in found.values() for artist in song.artists]
@@ -103,8 +115,10 @@ async def gather_facts(
     by_name = await sources.artists.artist_facts(
         sorted(name for name in ours if artist_match_key(name) not in tied)
     )
-    images = await sources.images.artist_images([*named, *by_name.values()])
-    return KnownFacts(found, images, by_name)
+    artists = [*named, *by_name.values()]
+    images = await sources.images.artist_images(artists)
+    places = await sources.countries.artist_countries(artists)
+    return KnownFacts(found, images, by_name, places=places)
 
 
 @dataclass(frozen=True, slots=True)
@@ -114,7 +128,9 @@ class FactSources:
     songs: SongFactsSource
     artists: ArtistFactsSource
     images: ArtistImageSource
+    countries: ArtistCountrySource
 
     @property
     def complete(self) -> bool:
-        return not (self.songs.skipped or self.artists.skipped or self.images.skipped)
+        sources = (self.songs, self.artists, self.images, self.countries)
+        return not any(source.skipped for source in sources)

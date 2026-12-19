@@ -57,8 +57,9 @@ def apply_facts(conn: Connection, facts: KnownFacts) -> None:
     for artist_id, name in conn.execute(CREDITED_ARTISTS).fetchall():
         if artist_id not in artists and (theirs := facts.artists.get(name_key(name))):
             artists[artist_id] = theirs
-        if country := facts.countries.get(name_key(name)):
-            known = artists.get(artist_id) or ArtistFacts(name=name)
+        known = artists.get(artist_id)
+        if country := facts.countries.get(name_key(name)) or _place_of(known, facts.places):
+            known = known or ArtistFacts(name=name)
             artists[artist_id] = known.model_copy(update={"country": country})
     artists = merge_namesakes(conn, artists)
     for artist_id, theirs in artists.items():
@@ -128,6 +129,13 @@ def _matched(ours: list[tuple[int, str]], song: SongFacts) -> list[tuple[int, Ar
         if theirs is not None:
             found.append((artist_id, song.artists[theirs]))
     return found
+
+
+def _place_of(artist: ArtistFacts | None, places: Mapping[str, str]) -> str | None:
+    """The state another source gives an artist its own facts place nowhere."""
+    if artist is None or artist.country:
+        return None
+    return next((places[key] for key in id_keys(artist.ids) if key in places), None)
 
 
 def _image_of(artist: ArtistFacts, images: Mapping[str, ArtistImage]) -> ArtistImage | None:

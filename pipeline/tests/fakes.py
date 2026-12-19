@@ -142,6 +142,7 @@ class NoFacts:
         self.songs: list[Track] = []
         self.names: list[str] = []
         self.pictured: list[ArtistFacts] = []
+        self.placed: list[ArtistFacts] = []
 
     async def song_facts(self, tracks: Iterable[Track]) -> dict[str, SongFacts]:
         self.songs.extend(tracks)
@@ -153,4 +154,8 @@ class NoFacts:
 
     async def artist_images(self, artists: Iterable[ArtistFacts]) -> dict[str, ArtistImage]:
         self.pictured.extend(artists)
+        return {}
+
+    async def artist_countries(self, artists: Iterable[ArtistFacts]) -> dict[str, str]:
+        self.placed.extend(artists)
         return {}

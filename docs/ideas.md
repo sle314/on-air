@@ -3,7 +3,7 @@
 Work I'd like to do some day, not yet planned. Newest at the top. When one is picked up, it
 moves to a plan in `docs/tasks/` and is crossed off here.
 
-## Countries from Wikidata for artists MusicBrainz places nowhere — 2026-12-19
+## ~~Countries from Wikidata for artists MusicBrainz places nowhere~~ — done 2026-12-19
 
 - About 28 artists MusicBrainz knows (it has their id) have no area there, so they get no
   country; `artists.toml`'s `[country]` table is the hand-kept fallback for now.
@@ -15,6 +15,10 @@ moves to a plan in `docs/tasks/` and is crossed off here.
   one state today (a former one like Yugoslavia goes through the same release-date rule as
   now), and let `[country]` in `artists.toml` still win.
 - `no-country` should then list only what's left after both.
+- Done: its own country (P495, P27, P17) when that is one state today, else the state of
+  where it began (P740 where a group formed, P19 where a person was born), as MusicBrainz's
+  begin area is read. Of 43 artists MusicBrainz knows but placed nowhere, 7 had a Wikidata
+  item, and 5 of those got a state.
 
 ## ~~Set the filters apart from the content~~ — done 2026-12-18
 
@@ -32,7 +36,8 @@ moves to a plan in `docs/tasks/` and is crossed off here.
   fails for its first visitor instead of failing the build. After each deploy, open every
   address in the sitemap once and report any that error.
 - Done as the `pages` job of the deploy workflow; pages that fail after streaming their 200
-  status count too.
+  status count too. Since 2026-12-19 it runs only by hand (`gh workflow run pages`): every
+  page it opens on a new deployment is a billed ISR write on Vercel.
 
 ## ~~Interesting general stats~~ — done 2026-12-16
 

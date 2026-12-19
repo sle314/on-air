@@ -77,6 +77,10 @@ class WikimediaLookups(Protocol):
     async def files(self, names: Sequence[str]) -> dict[str, Record | None]: ...
 
 
+class WikidataPlaceLookups(Protocol):
+    async def places(self, items: Sequence[str]) -> dict[str, list[Record]]: ...
+
+
 class Wikimedia:
     """Wikidata, for which Commons file shows each artist, and Commons, for each file's
     address, author and licence. Both are asked about many at once: one request per artist
@@ -103,6 +107,30 @@ class Wikimedia:
                 current = found[item]
                 found[item] = name if current is None else min(current, name)
         return found
+
+    async def places(self, items: Sequence[str]) -> dict[str, list[Record]]:
+        """The states that exist today each item names, as {"via": property, "code": ISO
+        3166 code}: its own country (P495 origin, P27 citizenship, P17 country), and the state
+        of where it began (P740 where a group formed, P19 where a person was born)."""
+        safe = [item for item in items if ITEM_ID.fullmatch(item)]
+        found: dict[str, list[Record]] = {item: [] for item in safe}
+        if not safe:
+            return found
+        values = " ".join(f"wd:{item}" for item in safe)
+        query = (
+            f"SELECT ?item ?via ?code WHERE {{ VALUES ?item {{ {values} }}"
+            " { VALUES ?via { wdt:P495 wdt:P27 wdt:P17 } ?item ?via ?state }"
+            " UNION { VALUES ?via { wdt:P740 wdt:P19 } ?item ?via ?place . ?place wdt:P17 ?state }"
+            " ?state wdt:P297 ?code . FILTER NOT EXISTS { ?state wdt:P576 ?ended } }"
+        )
+        answer = _PlaceSparql.model_validate(await self._get(WIKIDATA_SPARQL, {"query": query}))
+        for row in answer.results.bindings:
+            item = row.item.value.rsplit("/", 1)[-1]
+            place: Record = {"via": row.via.value.rsplit("/", 1)[-1], "code": row.code.value}
+            if item in found and place not in found[item]:
+                found[item].append(place)
+        # In one order, so the saved answers change only when Wikidata's do.
+        return {item: sorted(rows, key=str) for item, rows in found.items()}
 
     async def files(self, names: Sequence[str]) -> dict[str, Record | None]:
         if not names:
@@ -212,6 +240,20 @@ class _Bindings(Lenient):
 
 class _Sparql(Lenient):
     results: _Bindings = Field(default_factory=_Bindings)
+
+
+class _PlaceRow(Lenient):
+    item: _Binding
+    via: _Binding
+    code: _Binding
+
+
+class _PlaceBindings(Lenient):
+    bindings: list[_PlaceRow] = Field(default_factory=list)
+
+
+class _PlaceSparql(Lenient):
+    results: _PlaceBindings = Field(default_factory=_PlaceBindings)
 
 
 def _readable(files: dict[str, Record | None]) -> dict[str, Record | None]:

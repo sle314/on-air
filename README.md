@@ -108,14 +108,18 @@ leading "The"). An artist no song of its own ties that way is the one credited u
 other songs found by ISRC, else the one a search by name finds, only when MusicBrainz ranks it
 clearly above any namesake; a credit of several artists as one ("Neil Young & Crazy Horse") gets a
 state only when they all share it. A wrong country is worse than none, so an unsure name gets none.
+An artist MusicBrainz knows but places nowhere gets its state from Wikidata, through the item
+MusicBrainz links it to (saved in `pipeline/data/catalog/wikimedia/places.json`): its own country
+(origin, citizenship) when that names one state that exists today, else the state today of where
+it began (where a band formed, where a person was born), again only when that is one state.
 For the artists this misses, `on-air no-country` lists those with no country after the last
 load, and [`pipeline/artists.toml`](pipeline/artists.toml), kept by hand, gives one its MusicBrainz
 artist (used before any search, for an artist no song of its own ties) or its country outright
-(for one MusicBrainz doesn't know or files under no place); the next load uses it.
+(for one neither MusicBrainz nor Wikidata places); the next load uses it.
 
 Artist photos come from Wikimedia Commons, through the Wikidata item MusicBrainz links each artist
 to; each is stored with its author and licence (`artist_images`), and the artist page credits it.
-These services fill two roles defined in `catalog/facts.py`, song facts and artist photos, in
+These services fill the roles defined in `catalog/facts.py`, song facts, artist photos and places, in
 shapes that name no service; `fact_sources` in `context.py` is the only place that picks them, so
 another service can take a role by implementing it there, without touching the database or the
 site.

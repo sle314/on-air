@@ -489,7 +489,7 @@ def test_load_command_fetches_missing_details_first(
             assert rows(conn, "select to_regclass('recording_countries') is not null") == [(True,)]
             assert rows(conn, f"select pg_try_advisory_lock({LOAD_LOCK})") == [(True,)]
             conn.execute(f"select pg_advisory_unlock({LOAD_LOCK})")
-        sources = FactSources(songs=asked, artists=asked, images=asked)
+        sources = FactSources(songs=asked, artists=asked, images=asked, countries=asked)
         yield FakeDetails({"shazam:1": found}), FakeArtists({"9": "Named"}), sources
 
     monkeypatch.setattr(catalog_service, "open_catalog", fake_catalog)
@@ -623,6 +623,47 @@ def test_an_outside_artist_spelled_otherwise_is_still_matched_by_name(
     )
     load_all(conn, settings, facts=KnownFacts(songs={"a": SongFacts(artists=theirs)}))
     assert rows(conn, "select name, country from artists") == [("Ricchi & Poveri", "IT")]
+
+
+@pytest.mark.usefixtures("load_env")
+def test_a_place_from_another_source_fills_only_a_country_the_facts_leave_out(
+    conn: psycopg.Connection, settings: Settings
+) -> None:
+    write_run(
+        settings,
+        listed(11),
+        [
+            released("a", "Laki pingvini", "Muška suza"),
+            released("b", "Azra", "Balkan"),
+            released("c", "Kojoti", "Trese"),
+        ],
+    )
+
+    def by(name: str, item: str, country: str | None = None) -> SongFacts:
+        ids = {"musicbrainz": name, "wikidata": item}
+        return SongFacts(
+            first_released="1984", artists=(ArtistFacts(name=name, ids=ids, country=country),)
+        )
+
+    facts = KnownFacts(
+        songs={
+            "a": by("Laki pingvini", "Q1"),
+            "b": by("Azra", "Q2", country="HR"),
+            "c": by("Kojoti", "Q3"),
+        },
+        countries={"kojoti": "SI"},
+        places={"wikidata:Q1": "RS", "wikidata:Q2": "RS", "wikidata:Q3": "RS"},
+    )
+    load_all(conn, settings, facts=facts)
+    assert rows(conn, "select name, country from artists order by name") == [
+        ("Azra", "HR"),
+        ("Kojoti", "SI"),
+        ("Laki pingvini", "RS"),
+    ]
+    countries = """
+        select t.key, rc.country from recording_countries rc
+        join tracks t on t.recording = rc.recording order by 1, 2"""
+    assert ("a", "YU") in rows(conn, countries)
 
 
 @pytest.mark.usefixtures("load_env")
@@ -1341,7 +1382,7 @@ def test_artists_stay_as_loaded_when_their_names_cannot_be_fetched(
         _: Settings, _store: JsonStore
     ) -> AsyncGenerator[tuple[FakeDetails, FakeArtists, FactSources]]:
         facts = NoFacts()
-        sources = FactSources(songs=facts, artists=facts, images=facts)
+        sources = FactSources(songs=facts, artists=facts, images=facts, countries=facts)
         yield FakeDetails({}), FakeArtists({}, down=True), sources
 
     monkeypatch.setattr(catalog_service, "open_catalog", apple_down)
