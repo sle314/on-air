@@ -1,6 +1,6 @@
-import { expect, type Locator, type Page, type Route, test } from "@playwright/test";
-
+import type { Locator, Page, Route } from "@playwright/test";
 import { fromField, section } from "./sections";
+import { expect, test } from "./test";
 
 /** Sets a field as picking from its list does: the whole value at once, in the input event
  * Firefox sends (a plain Event) or the one Chrome sends (replacement text). */

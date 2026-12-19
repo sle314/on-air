@@ -13,7 +13,7 @@ import type { ArtistStat, SongStat } from "@/stats/queries";
 const titleKey = (song: SongStat) => song.songKey.split("|")[1] ?? "";
 
 /** The artist a song is filed under: the first one its row links, else its credit text. */
-export const songArtistKey = (song: SongStat) =>
+const songArtistKey = (song: SongStat) =>
   song.artists[0]?.nameKey ?? song.songKey.split("|")[0] ?? "";
 
 export const SONG_TABLE: TableSpec<SongStat, "plays" | "recent" | "title" | "artist"> = {

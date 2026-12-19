@@ -5,7 +5,7 @@ import { ClearLink } from "@/shared/clear-link";
 import { Button } from "@/shared/ui/button";
 
 /** Air dates to count a table's rows over, for a GET form that keeps the table's other state. */
-export type DateRangeText = Translate<"from" | "to" | "applyDates" | "allDates">;
+type DateRangeText = Translate<"from" | "to" | "applyDates" | "allDates">;
 
 export function DateRangeForm({
   action,

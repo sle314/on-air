@@ -1,5 +1,5 @@
-import { expect, test } from "@playwright/test";
 import { section } from "./sections";
+import { expect, test } from "./test";
 
 test("a song links to its artists and the episodes that played it", async ({ page }) => {
   await page.goto("/shows/sample-show");

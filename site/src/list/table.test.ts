@@ -177,17 +177,23 @@ describe("tablePage", () => {
   });
 
   it("pages, clamping past the end and numbering from the first row shown", () => {
-    const many = Array.from({ length: 120 }, (_, index) => artist(index + 1, `a${index}`));
+    const many = Array.from({ length: 120 }, (_, index) =>
+      artist(index + 1, `a${index}`, 200 - index),
+    );
     const second = tablePage(many, state("plays", { page: 2 }), ARTIST_TABLE);
     expect(second).toMatchObject({ page: 2, pages: 6, start: 21, total: 120 });
-    expect(second.rows).toHaveLength(20);
+    expect(second.rows.map((row) => row.name)).toEqual(
+      Array.from({ length: 20 }, (_, index) => `a${index + 20}`),
+    );
     expect(tablePage(many, state("plays", { page: 9 }), ARTIST_TABLE)).toMatchObject({
       page: 6,
       start: 101,
     });
     const larger = tablePage(many, state("plays", { page: 2, size: 50 }), ARTIST_TABLE);
     expect(larger).toMatchObject({ pages: 3, start: 51 });
-    expect(larger.rows).toHaveLength(50);
+    expect(larger.rows.map((row) => row.name)).toEqual(
+      Array.from({ length: 50 }, (_, index) => `a${index + 50}`),
+    );
   });
 
   it("tells an empty table from a letter with nothing under it", () => {

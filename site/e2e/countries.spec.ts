@@ -1,5 +1,5 @@
-import { expect, test } from "@playwright/test";
 import { filterCountries, section, serveImages } from "./sections";
+import { expect, test } from "./test";
 
 test("the songs tab keeps the songs from a former state, and they show where they come from", async ({
   page,

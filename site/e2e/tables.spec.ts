@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./test";
 
 test("the songs tab sorts and filters by the artist's letter", async ({ page }) => {
   await page.goto("/shows/sample-show/songs");

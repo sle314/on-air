@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./test";
 
 test("the main pages are a click away from anywhere, the current one marked", async ({ page }) => {
   await page.goto("/shows/sample-show/songs");

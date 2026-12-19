@@ -69,7 +69,7 @@ export function number(n: number): string {
 }
 
 /** States that no longer exist, named by the messages: Intl calls "YU" Serbia and has no "XC". */
-export const FORMER_STATES = ["YU", "XC"] as const;
+const FORMER_STATES = ["YU", "XC"] as const;
 export type FormerState = (typeof FORMER_STATES)[number];
 
 export const isFormerState = (code: string): code is FormerState =>

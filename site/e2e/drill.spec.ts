@@ -1,5 +1,5 @@
-import { expect, test } from "@playwright/test";
 import { section } from "./sections";
+import { expect, test } from "./test";
 
 test("rows open in place from an artist to its songs' episodes, and no further", async ({
   page,

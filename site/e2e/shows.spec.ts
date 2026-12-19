@@ -1,5 +1,5 @@
-import { expect, test } from "@playwright/test";
 import { section, serveImages } from "./sections";
+import { expect, test } from "./test";
 
 test("the home page lists shows, and opens each with its episodes", async ({ page }) => {
   await page.goto("/");

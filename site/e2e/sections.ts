@@ -1,4 +1,4 @@
-import { expect, type Locator, type Page } from "@playwright/test";
+import { expect, type Locator, type Page, type Route } from "@playwright/test";
 
 /** The section under a heading, within `scope`, so a name that appears in several lists is
  * found once. */
@@ -29,10 +29,12 @@ const PIXEL =
 /** The fixtures' image addresses are made up, and an image that fails to load removes itself;
  * serve a pixel for them so a test can find the image. */
 export async function serveImages(page: Page, url: string) {
-  await page.route(url, (route) =>
-    route.fulfill({ contentType: "image/png", body: Buffer.from(PIXEL, "base64") }),
-  );
+  await page.route(url, servePixel);
 }
+
+/** Answers a request with a one-pixel image. */
+export const servePixel = (route: Route) =>
+  route.fulfill({ contentType: "image/png", body: Buffer.from(PIXEL, "base64") });
 
 /** The "From" date field once React has hydrated it: typed into earlier, on a slow machine, the
  * date is dropped and nothing loads. */

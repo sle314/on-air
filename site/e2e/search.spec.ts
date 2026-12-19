@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./test";
 
 test("searching from the header finds songs and artists", async ({ page }) => {
   await page.goto("/");

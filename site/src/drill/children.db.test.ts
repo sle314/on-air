@@ -151,8 +151,7 @@ describe.skipIf(skipWithoutDatabase)("children of a row", () => {
     expect(strangers?.rows[0]?.node?.scope?.episodes).toBeUndefined();
     const wide = await queenIn({ from: "2000-01-01", to: "2099-12-31" });
     const range = wide?.rows[0]?.node?.scope;
-    expect(range?.from).not.toBe("2000-01-01");
-    expect(range?.to).not.toBe("2099-12-31");
+    expect(range).toMatchObject({ from: "2025-11-07", to: "2026-02-13" });
     expect(wide?.rows.map((row) => row.title)).toEqual(
       (await open("artist", artistId("queen"), showId))?.rows.map((row) => row.title),
     );
