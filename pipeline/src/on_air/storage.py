@@ -48,6 +48,9 @@ WIKIMEDIA_FILES = Artifact(
 MB_SEARCHES = Artifact(
     "musicbrainz/searches.json", TypeAdapter(dict[str, list[dict[str, JsonValue]]])
 )
+# Searches asked by the title without its version parts, as every search is now; one saved
+# from before, for a title with such parts, is asked again.
+MB_PLAIN_SEARCHES = Artifact("musicbrainz/plain-searches.json", TypeAdapter(list[str]))
 MB_ARTIST_SEARCHES = Artifact(
     "musicbrainz/artist-searches.json", TypeAdapter(dict[str, list[dict[str, JsonValue]]])
 )

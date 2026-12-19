@@ -13,6 +13,7 @@ from on_air.storage import (
     MB_AREAS,
     MB_ARTIST_SEARCHES,
     MB_ARTISTS,
+    MB_PLAIN_SEARCHES,
     MB_RECORDINGS,
     MB_SEARCHES,
     Autosave,
@@ -32,6 +33,7 @@ def read_musicbrainz(store: JsonStore, chosen: Mapping[str, str] | None = None) 
         store.read_cache(MB_SEARCHES) or {},
         store.read_cache(MB_ARTIST_SEARCHES) or {},
         chosen or {},
+        set(store.read_cache(MB_PLAIN_SEARCHES) or []),
     )
 
 
@@ -97,6 +99,9 @@ async def _refresh(
     }
     asks = ((key, partial(lookups.search, track)) for key, track in sorted(searched.items()))
     complete &= await _ask_each(partial(store.write, MB_SEARCHES), data.searches, "search", asks)
+    if answered := {key for key in searched if key in data.searches} - data.plain_searches:
+        data.plain_searches.update(answered)
+        store.write(MB_PLAIN_SEARCHES, sorted(data.plain_searches))
     credited = {
         credit.artist.id
         for track in tracks

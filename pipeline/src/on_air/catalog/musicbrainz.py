@@ -9,7 +9,7 @@ from pydantic import Field
 
 from on_air.answers import Lenient, Record
 from on_air.catalog.countries import FORMER_STATES, GONE_STATES, release_day
-from on_air.catalog.credits import isrc_of, plain_title
+from on_air.catalog.credits import isrc_of, names_a_version, plain_title
 from on_air.catalog.facts import ArtistFacts, SongFacts
 from on_air.domain.models import Track
 from on_air.domain.text import artist_match_key, fold, name_key, words
@@ -206,6 +206,8 @@ class MusicBrainzData:
     artist_searches: dict[str, list[Record]] = field(default_factory=dict)
     # Artists a person picked by hand, by folded name.
     chosen: Mapping[str, str] = field(default_factory=dict)
+    # Searches asked by the title without its version parts.
+    plain_searches: set[str] = field(default_factory=set)
 
     def artist_named(self, name: str) -> str | None:
         """The artist with this name, when MusicBrainz ranks one clearly above any other of
@@ -292,14 +294,20 @@ class MusicBrainzData:
 
     def needs_search(self, track: Track) -> bool:
         """MusicBrainz doesn't know the ISRC, or there is none, and it wasn't searched yet, or
-        only for fewer recordings than it found."""
+        only for fewer recordings than it found, or by a title still naming its version."""
         isrc = isrc_of(track)
         known = isrc is not None and (isrc not in self.recordings or bool(self.recordings[isrc]))
         if known:
             return False
-        found = self.searches.get(search_key(track))
-        return found is None or (
-            len(found) >= _EARLIER_SEARCH_LIMIT and not any(SEARCHED_FOR in raw for raw in found)
+        key = search_key(track)
+        found = self.searches.get(key)
+        return (
+            found is None
+            or (
+                len(found) >= _EARLIER_SEARCH_LIMIT
+                and not any(SEARCHED_FOR in raw for raw in found)
+            )
+            or (names_a_version(track.title) and key not in self.plain_searches)
         )
 
     def artist(self, mbid: str) -> Artist | None:

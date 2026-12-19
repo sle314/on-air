@@ -65,8 +65,19 @@ def _without_version_parts(text: str) -> str:
         text = shorter
 
 
+def search_title(title: str) -> str:
+    """The title as written, without the parts that only name a version: what MusicBrainz,
+    whose titles carry no "(feat. X)" or "- 2011 Remaster", is asked for."""
+    return " ".join(_without_version_parts(title).split()) or title
+
+
+def names_a_version(title: str) -> bool:
+    """Whether the title has a part that only names a version."""
+    return plain_title(title) != words(fold(title))
+
+
 def _drop_version(part: re.Match[str]) -> str:
-    return "" if _names_a_version(words(part[1])) else part[0]
+    return "" if _names_a_version(words(fold(part[1]))) else part[0]
 
 
 def _names_a_version(part: str) -> bool:

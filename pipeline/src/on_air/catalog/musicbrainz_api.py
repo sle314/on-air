@@ -4,6 +4,7 @@ import httpx
 import stamina
 
 from on_air.answers import Record
+from on_air.catalog.credits import search_title
 from on_air.catalog.musicbrainz import SEARCH_LIMIT, SEARCHED_FOR
 from on_air.domain.models import Track
 from on_air.http import json_of, named_client_headers, retry_after_s
@@ -51,7 +52,7 @@ class MusicBrainz:
         return await self._get(f"area/{area_id}", inc="area-rels")
 
     async def search(self, track: Track) -> list[Record]:
-        query = f"recording:{_phrase(track.title)} AND artist:{_phrase(track.artist)}"
+        query = f"recording:{_phrase(search_title(track.title))} AND artist:{_phrase(track.artist)}"
         answer = await self._get("recording", query=query)
         return [{SEARCHED_FOR: SEARCH_LIMIT, **raw} for raw in _records(answer, "recordings")]
 

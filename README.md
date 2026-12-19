@@ -101,7 +101,9 @@ in (`tracks.first_released_in`: only when every release that day came out in one
 Yugoslavia or Czechoslovakia included, and the releases listed reach back to the first one;
 none for a worldwide release). MusicBrainz often has the song as a reissue's or compilation's
 recording, first out years later: when the scan's year is earlier, or MusicBrainz has no date,
-that year (from 1900 to this one) is the first release and it is placed nowhere. A song found by
+that year (from 1900 to this one) is the first release and it is placed nowhere. A song without
+an ISRC is searched by its artist and its title without the parts naming a version ("feat. …",
+"- 2011 Remaster", "(Live)"), so the original is among what comes back. A song found by
 search (up to 100 recordings; one saved from when searches asked for 25 and found that many is
 asked again) takes the first released of the studio takes (not a live one, a DJ mix or a video,
 by its description or its own title, unless our title says so), within a year the one on the

@@ -547,6 +547,16 @@ def test_a_search_is_asked_again_only_when_it_found_as_many_as_it_once_asked_for
     assert not MusicBrainzData(searches={search_key(track): wider}).needs_search(track)
 
 
+def test_a_search_once_asked_by_a_title_naming_its_version_is_asked_again_once() -> None:
+    featured = Track(key="f", artist="Coolio", title="Gangsta's Paradise (feat. L.V.)")
+    plain = Track(key="p", artist="Coolio", title="Gangsta's Paradise")
+    saved = {search_key(featured): []}
+    assert MusicBrainzData(searches=saved).needs_search(featured)
+    assert not MusicBrainzData(searches=saved).needs_search(plain)
+    asked = MusicBrainzData(searches=saved, plain_searches={search_key(featured)})
+    assert not asked.needs_search(featured)
+
+
 def test_a_search_skips_other_takes_and_within_a_year_takes_the_most_released() -> None:
     blur = ("blur", "Blur")
 

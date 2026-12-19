@@ -1,6 +1,6 @@
 import pytest
 
-from on_air.catalog.credits import Credit, credited, recording_key, version_key
+from on_air.catalog.credits import Credit, credited, recording_key, search_title, version_key
 from on_air.domain.models import Track
 from tests.factories import track
 
@@ -141,3 +141,20 @@ def test_titles_fold_like_song_keys() -> None:
 def test_without_a_lead_or_a_title_there_is_no_key() -> None:
     assert version_key(None, "Song") == ""
     assert version_key(QUEEN, "(Live)") == ""
+
+
+@pytest.mark.parametrize(
+    ("title", "searched"),
+    [
+        ("Can't Fight the Feeling (feat. Menahan Street Band)", "Can't Fight the Feeling"),
+        ("Ready to Die (2005 Remaster)", "Ready to Die"),
+        ("Đurđevdan - Live at Tašmajdan 1990", "Đurđevdan"),
+        ("Live in the Moment", "Live in the Moment"),
+        ("Part 2 (Remix)", "Part 2"),
+        ("(Live)", "(Live)"),
+    ],
+)
+def test_a_search_title_keeps_the_title_as_written_without_its_version_parts(
+    title: str, searched: str
+) -> None:
+    assert search_title(title) == searched

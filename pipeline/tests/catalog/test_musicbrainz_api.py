@@ -26,6 +26,16 @@ async def test_searches_by_quoted_title_and_artist() -> None:
 
 
 @respx.mock
+async def test_searches_by_the_title_without_the_parts_naming_its_version() -> None:
+    route = respx.get(f"{API}/recording").respond(json={"recordings": []})
+    track = Track(key="k", artist="Coolio", title="Gangsta's Paradise (feat. L.V.) - 2011 Remaster")
+    async with httpx.AsyncClient() as http:
+        await MusicBrainz(http, Throttle(0)).search(track)
+    query = route.calls.last.request.url.params["query"]
+    assert query == 'recording:"Gangsta\'s Paradise" AND artist:"Coolio"'
+
+
+@respx.mock
 async def test_finds_artists_by_quoted_name() -> None:
     route = respx.get(f"{API}/artist").respond(
         json={"artists": [musicbrainz_found("a", "Azra", 100)]}
