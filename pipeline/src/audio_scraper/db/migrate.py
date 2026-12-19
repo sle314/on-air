@@ -1,16 +1,21 @@
 from importlib.resources import files
 
 from psycopg import Connection
-from psycopg.conninfo import conninfo_to_dict
 
 MIGRATIONS = files("audio_scraper.db") / "migrations"
-LOCAL_HOSTS = {"", "localhost", "127.0.0.1", "::1"}
+LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1"}
+LOCAL_ADDRESSES = {"", "127.0.0.1", "::1"}
 
 
-def is_local(database_url: str) -> bool:
-    """On this computer, by name or through a socket, rather than a hosted server."""
-    host = str(conninfo_to_dict(database_url).get("host") or "")
-    return host in LOCAL_HOSTS or host.startswith("/")
+def is_local(conn: Connection) -> bool:
+    """Connected to this computer rather than a hosted server, judged by where libpq actually
+    went, so PGHOST, services, hostaddr and host lists can't make a hosted database look local."""
+    return is_local_address(conn.info.host, conn.info.hostaddr)
+
+
+def is_local_address(host: str, address: str) -> bool:
+    """A socket, or a loopback name or address; `address` is empty for a socket."""
+    return (host.startswith("/") or host in LOCAL_HOSTS) and address in LOCAL_ADDRESSES
 
 
 def pending(conn: Connection) -> list[str]:

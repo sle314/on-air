@@ -34,7 +34,7 @@ from audio_scraper.config import Settings
 from audio_scraper.db.catalog import TrackWriter
 from audio_scraper.db.load import load_all
 from audio_scraper.db.lock import LOAD_LOCK, exclusive_load
-from audio_scraper.db.migrate import MIGRATIONS, is_local, migrate
+from audio_scraper.db.migrate import MIGRATIONS, is_local, is_local_address, migrate
 from audio_scraper.evaluation.score import evaluate
 from audio_scraper.services import catalog as catalog_service
 from audio_scraper.storage import (
@@ -1193,7 +1193,7 @@ def test_the_migrate_command_gives_up_while_a_load_holds_the_database(
 def test_a_load_never_migrates_a_hosted_database(
     database_url: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr("audio_scraper.cli.load.is_local", lambda _url: False)
+    monkeypatch.setattr("audio_scraper.cli.load.is_local", lambda _conn: False)
     refused = CliRunner().invoke(app, ["load", "--offline"])
     assert refused.exit_code == 1, refused.output
     assert "still needs migrations: 0001_initial.sql" in refused.output
@@ -1205,17 +1205,25 @@ def test_a_load_never_migrates_a_hosted_database(
 
 
 @pytest.mark.parametrize(
-    ("url", "local"),
+    ("host", "address", "local"),
     [
-        ("postgresql://u:p@localhost:5440/db", True),
-        ("postgresql://u:p@127.0.0.1/db", True),
-        ("postgresql:///db?host=/tmp", True),
-        ("dbname=db", True),
-        ("postgresql://u:p@ep-x.eu-central-1.aws.neon.tech/neondb", False),
+        ("localhost", "127.0.0.1", True),
+        ("localhost", "::1", True),
+        ("/var/run/postgresql", "", True),
+        ("localhost", "52.1.2.3", False),
+        ("ep-x.eu-central-1.aws.neon.tech", "52.1.2.3", False),
+        ("db", "172.18.0.2", False),
     ],
 )
-def test_only_this_computers_databases_count_as_local(url: str, *, local: bool) -> None:
-    assert is_local(url) is local
+def test_only_this_computers_databases_count_as_local(
+    host: str, address: str, *, local: bool
+) -> None:
+    assert is_local_address(host, address) is local
+
+
+def test_the_test_database_counts_as_local(database_url: str) -> None:
+    with psycopg.connect(database_url) as conn:
+        assert is_local(conn)
 
 
 def apply_migrations_before(conn: psycopg.Connection, name: str) -> None:
