@@ -132,8 +132,7 @@ moves to a plan in `docs/tasks/` and is crossed off here.
   a local one is copied up after each load, and how the site's refresh is triggered then.
 - Deployment: build and deploy from `main`, with the site's read-only login and the admin
   login kept apart, and no secrets in the repository.
-- Going remote (GitHub), fitted to working solo on
-  `main` without PRs:
+- Going remote (GitHub), fitted to working solo on `main` without PRs:
   - A pre-push hook that runs `scripts/check.sh pipeline` and/or `site`, depending on which
     parts the pushed commits touch: with no PRs, it's the last stop before `main`.
   - Dependabot for security fixes only (routine version bumps off): one config file.
