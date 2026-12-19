@@ -48,6 +48,8 @@ DOTLESS = "\N{LATIN SMALL LETTER DOTLESS I}"
         ("Kandžija i Gole žene", "Kandžija & Gole žene", True),
         ("Soul", "Soul Asylum", False),
         ("The Expressions", "Lee Fields & the Expressions", False),
+        ("I Monster", "Monster", False),
+        ("E-40", "40", False),
     ],
 )
 def test_artist_names_match_across_spellings_of_and_letters_and_a_leading_the(

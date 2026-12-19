@@ -41,7 +41,12 @@ def artist_match_key(text: str) -> str:
     named = name_key(text).translate(_PLAIN_LETTERS).split()
     if named[:1] == ["the"]:
         named = named[1:]
-    kept = [word for word in named if word not in _JOINING_WORDS]
+    # Only between words, so "I Monster" and "E-40" keep their first letter.
+    kept = [
+        word
+        for at, word in enumerate(named)
+        if not (word in _JOINING_WORDS and 0 < at < len(named) - 1)
+    ]
     return " ".join(kept) or name_key(text)
 
 

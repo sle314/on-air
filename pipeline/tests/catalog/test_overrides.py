@@ -32,8 +32,10 @@ def test_the_checked_in_file_reads() -> None:
         '[musicbrainz]\nAzra = "azra"\n',
         '[country]\nAzra = "Croatia"\n',
         '[countries]\nAzra = "HR"\n',
+        '[country]\nAzra = "YU"\n',
+        '[country]\nAzra = "UK"\n',
     ],
-    ids=["not-an-id", "not-a-code", "unknown-table"],
+    ids=["not-an-id", "not-a-code", "unknown-table", "gone-state", "not-a-state"],
 )
 def test_a_mistyped_file_is_refused(tmp_path: Path, written: str) -> None:
     path = tmp_path / "artists.toml"
