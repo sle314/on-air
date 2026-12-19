@@ -251,7 +251,7 @@ def test_damaged_files_are_skipped_and_keep_what_they_loaded_before(
     summary = load_all(conn, settings)
     assert (summary.plays, summary.skipped) == (0, 2)
     warned = [r.message for r in caplog.records if r.levelname == "WARNING"]
-    assert warned == ["listing_unreadable", "run_unreadable"]
+    assert warned == ["cache_file_damaged", "run_unreadable"]
     assert rows(conn, "select count(*) from plays") == [(2,)]
     assert rows(conn, "select count(*) from episodes where show_id is null") == [(0,)]
 

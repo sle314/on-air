@@ -36,7 +36,7 @@ class FirstSeenDates:
         except UnsafeEpisodeIdError:
             return None
         except UnreadableArtifactError:
-            LOG.warning("first_seen_unreadable", extra={"url": episode.url}, exc_info=True)
+            LOG.warning("episode_unreadable", extra={"url": episode.url}, exc_info=True)
             return None
         return saved.published_at if saved else None
 
@@ -44,7 +44,7 @@ class FirstSeenDates:
         if self._listed is None:
             self._listed = {}
             for path in sorted(self._listings_dir.glob(f"*/{EPISODES.filename}")):
-                for episode in _read_listing(path.parent):
+                for episode in JsonStore(path.parent).read_cache(EPISODES) or []:
                     key = _key(episode)
                     known = self._listed.get(key, episode.published_at)
                     self._listed[key] = min(known, episode.published_at)
@@ -53,11 +53,3 @@ class FirstSeenDates:
 
 def _key(episode: Episode) -> EpisodeKey:
     return episode.source, episode.external_id
-
-
-def _read_listing(directory: Path) -> list[Episode]:
-    try:
-        return JsonStore(directory).read(EPISODES) or []
-    except UnreadableArtifactError:
-        LOG.warning("first_seen_unreadable", extra={"path": str(directory)}, exc_info=True)
-        return []

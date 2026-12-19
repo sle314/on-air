@@ -74,4 +74,5 @@ async def test_a_damaged_listing_is_fetched_again(
     found = await listed_episodes(context, SHOW, listing, refresh=False)
     assert [e.aired_on for e in found] == [date(2026, 12, 18)]
     assert listing.read(EPISODES_FILE) == found
-    assert [r.message for r in caplog.records] == ["listing_unreadable"]
+    assert [r.message for r in caplog.records] == ["cache_file_damaged", "cache_file_set_aside"]
+    assert len(list(listing.root.glob("*.damaged"))) == 1

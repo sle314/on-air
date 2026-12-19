@@ -84,10 +84,13 @@ def load_all(
         credits_before = conn.execute(ARTIST_CREDITS).fetchall()
         for show in shows:
             show_id = upsert(conn, SHOWS, show_row(show))
-            listing = _listing(JsonStore(settings.listings_dir / show.slug))
-            damaged_listings += listing is None
-            upsert_many(conn, LISTED_EPISODES, [episode_row(e, show_id) for e in listing or []])
-            for episode in listing or []:
+            # A damaged listing leaves its episodes with the show they were loaded with before;
+            # new ones join it on the next load with a good listing.
+            store = JsonStore(settings.listings_dir / show.slug)
+            listing = store.read_cache(storage.EPISODES) or []
+            damaged_listings += storage.EPISODES.filename in store.damaged
+            upsert_many(conn, LISTED_EPISODES, [episode_row(e, show_id) for e in listing])
+            for episode in listing:
                 listed[episode.source, episode.external_id] = (episode, show_id)
         loaded = [
             _load_or_skip(conn, JsonStore(run_dir), listed, tracks) for run_dir in finished_runs
@@ -123,16 +126,6 @@ def _pipelined(conn: Connection) -> Generator[None]:
             yield
     finally:
         conn.prepare_threshold = prepare_threshold
-
-
-def _listing(store: JsonStore) -> list[Episode] | None:
-    """A show's listed episodes, or None when the listing is damaged. Its episodes then keep the
-    show they were loaded with before; new ones join it on the next load with a good listing."""
-    try:
-        return store.read(storage.EPISODES) or []
-    except UnreadableArtifactError:
-        LOG.warning("listing_unreadable", extra={"path": str(store.root)}, exc_info=True)
-        return None
 
 
 def _load_or_skip(
