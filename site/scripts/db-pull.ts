@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { adminUrl } from "./lib/env";
@@ -22,6 +22,28 @@ async function pull(out: string): Promise<void> {
   // drizzle-kit also writes a migration and its snapshot; the pipeline owns migrations.
   rmSync(join(out, "meta"), { recursive: true, force: true });
   execFileSync("find", [out, "-maxdepth", "1", "-name", "*.sql", "-delete"]);
+  for (const file of PULLED) {
+    const path = join(out, file);
+    writeFileSync(path, inOneOrder(readFileSync(path, "utf8")));
+  }
+}
+
+/** drizzle-kit lists tables in whatever order the database hands them over, which varies
+ * between runs; sorted, two pulls of one schema always read the same. */
+function inOneOrder(pulled: string): string {
+  const first = pulled.indexOf("export const ");
+  const header = pulled
+    .slice(0, first)
+    .replace(
+      /import \{ ([^}]*) \} from/g,
+      (_, names: string) => `import { ${names.split(", ").toSorted().join(", ")} } from`,
+    );
+  const blocks = pulled
+    .slice(first)
+    .trimEnd()
+    .split(/\n\n(?=export const )/)
+    .toSorted();
+  return `${header}${blocks.join("\n\n")}\n`;
 }
 
 if (process.argv.includes("--check")) {
