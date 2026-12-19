@@ -121,7 +121,12 @@
     "next": "Next",
     "page": "Page {page}",
     "byArtist": "Artist starts with",
-    "byName": "Name starts with"
+    "byName": "Name starts with",
+    "from": "From",
+    "to": "To",
+    "applyDates": "Show these dates",
+    "allDates": "All dates",
+    "emptyDates": "Nothing aired between these dates."
   },
   "drill": {
     "toggle": "What’s under {title}",

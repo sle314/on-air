@@ -1,7 +1,9 @@
+import { ANY_SONG, type StatsScope } from "@/db/scope";
 import type { EpisodeSummary } from "@/episode/queries";
 import type { Translate } from "@/i18n/index";
 import { artistRow, episodeRow, type RowMessage, songRow } from "@/list/rows";
 import { countriesIn } from "@/list/table";
+import { ANY_DATE, type DateRange } from "@/shared/date-range";
 import { showPath, showSectionPath } from "@/shared/urls";
 import type { ShowSummary } from "@/show/queries";
 import { ARTIST_TABLE, SONG_TABLE } from "@/show/table-specs";
@@ -25,13 +27,23 @@ const nothingPlayed = (
   t: ShowPageText,
 ) => (show.analysed === 0 ? t("show.notAnalysed") : t(none));
 
-/** Rows for a show's lists, which needn't name the show. */
-const showRows = (show: ShowSummary, t: ShowPageText) => ({
-  songRow: (song: SongStat) => songRow(song, t, { show: show.id }),
-  artistRow: (artist: ArtistStat) => artistRow(artist, t, { show: show.id }),
-  episodeRow: (episode: EpisodeSummary) =>
-    episodeRow(episode, t, { show: show.id, showName: show.name }),
+/** What a show's table counts: its episodes aired within the range. */
+export const showScope = (show: number, range: DateRange): StatsScope => ({
+  show,
+  ...(range.from ? { from: range.from } : {}),
+  ...(range.to ? { to: range.to } : {}),
 });
+
+/** Rows for a show's lists, which needn't name the show; opened, they keep to the range. */
+const showRows = (show: ShowSummary, t: ShowPageText, range: DateRange = ANY_DATE) => {
+  const scope = { ...showScope(show.id, range), ...ANY_SONG };
+  return {
+    songRow: (song: SongStat) => songRow(song, t, { show: show.id, scope }),
+    artistRow: (artist: ArtistStat) => artistRow(artist, t, { show: show.id, scope }),
+    episodeRow: (episode: EpisodeSummary) =>
+      episodeRow(episode, t, { show: show.id, showName: show.name }),
+  };
+};
 
 export function showPageView({
   show,
@@ -64,7 +76,7 @@ export function showPageView({
 export function showSongsPageView(show: ShowSummary, t: ShowPageText) {
   return {
     base: showSectionPath(show.slug, "songs"),
-    toRow: showRows(show, t).songRow,
+    toRow: (song: SongStat, range: DateRange) => showRows(show, t, range).songRow(song),
     emptyText: nothingPlayed(show, "show.noSongs", t),
   };
 }
@@ -72,7 +84,7 @@ export function showSongsPageView(show: ShowSummary, t: ShowPageText) {
 export function showArtistsPageView(show: ShowSummary, t: ShowPageText) {
   return {
     base: showSectionPath(show.slug, "artists"),
-    toRow: showRows(show, t).artistRow,
+    toRow: (artist: ArtistStat, range: DateRange) => showRows(show, t, range).artistRow(artist),
     emptyText: nothingPlayed(show, "show.noArtists", t),
   };
 }

@@ -10,7 +10,18 @@ import {
   tableHref,
   tablePage,
 } from "@/list/table";
+import type { DateRange } from "@/shared/date-range";
 import type { SearchParams } from "@/shared/urls";
+
+/** The air dates a table's rows are counted over, as its address asks; all of them when the
+ * table isn't dated. */
+export const tableRange = <Row, Sort extends string>(
+  raw: SearchParams,
+  spec: TableSpec<Row, Sort>,
+): DateRange => {
+  const { from, to } = parseTable(raw, spec);
+  return { from, to };
+};
 
 export function showTableView<Row, Sort extends string>(
   {
@@ -26,15 +37,33 @@ export function showTableView<Row, Sort extends string>(
     spec: TableSpec<Row, Sort>;
     sortLabels: Record<Sort, string>;
     base: string;
-    toRow: (row: Row) => ListRow;
+    toRow: (row: Row, range: DateRange) => ListRow;
   },
   tc: CountryText,
 ) {
   const state = parseTable(raw, spec);
   const page = tablePage(all, state, spec);
   const href = (change: Partial<TableState<Sort>>) => tableHref(base, state, change, spec);
+  const dated = state.from !== null || state.to !== null;
+  const kept = {
+    ...(state.sort === spec.sorts[0] ? {} : { sort: state.sort }),
+    ...(state.size === PAGE_SIZES[0] ? {} : { size: String(state.size) }),
+  };
   return {
-    empty: page.empty,
+    // Within a range the controls stay, so the range can be changed or cleared.
+    empty: page.empty && !dated,
+    range: spec.dated
+      ? {
+          from: state.from,
+          to: state.to,
+          keep: [
+            ...Object.entries(kept).map(([name, value]) => ({ name, value })),
+            ...state.countries.map((code) => ({ name: "country", value: code })),
+            ...(state.except && state.countries.length > 0 ? [{ name: "except", value: "1" }] : []),
+          ],
+          clearHref: dated ? href({ from: null, to: null }) : null,
+        }
+      : null,
     sorts: {
       current: state.sort,
       choices: spec.sorts.map((sort) => ({
@@ -58,8 +87,9 @@ export function showTableView<Row, Sort extends string>(
       page.countries.length > 0 || state.countries.length > 0
         ? {
             keep: {
-              ...(state.sort === spec.sorts[0] ? {} : { sort: state.sort }),
-              ...(state.size === PAGE_SIZES[0] ? {} : { size: String(state.size) }),
+              ...kept,
+              ...(state.from ? { from: state.from } : {}),
+              ...(state.to ? { to: state.to } : {}),
             },
             offered: namedCountries([...page.countries, ...state.countries], tc),
             filter: state,
@@ -76,8 +106,9 @@ export function showTableView<Row, Sort extends string>(
       hrefFor: (number: number) => href({ page: number }),
     },
     nothingShown: page.total === 0,
+    nothingInDates: page.empty,
     nothingFromCountries: page.matched === 0,
-    rows: page.rows.map(toRow),
+    rows: page.rows.map((row) => toRow(row, state)),
     start: page.start,
     numbered: isRanking(state, spec),
   };

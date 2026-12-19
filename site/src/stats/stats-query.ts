@@ -1,5 +1,6 @@
 import { type CountryFilter, parseCountries } from "@/countries/filter";
 import type { PickedSongs, SongFilter } from "@/db/scope";
+import { parseDateRange } from "@/shared/date-range";
 import { type SearchParams, withQuery } from "@/shared/urls";
 
 /** What the stats page counts, and the countries its lists keep, as its address gives them. */
@@ -26,22 +27,13 @@ const MAX_NAMED = 100;
 const values = (raw: SearchParams, name: string) =>
   [raw[name]].flat().filter((value): value is string => value !== undefined && value !== "");
 
-function day(value: string | undefined): string | null {
-  // Year 0000 is a valid JS date but Postgres refuses it.
-  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value) || value.startsWith("0000")) return null;
-  const date = new Date(`${value}T00:00:00Z`);
-  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value) ? value : null;
-}
-
 export function parseStatsQuery(raw: SearchParams): StatsQuery {
   let releasedFrom = year(values(raw, "rfrom")[0]);
   let releasedTo = year(values(raw, "rto")[0]);
   if (releasedFrom !== null && releasedTo !== null && releasedFrom > releasedTo) {
     [releasedFrom, releasedTo] = [releasedTo, releasedFrom];
   }
-  let from = day(values(raw, "from")[0]);
-  let to = day(values(raw, "to")[0]);
-  if (from && to && from > to) [from, to] = [to, from];
+  const { from, to } = parseDateRange(raw);
   const picked = values(raw, "e")
     .filter((value) => /^[1-9]\d{0,17}$/.test(value))
     .map(Number)

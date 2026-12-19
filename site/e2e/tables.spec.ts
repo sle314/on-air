@@ -30,3 +30,26 @@ test("the artists tab sorts by name and says when a letter has nothing", async (
   await page.goto("/shows/sample-show/artists?letter=x");
   await expect(page.getByText("Nothing under this letter.")).toBeVisible();
 });
+
+test("the songs tab counts only the chosen air dates, keeping them while sorting", async ({
+  page,
+}) => {
+  await page.goto("/shows/sample-show/songs");
+  const rows = page.getByRole("main").getByRole("listitem");
+  await expect(page.getByRole("link", { name: "Texas Sun" })).toBeVisible();
+
+  await page.getByLabel("From", { exact: true }).fill("2026-01-01");
+  await page.getByLabel("To", { exact: true }).fill("2026-01-31");
+  await page.getByRole("button", { name: "Show these dates" }).click();
+  await expect(page).toHaveURL(/from=2026-01-01&to=2026-01-31/);
+  await expect(page.getByRole("link", { name: "Texas Sun" })).toHaveCount(0);
+  await expect(rows).toHaveCount(2);
+
+  await page.getByRole("link", { name: "Title" }).click();
+  await expect(page).toHaveURL(/sort=title&from=2026-01-01&to=2026-01-31$/);
+  await expect(rows.first()).toContainText("Somebody To Love (Live)");
+
+  await page.getByRole("link", { name: "All dates" }).click();
+  await expect(page).toHaveURL(/\?sort=title$/);
+  await expect(page.getByRole("link", { name: "Texas Sun" })).toBeVisible();
+});

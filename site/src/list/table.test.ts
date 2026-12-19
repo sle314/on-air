@@ -70,6 +70,8 @@ const state = <Sort extends string>(
   size: 20,
   countries: [],
   except: false,
+  from: null,
+  to: null,
   ...change,
 });
 
@@ -93,6 +95,8 @@ describe("parseTable", () => {
       size: 20,
       countries: [],
       except: false,
+      from: null,
+      to: null,
     });
     expect(parseTable({ sort: ["name", "recent"] }, ARTIST_TABLE).sort).toBe("name");
   });
@@ -113,8 +117,22 @@ describe("parseTable", () => {
         size: 20,
         countries: [],
         except: false,
+        from: null,
+        to: null,
       });
     }
+  });
+
+  it("reads air dates on a dated table, turned round when reversed, and none on another", () => {
+    expect(parseTable({ from: "2026-03-01", to: "2026-01-31" }, SONG_TABLE)).toMatchObject({
+      from: "2026-01-31",
+      to: "2026-03-01",
+    });
+    expect(parseTable({ from: "2026-02-30", to: "soon" }, SONG_TABLE)).toMatchObject({
+      from: null,
+      to: null,
+    });
+    expect(parseTable({ from: "2026-01-31" }, EPISODE_TABLE)).toMatchObject({ from: null });
   });
 
   it("reads every valid country once, sorted, and except only with countries, if the table has them", () => {
@@ -251,6 +269,14 @@ describe("tableHref", () => {
     expect(tableHref("/x", { ...current, size: 100 }, { page: 2 }, ARTIST_TABLE)).toBe(
       "/x?sort=recent&letter=a&page=2&size=100",
     );
+  });
+
+  it("keeps the air dates in every link, starting a new range at page 1", () => {
+    const dated = state("plays", { from: "2026-01-01", to: "2026-02-01", page: 2 });
+    expect(tableHref("/x", dated, { letter: "b" }, SONG_TABLE)).toBe(
+      "/x?from=2026-01-01&to=2026-02-01&letter=b",
+    );
+    expect(tableHref("/x", dated, { from: null, to: null }, SONG_TABLE)).toBe("/x");
   });
 
   it("puts countries in the address, starting at page 1", () => {

@@ -1,26 +1,29 @@
 import { getTranslations } from "next-intl/server";
 import { CountryFilterForm } from "@/countries/country-filter";
 import { DrillList } from "@/drill/drill-list";
+import { DateRangeForm } from "@/list/date-range-form";
 import type { ListRow } from "@/list/rows";
 import type { TableSpec } from "@/list/table";
 import { Choices, LetterBar, Pagination } from "@/list/table-controls";
 import { LoadingPage } from "@/loading/loading-page";
 import { SkeletonGrid } from "@/loading/skeleton-grid";
+import type { DateRange } from "@/shared/date-range";
 import { ListNote } from "@/shared/list-page";
 import type { SearchParams } from "@/shared/urls";
-import { showTableView } from "@/show/show-table.helpers";
+import { showTableView, tableRange } from "@/show/show-table.helpers";
 import { TableChoicesRow, TableStack } from "@/show/show-table.style";
 
 interface Props<Row, Sort extends string> {
   /** Awaited here, so only the table waits for the request and the page around it is built ahead. */
   searchParams: Promise<SearchParams>;
-  rows: Promise<Row[]>;
+  /** The rows aired within a range; a table that isn't dated is always asked for every date. */
+  rows: (range: DateRange) => Promise<Row[]>;
   spec: TableSpec<Row, Sort>;
   sortLabels: Record<Sort, string>;
   /** Says what the letters file rows by; a table without letters has none. */
   letterLabel?: string;
   base: string;
-  toRow: (row: Row) => ListRow;
+  toRow: (row: Row, range: DateRange) => ListRow;
   emptyText: string;
 }
 
@@ -35,12 +38,12 @@ export async function ShowTable<Row, Sort extends string>({
   toRow,
   emptyText,
 }: Props<Row, Sort>) {
-  const [raw, all, t, tc] = await Promise.all([
+  const [raw, t, tc] = await Promise.all([
     searchParams,
-    rows,
     getTranslations("table"),
     getTranslations("countries"),
   ]);
+  const all = await rows(tableRange(raw, spec));
   const view = showTableView({ raw, all, spec, sortLabels, base, toRow }, tc);
   if (view.empty) return <ListNote>{emptyText}</ListNote>;
   return (
@@ -56,6 +59,16 @@ export async function ShowTable<Row, Sort extends string>({
           />
         )}
       </TableChoicesRow>
+      {view.range && (
+        <DateRangeForm
+          action={base}
+          keep={view.range.keep}
+          from={view.range.from}
+          to={view.range.to}
+          clearHref={view.range.clearHref}
+          t={t}
+        />
+      )}
       {view.countries && (
         <CountryFilterForm
           action={base}
@@ -82,7 +95,13 @@ export async function ShowTable<Row, Sort extends string>({
         t={t}
       />
       {view.nothingShown ? (
-        <ListNote>{view.nothingFromCountries ? tc("nothing") : t("emptyLetter")}</ListNote>
+        <ListNote>
+          {view.nothingInDates
+            ? t("emptyDates")
+            : view.nothingFromCountries
+              ? tc("nothing")
+              : t("emptyLetter")}
+        </ListNote>
       ) : (
         <DrillList rows={view.rows} start={view.start} numbered={view.numbered} />
       )}

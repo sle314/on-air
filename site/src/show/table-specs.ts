@@ -45,6 +45,7 @@ export const SONG_TABLE: TableSpec<SongStat, "plays" | "recent" | "title" | "art
   letterKey: songArtistKey,
   ranks: true,
   countriesOf: (song) => song.countries,
+  dated: true,
 };
 
 export const ARTIST_TABLE: TableSpec<ArtistStat, "plays" | "recent" | "name"> = {
@@ -71,6 +72,7 @@ export const ARTIST_TABLE: TableSpec<ArtistStat, "plays" | "recent" | "name"> = 
   letterKey: (artist) => artist.nameKey,
   ranks: true,
   countriesOf: (artist) => artist.countries,
+  dated: true,
 };
 
 export const EPISODE_TABLE: TableSpec<EpisodeSummary, "newest" | "oldest"> = {

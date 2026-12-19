@@ -31,7 +31,7 @@ const render = async (query: Record<string, string>) =>
       {
         await ShowTable({
           searchParams: Promise.resolve(query),
-          rows: Promise.resolve(artists),
+          rows: () => Promise.resolve(artists),
           spec: ARTIST_TABLE,
           sortLabels: { plays: "Most played", recent: "Most recent", name: "Name" },
           letterLabel: "Name starts with",
@@ -81,12 +81,58 @@ describe("ShowTable", () => {
     expect(html).toContain('href="/shows/x/artists?sort=name&amp;country=YU&amp;size=50"');
   });
 
+  it("counts the rows over the chosen air dates, keeping them in its links and forms", async () => {
+    const rows = vi.fn(() => Promise.resolve(artists));
+    const html = renderToStaticMarkup(
+      <NextIntlClientProvider locale="en" messages={messages}>
+        {
+          await ShowTable({
+            searchParams: Promise.resolve({ to: "2026-01-01", from: "2026-03-01", sort: "name" }),
+            rows,
+            spec: ARTIST_TABLE,
+            sortLabels: { plays: "", recent: "", name: "" },
+            letterLabel: "Name starts with",
+            base: "/x",
+            toRow: (artist) => artistRow(artist, t),
+            emptyText: "Nothing yet",
+          })
+        }
+      </NextIntlClientProvider>,
+    );
+    expect(rows).toHaveBeenCalledWith({ from: "2026-01-01", to: "2026-03-01" });
+    expect(html).toContain('name="from" value="2026-01-01"');
+    expect(html).toContain('<input type="hidden" name="sort" value="name"/>');
+    expect(html).toContain('<input type="hidden" name="from" value="2026-01-01"/>');
+    expect(html).toContain(
+      'href="/x?sort=name&amp;from=2026-01-01&amp;to=2026-03-01&amp;letter=a"',
+    );
+    expect(html).toMatch(/href="\/x\?sort=name"[^>]*>All dates</);
+  });
+
+  it("keeps the date fields when nothing aired between the dates", async () => {
+    const html = renderToStaticMarkup(
+      await ShowTable({
+        searchParams: Promise.resolve({ from: "2030-01-01" }),
+        rows: () => Promise.resolve([] as ArtistStat[]),
+        spec: ARTIST_TABLE,
+        sortLabels: { plays: "", recent: "", name: "" },
+        letterLabel: "",
+        base: "/x",
+        toRow: (artist) => artistRow(artist, t),
+        emptyText: "Nothing yet",
+      }),
+    );
+    expect(html).toContain("Nothing aired between these dates.");
+    expect(html).toContain('name="from"');
+    expect(html).not.toContain("Nothing yet");
+  });
+
   it("says when no row comes from the chosen countries, or the table has nothing at all", async () => {
     expect(await render({ country: "RS" })).toContain("Nothing from these countries.");
     const html = renderToStaticMarkup(
       await ShowTable({
         searchParams: Promise.resolve({}),
-        rows: Promise.resolve([] as ArtistStat[]),
+        rows: () => Promise.resolve([] as ArtistStat[]),
         spec: ARTIST_TABLE,
         sortLabels: { plays: "", recent: "", name: "" },
         letterLabel: "",

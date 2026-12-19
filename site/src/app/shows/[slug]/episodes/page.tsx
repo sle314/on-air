@@ -38,7 +38,7 @@ export default async function ShowEpisodesPage({ params, searchParams }: Props) 
     <Suspense fallback={<ShowTableLoading />}>
       <ShowTable
         searchParams={searchParams}
-        rows={showEpisodeList(show.id)}
+        rows={() => showEpisodeList(show.id)}
         spec={EPISODE_TABLE}
         sortLabels={{ newest: t("table.sorts.newest"), oldest: t("table.sorts.oldest") }}
         base={view.base}

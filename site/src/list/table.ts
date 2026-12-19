@@ -1,4 +1,5 @@
 import { ANY_COUNTRY, type CountryFilter, parseCountries } from "@/countries/filter";
+import { ANY_DATE, type DateRange, parseDateRange } from "@/shared/date-range";
 import { type SearchParams, withQuery } from "@/shared/urls";
 
 /** Rows a page can show; the first is the default. */
@@ -21,9 +22,11 @@ export interface TableSpec<Row, Sort extends string> {
   ranks: boolean;
   /** The country codes a row comes from; none for no country filter. */
   countriesOf?: (row: Row) => readonly string[];
+  /** Whether the rows can be counted over a range of air dates. */
+  dated?: boolean;
 }
 
-export interface TableState<Sort extends string> extends CountryFilter {
+export interface TableState<Sort extends string> extends CountryFilter, DateRange {
   sort: Sort;
   letter: Letter | null;
   page: number;
@@ -67,6 +70,7 @@ export function parseTable<Row, Sort extends string>(
     page: page && /^[1-9]\d{0,5}$/.test(page) ? Number(page) : 1,
     size: size ?? PAGE_SIZES[0],
     ...(spec.countriesOf ? parseCountries(raw) : ANY_COUNTRY),
+    ...(spec.dated ? parseDateRange(raw) : ANY_DATE),
   };
 }
 
@@ -132,6 +136,8 @@ export function tableHref<Row, Sort extends string>(
   const next = { ...state, ...("page" in change ? {} : { page: 1 }), ...change };
   const query = new URLSearchParams();
   if (next.sort !== defaultSort(spec)) query.set("sort", next.sort);
+  if (next.from) query.set("from", next.from);
+  if (next.to) query.set("to", next.to);
   if (next.letter) query.set("letter", next.letter);
   for (const code of next.countries) query.append("country", code);
   if (next.except && next.countries.length > 0) query.set("except", "1");

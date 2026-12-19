@@ -104,7 +104,7 @@ export const artistLinks = (artists: CreditedArtist[]) =>
 export function artistRow(
   artist: ArtistSummary,
   t: RowText,
-  options: Pick<RowOptions, "show"> = {},
+  options: Pick<RowOptions, "show" | "scope"> = {},
 ): ListRow {
   return {
     key: `artist-${artist.id}`,

@@ -90,10 +90,27 @@ describe("the show's tabs", () => {
     expect(showSongsPageView(show, t).base).toBe("/shows/a%20show/songs");
     expect(showArtistsPageView(show, t).base).toBe("/shows/a%20show/artists");
     expect(showEpisodesPageView(show, t).base).toBe("/shows/a%20show/episodes");
-    expect(showSongsPageView(show, t).toRow(song).node?.scope).toMatchObject({ show: 1 });
-    const artist = showArtistsPageView(show, t).toRow(artistStat("Azra"));
+    const everyDate = { from: null, to: null };
+    expect(showSongsPageView(show, t).toRow(song, everyDate).node?.scope).toMatchObject({
+      show: 1,
+    });
+    const artist = showArtistsPageView(show, t).toRow(artistStat("Azra"), everyDate);
     expect(artist.node?.scope).toMatchObject({ show: 1 });
     expect(showEpisodesPageView(show, t).toRow(episode).node?.scope).toMatchObject({ show: 1 });
+  });
+
+  it("open songs and artists within the dates their table was counted over", () => {
+    const range = { from: "2026-01-01", to: null };
+    expect(showSongsPageView(show, t).toRow(song, range).node?.scope).toEqual({
+      show: 1,
+      from: "2026-01-01",
+      genres: [],
+      releasedFrom: null,
+      releasedTo: null,
+    });
+    const artist = showArtistsPageView(show, t).toRow(artistStat("Azra"), range);
+    expect(artist.node?.scope).toMatchObject({ show: 1, from: "2026-01-01" });
+    expect(artist.node?.scope).not.toHaveProperty("to");
   });
 
   it("say why a list is empty: not analysed yet, or none found", () => {

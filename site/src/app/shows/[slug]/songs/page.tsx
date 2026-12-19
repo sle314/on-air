@@ -6,7 +6,7 @@ import { showParams } from "@/routes/params";
 import { canonical } from "@/shared/canonical";
 import { type SearchParams, showSectionPath } from "@/shared/urls";
 import { showFromParams } from "@/show/from-params";
-import { showSongsPageView } from "@/show/show-page.helpers";
+import { showScope, showSongsPageView } from "@/show/show-page.helpers";
 import { ShowTable, ShowTableLoading } from "@/show/show-table";
 import { SONG_TABLE } from "@/show/table-specs";
 import { songStats } from "@/stats/queries";
@@ -38,7 +38,7 @@ export default async function ShowSongsPage({ params, searchParams }: Props) {
     <Suspense fallback={<ShowTableLoading />}>
       <ShowTable
         searchParams={searchParams}
-        rows={songStats({ show: show.id })}
+        rows={(range) => songStats(showScope(show.id, range))}
         spec={SONG_TABLE}
         sortLabels={{
           plays: t("table.sorts.plays"),
