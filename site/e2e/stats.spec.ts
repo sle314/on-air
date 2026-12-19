@@ -673,9 +673,10 @@ test("the highlights page sends no popover's list until it opens", async ({ page
   // Only the cards that list episodes link to any: a popover's list would add others.
   await page.goto(address);
   const cards = page.getByRole("region", { name: /^(Across the years|Around the world)$/ });
-  const listed = await cards
-    .locator('a[href^="/episodes/"]')
-    .evaluateAll((links) => links.map((link) => link.getAttribute("href")));
+  const links = cards.locator('a[href^="/episodes/"]');
+  // The cards stream in after the page starts: evaluateAll reads what is there, without waiting.
+  await expect(links.first()).toBeVisible();
+  const listed = await links.evaluateAll((found) => found.map((link) => link.getAttribute("href")));
   expect(listed.length).toBeGreaterThan(0);
   expect(new Set(episodeLinksIn(body))).toEqual(new Set(listed));
   const picked = await (
