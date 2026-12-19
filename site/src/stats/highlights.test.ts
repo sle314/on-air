@@ -141,7 +141,9 @@ describe("highlights", () => {
       at("Gone", 5, "2026-01-01"),
       at("Twice", 2, "2024-01-01"),
     ];
-    expect(names(missing(artists))).toEqual(["Long gone", "Gone"]);
+    expect(names(missing(artists, "2026-06-01"))).toEqual(["Long gone", "Gone"]);
+    // A filter can leave out whoever aired on the scope's latest day.
+    expect(names(missing(artists, "2026-07-01"))).toEqual(["Long gone", "Gone", "Latest"]);
   });
 
   it("count each artist's songs heard once, of artists with more than one", () => {

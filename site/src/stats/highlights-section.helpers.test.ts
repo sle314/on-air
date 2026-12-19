@@ -171,7 +171,8 @@ describe("highlightsView", () => {
   it("lists artists missing the longest and those with the most songs heard once", () => {
     const gone = artistStat("Gone", { id: 3, slug: "gone", plays: 4, lastAired: "2025-06-01" });
     const once = (title: string) => songStat(title, { recording: title, artists: [credit] });
-    const shown = view({ artists: [azra, gone], songs: [once("a"), once("b"), balkan] });
+    const latest = { ...azra, lastAired: "2026-03-01" };
+    const shown = view({ artists: [latest, gone], songs: [once("a"), once("b"), balkan] });
     expect(shown.missing?.map((artist) => [artist.name, artist.value])).toEqual([
       ["Gone", t("lastHeard", { date: "Jun 1, 2025" })],
     ]);

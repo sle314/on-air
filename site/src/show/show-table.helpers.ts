@@ -110,6 +110,8 @@ export function showTableView<Row, Sort extends string>(
     nothingInDates: page.empty,
     nothingFromCountries: page.matched === 0,
     rows: page.rows.map((row) => toRow(row, state)),
+    // Opened rows hold children counted over the range they opened in.
+    rangeKey: `${state.from ?? ""}~${state.to ?? ""}`,
     start: page.start,
     numbered: isRanking(state, spec),
   };

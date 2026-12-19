@@ -103,7 +103,12 @@ export async function ShowTable<Row, Sort extends string>({
               : t("emptyLetter")}
         </ListNote>
       ) : (
-        <DrillList rows={view.rows} start={view.start} numbered={view.numbered} />
+        <DrillList
+          key={view.rangeKey}
+          rows={view.rows}
+          start={view.start}
+          numbered={view.numbered}
+        />
       )}
       <Pagination
         label={t("pagesAfter")}

@@ -181,7 +181,7 @@ export function highlightsView({
       })),
     ),
     missing: shown(
-      missing(artists).map((artist) =>
+      missing(artists, inRange[0]?.airDate ?? "").map((artist) =>
         artistEntry(artist, t("lastHeard", { date: airDate(artist.lastAired) })),
       ),
     ),

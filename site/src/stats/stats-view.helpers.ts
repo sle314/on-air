@@ -38,6 +38,7 @@ type StatsText = Translate<
   | "stats.counted"
   | "stats.noEpisodes"
   | "stats.noSongs"
+  | "stats.pickLeftOut"
   | `stats.tab.${StatsTab}`
   | "table.pagesOf"
   | "show.topSongs"
@@ -112,7 +113,10 @@ export function statsView({
       ? t("stats.noEpisodes", { range: ranged ? "set" : "unset" })
       : songs.length === 0
         ? t("stats.noSongs")
-        : null;
+        : // A pick the filters leave out has no highlights of its own, and shouldn't show everyone's.
+          tab === "highlights" && named.focus !== null && input.picked.focus === null
+          ? t("stats.pickLeftOut")
+          : null;
   return {
     keptArtist: query.artist,
     keptSong: query.song,

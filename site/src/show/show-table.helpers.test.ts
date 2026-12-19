@@ -61,6 +61,13 @@ describe("showTableView", () => {
     expect(picked.countries?.offered.map((country) => country.code)).toContain("RS");
   });
 
+  it("keys the rows by their date range, so rows opened in another range close", () => {
+    expect(showTableView({ ...table, raw: {} }, tc).rangeKey).toBe("~");
+    expect(
+      showTableView({ ...table, raw: { from: "2020-01-01", to: "2021-01-01" } }, tc).rangeKey,
+    ).toBe("2020-01-01~2021-01-01");
+  });
+
   it("says why nothing is shown", () => {
     const fromNowhere = showTableView({ ...table, raw: { country: "RS" } }, tc);
     expect(fromNowhere).toMatchObject({ nothingShown: true, nothingFromCountries: true });

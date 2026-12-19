@@ -222,6 +222,28 @@ test("results stay in view, marked busy, while the next ones load", async ({ pag
   await expect(results).toHaveAttribute("aria-busy", "false");
 });
 
+test("a box ticked while the last filter still loads applies when its dropdown closes", async ({
+  page,
+}) => {
+  await page.goto("/stats?show=sample-show");
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/stats?**", async (route) => {
+    if (route.request().headers().rsc === "1") await held;
+    await route.continue();
+  });
+  await (await fromField(page)).fill("2026-01-01");
+  await page.getByText("Any genre", { exact: true }).filter({ visible: true }).click();
+  await page.getByRole("checkbox", { name: "Rock", exact: true }).check();
+  release();
+  await expect(page.getByText("Counted from 3 analysed episodes")).toBeVisible();
+  await page.unroute("**/stats?**");
+  await page.getByRole("heading", { level: 1, name: "Stats" }).click();
+  await expect(page).toHaveURL(/\/stats\?show=sample-show&from=2026-01-01&genre=Rock$/);
+});
+
 test("release years apply once whole, a partial one never reaching the address", async ({
   page,
 }) => {

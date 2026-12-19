@@ -28,8 +28,11 @@ export function useFilterBar(action: string, clearsOnChange: Record<string, stri
     [action, queryOf, router],
   );
 
+  // Taken from the fields as rendered, not their live values: a box ticked while the last
+  // change still loads isn't applied yet.
   useEffect(() => {
-    applied.current = queryOf();
+    const element = form.current;
+    if (element) applied.current = filterQuery(renderedEntries(element), [], () => false);
   });
 
   useEffect(() => {
@@ -67,4 +70,27 @@ export function useFilterBar(action: string, clearsOnChange: Record<string, stri
   };
 
   return { formRef: form, pending, submit };
+}
+
+/** Each field's name and value as the page rendered it, in the order FormData gives them. */
+function renderedEntries(form: HTMLFormElement): [string, string][] {
+  const entries: [string, string][] = [];
+  for (const field of form.elements) {
+    if (field instanceof HTMLSelectElement && field.name && !field.disabled) {
+      const options = [...field.options];
+      const picked = options.filter((option) => option.defaultSelected);
+      const shown =
+        picked.length > 0 || field.multiple
+          ? picked
+          : options.filter((option) => !option.disabled).slice(0, 1);
+      for (const option of shown) {
+        if (!option.disabled) entries.push([field.name, option.value]);
+      }
+    } else if (field instanceof HTMLInputElement && field.name && !field.disabled) {
+      const box = field.type === "checkbox" || field.type === "radio";
+      if (!box) entries.push([field.name, field.defaultValue]);
+      else if (field.defaultChecked) entries.push([field.name, field.value]);
+    }
+  }
+  return entries;
 }

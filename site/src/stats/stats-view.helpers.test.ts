@@ -149,6 +149,20 @@ describe("statsView", () => {
     expect(silent.emptyNote).toBe("No songs found in these episodes.");
   });
 
+  it("says a pick the filters leave out has no highlights, instead of showing everyone's", () => {
+    const azra = [artistStat("Azra", { countries: ["YU"], nameKey: "azra" })];
+    const known = { scopeArtists: azra, artists: azra };
+    const leftOut = data({ artist: "Azra", country: "GB" }, known);
+    const highlights = statsView({ tab: "highlights", show, data: leftOut, t, tc });
+    expect(highlights).toMatchObject({
+      emptyNote: "Nothing by this pick is left under these filters.",
+      highlights: null,
+    });
+    expect(statsView({ tab: "played", show, data: leftOut, t, tc }).emptyNote).toBeNull();
+    const kept = data({ artist: "Azra" }, known);
+    expect(statsView({ tab: "highlights", show, data: kept, t, tc }).emptyNote).toBeNull();
+  });
+
   it("names each played list's pager", () => {
     expect(view({}, "played")).toMatchObject({
       songsPagesLabel: "Pages of Most played songs",

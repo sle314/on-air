@@ -152,6 +152,7 @@
     "counted": "Counted from {count, plural, one {# analysed episode} other {# analysed episodes}}",
     "picked": "Counted from {count, plural, one {# picked episode} other {# picked episodes}}",
     "noSongs": "No songs found in these episodes.",
+    "pickLeftOut": "Nothing by this pick is left under these filters.",
     "noEpisodes": "{range, select, set {No analysed episodes aired between these dates.} other {This show has no analysed episodes yet.}}",
     "tabs": "Stats views",
     "tab": {

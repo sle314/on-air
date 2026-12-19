@@ -133,8 +133,10 @@ export function focusHighlightsView({
       const song = byRecording.get(recording);
       return song ? [{ song, count }] : [];
     });
-  const listed = (found: SongCount[] | undefined) =>
-    found && found.length > 0 ? counted(found) : null;
+  const listed = (found: SongCount[] | undefined) => {
+    const kept = counted(found ?? []);
+    return kept.length > 0 ? kept : null;
+  };
   const own = focus.kind === "artist" ? focus.songs : [focus.song];
   const first = own.map((song) => song.firstAired).toSorted()[0] ?? "";
   const last =

@@ -71,12 +71,7 @@ export function catalogues(artists: ArtistStat[]): ArtistStat[] {
 
 /** Artists aired often who have been away the longest: the earliest last airing first, of
  * those not heard on the scope's latest day. */
-export function missing(artists: ArtistStat[]): ArtistStat[] {
-  const latest =
-    artists
-      .map((artist) => artist.lastAired)
-      .toSorted()
-      .at(-1) ?? "";
+export function missing(artists: ArtistStat[], latest: string): ArtistStat[] {
   return artists
     .filter((artist) => artist.plays >= FAVOURITE_PLAYS && artist.lastAired < latest)
     .toSorted(

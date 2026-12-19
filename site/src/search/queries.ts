@@ -136,7 +136,11 @@ export async function searchCountries(key: string): Promise<string[]> {
     select ac.country from artist_countries ac
     join artists ar on ar.id = ac.artist_id
     where ${artistMatches(key)}
-      and exists (select from credited c where c.artist_id = ar.id)`);
+      and exists (
+          select from credited c
+          join tracks t on t.recording = c.recording
+          where c.artist_id = ar.id and exists (select from plays p where p.track_id = t.id)
+      )`);
   return found.map((row) => row.country);
 }
 
