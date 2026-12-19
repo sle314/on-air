@@ -27,7 +27,10 @@ def run_hook(script: str, payload: dict) -> subprocess.CompletedProcess[str]:
 
 def guard_decision(command: str, cwd: Path | None = None) -> str:
     payload = {"tool_input": {"command": command}, **({"cwd": str(cwd)} if cwd else {})}
-    output = run_hook("guard-sql.py", payload).stdout
+    result = run_hook("guard-sql.py", payload)
+    # A crash prints nothing, which would otherwise read as "allow".
+    assert (result.returncode, result.stderr) == (0, "")
+    output = result.stdout
     return json.loads(output)["hookSpecificOutput"]["permissionDecision"] if output else "allow"
 
 
@@ -522,22 +525,22 @@ LONG = 200_000
 
 
 @pytest.mark.parametrize(
-    "command",
+    ("command", "decision"),
     [
-        f"psql {DEV} -c \"select '{'a' * LONG}'\"",
-        f'psql {DEV} -c "{"a" * LONG}.sqlx"',
-        f'psql {DEV} -c "{"drop update alter table merge copy " * (LONG // 35)}"',
-        f'psql {DEV} -c "{"E'\\\\' " * (LONG // 6)}"',
-        f"psql {DEV} -c \"{'a ' * (LONG // 2)}'",
-        "docker " + "-a b " * (LONG // 5) + "compose down",
-        "docker compose " + "down " * (LONG // 5),
-        "eval " * (LONG // 5) + "ls",
-        "cat " + "<<A\nx\nA\n" * (LONG // 8),
+        (f"psql {DEV} -c \"select '{'a' * LONG}'\"", "allow"),
+        (f'psql {DEV} -c "{"a" * LONG}.sqlx"', "allow"),
+        (f'psql {DEV} -c "{"drop update alter table merge copy " * (LONG // 35)}"', "deny"),
+        (f'psql {DEV} -c "{"E'\\\\' " * (LONG // 6)}"', "allow"),
+        (f"psql {DEV} -c \"{'a ' * (LONG // 2)}'", "allow"),
+        ("docker " + "-a b " * (LONG // 5) + "compose down", "allow"),
+        ("docker compose " + "down " * (LONG // 5), "allow"),
+        ("eval " * (LONG // 5) + "ls", "deny"),
+        ("cat " + "<<A\nx\nA\n" * (LONG // 8), "allow"),
     ],
 )
-def test_guard_judges_long_commands_quickly(command: str) -> None:
+def test_guard_judges_long_commands_quickly(command: str, decision: str) -> None:
     started = time.monotonic()
-    guard_decision(command)
+    assert guard_decision(command) == decision
     # Loose for slow CI runners: the quadratic scans this guards against took minutes here.
     assert time.monotonic() - started < 15
 
