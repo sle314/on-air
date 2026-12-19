@@ -112,6 +112,19 @@ def recording_key(track: Track) -> str:
     return f"isrc:{isrc}" if isrc else f"name:{song_key(track)}"
 
 
+def same_song(one: Track, other: Track) -> bool:
+    """One recording, or the same artist's same title under a version's name: Shazam files one
+    song under several entries (an album, a remaster, a compilation)."""
+    if recording_key(one) == recording_key(other):
+        return True
+    title = plain_title(one.title)
+    return (
+        bool(title)
+        and name_key(one.artist) == name_key(other.artist)
+        and title == plain_title(other.title)
+    )
+
+
 def isrc_of(track: Track) -> str | None:
     """The track's ISRC in its plain form ("USRC17607839"), or None when it isn't one."""
     isrc = _NOT_ISRC.sub("", (track.isrc or "").upper())

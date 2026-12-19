@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 
 from on_air.audio.ffmpeg import decode_samples, extract_clip
-from on_air.domain.models import ClipResult, ClipStatus, Match
+from on_air.domain.models import ClipResult, ClipStatus, Match, Track
 from on_air.fingerprint.index import FingerprintIndex, IndexEntry
 from on_air.recognition.index_answers import answered_by_index
 from on_air.recognition.local import IndexRecognizer, LocalFirst
@@ -90,3 +90,34 @@ async def test_the_index_forgets_the_recording_behind_a_wrong_answer(
     recognizer.forget(match)
     recognizer.forget(match.model_copy(update={"index_origin": None}))
     assert await recognizer.recognize(clip) is None
+
+
+class Remote:
+    name = "fake"
+
+    def __init__(self, found: Track) -> None:
+        self.found = found
+
+    async def recognize(self, _audio: bytes) -> Match | None:
+        return Match(track=self.found, skew=0, recognized_by=self.name)
+
+
+@pytest.mark.parametrize(
+    ("remote", "forgotten"),
+    [
+        (track("b", title="Song a - 2011 Remaster"), False),
+        (track("b", title="Song a").model_copy(update={"isrc": "GBAAA0000001"}), False),
+        (track("b", artist="Someone Else", title="Song a"), True),
+        (track("b", title="Song b"), True),
+    ],
+    ids=["remaster", "another-entry", "cover", "another-song"],
+)
+async def test_only_another_song_makes_the_index_forget(remote: Track, *, forgotten: bool) -> None:
+    heard: list[str] = []
+    chain = LocalFirst(
+        Known("a"), Remote(remote), 1, on_disagreement=lambda m: heard.append(m.track.key)
+    )
+    match = await chain.recognize(b"fLaC")
+    assert match is not None
+    assert match.track == remote
+    assert heard == (["a"] if forgotten else [])

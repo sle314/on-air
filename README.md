@@ -68,7 +68,8 @@ Every identified song is also fingerprinted into a local index (`pipeline/data/i
 the stretch of the episode where it played. Clips are checked against it before Shazam, so a song
 the show plays again costs no Shazam call. Every 10th clip the index answers is checked with
 Shazam as well, which wins and is logged if they disagree (`AUDIO_SCRAPER_INDEX_AUDIT_EVERY`, 0 turns
-it off). After its new episodes, `backfill` catches up on episodes analysed before a song was
+it off); the index drops that fingerprint only when Shazam heard another song, not the same artist's
+same title filed under another entry or version. After its new episodes, `backfill` catches up on episodes analysed before a song was
 indexed, downloading their audio again (`--no-catch-up-index` or `--limit` leaves that out; `index`
 does only that). An index fingerprinted an older way is moved to `stale-format-<n>/` inside it on the next
 run, keeping the recordings it was told to drop; the catch-up then fingerprints the analysed
