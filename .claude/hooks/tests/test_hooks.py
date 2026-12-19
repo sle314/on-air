@@ -210,7 +210,7 @@ def sql_tree(tmp_path: Path) -> Path:
         (f"psql {DEV} -f scripts/relative.sql", "deny"),
         (f"psql {DEV} -f scripts/relative_long.sql", "deny"),
         (f"psql {FIXTURES} -f scripts/relative.sql", "allow"),
-        (f"psql {DEV} -c '\\i scripts/missing.sql'", "allow"),
+        (f"psql {DEV} -c '\\i scripts/missing.sql'", "deny"),
         (f"psql {DEV} -c '\\i scripts/harmless.sql'", "allow"),
         (f"psql {FIXTURES} -f scripts/to_dev.sql -c 'truncate plays'", "deny"),
         (f"cat scripts/wipe.sql | psql {DEV}", "deny"),
@@ -249,6 +249,8 @@ def test_guard_reads_sql_files(tmp_path: Path, sql: str, database: str, decision
         ("echo 'drop table plays' > {missing} && psql {dev} -f {missing}", "deny"),
         ("psql -d audio_scraper_fixtures -f {missing}", "allow"),
         ("psql -d audio_scraper_fixtures < {missing}", "allow"),
+        ("psql {dev} -c '\\i {missing}'", "deny"),
+        ("psql -d audio_scraper_fixtures -c '\\i {missing}'", "allow"),
     ],
 )
 def test_guard_denies_a_sql_file_it_cannot_read_unless_the_database_is_a_throwaway(
@@ -268,6 +270,13 @@ def test_guard_denies_a_sql_file_it_cannot_read_unless_the_database_is_a_throwaw
         ("pg_restore -d audio_scraper dump.backup", "allow"),
         ("pg_restore --clean -d audio_scraper_fixtures dump.backup", "allow"),
         ("pg_restore --clean dump.backup", "allow"),
+        ("pg_restore -Fc -d audio_scraper dump.backup", "allow"),
+        ("pg_restore -Fd -d audio_scraper_fixtures --clean dir", "allow"),
+        ("pg_restore -fdump.sql --clean dump.backup", "allow"),
+        ("pg_restore -C -c -d audio_scraper_fixtures dump.backup", "deny"),
+        ("pg_restore --clean dump.backup | psql -d audio_scraper", "deny"),
+        ("pg_restore --clean dump.backup | psql -d audio_scraper_fixtures", "allow"),
+        ("pg_restore dump.backup | psql -d audio_scraper", "allow"),
     ],
 )
 def test_guard_denies_a_clean_restore_over_the_dev_database(command: str, decision: str) -> None:

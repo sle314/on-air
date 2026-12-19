@@ -368,6 +368,8 @@ class Session:
             return True
         relative = kind in {"ir", "include_relative"} and script_dir is not None
         path = (script_dir if relative else self.cwd) / arguments[0]
+        if unreadable(path) and not all_throwaway(self.databases):
+            return True
         self.depth += 1
         try:
             return self.destroys(read_file(path), path.parent)
@@ -422,9 +424,9 @@ def client_destroys(
     if any(option_destroys(session, flag, value, cwd) for flag, value in options):
         return True
     # A file the guard can't read, such as one the command writes first or one named after a
-    # `cd`, could hold anything.
-    if not all_throwaway(session.databases) and any(
-        unreadable(cwd / name) for name in segment.stdin_files
+    # `cd`, could hold anything; so could a restore script it doesn't see.
+    if not all_throwaway(session.databases) and (
+        any(unreadable(cwd / name) for name in segment.stdin_files) or pipes_clean_restore(upstream)
     ):
         return True
     stdin = stdin_texts(segment, cwd) + piped_texts(upstream, cwd)
@@ -445,24 +447,51 @@ def option_destroys(session: Session, flag: str, value: str, cwd: Path) -> bool:
     return flag == "o" and session.pipe_destroys(value)
 
 
-def restores_over_dev_database(args: list[str]) -> bool:
-    """Whether `pg_restore` drops objects (`--clean`) in a database that isn't a throwaway.
-    Without a database it only prints the script."""
-    clean = False
+# pg_restore's short options that take a value, attached or as the next word.
+PG_RESTORE_VALUE_OPTIONS = set("dfFIjLnNPStTUhp")
+
+
+def pg_restore_options(args: list[str]) -> tuple[set[str], list[str]]:
+    """pg_restore's flags (`c` for --clean, `C` for --create) and the databases it names."""
+    flags: set[str] = set()
     databases: list[str] = []
     rest = iter(args)
     for arg in rest:
-        if arg == "--clean":
-            clean = True
+        if arg in {"--clean", "--create"}:
+            flags.add("c" if arg == "--clean" else "C")
         elif arg.startswith("--dbname"):
             _, has_value, value = arg.partition("=")
             databases.append(value if has_value else next(rest, ""))
         elif arg.startswith("-") and not arg.startswith("--"):
-            flags, _, attached = arg[1:].partition("d")
-            clean = clean or "c" in flags
-            if "d" in arg[1:]:
-                databases.append(attached or next(rest, ""))
-    return clean and bool(databases) and not all_throwaway(databases)
+            for index, flag in enumerate(arg[1:], start=2):
+                if flag in PG_RESTORE_VALUE_OPTIONS:
+                    value = arg[index:] or next(rest, "")
+                    if flag == "d":
+                        databases.append(value)
+                    break
+                flags.add(flag)
+    return flags, databases
+
+
+def restores_over_dev_database(args: list[str]) -> bool:
+    """Whether `pg_restore` drops objects (`--clean`) in a database that isn't a throwaway;
+    with --create, in the database the archive names, whichever that is. Without a database
+    it only prints the script, judged where it is piped."""
+    flags, databases = pg_restore_options(args)
+    if "c" not in flags or not databases:
+        return False
+    return "C" in flags or not all_throwaway(databases)
+
+
+def pipes_clean_restore(upstream: list[Segment]) -> bool:
+    """A `pg_restore --clean` printing its script into the next command."""
+    for segment in upstream:
+        for index, word in enumerate(segment.words):
+            if Path(word).name == "pg_restore":
+                flags, _ = pg_restore_options(segment.words[index + 1 :])
+                if "c" in flags:
+                    return True
+    return False
 
 
 def drops_dev_database(args: list[str]) -> bool:
