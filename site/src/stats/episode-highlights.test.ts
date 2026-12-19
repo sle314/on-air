@@ -95,5 +95,15 @@ describe("seasonal songs", () => {
     expect(seasonalSongs(links.slice(0, 2), decembers, [twice])).toEqual([]);
     expect(seasonalSongs(links.slice(2, 5), inOneYear, [oneYear])).toEqual([]);
     expect(seasonalSongs(links.slice(5), decembers, [spread])).toEqual([]);
+    // One season's run, with a stray airing in another year or over New Year, isn't seasonal.
+    const oneSeason = songStat("one season");
+    const run = (days: string[]) =>
+      seasonalSongs(
+        days.map((_, index) => link("one season", index + 1)),
+        days.map((day, index) => episode(index + 1, day)),
+        [oneSeason],
+      );
+    expect(run(["2024-12-07", "2024-12-14", "2024-12-21", "2025-06-01"])).toEqual([]);
+    expect(run(["2025-12-13", "2025-12-20", "2025-12-27", "2026-01-03"])).toEqual([]);
   });
 });

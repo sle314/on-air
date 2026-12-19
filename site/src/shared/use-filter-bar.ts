@@ -29,10 +29,13 @@ export function useFilterBar(action: string, clearsOnChange: Record<string, stri
   );
 
   // Taken from the fields as rendered, not their live values: a box ticked while the last
-  // change still loads isn't applied yet.
+  // change still loads isn't applied yet. While it loads, the page still renders the old
+  // address, and what `apply` just sent stands.
   useEffect(() => {
     const element = form.current;
-    if (element) applied.current = filterQuery(renderedEntries(element), [], () => false);
+    if (element && !pending) {
+      applied.current = filterQuery(renderedEntries(element), [], () => false);
+    }
   });
 
   useEffect(() => {

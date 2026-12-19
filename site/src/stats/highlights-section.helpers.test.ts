@@ -172,10 +172,16 @@ describe("highlightsView", () => {
     const gone = artistStat("Gone", { id: 3, slug: "gone", plays: 4, lastAired: "2025-06-01" });
     const once = (title: string) => songStat(title, { recording: title, artists: [credit] });
     const latest = { ...azra, lastAired: "2026-03-01" };
-    const shown = view({ artists: [latest, gone], songs: [once("a"), once("b"), balkan] });
+    const songs = [once("a"), once("b"), balkan];
+    const aired = (id: number): EpisodeLink => ({ recording: "a", episode: id, plays: 1 });
+    const shown = view({ artists: [latest, gone], songs, links: [aired(1), aired(2)] });
     expect(shown.missing?.map((artist) => [artist.name, artist.value])).toEqual([
       ["Gone", t("lastHeard", { date: "Jun 1, 2025" })],
     ]);
+    // With only the earlier episode picked, its day is the latest counted.
+    const earlier = { ...azra, lastAired: "2025-12-01" };
+    const picked = view({ artists: [earlier, gone], songs, links: [aired(1)] });
+    expect(picked.missing?.map((artist) => artist.name)).toEqual(["Gone"]);
     expect(shown.heardOnce?.map((artist) => [artist.name, artist.value])).toEqual([
       ["Azra", tu("songs", { count: 2 })],
     ]);

@@ -86,15 +86,21 @@ export function seasonalSongs(
   return songs
     .flatMap((song) => {
       const days = airings.get(song.recording) ?? [];
-      const years = new Set(days.map((day) => day.slice(0, 4)));
-      if (days.length < SEASONAL_EPISODES || years.size < 2) return [];
-      const months = new Map<number, number>();
+      if (days.length < SEASONAL_EPISODES) return [];
+      const months = new Map<number, string[]>();
       for (const day of days) {
         const month = Number(day.slice(5, 7));
-        months.set(month, (months.get(month) ?? 0) + 1);
+        months.set(month, [...(months.get(month) ?? []), day]);
       }
-      const [month, count] = [...months].toSorted((a, b) => b[1] - a[1])[0] ?? [0, 0];
-      return count / days.length >= SEASONAL_SHARE ? [{ song, month }] : [];
+      const [month, inMonth] = [...months].toSorted((a, b) => b[1].length - a[1].length)[0] ?? [
+        0,
+        [],
+      ];
+      // Years of that month only, so one season's run with a stray airing isn't seasonal.
+      const years = new Set(inMonth.map((day) => day.slice(0, 4)));
+      return inMonth.length / days.length >= SEASONAL_SHARE && years.size >= 2
+        ? [{ song, month }]
+        : [];
     })
     .toSorted(
       (a, b) =>

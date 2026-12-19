@@ -52,6 +52,12 @@ const shown = <T>(found: T[]): T[] | null => (found.length > 0 ? found : null);
 /** A chart over time needs two points before it shows a change. */
 const charted = <T>(found: T[]): T[] | null => (found.length > 1 ? found : null);
 
+/** The latest day a counted episode aired anything: with episodes picked, the latest of those. */
+function latestCounted(links: EpisodeLink[], inRange: ScopeEpisode[]): string {
+  const counted = new Set(links.map((link) => link.episode));
+  return inRange.find((episode) => counted.has(episode.id))?.airDate ?? "";
+}
+
 export function highlightsView({
   songs,
   artistSongs,
@@ -181,7 +187,7 @@ export function highlightsView({
       })),
     ),
     missing: shown(
-      missing(artists, inRange[0]?.airDate ?? "").map((artist) =>
+      missing(artists, latestCounted(links, inRange)).map((artist) =>
         artistEntry(artist, t("lastHeard", { date: airDate(artist.lastAired) })),
       ),
     ),
