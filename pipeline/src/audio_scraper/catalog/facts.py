@@ -32,6 +32,8 @@ class SongFacts(_Fact):
     ids: Mapping[str, str] = Field(default_factory=dict)
     # "1985", "1985-05" or "1985-05-12".
     first_released: str | None = None
+    # The ISO 3166 code of the state the first release came out in, "YU" or "XC" included.
+    first_released_in: str | None = None
     artists: tuple[ArtistFacts, ...] = ()
 
 

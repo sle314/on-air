@@ -59,12 +59,30 @@ EKV = "ekv-id"
 
 
 def musicbrainz_recording(
-    mbid: str, *artists: tuple[str, str], released: str = "1986", title: str = "Song"
+    mbid: str,
+    *artists: tuple[str, str],
+    released: str = "1986",
+    title: str = "Song",
+    releases: list[JsonValue] | None = None,
 ) -> Record:
     credit: list[JsonValue] = [
         {"name": name, "artist": {"id": artist, "name": name}} for artist, name in artists
     ]
-    return {"id": mbid, "title": title, "first-release-date": released, "artist-credit": credit}
+    return {
+        "id": mbid,
+        "title": title,
+        "first-release-date": released,
+        "artist-credit": credit,
+        "releases": releases or [],
+    }
+
+
+def musicbrainz_release(when: str, *places: str) -> JsonValue:
+    """Out on that day in each place, or with no place given when none."""
+    events: list[JsonValue] = [
+        {"date": when, "area": {"iso-3166-1-codes": [place]}} for place in places
+    ]
+    return {"date": when, "release-events": events or [{"date": when}]}
 
 
 def musicbrainz_found(mbid: str, name: str, score: int) -> Record:

@@ -50,6 +50,7 @@ async def test_a_busy_answer_is_asked_again_without_slowing_the_pace() -> None:
     assert route.call_count == 3
     assert throttle.interval_s == 0.01
     assert route.calls.last.request.headers["User-Agent"].startswith("audio-scraper/")
+    assert route.calls.last.request.url.params["inc"] == "artist-credits+releases"
 
 
 @respx.mock

@@ -47,7 +47,7 @@ def apply_facts(conn: Connection, facts: KnownFacts) -> None:
     """Sets what outside services know on our tracks and artists, makes one artist of
     namesakes nothing tells apart, then works out each recording's and artist's countries.
     Everything is set again from the saved answers, so a load is repeatable."""
-    conn.execute("update tracks set first_released = null")
+    conn.execute("update tracks set first_released = null, first_released_in = null")
     conn.execute("update artists set country = null")
     conn.execute("delete from artist_images")
     # Every id but Apple Music's, which scans give, comes from the facts.
@@ -83,8 +83,8 @@ def _tie_songs(conn: Connection, facts: KnownFacts) -> dict[int, ArtistFacts]:
         if song is None:
             continue
         conn.execute(
-            "update tracks set first_released = %s where id = %s",
-            (song.first_released, track_id),
+            "update tracks set first_released = %s, first_released_in = %s where id = %s",
+            (song.first_released, song.first_released_in, track_id),
         )
         for service, external_id in song.ids.items():
             conn.execute(UPSERT_TRACK_ID, (track_id, service, "recording", external_id))

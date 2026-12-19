@@ -36,7 +36,8 @@ class MusicBrainz:
         self._throttle = throttle
 
     async def recordings(self, isrc: str) -> list[Record]:
-        return _records(await self._get(f"isrc/{isrc}", inc="artist-credits"), "recordings")
+        answer = await self._get(f"isrc/{isrc}", inc="artist-credits+releases")
+        return _records(answer, "recordings")
 
     async def artist(self, mbid: str) -> Record | None:
         return await self._get(f"artist/{mbid}", inc="url-rels")

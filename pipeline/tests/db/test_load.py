@@ -76,6 +76,7 @@ def test_migrations_apply_once(conn: psycopg.Connection) -> None:
         "0011_artist_countries.sql",
         "0012_slugs.sql",
         "0013_retired_slugs.sql",
+        "0014_first_released_in.sql",
     ]
 
 
@@ -525,6 +526,7 @@ def test_facts_give_artists_their_state_and_photo_and_songs_their_countries(
             "a": SongFacts(
                 ids={"musicbrainz": "rec-a"},
                 first_released="1986-05",
+                first_released_in="YU",
                 artists=(credited("Ekatarina Velika", EKV, "RS", wikidata="Q1"),),
             ),
             "b": SongFacts(
@@ -546,11 +548,8 @@ def test_facts_give_artists_their_state_and_photo_and_songs_their_countries(
         ("Nobody", None),
         ("Екатарина Велика", "RS"),
     ]
-    assert rows(conn, "select key, first_released from tracks order by key") == [
-        ("a", "1986-05"),
-        ("b", "2015"),
-        ("c", None),
-    ]
+    releases = "select key, first_released, first_released_in from tracks order by key"
+    assert rows(conn, releases) == [("a", "1986-05", "YU"), ("b", "2015", None), ("c", None, None)]
     countries = """
         select t.key, rc.country, rc.former from recording_countries rc
         join tracks t on t.recording = rc.recording order by t.key, rc.country"""
@@ -1263,6 +1262,7 @@ def test_tracks_saved_without_keys_get_them_played_or_not(
             "0011_artist_countries.sql",
             "0012_slugs.sql",
             "0013_retired_slugs.sql",
+            "0014_first_released_in.sql",
         ]
         with pytest.raises(psycopg.errors.CheckViolation):
             conn.execute("insert into tracks (key, title, artist) values ('new', 'T', 'A')")

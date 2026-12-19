@@ -11,7 +11,13 @@ from audio_scraper.domain.models import Track
 from audio_scraper.domain.text import name_key
 from audio_scraper.services.musicbrainz import MusicBrainzFacts, read_musicbrainz
 from audio_scraper.storage import MB_AREAS, MB_ARTISTS, MB_RECORDINGS, JsonStore
-from tests.factories import EKV, ISRC, musicbrainz_found, musicbrainz_recording
+from tests.factories import (
+    EKV,
+    ISRC,
+    musicbrainz_found,
+    musicbrainz_recording,
+    musicbrainz_release,
+)
 
 GONE = "gone-id"
 
@@ -472,3 +478,48 @@ async def test_a_failed_search_by_name_counts_as_skipped(tmp_path) -> None:
     facts = MusicBrainzFacts(JsonStore(tmp_path), FakeMusicBrainz(failing={"name:Azra"}))
     assert await facts.artist_facts(["Azra"]) == {}
     assert facts.skipped == 1
+
+
+@pytest.mark.parametrize(
+    ("releases", "place"),
+    [
+        ([musicbrainz_release("1990", "DE"), musicbrainz_release("1986", "YU")], "YU"),
+        ([musicbrainz_release("1986", "GB", "GB")], "GB"),
+        ([musicbrainz_release("1986", "GB", "US")], None),
+        ([musicbrainz_release("1986", "XW")], None),
+        ([musicbrainz_release("1986", "SU")], None),
+        ([musicbrainz_release("1986")], None),
+        ([musicbrainz_release("1990", "DE")], None),
+        ([{"date": "1986", "country": "RS"}], "RS"),
+        ([], None),
+    ],
+    ids=[
+        "earliest",
+        "one-place",
+        "several-places",
+        "worldwide",
+        "gone-unnamed",
+        "no-place",
+        "first-missing",
+        "no-events",
+        "no-releases",
+    ],
+)
+def test_a_recording_is_first_released_where_only_its_earliest_releases_came_out(
+    releases: list[JsonValue], place: str | None
+) -> None:
+    raw = musicbrainz_recording("r", released="1986", releases=releases)
+    assert Recording.model_validate(raw).first_released_in == place
+
+
+async def test_isrcs_asked_before_releases_were_asked_for_are_asked_again(tmp_path) -> None:
+    store = JsonStore(tmp_path)
+    old = musicbrainz_recording("rec-1", (EKV, "Ekatarina Velika"))
+    old.pop("releases")
+    store.write(MB_RECORDINGS, {ISRC: [old], "GBAAA0000001": []})
+    lookups = FakeMusicBrainz()
+    lookups.recordings_by_isrc[ISRC][0]["releases"] = [musicbrainz_release("1986", "YU")]
+    found = await MusicBrainzFacts(store, lookups).song_facts([song(ISRC), song("GBAAA0000001")])
+    assert lookups.asked[0] == ISRC
+    assert "GBAAA0000001" not in lookups.asked
+    assert found[f"k{ISRC}"].first_released_in == "YU"

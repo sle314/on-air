@@ -94,8 +94,12 @@ Apple's free lookup); both are cached in `pipeline/data/catalog/`. It also asks 
 one request a second) about each song's ISRC, the artists credited on it and, for artists filed
 under a state that no longer exists, the places they started in; the answers are kept whole in
 `pipeline/data/catalog/musicbrainz/`. The first such load takes about 15 minutes; later ones ask
-only about new songs. From them `load` sets each artist's state today (`artists.country`), each
-track's first release date (`tracks.first_released`), and each recording's countries
+only about new songs, and once more about an ISRC whose saved answer predates asking for its
+releases too. From them `load` sets each artist's state today (`artists.country`), each
+track's first release date (`tracks.first_released`) and the state that first release came out
+in (`tracks.first_released_in`: only when every release that day came out in one state,
+Yugoslavia or Czechoslovakia included, and the releases listed reach back to the first one;
+none for a worldwide release), and each recording's countries
 (`recording_countries`): its artists' states, plus Yugoslavia or Czechoslovakia when the song
 first came out while its artists' state was part of it (an EKV song from 1986 is Serbia and
 Yugoslavia; a song from 2015 by a Croatian band is only Croatia). Our artist is the one MusicBrainz

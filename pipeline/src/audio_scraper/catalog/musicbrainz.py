@@ -1,13 +1,14 @@
 from collections import defaultdict
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
+from datetime import date
 from functools import cached_property
 from typing import Protocol
 
 from pydantic import Field
 
 from audio_scraper.answers import Lenient, Record
-from audio_scraper.catalog.countries import GONE_STATES
+from audio_scraper.catalog.countries import FORMER_STATES, GONE_STATES, release_day
 from audio_scraper.catalog.credits import isrc_of, plain_title
 from audio_scraper.catalog.facts import ArtistFacts, SongFacts
 from audio_scraper.domain.models import Track
@@ -19,6 +20,8 @@ MAX_AREA_DEPTH = 6
 CLEAR_LEAD = 10
 # MusicBrainz files some artists under Europe or the whole world, which no state is.
 _NOT_STATES = GONE_STATES | {"XE", "XW"}
+# Gone states but the ones a song's countries name.
+_NOT_RELEASE_STATES = _NOT_STATES - FORMER_STATES.keys()
 
 
 class CreditedArtist(Lenient):
@@ -32,11 +35,48 @@ class ArtistCredit(Lenient):
     joinphrase: str = ""
 
 
+class EventArea(Lenient):
+    codes: list[str] = Field(default_factory=list, alias="iso-3166-1-codes")
+
+
+class ReleaseEvent(Lenient):
+    when: str | None = Field(None, alias="date")
+    area: EventArea | None = None
+
+
+class Release(Lenient):
+    when: str | None = Field(None, alias="date")
+    country: str | None = None
+    events: list[ReleaseEvent] = Field(default_factory=list, alias="release-events")
+
+    def where_and_when(self) -> list[tuple[date, str | None]]:
+        """Each dated time and place it came out, the release's own when it lists none."""
+        found = [
+            (event.when, event.area.codes[0] if event.area and event.area.codes else None)
+            for event in self.events
+        ] or [(self.when, self.country)]
+        return [(day, place) for when, place in found if (day := release_day(when))]
+
+
 class Recording(Lenient):
     id: str
     title: str = ""
     first_release_date: str | None = Field(None, alias="first-release-date")
     credits: list[ArtistCredit] = Field(default_factory=list, alias="artist-credit")
+    releases: list[Release] = Field(default_factory=list)
+
+    @property
+    def first_released_in(self) -> str | None:
+        """The state its first release came out in, Yugoslavia and Czechoslovakia included.
+        None when unsure: releases that day came out in several places, or worldwide, or
+        the releases listed miss the first one."""
+        first = release_day(self.first_release_date)
+        events = [event for release in self.releases for event in release.where_and_when()]
+        if first is None or not events or min(day for day, _ in events) != first:
+            return None
+        places = {place for day, place in events if day == first}
+        place = places.pop() if len(places) == 1 else None
+        return place if place and place not in _NOT_RELEASE_STATES else None
 
     def is_song(self, track: Track) -> bool:
         """The same title, versions aside, by an artist credited under our artist's name, or
@@ -215,6 +255,12 @@ class MusicBrainzData:
         found = (Recording.model_validate(raw) for raw in self.searches.get(search_key(track), []))
         return _earliest(recording for recording in found if recording.is_song(track))
 
+    def needs_isrc_lookup(self, isrc: str) -> bool:
+        """Not asked yet, or asked before recordings were asked for their releases too."""
+        if isrc not in self.recordings:
+            return True
+        return any("releases" not in raw for raw in self.recordings[isrc])
+
     def needs_search(self, track: Track) -> bool:
         """MusicBrainz doesn't know the ISRC, or there is none, and it wasn't searched yet."""
         isrc = isrc_of(track)
@@ -232,6 +278,7 @@ class MusicBrainzData:
         return SongFacts(
             ids={SERVICE: recording.id},
             first_released=recording.first_release_date,
+            first_released_in=recording.first_released_in,
             artists=tuple(
                 self._facts_of(credit.artist.id, credit.name) for credit in recording.credits
             ),

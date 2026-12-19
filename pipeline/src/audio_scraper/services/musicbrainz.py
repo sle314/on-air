@@ -85,7 +85,9 @@ async def _refresh(
     know by one, then asks about the artists credited on what it found, then about the areas
     that lead to a state for artists filed under one that's gone. A failed request is
     skipped and asked again on the next load; False when any was."""
-    isrcs = sorted({isrc for track in tracks if (isrc := isrc_of(track))} - data.recordings.keys())
+    isrcs = sorted(
+        {isrc for track in tracks if (isrc := isrc_of(track)) and data.needs_isrc_lookup(isrc)}
+    )
     asks = ((isrc, partial(lookups.recordings, isrc)) for isrc in isrcs)
     complete = await _ask_each(
         partial(store.write, MB_RECORDINGS), data.recordings, "recording", asks
