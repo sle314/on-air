@@ -27,8 +27,8 @@ moves to a plan in `docs/tasks/` and is crossed off here.
   totals and songs aired once, favourites (many plays from few songs), deepest catalogues,
   airings by decade with the typical release year and oldest songs, evergreens (longest
   stretch between first and last airing), songs played together, and shares by country,
-  genre and label. Later, with more episodes: openers and closers, newcomers per month,
-  streaks across consecutive episodes, and how the music's age changes over the years.
+  genre and label. Then (2026-12-19): openers and closers, newcomers per month, streaks
+  across consecutive episodes, and the typical age of what aired each year.
 - They became their own tab, `/stats/highlights`, next to most played.
 
 ## ~~Site folders by feature, not by kind~~ — done 2026-12-16

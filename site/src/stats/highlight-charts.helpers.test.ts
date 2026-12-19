@@ -1,7 +1,15 @@
 import { createTranslator } from "next-intl";
 import { describe, expect, it } from "vitest";
-import { barsView, decadeBars, sharesView } from "@/stats/highlight-charts.helpers";
+import { newcomers } from "@/stats/airing-highlights";
+import {
+  ageBars,
+  barsView,
+  decadeBars,
+  monthBars,
+  sharesView,
+} from "@/stats/highlight-charts.helpers";
 import { percentOf } from "@/stats/percent";
+import { songStat } from "@/testing/stats-rows";
 import messages from "../../messages/en.json";
 
 const t = createTranslator({ locale: "en", messages, namespace: "highlights" });
@@ -100,5 +108,46 @@ describe("decadeBars", () => {
       value: 3,
     });
     expect(noughties?.short).toBe(t("decade", { start: "00" }));
+  });
+});
+
+describe("monthBars", () => {
+  it("names a year's worth of months under their bars, and only each January past that", () => {
+    const [november, december] = monthBars(
+      [
+        { month: "2025-11", songs: 3 },
+        { month: "2025-12", songs: 0 },
+      ],
+      t,
+    );
+    expect(november).toEqual({
+      key: "2025-11",
+      short: "Nov",
+      name: "Nov 2025",
+      title: t("monthNewcomers", { month: "Nov 2025", count: 3 }),
+      value: 3,
+    });
+    expect(december?.short).toBe("Dec");
+    const fourteen = newcomers([
+      songStat("a", { firstAired: "2025-11-07" }),
+      songStat("b", { firstAired: "2026-12-04" }),
+    ]);
+    const shorts = monthBars(fourteen, t).map((bar) => bar.short);
+    expect(shorts.filter(Boolean)).toEqual(["2025", "2026"]);
+    expect(shorts[2]).toBe("2026");
+  });
+});
+
+describe("ageBars", () => {
+  it("gives each year a bar as tall as its typical age", () => {
+    expect(ageBars([{ year: 2026, age: 1 }], t)).toEqual([
+      {
+        key: "2026",
+        short: "2026",
+        name: "2026",
+        title: t("yearAge", { year: "2026", age: 1 }),
+        value: 1,
+      },
+    ]);
   });
 });

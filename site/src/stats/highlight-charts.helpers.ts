@@ -1,6 +1,11 @@
+import { monthName } from "@/i18n/format";
+import type { MonthCount, YearAge } from "@/stats/airing-highlights";
 import type { HighlightText, Opened } from "@/stats/highlight-lists.helpers";
 import type { Decade, Share } from "@/stats/highlights";
 import { percentOf } from "@/stats/percent";
+
+/** Up to this many months, each is named under its bar; past it, only each January is. */
+const NAMED_MONTHS = 12;
 
 /** The largest shares get a colour of their own; the rest are counted together as others. */
 const SERIES = [1, 2, 3, 4, 5] as const;
@@ -78,4 +83,27 @@ export const decadeBars = (
     name: t("decade", { start: String(decade.start) }),
     title: t("decadePlays", { start: String(decade.start), count: decade.plays }),
     value: decade.plays,
+  }));
+
+export const monthBars = (found: MonthCount[], t: HighlightText): Bar[] =>
+  found.map(({ month, songs }, index) => ({
+    key: month,
+    short:
+      found.length <= NAMED_MONTHS
+        ? monthName(month, true)
+        : index === 0 || month.endsWith("-01")
+          ? month.slice(0, 4)
+          : "",
+    name: monthName(month),
+    title: t("monthNewcomers", { month: monthName(month), count: songs }),
+    value: songs,
+  }));
+
+export const ageBars = (found: YearAge[], t: HighlightText): Bar[] =>
+  found.map(({ year, age }) => ({
+    key: String(year),
+    short: String(year),
+    name: String(year),
+    title: t("yearAge", { year: String(year), age }),
+    value: age,
   }));

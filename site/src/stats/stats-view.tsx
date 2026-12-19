@@ -192,6 +192,7 @@ async function StatsView({ searchParams, tab }: Props) {
               input={view.highlights}
               together={together}
               episodes={data.countedEpisodes}
+              inRange={data.inRange}
             />
           ) : (
             // Keyed so a filter change, a client navigation, closes rows opened for the old filters.

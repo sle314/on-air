@@ -1,6 +1,13 @@
 import type { ReactNode } from "react";
-import { decadesCardView, evergreensCardView } from "@/stats/highlight-cards.helpers";
-import { EvergreenAired } from "@/stats/highlight-cards.style";
+import type { MonthCount, Streak, YearAge } from "@/stats/airing-highlights";
+import {
+  agesCardView,
+  decadesCardView,
+  evergreensCardView,
+  newcomersCardView,
+  streaksCardView,
+} from "@/stats/highlight-cards.helpers";
+import { AiredSpan } from "@/stats/highlight-cards.style";
 import { Bars } from "@/stats/highlight-charts";
 import { Card } from "@/stats/highlight-layout";
 import { Entry, Ranked, SongName } from "@/stats/highlight-lists";
@@ -50,7 +57,7 @@ export function EvergreensCard({
               dated ? (
                 <>
                   <SongName song={entry.song} />
-                  <EvergreenAired>{entry.aired}</EvergreenAired>
+                  <AiredSpan>{entry.aired}</AiredSpan>
                 </>
               ) : (
                 <SongName song={entry.song} />
@@ -61,6 +68,49 @@ export function EvergreensCard({
           />
         ))}
       </Ranked>
+    </Card>
+  );
+}
+
+/** Each song's longest run of episodes in a row, with the days it ran between. */
+export function StreaksCard({ found, t }: { found: Streak[]; t: HighlightText }) {
+  const entries = streaksCardView(found, t);
+  return (
+    <Card title={t("streaks")} note={t("streaksNote")}>
+      <Ranked>
+        {entries.map((entry) => (
+          <Entry
+            key={entry.song.recording}
+            name={
+              <>
+                <SongName song={entry.song} />
+                <AiredSpan>{entry.aired}</AiredSpan>
+              </>
+            }
+            value={entry.value}
+          />
+        ))}
+      </Ranked>
+    </Card>
+  );
+}
+
+/** Songs aired for the first time, a bar a month. */
+export function NewcomersCard({ found, t }: { found: MonthCount[]; t: HighlightText }) {
+  const view = newcomersCardView(found, t);
+  return (
+    <Card title={t("newcomers")} note={t("newcomersNote")}>
+      <Bars bars={view.bars} column={t("monthColumn")} valueColumn={t("newSongsColumn")} t={t} />
+    </Card>
+  );
+}
+
+/** The typical age of what aired, a bar a year. */
+export function AgesCard({ found, t }: { found: YearAge[]; t: HighlightText }) {
+  const view = agesCardView(found, t);
+  return (
+    <Card title={t("ages")} note={t("agesNote")}>
+      <Bars bars={view.bars} column={t("yearColumn")} valueColumn={t("ageColumn")} t={t} />
     </Card>
   );
 }

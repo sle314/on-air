@@ -1,6 +1,12 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import { DecadesCard, EvergreensCard } from "@/stats/highlight-cards";
+import {
+  AgesCard,
+  DecadesCard,
+  EvergreensCard,
+  NewcomersCard,
+  StreaksCard,
+} from "@/stats/highlight-cards";
 import { Shares } from "@/stats/highlight-charts";
 import { Card, Glance } from "@/stats/highlight-layout";
 import { Entry, Ranked, SongEntries, SongName } from "@/stats/highlight-lists";
@@ -8,29 +14,56 @@ import { highlightsView } from "@/stats/highlights-section.helpers";
 import {
   HighlightCards,
   HighlightsBox,
+  OverTime,
   PairedSongs,
   TypicalYear,
 } from "@/stats/highlights-section.style";
-import type { ArtistStat, SongPair, SongStat } from "@/stats/queries";
+import {
+  type ArtistStat,
+  episodeEnds,
+  episodeLinks,
+  type ScopeEpisode,
+  type SongPair,
+  type SongStat,
+  type StatsScope,
+} from "@/stats/queries";
 
 export async function Highlights({
   songs,
   artists,
   together,
   episodes,
+  scope,
+  inRange,
 }: {
   songs: SongStat[];
   artists: ArtistStat[];
   together: SongPair[];
   episodes: number;
+  scope: StatsScope;
+  inRange: ScopeEpisode[];
 }) {
-  const [t, tf, tu, tc] = await Promise.all([
+  const [t, tf, tu, tc, links, ends] = await Promise.all([
     getTranslations("highlights"),
     getTranslations("highlights.figure"),
     getTranslations("units"),
     getTranslations("countries"),
+    episodeLinks(scope),
+    episodeEnds(scope),
   ]);
-  const view = highlightsView({ songs, artists, together, episodes, t, tf, tu, tc });
+  const view = highlightsView({
+    songs,
+    artists,
+    together,
+    episodes,
+    inRange,
+    links,
+    ends,
+    t,
+    tf,
+    tu,
+    tc,
+  });
   return (
     <HighlightsBox label={t("label")}>
       <Glance
@@ -44,6 +77,12 @@ export async function Highlights({
         }
         figures={view.figures}
       />
+      {view.overTime && (
+        <OverTime>
+          {view.newcomers && <NewcomersCard found={view.newcomers} t={t} />}
+          {view.ages && <AgesCard found={view.ages} t={t} />}
+        </OverTime>
+      )}
       <HighlightCards>
         {view.favourites && (
           <Card title={t("favourites")} note={t("favouritesNote")}>
@@ -100,6 +139,17 @@ export async function Highlights({
             </Ranked>
           </Card>
         )}
+        {view.openers && (
+          <Card title={t("openers")} note={t("openersNote")}>
+            <SongEntries found={view.openers} value={view.episodeCount} />
+          </Card>
+        )}
+        {view.closers && (
+          <Card title={t("closers")} note={t("closersNote")}>
+            <SongEntries found={view.closers} value={view.episodeCount} />
+          </Card>
+        )}
+        {view.streaks && <StreaksCard found={view.streaks} t={t} />}
       </HighlightCards>
       <HighlightCards>
         {view.countries && (

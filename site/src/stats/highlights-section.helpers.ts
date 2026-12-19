@@ -2,6 +2,13 @@ import type { getTranslations } from "next-intl/server";
 import { type FormerText, localCountryName } from "@/countries/names";
 import type { Translate } from "@/i18n/index";
 import { artistPath } from "@/shared/urls";
+import {
+  agesByYear,
+  episodeEndSongs,
+  newcomers,
+  type SongCountEntry,
+  streaks,
+} from "@/stats/airing-highlights";
 import type { Figure } from "@/stats/highlight-layout.helpers";
 import type { HighlightText, Opened } from "@/stats/highlight-lists.helpers";
 import {
@@ -17,18 +24,31 @@ import {
   typicalYear,
 } from "@/stats/highlights";
 import { percentOf } from "@/stats/percent";
-import type { ArtistStat, SongPair, SongStat } from "@/stats/queries";
+import type {
+  ArtistStat,
+  EpisodeLink,
+  ScopeEpisode,
+  SongEnds,
+  SongPair,
+  SongStat,
+} from "@/stats/queries";
 
 type FigureText = Awaited<ReturnType<typeof getTranslations<"highlights.figure">>>;
-type UnitText = Translate<"plays" | "songs">;
+type UnitText = Translate<"plays" | "songs" | "episodes">;
 
 const shown = <T>(found: T[]): T[] | null => (found.length > 0 ? found : null);
+
+/** A chart over time needs two points before it shows a change. */
+const charted = <T>(found: T[]): T[] | null => (found.length > 1 ? found : null);
 
 export function highlightsView({
   songs,
   artists,
   together,
   episodes,
+  inRange,
+  links,
+  ends,
   t,
   tf,
   tu,
@@ -38,6 +58,10 @@ export function highlightsView({
   artists: ArtistStat[];
   together: SongPair[];
   episodes: number;
+  /** The analysed episodes of the range, which tell which episodes aired in a row. */
+  inRange: ScopeEpisode[];
+  links: EpisodeLink[];
+  ends: SongEnds[];
   t: HighlightText;
   tf: FigureText;
   tu: UnitText;
@@ -45,6 +69,8 @@ export function highlightsView({
 }) {
   const counted = totals(songs, artists);
   const year = typicalYear(songs);
+  const newSongs = charted(newcomers(songs));
+  const ages = charted(agesByYear(links, inRange, songs));
   const songsOf = (artist: ArtistStat): Opened => ({
     title: t("panel.songsBy", { name: artist.name }),
     subject: { panel: "artist", id: artist.id },
@@ -127,6 +153,13 @@ export function highlightsView({
         } satisfies Opened,
       })),
     ),
+    openers: shown(episodeEndSongs(ends, songs, "opened")),
+    closers: shown(episodeEndSongs(ends, songs, "closed")),
+    episodeCount: ({ count }: SongCountEntry) => tu("episodes", { count }),
+    streaks: shown(streaks(links, inRange, songs)),
+    overTime: newSongs !== null || ages !== null,
+    newcomers: newSongs,
+    ages,
     countries: shown(
       shares(songs, (song) => song.countries.map((code) => localCountryName(code, tc))),
     ),

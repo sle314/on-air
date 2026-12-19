@@ -3,7 +3,7 @@ import type { HighlightsInput } from "@/stats/highlights-input";
 import { Highlights } from "@/stats/highlights-section";
 import { panelBase } from "@/stats/panel-request";
 import { PanelScope } from "@/stats/panel-scope";
-import type { SongPair, StatsScope } from "@/stats/queries";
+import type { ScopeEpisode, SongPair, StatsScope } from "@/stats/queries";
 import type { StatsQuery } from "@/stats/stats-query";
 
 /** The highlights of every song counted, or of one artist or song once picked. */
@@ -13,12 +13,14 @@ export function HighlightsTab({
   input,
   together,
   episodes,
+  inRange,
 }: {
   query: StatsQuery;
   scope: StatsScope;
   input: HighlightsInput;
   together: SongPair[];
   episodes: number;
+  inRange: ScopeEpisode[];
 }) {
   const { songs, artistSongs, artists, picked } = input;
   const { focus } = picked;
@@ -27,9 +29,16 @@ export function HighlightsTab({
     // Keyed so a filter change, a client navigation, drops rows loaded for the old filters.
     <PanelScope key={base} base={base}>
       {focus ? (
-        <FocusHighlights focus={focus} scope={scope} songs={artistSongs} />
+        <FocusHighlights focus={focus} scope={scope} inRange={inRange} songs={artistSongs} />
       ) : (
-        <Highlights songs={songs} artists={artists} together={together} episodes={episodes} />
+        <Highlights
+          songs={songs}
+          artists={artists}
+          together={together}
+          episodes={episodes}
+          scope={scope}
+          inRange={inRange}
+        />
       )}
     </PanelScope>
   );

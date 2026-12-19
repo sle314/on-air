@@ -129,6 +129,9 @@ describe("focusHighlightsView", () => {
       years: [],
       alongside: [],
       around: null,
+      inRange: [],
+      links: [],
+      ends: [],
       t,
       tf,
       tg,
@@ -217,5 +220,35 @@ describe("focusHighlightsView", () => {
       subject: { panel: "alongside", rec: "r3" },
     });
     expect(view(songFocus).before).toBeNull();
+  });
+
+  it("lists an artist's streaks, openers and closers among their songs, but not a song's", () => {
+    const inRange = ["2026-03-01", "2026-02-01", "2026-01-01"].map((airDate, index) => ({
+      id: 3 - index,
+      title: airDate,
+      airDate,
+      imageUrl: null,
+      durationS: 7200,
+      url: "",
+      analysed: true,
+      incomplete: false,
+    }));
+    const links = [1, 2, 3].flatMap((episode) => [
+      { recording: "r1", episode, plays: 1 },
+      { recording: "r3", episode, plays: 1 },
+    ]);
+    const ends = [
+      { recording: "r1", opened: 0, closed: 2 },
+      { recording: "r3", opened: 3, closed: 0 },
+    ];
+    const loaded = { inRange, links, ends };
+    const artist = view(artistFocus, loaded);
+    expect(artist.streaks).toEqual([
+      { song: balkan, episodes: 3, first: "2026-01-01", last: "2026-03-01" },
+    ]);
+    expect(artist.openers).toBeNull();
+    expect(artist.closers).toEqual([{ song: balkan, count: 2 }]);
+    expect(artist.episodeCount({ song: balkan, count: 2 })).toBe(tu("episodes", { count: 2 }));
+    expect(view(songFocus, loaded)).toMatchObject({ streaks: null, openers: null, closers: null });
   });
 });

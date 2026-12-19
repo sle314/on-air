@@ -1,3 +1,3 @@
-export function EvergreenAired({ children }: { children: string }) {
+export function AiredSpan({ children }: { children: string }) {
   return <span className="block text-xs text-muted-foreground">{children}</span>;
 }

@@ -50,8 +50,19 @@ export function Shares({ shares, t }: { shares: Share[]; t: HighlightText }) {
   );
 }
 
-/** Bars of airings, their height their count; the table beside them is for screen readers. */
-export function Bars({ bars, column, t }: { bars: Bar[]; column: string; t: HighlightText }) {
+/** Bars, their height their value, of airings unless `valueColumn` names another; the table
+ * beside them is for screen readers. */
+export function Bars({
+  bars,
+  column,
+  valueColumn,
+  t,
+}: {
+  bars: Bar[];
+  column: string;
+  valueColumn?: string;
+  t: HighlightText;
+}) {
   const drawn = barsView(bars);
   return (
     <>
@@ -77,7 +88,7 @@ export function Bars({ bars, column, t }: { bars: Bar[]; column: string; t: High
         <thead>
           <tr>
             <th>{column}</th>
-            <th>{t("airingsColumn")}</th>
+            <th>{valueColumn ?? t("airingsColumn")}</th>
           </tr>
         </thead>
         <tbody>

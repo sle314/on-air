@@ -42,6 +42,20 @@ export function airDate(day: string): string {
   return Number.isNaN(date.getTime()) ? day : calendarDate.format(date);
 }
 
+const monthAndYear = new Intl.DateTimeFormat(locale, {
+  month: "short",
+  year: "numeric",
+  timeZone: "UTC",
+});
+const monthAlone = new Intl.DateTimeFormat(locale, { month: "short", timeZone: "UTC" });
+
+/** A calendar month ("2026-01"), as "Jan 2026", or "Jan" when `short`. */
+export function monthName(month: string, short = false): string {
+  const date = new Date(`${month.slice(0, 7)}-01T00:00:00Z`);
+  if (Number.isNaN(date.getTime())) return month;
+  return (short ? monthAlone : monthAndYear).format(date);
+}
+
 const numbers = new Intl.NumberFormat(locale);
 
 export function number(n: number): string {

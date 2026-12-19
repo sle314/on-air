@@ -2,7 +2,14 @@ import { createTranslator } from "next-intl";
 import { describe, expect, it } from "vitest";
 import { highlightsView } from "@/stats/highlights-section.helpers";
 import { percentOf } from "@/stats/percent";
-import type { ArtistStat, SongPair, SongStat } from "@/stats/queries";
+import type {
+  ArtistStat,
+  EpisodeLink,
+  ScopeEpisode,
+  SongEnds,
+  SongPair,
+  SongStat,
+} from "@/stats/queries";
 import { artistStat, songStat } from "@/testing/stats-rows";
 import messages from "../../messages/en.json";
 
@@ -35,8 +42,26 @@ const lose = songStat("Lose", {
 });
 const bohemian = songStat("Bohemian", { recording: "r3" });
 
+const episode = (id: number, airDate: string): ScopeEpisode => ({
+  id,
+  title: airDate,
+  airDate,
+  imageUrl: null,
+  durationS: 7200,
+  url: "",
+  analysed: true,
+  incomplete: false,
+});
+const inRange = [episode(2, "2026-03-01"), episode(1, "2025-12-01")];
+
 const view = (
-  found: { songs?: SongStat[]; artists?: ArtistStat[]; together?: SongPair[] } = {},
+  found: {
+    songs?: SongStat[];
+    artists?: ArtistStat[];
+    together?: SongPair[];
+    links?: EpisodeLink[];
+    ends?: SongEnds[];
+  } = {},
   episodes = 4,
 ) =>
   highlightsView({
@@ -44,6 +69,9 @@ const view = (
     artists: found.artists ?? [azra, queen],
     together: found.together ?? [],
     episodes,
+    inRange,
+    links: found.links ?? [],
+    ends: found.ends ?? [],
     t,
     tf,
     tu,
@@ -128,6 +156,37 @@ describe("highlightsView", () => {
     ]);
   });
 
+  it("lists openers, closers and streaks, and charts newcomers and ages over two or more points", () => {
+    const links = [
+      { recording: "r1", episode: 1, plays: 1 },
+      { recording: "r1", episode: 2, plays: 2 },
+      { recording: "r2", episode: 2, plays: 1 },
+    ];
+    const ends = [{ recording: "r1", opened: 2, closed: 0 }];
+    const shown = view({
+      links,
+      ends,
+      songs: [balkan, lose, { ...bohemian, firstAired: "2026-02-01" }],
+    });
+    expect(shown.openers).toEqual([{ song: balkan, count: 2 }]);
+    expect(shown.closers).toBeNull();
+    expect(shown.episodeCount({ song: balkan, count: 2 })).toBe(tu("episodes", { count: 2 }));
+    expect(shown.streaks).toEqual([
+      { song: balkan, episodes: 2, first: "2025-12-01", last: "2026-03-01" },
+    ]);
+    expect(shown.newcomers).toEqual([
+      { month: "2026-01", songs: 2 },
+      { month: "2026-02", songs: 1 },
+    ]);
+    expect(shown.ages).toEqual([
+      { year: 2025, age: 43 },
+      { year: 2026, age: 44 },
+    ]);
+    expect(shown.overTime).toBe(true);
+    const one = view({ links: links.slice(0, 1) });
+    expect(one).toMatchObject({ newcomers: null, ages: null, overTime: false, streaks: null });
+  });
+
   it("shows no card with nothing in it", () => {
     expect(view({ songs: [], artists: [] })).toMatchObject({
       favourites: null,
@@ -135,6 +194,11 @@ describe("highlightsView", () => {
       oldest: null,
       evergreens: null,
       pairs: null,
+      openers: null,
+      closers: null,
+      streaks: null,
+      newcomers: null,
+      ages: null,
       countries: null,
       genres: null,
       labels: null,

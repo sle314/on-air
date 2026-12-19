@@ -4,6 +4,7 @@ import type { Translate } from "@/i18n/index";
 import { locale } from "@/i18n/index";
 import { nameKey } from "@/search/fold";
 import { artistPath } from "@/shared/urls";
+import { episodeEndSongs, type SongCountEntry, streaks } from "@/stats/airing-highlights";
 import { type Focus, type Picked, songLabel } from "@/stats/focus";
 import type { SongOption } from "@/stats/focus-picker.helpers";
 import { songPanel } from "@/stats/highlight-cards.helpers";
@@ -12,12 +13,20 @@ import type { Figure } from "@/stats/highlight-layout.helpers";
 import type { HighlightText, Opened } from "@/stats/highlight-lists.helpers";
 import { airingsOf, decades, evergreens, yearSpan } from "@/stats/highlights";
 import { percentOf } from "@/stats/percent";
-import type { ArtistStat, SongCount, SongStat, YearCount } from "@/stats/queries";
+import type {
+  ArtistStat,
+  EpisodeLink,
+  ScopeEpisode,
+  SongCount,
+  SongEnds,
+  SongStat,
+  YearCount,
+} from "@/stats/queries";
 import { type StatsQuery, type StatsTab, statsHref } from "@/stats/stats-query";
 
 type FocusText = Awaited<ReturnType<typeof getTranslations<"highlights.focus">>>;
 type FigureText = Awaited<ReturnType<typeof getTranslations<"highlights.figure">>>;
-type UnitText = Translate<"plays">;
+type UnitText = Translate<"plays" | "episodes">;
 
 const byName = (a: string, b: string) => a.localeCompare(b, locale);
 
@@ -97,6 +106,9 @@ export function focusHighlightsView({
   years,
   alongside,
   around,
+  inRange,
+  links,
+  ends,
   t,
   tf,
   tg,
@@ -107,6 +119,9 @@ export function focusHighlightsView({
   years: YearCount[];
   alongside: SongCount[];
   around: { before: SongCount[]; after: SongCount[] } | null;
+  inRange: ScopeEpisode[];
+  links: EpisodeLink[];
+  ends: SongEnds[];
   t: HighlightText;
   tf: FocusText;
   tg: FigureText;
@@ -129,6 +144,11 @@ export function focusHighlightsView({
       .at(-1) ?? "";
   const byDecade = focus.kind === "artist" ? decades(focus.songs) : [];
   const lasting = focus.kind === "artist" ? evergreens(focus.songs) : [];
+  // Listed for an artist only: one song's run or ends rank it against nothing.
+  const ranked = <T>(find: (songs: SongStat[]) => T[]) => {
+    const found = focus.kind === "artist" ? find(focus.songs) : [];
+    return found.length > 0 ? found : null;
+  };
   const released = yearSpan(own);
   const plays = airingsOf(own);
   const playCount = (count: number) => tu("plays", { count });
@@ -175,6 +195,10 @@ export function focusHighlightsView({
     figures,
     artistSongs: focus.kind === "artist" ? focus.songs.map((song) => ({ song })) : null,
     lasting: lasting.length > 0 ? lasting : null,
+    streaks: ranked((theirs) => streaks(links, inRange, theirs)),
+    openers: ranked((theirs) => episodeEndSongs(ends, theirs, "opened")),
+    closers: ranked((theirs) => episodeEndSongs(ends, theirs, "closed")),
+    episodeCount: ({ count }: SongCountEntry) => tu("episodes", { count }),
     before: listed(around?.before),
     after: listed(around?.after),
     alongside: listed(alongside),

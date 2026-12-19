@@ -1,7 +1,12 @@
 import { createTranslator } from "next-intl";
 import { describe, expect, it } from "vitest";
 import { airDate } from "@/i18n/format";
-import { decadesCardView, evergreensCardView, songPanel } from "@/stats/highlight-cards.helpers";
+import {
+  decadesCardView,
+  evergreensCardView,
+  songPanel,
+  streaksCardView,
+} from "@/stats/highlight-cards.helpers";
 import { songStat } from "@/testing/stats-rows";
 import messages from "../../messages/en.json";
 
@@ -37,5 +42,18 @@ describe("evergreensCardView", () => {
       },
     });
     expect(songPanel(krug, t)).toEqual(entry?.opens);
+  });
+});
+
+describe("streaksCardView", () => {
+  it("gives each song the days its run went between, and its length", () => {
+    const streak = { song: krug, episodes: 3, first: "2026-01-02", last: "2026-01-16" };
+    expect(streaksCardView([streak], t)).toEqual([
+      {
+        song: krug,
+        aired: t("span", { first: airDate("2026-01-02"), last: airDate("2026-01-16") }),
+        value: t("inARow", { count: 3 }),
+      },
+    ]);
   });
 });

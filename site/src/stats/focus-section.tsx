@@ -14,7 +14,7 @@ import {
   FocusSection,
   FocusTitle,
 } from "@/stats/focus-section.style";
-import { DecadesCard, EvergreensCard } from "@/stats/highlight-cards";
+import { DecadesCard, EvergreensCard, StreaksCard } from "@/stats/highlight-cards";
 import { Bars } from "@/stats/highlight-charts";
 import { Card, Glance } from "@/stats/highlight-layout";
 import { SongEntries, SongName } from "@/stats/highlight-lists";
@@ -23,7 +23,10 @@ import {
   type ArtistStat,
   airedAlongside,
   airingsByYear,
+  episodeEnds,
+  episodeLinks,
   neighbours,
+  type ScopeEpisode,
   type SongStat,
   type StatsScope,
 } from "@/stats/queries";
@@ -67,10 +70,13 @@ export async function FocusField({
 export async function FocusHighlights({
   focus,
   scope,
+  inRange,
   songs,
 }: {
   focus: Focus;
   scope: StatsScope;
+  /** The analysed episodes of the range, which tell which episodes aired in a row. */
+  inRange: ScopeEpisode[];
   songs: SongStat[];
 }) {
   const [t, tf, tg, tu] = await Promise.all([
@@ -80,12 +86,27 @@ export async function FocusHighlights({
     getTranslations("units"),
   ]);
   const recordings = focusRecordings(focus);
-  const [years, alongside, around] = await Promise.all([
+  const [years, alongside, around, links, ends] = await Promise.all([
     airingsByYear(scope, recordings.counted),
     airedAlongside(scope, recordings.counted, LISTED),
     recordings.song ? neighbours(scope, recordings.song, LISTED) : null,
+    episodeLinks(scope),
+    episodeEnds(scope),
   ]);
-  const view = focusHighlightsView({ focus, songs, years, alongside, around, t, tf, tg, tu });
+  const view = focusHighlightsView({
+    focus,
+    songs,
+    years,
+    alongside,
+    around,
+    inRange,
+    links,
+    ends,
+    t,
+    tf,
+    tg,
+    tu,
+  });
   return (
     <FocusSection label={t("label")}>
       <FocusTitle>
@@ -114,6 +135,17 @@ export async function FocusHighlights({
           </Card>
         )}
         {view.lasting && <EvergreensCard songs={view.lasting} plays={view.playCount} t={t} />}
+        {view.streaks && <StreaksCard found={view.streaks} t={t} />}
+        {view.openers && (
+          <Card title={t("openers")} note={t("openersNote")}>
+            <SongEntries found={view.openers} value={view.episodeCount} />
+          </Card>
+        )}
+        {view.closers && (
+          <Card title={t("closers")} note={t("closersNote")}>
+            <SongEntries found={view.closers} value={view.episodeCount} />
+          </Card>
+        )}
         {view.before && (
           <Card title={tf("before")}>
             <SongEntries found={view.before} value={view.times} />

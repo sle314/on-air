@@ -584,6 +584,62 @@ test("highlight panels list what their count counts, and link onwards", async ({
   await expect(page).toHaveURL(/\/artists\/queen$/);
 });
 
+test("highlights list openers, closers and streaks, and chart newcomers and the music's age", async ({
+  page,
+}) => {
+  await page.goto("/stats/highlights?show=sample-show");
+  const highlights = page.getByRole("region", { name: "Highlights" });
+  await expect(section(highlights, "Openers").getByRole("listitem")).toHaveText([
+    /^Somebody To Love · Queen\s*2 episodes$/,
+  ]);
+  await expect(section(highlights, "Closers").getByRole("listitem")).toHaveText([
+    /^Кукавица · Цеца\s*2 episodes$/,
+  ]);
+  await expect(section(highlights, "Streaks").getByRole("listitem")).toHaveText([
+    /^Red Right Hand · Nick Cave & The Bad Seeds\s*Nov 7, 2025 to Dec 5, 2025\s*2 in a row$/,
+  ]);
+  const rows = (heading: string) => section(highlights, heading).getByRole("row");
+  await expect(rows("Newcomers")).toHaveText([
+    /^Month\s*New songs$/,
+    /^Nov 2025\s*2$/,
+    /^Dec 2025\s*2$/,
+    /^Jan 2026\s*2$/,
+    /^Feb 2026\s*2$/,
+  ]);
+  await expect(rows("The music’s age")).toHaveText([
+    /^Year\s*Typical age in years$/,
+    /^2025\s*6$/,
+    /^2026\s*20$/,
+  ]);
+
+  // One year aired, and no song opening or running twice in a row, leave nothing to show.
+  await page.goto("/stats/highlights?show=sample-show&from=2026-01-01");
+  await expect(section(highlights, "Closers").getByRole("listitem")).toHaveText([
+    /^Кукавица · Цеца\s*2 episodes$/,
+  ]);
+  await expect(rows("Newcomers")).toHaveCount(3);
+  for (const heading of ["Openers", "Streaks", "The music’s age"]) {
+    await expect(highlights.getByRole("heading", { name: heading, exact: true })).toHaveCount(0);
+  }
+
+  await page.goto("/stats/highlights?show=sample-show&genre=Rock");
+  await expect(section(highlights, "Openers").getByRole("listitem")).toHaveText([
+    /^Somebody To Love · Queen/,
+  ]);
+  await expect(highlights.getByRole("heading", { name: "Closers", exact: true })).toHaveCount(0);
+
+  await page.goto(
+    "/stats/highlights?show=sample-show&artist=Nick%20Cave%20%26%20The%20Bad%20Seeds",
+  );
+  await expect(
+    highlights.getByRole("heading", { name: "Nick Cave & The Bad Seeds" }),
+  ).toBeVisible();
+  await expect(section(highlights, "Streaks").getByRole("listitem")).toHaveText([
+    /^Red Right Hand/,
+  ]);
+  await expect(highlights.getByRole("heading", { name: "Openers", exact: true })).toHaveCount(0);
+});
+
 test("the highlights page sends no popover's list until it opens", async ({ request }) => {
   const body = await (await request.get("/stats/highlights?show=sample-show")).text();
   expect(body).toContain("Played together");
