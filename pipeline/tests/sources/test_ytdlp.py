@@ -79,6 +79,12 @@ def test_handles_sites_yt_dlp_knows() -> None:
     assert not SOURCE.handles("/Users/me/set.mp3")
 
 
+@pytest.mark.parametrize("info", [{"title": "no id"}, video("far", timestamp=10**20)])
+def test_an_episode_without_an_id_or_with_an_impossible_date_is_malformed(info: Info) -> None:
+    with pytest.raises(mapping.MalformedInfoError):
+        to_episode(info)
+
+
 async def test_episode_names_the_site_it_came_from() -> None:
     found = await SOURCE.episode(VIDEO)
     assert (found.source, found.external_id, found.title) == ("youtube", "set1", "Set set1")

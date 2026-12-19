@@ -89,7 +89,11 @@ def _required(info: Info, field: str) -> str:
 def _published(info: Info) -> datetime | None:
     """None when the site gives no date at all."""
     if timestamp := next(filter(None, (number(info, f) for f in TIMESTAMPS)), None):
-        return datetime.fromtimestamp(timestamp, UTC)
+        try:
+            return datetime.fromtimestamp(timestamp, UTC)
+        except (OverflowError, OSError) as error:
+            msg = f"yt-dlp info has an impossible timestamp {timestamp}"
+            raise MalformedInfoError(msg) from error
     if day := next(filter(None, (text(info, f) for f in DATES)), None):
         return datetime.strptime(day, "%Y%m%d").replace(tzinfo=UTC)
     return None

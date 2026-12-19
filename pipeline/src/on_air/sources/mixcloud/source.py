@@ -36,7 +36,7 @@ class MixcloudSource:
         async for cloudcast in self._client.user_cloudcasts(account):
             try:
                 found = to_episode(cloudcast)
-            except KeyError, TypeError, ValueError:
+            except ValueError:
                 # An upload still processing can lack its length or date.
                 LOG.warning(
                     "mixcloud_cloudcast_skipped", extra={"key": cloudcast.get("key")}, exc_info=True
@@ -47,7 +47,7 @@ class MixcloudSource:
     async def reference_tracklist(self, episode: Episode) -> list[ReferenceTrack]:
         try:
             return to_reference_tracks(await self._client.sections(episode.external_id))
-        except (httpx.HTTPError, ValueError, KeyError, AttributeError, TypeError) as error:
+        except (httpx.HTTPError, ValueError) as error:
             raise ReferenceUnavailableError(episode.external_id) from error
 
     async def audio(self, episode: Episode, target_dir: Path) -> Path:

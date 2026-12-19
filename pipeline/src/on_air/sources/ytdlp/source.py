@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Protocol
 from urllib.parse import urlparse
 
-from pydantic import JsonValue, TypeAdapter, ValidationError
+from pydantic import JsonValue, TypeAdapter
 from yt_dlp import YoutubeDL
 from yt_dlp.extractor import gen_extractor_classes
 from yt_dlp.utils import DownloadError
@@ -90,7 +90,7 @@ class YtDlpSource:
     async def reference_tracklist(self, episode: Episode) -> list[ReferenceTrack]:
         try:
             return to_reference_tracks(await self._full(episode.url))
-        except (DownloadError, ValidationError, KeyError, TypeError, AttributeError) as error:
+        except (DownloadError, ValueError) as error:
             raise ReferenceUnavailableError(episode.url) from error
 
     async def audio(self, episode: Episode, target_dir: Path) -> Path:
@@ -137,7 +137,7 @@ class YtDlpSource:
         """One malformed entry must not cost the rest of the listing."""
         try:
             return to_episode(info, self._first_seen)
-        except KeyError, TypeError, ValueError:
+        except ValueError:
             LOG.warning("ytdlp_entry_malformed", extra={"id": info.get("id")}, exc_info=True)
             return None
 
