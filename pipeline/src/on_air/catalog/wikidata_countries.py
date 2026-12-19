@@ -1,7 +1,6 @@
 import logging
 from collections.abc import Iterable, Sequence
 from functools import partial
-from itertools import batched
 
 import httpx
 from pydantic import ValidationError
@@ -9,8 +8,8 @@ from pydantic import ValidationError
 from on_air.answers import Lenient, Record
 from on_air.catalog.countries import GONE_STATES
 from on_air.catalog.facts import ArtistFacts
-from on_air.catalog.wikimedia import ITEMS_PER_QUERY, WikidataPlaceLookups
-from on_air.storage import WIKIDATA_PLACES, Autosave, JsonStore
+from on_air.catalog.wikimedia import ITEMS_PER_QUERY, WikidataPlaceLookups, ask_in_batches
+from on_air.storage import WIKIDATA_PLACES, JsonStore
 
 LOG = logging.getLogger(__name__)
 
@@ -68,10 +67,8 @@ class WikidataCountries:
         self, lookups: WikidataPlaceLookups, unasked: list[str], places: dict[str, list[Record]]
     ) -> None:
         try:
-            with Autosave(partial(self._store.write, WIKIDATA_PLACES, places)) as autosave:
-                for batch in batched(unasked, ITEMS_PER_QUERY, strict=False):
-                    places.update(await lookups.places(batch))
-                    autosave.changed()
+            save = partial(self._store.write, WIKIDATA_PLACES)
+            await ask_in_batches(places, unasked, ITEMS_PER_QUERY, lookups.places, save)
         except httpx.HTTPError, ValidationError:
             LOG.warning("wikidata_places_skipped", exc_info=True)
             self.complete = False

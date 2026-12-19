@@ -1,7 +1,7 @@
 import html
 import logging
 import re
-from collections.abc import Iterable, Sequence
+from collections.abc import Awaitable, Callable, Iterable, Mapping, Sequence
 from functools import partial
 from itertools import batched
 from typing import Protocol
@@ -93,44 +93,48 @@ class Wikimedia:
     async def portraits(self, items: Sequence[str]) -> dict[str, str | None]:
         """The photo file of each item, or None. Wikidata's "truthy" image is the preferred
         one when one is marked, and never a deprecated one."""
-        safe = [item for item in items if ITEM_ID.fullmatch(item)]
+        safe, rows = await self._about_items(items, "?image", "?item wdt:P18 ?image", _PortraitRow)
         found: dict[str, str | None] = dict.fromkeys(safe)
-        if not safe:
-            return found
-        values = " ".join(f"wd:{item}" for item in safe)
-        query = f"SELECT ?item ?image WHERE {{ VALUES ?item {{ {values} }} ?item wdt:P18 ?image }}"
-        answer = _Sparql.model_validate(await self._get(WIKIDATA_SPARQL, {"query": query}))
-        for row in answer.results.bindings:
-            item = row.item.value.rsplit("/", 1)[-1]
-            name = unquote(row.image.value.rsplit("/", 1)[-1])
-            if item in found:
-                current = found[item]
-                found[item] = name if current is None else min(current, name)
+        for item, row in rows:
+            name = unquote(_last_part(row.image.value))
+            current = found[item]
+            found[item] = name if current is None else min(current, name)
         return found
 
     async def places(self, items: Sequence[str]) -> dict[str, list[Record]]:
         """The states that exist today each item names, as {"via": property, "code": ISO
         3166 code}: its own country (P495 origin, P27 citizenship, P17 country), and the state
         of where it began (P740 where a group formed, P19 where a person was born)."""
-        safe = [item for item in items if ITEM_ID.fullmatch(item)]
-        found: dict[str, list[Record]] = {item: [] for item in safe}
-        if not safe:
-            return found
-        values = " ".join(f"wd:{item}" for item in safe)
-        query = (
-            f"SELECT ?item ?via ?code WHERE {{ VALUES ?item {{ {values} }}"
-            " { VALUES ?via { wdt:P495 wdt:P27 wdt:P17 } ?item ?via ?state }"
+        where = (
+            "{ VALUES ?via { wdt:P495 wdt:P27 wdt:P17 } ?item ?via ?state }"
             " UNION { VALUES ?via { wdt:P740 wdt:P19 } ?item ?via ?place . ?place wdt:P17 ?state }"
-            " ?state wdt:P297 ?code . FILTER NOT EXISTS { ?state wdt:P576 ?ended } }"
+            " ?state wdt:P297 ?code . FILTER NOT EXISTS { ?state wdt:P576 ?ended }"
         )
-        answer = _PlaceSparql.model_validate(await self._get(WIKIDATA_SPARQL, {"query": query}))
-        for row in answer.results.bindings:
-            item = row.item.value.rsplit("/", 1)[-1]
-            place: Record = {"via": row.via.value.rsplit("/", 1)[-1], "code": row.code.value}
-            if item in found and place not in found[item]:
+        safe, rows = await self._about_items(items, "?via ?code", where, _PlaceRow)
+        found: dict[str, list[Record]] = {item: [] for item in safe}
+        for item, row in rows:
+            place: Record = {"via": _last_part(row.via.value), "code": row.code.value}
+            if place not in found[item]:
                 found[item].append(place)
         # In one order, so the saved answers change only when Wikidata's do.
         return {item: sorted(rows, key=str) for item, rows in found.items()}
+
+    async def _about_items[Row: _ItemRow](
+        self, items: Sequence[str], select: str, where: str, row: type[Row]
+    ) -> tuple[list[str], list[tuple[str, Row]]]:
+        """Asks Wikidata about the items that are well-formed ids, which are never put into
+        the query otherwise; the rows come back with their item's id, only for those items."""
+        safe = [item for item in items if ITEM_ID.fullmatch(item)]
+        if not safe:
+            return safe, []
+        values = " ".join(f"wd:{item}" for item in safe)
+        query = f"SELECT ?item {select} WHERE {{ VALUES ?item {{ {values} }} {where} }}"
+        raw = await self._get(WIKIDATA_SPARQL, {"query": query})
+        bindings = _Sparql.model_validate(raw).results.bindings
+        rows = [
+            (_last_part(found.item.value), found) for found in map(row.model_validate, bindings)
+        ]
+        return safe, [(item, found) for item, found in rows if item in safe]
 
     async def files(self, names: Sequence[str]) -> dict[str, Record | None]:
         if not names:
@@ -206,15 +210,13 @@ class WikimediaImages:
     ) -> None:
         try:
             unasked = [item for item in items if item not in portraits]
-            with Autosave(partial(self._store.write, WIKIDATA_PORTRAITS, portraits)) as autosave:
-                for batch in batched(unasked, ITEMS_PER_QUERY, strict=False):
-                    portraits.update(await lookups.portraits(batch))
-                    autosave.changed()
+            save_portraits = partial(self._store.write, WIKIDATA_PORTRAITS)
+            await ask_in_batches(
+                portraits, unasked, ITEMS_PER_QUERY, lookups.portraits, save_portraits
+            )
             names = sorted({name for item in items if (name := portraits.get(item))} - files.keys())
-            with Autosave(partial(self._store.write, WIKIMEDIA_FILES, files)) as autosave:
-                for batch in batched(names, FILES_PER_QUERY, strict=False):
-                    files.update(await lookups.files(batch))
-                    autosave.changed()
+            save_files = partial(self._store.write, WIKIMEDIA_FILES)
+            await ask_in_batches(files, names, FILES_PER_QUERY, lookups.files, save_files)
         except httpx.HTTPError, ValidationError:
             LOG.warning("wikimedia_lookup_skipped", exc_info=True)
             self.complete = False
@@ -225,35 +227,49 @@ class WikimediaImages:
         return self._store.read_cache(WIKIDATA_PORTRAITS) or {}, _readable(files)
 
 
+async def ask_in_batches[V](
+    answers: dict[str, V],
+    keys: Sequence[str],
+    size: int,
+    ask: Callable[[Sequence[str]], Awaitable[Mapping[str, V]]],
+    save: Callable[[dict[str, V]], object],
+) -> None:
+    """Asks about the keys a batch at a time, saving the answers as they come, so a request
+    that fails costs only its own batch."""
+    with Autosave(partial(save, answers)) as autosave:
+        for batch in batched(keys, size, strict=False):
+            answers.update(await ask(batch))
+            autosave.changed()
+
+
 class _Binding(Lenient):
     value: str
 
 
-class _Row(Lenient):
+class _ItemRow(Lenient):
     item: _Binding
+
+
+class _PortraitRow(_ItemRow):
     image: _Binding
 
 
+class _PlaceRow(_ItemRow):
+    via: _Binding
+    code: _Binding
+
+
 class _Bindings(Lenient):
-    bindings: list[_Row] = Field(default_factory=list)
+    bindings: list[Record] = Field(default_factory=list)
 
 
 class _Sparql(Lenient):
     results: _Bindings = Field(default_factory=_Bindings)
 
 
-class _PlaceRow(Lenient):
-    item: _Binding
-    via: _Binding
-    code: _Binding
-
-
-class _PlaceBindings(Lenient):
-    bindings: list[_PlaceRow] = Field(default_factory=list)
-
-
-class _PlaceSparql(Lenient):
-    results: _PlaceBindings = Field(default_factory=_PlaceBindings)
+def _last_part(uri: str) -> str:
+    """An entity's or property's id from its address: ".../entity/Q1" is "Q1"."""
+    return uri.rsplit("/", 1)[-1]
 
 
 def _readable(files: dict[str, Record | None]) -> dict[str, Record | None]:
