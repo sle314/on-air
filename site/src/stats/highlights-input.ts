@@ -24,6 +24,6 @@ export function highlightsInput({
     songs: keptByCountry(songs, query, SONG_TABLE),
     artistSongs: songs,
     artists: countryArtists,
-    picked: findPicked(query.artist, query.song, songs, countryArtists),
+    picked: findPicked(query.artist, query.song, songs, countryArtists, query),
   };
 }

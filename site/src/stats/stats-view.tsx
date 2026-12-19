@@ -105,6 +105,10 @@ async function StatsView({ searchParams, tab }: Props) {
                 their picks as hidden fields. */}
             {view.keptArtist && <input type="hidden" name="artist" value={view.keptArtist} />}
             {view.keptSong && <input type="hidden" name="song" value={view.keptSong} />}
+            {view.keptArtistId && <input type="hidden" name="aid" value={view.keptArtistId} />}
+            {view.keptRecording && (
+              <input type="hidden" name="recording" value={view.keptRecording} />
+            )}
             <FilterField id="stats-show" label={t("stats.show")}>
               <ShowSelect
                 shows={shows}

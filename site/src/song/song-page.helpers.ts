@@ -75,7 +75,16 @@ export function songPageView({
     allVersions: versions.length > 0 ? ` · ${t("song.allVersions", { count: allVersions })}` : null,
     origin: origin.length > 0 ? origin.join(" · ") : null,
     highlightsHref: show
-      ? statsHref({ show, artist: artists[0]?.name ?? null, song: songLabel(song) }, "highlights")
+      ? statsHref(
+          {
+            show,
+            artist: artists[0]?.name ?? null,
+            artistId: artists[0]?.id ?? null,
+            song: songLabel(song),
+            recording: song.recording,
+          },
+          "highlights",
+        )
       : null,
     airings: episodes.map((episode) => airingRow(episode, t)),
     versions: versions.length > 0 ? versions.map((version) => songRow(version, t)) : null,

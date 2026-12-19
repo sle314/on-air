@@ -28,17 +28,27 @@ export interface Picked {
   unknown: { artist: boolean; song: boolean };
 }
 
+/** Which of several namesakes a link meant: an artist by id, a song by recording. */
+export interface PickedIds {
+  artistId?: number | null;
+  recording?: string | null;
+}
+
 export function findPicked(
   artistText: string | null,
   songText: string | null,
   songs: SongStat[],
   artists: ArtistStat[],
+  ids: PickedIds = {},
 ): Picked {
   const airings = airingsOf(songs);
   const artistKey = artistText ? nameKey(artistText) : "";
-  const artist = artistKey ? (artists.find((found) => found.nameKey === artistKey) ?? null) : null;
+  const named = artists.filter((found) => found.nameKey === artistKey);
+  const artist = artistKey
+    ? (named.find((found) => found.id === ids.artistId) ?? named[0] ?? null)
+    : null;
   const songKey = songText ? nameKey(songText) : "";
-  const song = songKey ? findSong(songKey, artist, songs) : null;
+  const song = songKey ? findSong(songKey, artist, songs, ids.recording) : null;
   const focus: Focus | null = song
     ? { kind: "song", song, standing: standing(song.plays, songs, airings) }
     : artist
@@ -62,9 +72,15 @@ export function findPicked(
 
 /** The song named "Title – Artist", or else by its title alone: the picked artist's, then the
  * most played. */
-function findSong(key: string, artist: ArtistStat | null, songs: SongStat[]): SongStat | null {
-  const labelled = songs.find((found) => nameKey(songLabel(found)) === key);
-  if (labelled) return labelled;
+function findSong(
+  key: string,
+  artist: ArtistStat | null,
+  songs: SongStat[],
+  recording: string | null | undefined,
+): SongStat | null {
+  const labelled = songs.filter((found) => nameKey(songLabel(found)) === key);
+  const meant = labelled.find((found) => found.recording === recording) ?? labelled[0];
+  if (meant) return meant;
   const titled = songs.filter((found) => nameKey(found.title) === key).toSorted(byPlays);
   const theirs = artist ? titled.find((found) => credits(found, artist)) : undefined;
   return theirs ?? titled[0] ?? null;

@@ -14,6 +14,10 @@ export interface StatsQuery extends CountryFilter, SongFilter {
   artist: string | null;
   /** The song whose highlights to show, as "Title – Artist". */
   song: string | null;
+  /** Which artist of that name, when several share it; ignored once the name changes. */
+  artistId: number | null;
+  /** Which recording of that label, when several share it; ignored once the label changes. */
+  recording: string | null;
 }
 
 /** Longer than any artist, song or genre name; anything longer is cut, never an error. */
@@ -46,6 +50,8 @@ export function parseStatsQuery(raw: SearchParams): StatsQuery {
       picked.length > 0 ? [...new Set(picked)].slice(0, MAX_PICKED).sort((a, b) => a - b) : null,
     artist: focusOf(raw, "artist"),
     song: focusOf(raw, "song"),
+    artistId: id(values(raw, "aid")[0]),
+    recording: focusOf(raw, "recording"),
     genres: named(raw, "genre"),
     releasedFrom,
     releasedTo,
@@ -97,6 +103,8 @@ export function statsParams(query: Partial<StatsQuery>): URLSearchParams {
   if (query.except && query.countries?.length) search.set("except", "1");
   if (query.artist) search.set("artist", query.artist);
   if (query.song) search.set("song", query.song);
+  if (query.artist && query.artistId) search.set("aid", String(query.artistId));
+  if (query.song && query.recording) search.set("recording", query.recording);
   return search;
 }
 
@@ -108,6 +116,10 @@ const named = (raw: SearchParams, name: string) =>
     .filter((value) => value !== "")
     .slice(0, MAX_NAMED)
     .sort();
+
+function id(value: string | undefined): number | null {
+  return value && /^[1-9]\d{0,15}$/.test(value) ? Number(value) : null;
+}
 
 function year(value: string | undefined): number | null {
   return value && /^\d{4}$/.test(value) ? Number(value) : null;

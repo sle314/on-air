@@ -20,6 +20,18 @@ const songs = [song("Zemlja", ekv, 1), song("Krug", ekv, 2), song("Balkan", azra
 const artists = [ekv, azra];
 
 describe("findPicked", () => {
+  it("takes the namesake or twin recording a link names, else the first", () => {
+    const other = artist(9, "Azra", "azra", 1);
+    const twin = { ...song("Balkan", other, 1), recording: "twin" };
+    const among = [...songs, twin];
+    expect(findPicked("Azra", null, among, [azra, other], { artistId: 9 }).artist?.id).toBe(9);
+    expect(findPicked("Azra", null, among, [azra, other], { artistId: 99 }).artist?.id).toBe(2);
+    expect(findPicked(null, "Balkan – Azra", among, artists, { recording: "twin" }).song).toBe(
+      twin,
+    );
+    expect(findPicked(null, "Balkan – Azra", among, artists).song?.recording).not.toBe("twin");
+  });
+
   it("finds an artist however its name is typed, with its songs, rank and share", () => {
     const picked = findPicked("ekatarina  VELIKA", null, songs, artists);
     expect(picked.song).toBeNull();

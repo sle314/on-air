@@ -97,7 +97,7 @@ export function statsView({
   const input = highlightsInput(data);
   // Looked up among every song that aired, before the song and country filters, so a pick they
   // leave out empties the lists under their notes instead of being called missing.
-  const named = findPicked(query.artist, query.song, scopeSongs, scopeArtists);
+  const named = findPicked(query.artist, query.song, scopeSongs, scopeArtists, query);
   const rowOptions = {
     show: show.id,
     scope: {
@@ -120,6 +120,8 @@ export function statsView({
   return {
     keptArtist: query.artist,
     keptSong: query.song,
+    keptArtistId: query.artist && query.artistId ? String(query.artistId) : null,
+    keptRecording: query.song ? query.recording : null,
     focusInput: input,
     // The fields name, and note as missing, what Most played finds, before the country filter.
     named,

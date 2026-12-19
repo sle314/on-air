@@ -10,6 +10,8 @@ const unset = {
   except: false,
   artist: null,
   song: null,
+  artistId: null,
+  recording: null,
   genres: [],
   releasedFrom: null,
   releasedTo: null,
@@ -34,6 +36,10 @@ describe("parseStatsQuery", () => {
     expect(parseStatsQuery({ artist: "  Azra ", song: "  " })).toMatchObject({
       artist: "Azra",
       song: null,
+    });
+    expect(parseStatsQuery({ aid: "0", recording: " " })).toMatchObject({
+      artistId: null,
+      recording: null,
     });
   });
 
@@ -89,6 +95,8 @@ describe("statsHref", () => {
       statsHref({ show: "x", genres: ["Jazz", "Rock"], releasedFrom: 1970 }),
       statsHref(picked),
       statsHref(picked, "highlights"),
+      statsHref({ ...picked, artistId: 7, recording: "isrc:X" }),
+      statsHref({ artistId: 7, recording: "isrc:X" }),
     ]).toEqual([
       "/stats",
       "/stats?show=sample-show&e=3&e=9",
@@ -97,6 +105,9 @@ describe("statsHref", () => {
       "/stats?show=x&genre=Jazz&genre=Rock&rfrom=1970",
       "/stats?show=x&artist=Azra&song=Balkan+%E2%80%93+Azra",
       "/stats/highlights?show=x&artist=Azra&song=Balkan+%E2%80%93+Azra",
+      "/stats?show=x&artist=Azra&song=Balkan+%E2%80%93+Azra&aid=7&recording=isrc%3AX",
+      // A namesake's id means nothing without the name it picks among.
+      "/stats",
     ]);
   });
 });

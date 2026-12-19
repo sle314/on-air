@@ -27,7 +27,7 @@ export function artistPageView({
     firstAired: airDate(artist.firstAired),
     lastAired: airDate(artist.lastAired),
     highlightsHref: artist.mainShow
-      ? statsHref({ show: artist.mainShow, artist: artist.name }, "highlights")
+      ? statsHref({ show: artist.mainShow, artist: artist.name, artistId: artist.id }, "highlights")
       : null,
     songRows: songs.map((song) => songRow(song, t)),
   };
