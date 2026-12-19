@@ -73,8 +73,9 @@ does only that). An index fingerprinted an older way is moved to `stale-format-<
 run, keeping the recordings it was told to drop; the catch-up then fingerprints the analysed
 episodes again.
 
-`load` applies the SQL migrations in `src/audio_scraper/db/migrations/` and upserts every show,
-listed episode and finished run, then says what changed since the last load: new shows, newly
+`load` applies the SQL migrations in `src/audio_scraper/db/migrations/` (to a database on this
+computer; a hosted one is migrated only by the deploy or `migrate`, and `load` stops while it
+still needs any) and upserts every show, listed episode and finished run, then says what changed since the last load: new shows, newly
 listed and newly analysed episodes, and episodes analysed again whose songs changed (the first
 10 of each; `--all` lists them all). The JSON files stay the source of truth, so loading into another
 database is the same command with `AUDIO_SCRAPER_DATABASE_URL` pointing at it. A load commits

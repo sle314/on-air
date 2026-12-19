@@ -6,7 +6,8 @@ description: Use before adding or changing anything in the database schema of au
 # Adding a database migration
 
 The pipeline owns the schema. Migrations are plain SQL files, applied in name order by
-`audio-scraper load`, `audio-scraper migrate` and the deploy before each build (`pipeline/src/audio_scraper/db/migrate.py`), each in its own transaction,
+`audio-scraper load` (on a local database only; a hosted load stops while migrations are
+pending), `audio-scraper migrate` and the deploy before each build (`pipeline/src/audio_scraper/db/migrate.py`), each in its own transaction,
 and recorded in `schema_migrations`. The site never defines tables; it pulls the schema.
 
 ## Steps

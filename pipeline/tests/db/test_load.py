@@ -34,7 +34,7 @@ from audio_scraper.config import Settings
 from audio_scraper.db.catalog import TrackWriter
 from audio_scraper.db.load import load_all
 from audio_scraper.db.lock import LOAD_LOCK, exclusive_load
-from audio_scraper.db.migrate import MIGRATIONS, migrate
+from audio_scraper.db.migrate import MIGRATIONS, is_local, migrate
 from audio_scraper.evaluation.score import evaluate
 from audio_scraper.services import catalog as catalog_service
 from audio_scraper.storage import (
@@ -1126,6 +1126,35 @@ def test_the_migrate_command_gives_up_while_a_load_holds_the_database(
         assert result.exit_code == 1, result.output
         assert "Another load kept the database busy" in result.output
         assert rows(loading, "select to_regclass('schema_migrations') is null") == [(True,)]
+
+
+@pytest.mark.usefixtures("load_env")
+def test_a_load_never_migrates_a_hosted_database(
+    database_url: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("audio_scraper.cli.load.is_local", lambda _url: False)
+    refused = CliRunner().invoke(app, ["load", "--offline"])
+    assert refused.exit_code == 1, refused.output
+    assert "still needs migrations: 0001_initial.sql" in refused.output
+    with psycopg.connect(database_url) as conn:
+        assert rows(conn, "select to_regclass('schema_migrations') is null") == [(True,)]
+    assert CliRunner().invoke(app, ["migrate"]).exit_code == 0
+    loaded = CliRunner().invoke(app, ["load", "--offline"])
+    assert loaded.exit_code == 0, loaded.output
+
+
+@pytest.mark.parametrize(
+    ("url", "local"),
+    [
+        ("postgresql://u:p@localhost:5440/db", True),
+        ("postgresql://u:p@127.0.0.1/db", True),
+        ("postgresql:///db?host=/tmp", True),
+        ("dbname=db", True),
+        ("postgresql://u:p@ep-x.eu-central-1.aws.neon.tech/neondb", False),
+    ],
+)
+def test_only_this_computers_databases_count_as_local(url: str, *, local: bool) -> None:
+    assert is_local(url) is local
 
 
 def apply_migrations_before(conn: psycopg.Connection, name: str) -> None:

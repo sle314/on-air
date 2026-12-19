@@ -9,7 +9,7 @@ from audio_scraper.config import Settings
 from audio_scraper.db.changes import EpisodeChange, LoadChanges
 from audio_scraper.db.load import load_all
 from audio_scraper.db.lock import load_connection
-from audio_scraper.db.migrate import migrate
+from audio_scraper.db.migrate import is_local, migrate, pending
 from audio_scraper.locks import file_lock
 from audio_scraper.services.catalog import catalog_and_facts
 from audio_scraper.services.site import refresh_site
@@ -39,7 +39,14 @@ def load_command(
     # Migrated before the fetching, which can take many minutes, so a site already expecting
     # the new schema never meets the old one meanwhile.
     with load_connection(database_url) as conn:
-        applied = migrate(conn)
+        applied = migrate(conn) if is_local(database_url) else pending(conn)
+    # A hosted database is migrated only by the deploy, once the migration has passed its checks.
+    if applied and not is_local(database_url):
+        console.print(
+            f"[red]This database still needs migrations: {', '.join(applied)}. Push them and let"
+            " the deploy apply them, or run `audio-scraper migrate`, then load again.[/red]"
+        )
+        raise typer.Exit(1)
     # No connection is held while fetching, so a slow fetch never holds the load lock either.
     with file_lock(settings.catalog_dir / FETCH_LOCK, on_wait=_waiting_for_fetch):
         catalog, facts = asyncio.run(catalog_and_facts(settings, store, offline=offline))
