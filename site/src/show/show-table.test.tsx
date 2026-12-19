@@ -87,7 +87,12 @@ describe("ShowTable", () => {
       <NextIntlClientProvider locale="en" messages={messages}>
         {
           await ShowTable({
-            searchParams: Promise.resolve({ to: "2026-01-01", from: "2026-03-01", sort: "name" }),
+            searchParams: Promise.resolve({
+              to: "2026-01-01",
+              from: "2026-03-01",
+              sort: "name",
+              letter: "a",
+            }),
             rows,
             spec: ARTIST_TABLE,
             sortLabels: { plays: "", recent: "", name: "" },
@@ -102,11 +107,12 @@ describe("ShowTable", () => {
     expect(rows).toHaveBeenCalledWith({ from: "2026-01-01", to: "2026-03-01" });
     expect(html).toContain('name="from" value="2026-01-01"');
     expect(html).toContain('<input type="hidden" name="sort" value="name"/>');
+    expect(html).toContain('<input type="hidden" name="letter" value="a"/>');
     expect(html).toContain('<input type="hidden" name="from" value="2026-01-01"/>');
     expect(html).toContain(
       'href="/x?sort=name&amp;from=2026-01-01&amp;to=2026-03-01&amp;letter=a"',
     );
-    expect(html).toMatch(/href="\/x\?sort=name"[^>]*>All dates</);
+    expect(html).toMatch(/href="\/x\?sort=name&amp;letter=a"[^>]*>All dates</);
   });
 
   it("keeps the date fields when nothing aired between the dates", async () => {

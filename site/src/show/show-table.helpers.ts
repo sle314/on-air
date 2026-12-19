@@ -60,6 +60,7 @@ export function showTableView<Row, Sort extends string>(
             ...Object.entries(kept).map(([name, value]) => ({ name, value })),
             ...state.countries.map((code) => ({ name: "country", value: code })),
             ...(state.except && state.countries.length > 0 ? [{ name: "except", value: "1" }] : []),
+            ...(state.letter ? [{ name: "letter", value: state.letter }] : []),
           ],
           clearHref: dated ? href({ from: null, to: null }) : null,
         }

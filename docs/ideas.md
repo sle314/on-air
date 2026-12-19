@@ -3,6 +3,19 @@
 Work I'd like to do some day, not yet planned. Newest at the top. When one is picked up, it
 moves to a plan in `docs/tasks/` and is crossed off here.
 
+## Countries from Wikidata for artists MusicBrainz places nowhere — 2026-12-19
+
+- About 28 artists MusicBrainz knows (it has their id) have no area there, so they get no
+  country; `artists.toml`'s `[country]` table is the hand-kept fallback for now.
+- Wikidata often has their country (P27 for people, P495 or P17 for bands), and the pipeline
+  already reads Wikidata ids from MusicBrainz and talks to Wikimedia for photos: no new
+  service, free. Ask once per artist through the shared HTTP client and throttle, cache the
+  answer like the other catalog answers, and use it only when MusicBrainz names no area.
+- Keep the rule that a wrong country is worse than none: take it only when Wikidata gives
+  one state today (a former one like Yugoslavia goes through the same release-date rule as
+  now), and let `[country]` in `artists.toml` still win.
+- `no-country` should then list only what's left after both.
+
 ## ~~Set the filters apart from the content~~ — done 2026-12-18
 
 - Filters and results share one look, so it's hard to see what's going on on a page. Options:
