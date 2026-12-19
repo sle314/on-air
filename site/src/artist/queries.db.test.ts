@@ -62,7 +62,7 @@ describe.skipIf(skipWithoutDatabase)("artists", () => {
       plays: 3,
       mainShow: "sample-show",
     });
-    expect(await getArtist(artistId("artist"))).toMatchObject({ nameKey: "", plays: 1 });
+    expect(await getArtist(artistId("artist"))).toMatchObject({ nameKey: "!!!", plays: 1 });
   });
 
   it("ranks an artist's songs, keeping a live take apart", async () => {

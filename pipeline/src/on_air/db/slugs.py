@@ -1,8 +1,9 @@
-import re
 from collections.abc import Mapping, Sequence
 from collections.abc import Set as AbstractSet
 
 from psycopg import Connection
+
+from on_air.domain.text import words
 
 # A row without a slug takes back the one its key held before it was deleted, if still free.
 ARTIST_SLUGS = """
@@ -55,8 +56,9 @@ HANDABLE_ARTIST_SLUGS = """
 
 
 def slug_of(folded: str, fallback: str) -> str:
-    """A folded name or "artist|title" key as an address part: "nick-cave-the-bad-seeds"."""
-    return "-".join(re.split(r"[\s|]+", folded.strip(" |"))) or fallback
+    """A folded name or "artist|title" key as an address part: "nick-cave-the-bad-seeds".
+    Only its words, so a name without any ("!!!") takes the fallback."""
+    return "-".join(words(folded).split()) or fallback
 
 
 def unique_slugs(

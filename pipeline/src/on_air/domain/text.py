@@ -31,7 +31,10 @@ def normalize_name(text: str) -> str:
 
 
 def name_key(text: str) -> str:
-    return words(fold(text))
+    """The folded name's words; for a name without any ("!!!", "+/-"), the folded name
+    itself, so such names never share an empty key."""
+    folded = fold(text)
+    return words(folded) or " ".join(folded.split())
 
 
 def artist_match_key(text: str) -> str:

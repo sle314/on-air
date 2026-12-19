@@ -15,13 +15,16 @@ function isWord(codePoint: number): boolean {
 }
 
 /** The pipeline's name_key: folded to plain lower case, then reduced to its words, one space
- * apart. Searching with it finds names however they were accented, cased or punctuated. */
+ * apart. Searching with it finds names however they were accented, cased or punctuated. A
+ * name without any words ("!!!") keeps its folded self, as the pipeline's does. */
 export function nameKey(text: string): string {
   const words: string[] = [];
   let word = "";
+  let whole = "";
   for (const character of text) {
     const codePoint = character.codePointAt(0) ?? 0;
     for (const folded of FOLDS[codePoint] ?? character) {
+      whole += folded;
       if (isWord(folded.codePointAt(0) ?? 0)) {
         word += folded;
       } else if (word) {
@@ -31,5 +34,5 @@ export function nameKey(text: string): string {
     }
   }
   if (word) words.push(word);
-  return words.join(" ");
+  return words.length > 0 ? words.join(" ") : whole.split(/\s+/u).filter(Boolean).join(" ");
 }
