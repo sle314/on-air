@@ -9,7 +9,8 @@ import {
 } from "@/stats/highlight-cards";
 import { Shares } from "@/stats/highlight-charts";
 import { Card, Glance } from "@/stats/highlight-layout";
-import { Entry, Ranked, SongEntries, SongName } from "@/stats/highlight-lists";
+import { Entry, EpisodeName, Ranked, SongEntries, SongName } from "@/stats/highlight-lists";
+import type { Opened } from "@/stats/highlight-lists.helpers";
 import { firstAirings, highlightsView } from "@/stats/highlights-section.helpers";
 import {
   HighlightCards,
@@ -25,21 +26,26 @@ import {
   type ScopeEpisode,
   type SongPair,
   type SongStat,
+  type SongTurn,
   type StatsScope,
   songStats,
 } from "@/stats/queries";
 
 export async function Highlights({
   songs,
+  artistSongs,
   artists,
   together,
+  inTurn,
   episodes,
   scope,
   inRange,
 }: {
   songs: SongStat[];
+  artistSongs: SongStat[];
   artists: ArtistStat[];
   together: SongPair[];
+  inTurn: SongTurn[];
   episodes: number;
   scope: StatsScope;
   inRange: ScopeEpisode[];
@@ -55,8 +61,10 @@ export async function Highlights({
   ]);
   const view = highlightsView({
     songs,
+    artistSongs,
     artists,
     together,
+    inTurn,
     episodes,
     inRange,
     links,
@@ -89,30 +97,22 @@ export async function Highlights({
       <HighlightCards>
         {view.favourites && (
           <Card title={t("favourites")} note={t("favouritesNote")}>
-            <Ranked>
-              {view.favourites.map((artist) => (
-                <Entry
-                  key={artist.id}
-                  name={<Link href={artist.href}>{artist.name}</Link>}
-                  value={artist.value}
-                  opens={artist.opens}
-                />
-              ))}
-            </Ranked>
+            <ArtistEntries found={view.favourites} />
           </Card>
         )}
         {view.catalogues && (
           <Card title={t("catalogues")} note={t("cataloguesNote")}>
-            <Ranked>
-              {view.catalogues.map((artist) => (
-                <Entry
-                  key={artist.id}
-                  name={<Link href={artist.href}>{artist.name}</Link>}
-                  value={artist.value}
-                  opens={artist.opens}
-                />
-              ))}
-            </Ranked>
+            <ArtistEntries found={view.catalogues} />
+          </Card>
+        )}
+        {view.missing && (
+          <Card title={t("missing")} note={t("missingNote")}>
+            <ArtistEntries found={view.missing} />
+          </Card>
+        )}
+        {view.heardOnce && (
+          <Card title={t("heardOnce")} note={t("heardOnceNote")}>
+            <ArtistEntries found={view.heardOnce} />
           </Card>
         )}
         {view.oldest && (
@@ -125,21 +125,12 @@ export async function Highlights({
         )}
         {view.pairs && (
           <Card title={t("together")} note={t("togetherNote")}>
-            <Ranked>
-              {view.pairs.map((pair) => (
-                <Entry
-                  key={pair.key}
-                  name={
-                    <PairedSongs>
-                      <SongName song={pair.first} />
-                      <SongName song={pair.second} />
-                    </PairedSongs>
-                  }
-                  value={pair.value}
-                  opens={pair.opens}
-                />
-              ))}
-            </Ranked>
+            <SongPairs found={view.pairs} />
+          </Card>
+        )}
+        {view.inTurn && (
+          <Card title={t("inTurn")} note={t("inTurnNote")}>
+            <SongPairs found={view.inTurn} />
           </Card>
         )}
         {view.openers && (
@@ -153,6 +144,21 @@ export async function Highlights({
           </Card>
         )}
         {view.streaks && <StreaksCard found={view.streaks} t={t} />}
+        {view.seasonal && (
+          <Card title={t("seasonal")} note={t("seasonalNote")}>
+            <SongEntries found={view.seasonal} value={view.seasonMonth} />
+          </Card>
+        )}
+        {view.widestYears && (
+          <Card title={t("widestYears")} note={t("widestYearsNote")}>
+            <EpisodeEntries found={view.widestYears} />
+          </Card>
+        )}
+        {view.widestCountries && (
+          <Card title={t("widestCountries")} note={t("widestCountriesNote")}>
+            <EpisodeEntries found={view.widestCountries} />
+          </Card>
+        )}
       </HighlightCards>
       <HighlightCards>
         {view.countries && (
@@ -172,5 +178,68 @@ export async function Highlights({
         )}
       </HighlightCards>
     </HighlightsBox>
+  );
+}
+
+type ArtistEntry = ReturnType<typeof highlightsView>["missing"] extends (infer T)[] | null
+  ? T
+  : never;
+
+/** Artists linking to their pages, each count opening the songs it counts. */
+function ArtistEntries({ found }: { found: ArtistEntry[] }) {
+  return (
+    <Ranked>
+      {found.map((artist) => (
+        <Entry
+          key={artist.id}
+          name={<Link href={artist.href}>{artist.name}</Link>}
+          value={artist.value}
+          opens={artist.opens}
+        />
+      ))}
+    </Ranked>
+  );
+}
+
+/** Two songs to an entry, the first above the second. */
+function SongPairs({
+  found,
+}: {
+  found: { key: string; first: SongStat; second: SongStat; value: string; opens?: Opened }[];
+}) {
+  return (
+    <Ranked>
+      {found.map((pair) => (
+        <Entry
+          key={pair.key}
+          name={
+            <PairedSongs>
+              <SongName song={pair.first} />
+              <SongName song={pair.second} />
+            </PairedSongs>
+          }
+          value={pair.value}
+          opens={pair.opens}
+        />
+      ))}
+    </Ranked>
+  );
+}
+
+function EpisodeEntries({
+  found,
+}: {
+  found: { key: number; href: string; title: string; day: string; value: string }[];
+}) {
+  return (
+    <Ranked>
+      {found.map((episode) => (
+        <Entry
+          key={episode.key}
+          name={<EpisodeName href={episode.href} title={episode.title} day={episode.day} />}
+          value={episode.value}
+        />
+      ))}
+    </Ranked>
   );
 }

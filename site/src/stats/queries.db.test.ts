@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import {
   airedAlongside,
+  airedInTurn,
   airingsByYear,
   artistStats,
   episodeEnds,
@@ -116,6 +117,18 @@ describe.skipIf(skipWithoutDatabase)("stats for a scope", () => {
     expect(await playedTogether({ show }, [queen, cave], 1)).toEqual([pair]);
     expect(await playedTogether({ show }, [queen], 10)).toEqual([]);
     expect(await playedTogether({ show }, [], 10)).toEqual([]);
+  });
+
+  it("pairs songs aired one straight after the other more than once, in that order", async () => {
+    const queen = await recordingOf("Queen / Somebody To Love");
+    const cave = await recordingOf("Nick Cave & The Bad Seeds / Red Right Hand");
+    const turn = { first: queen, second: cave, times: 2 };
+    expect(await airedInTurn({ show }, null, 10)).toEqual([turn]);
+    expect(await airedInTurn({ show }, null, 0)).toEqual([]);
+    expect(await airedInTurn({ show, episodes: [] }, null, 10)).toEqual([]);
+    expect(await airedInTurn({ show }, [queen, cave], 10)).toEqual([turn]);
+    expect(await airedInTurn({ show }, [cave], 10)).toEqual([]);
+    expect(await airedInTurn({ show }, [], 10)).toEqual([]);
   });
 
   it("tells what aired with one song: by year, right before and after, and alongside", async () => {

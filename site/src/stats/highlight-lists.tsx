@@ -10,6 +10,7 @@ import {
   EntryItem,
   EntryName,
   EntryValue,
+  EpisodeLink,
   RankedFade,
   RankedList,
   RankedScrollBox,
@@ -90,5 +91,15 @@ export function SongName({ song }: { song: SongStat }) {
           : view.artist}
       </SongCredit>
     </SongNameLine>
+  );
+}
+
+/** The day an episode aired, linking to it; its title, which in one show's stats mostly
+ * repeats the show's name, shows on hover. */
+export function EpisodeName({ href, title, day }: { href: string; title: string; day: string }) {
+  return (
+    <EpisodeLink href={href} hint={title}>
+      {day}
+    </EpisodeLink>
   );
 }

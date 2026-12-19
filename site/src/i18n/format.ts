@@ -56,6 +56,12 @@ export function monthName(month: string, short = false): string {
   return (short ? monthAlone : monthAndYear).format(date);
 }
 
+const monthLong = new Intl.DateTimeFormat(locale, { month: "long", timeZone: "UTC" });
+
+/** A month of any year, 1 to 12, as "December". */
+export const monthOfYear = (month: number): string =>
+  monthLong.format(new Date(Date.UTC(2000, month - 1, 1)));
+
 const numbers = new Intl.NumberFormat(locale);
 
 export function number(n: number): string {
@@ -66,7 +72,7 @@ export function number(n: number): string {
 export const FORMER_STATES = ["YU", "XC"] as const;
 export type FormerState = (typeof FORMER_STATES)[number];
 
-const isFormerState = (code: string): code is FormerState =>
+export const isFormerState = (code: string): code is FormerState =>
   FORMER_STATES.some((former) => former === code);
 
 const regions = new Intl.DisplayNames(locale, { type: "region", fallback: "code" });

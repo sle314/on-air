@@ -1,7 +1,8 @@
 import type { getTranslations } from "next-intl/server";
 import { type FormerText, localCountryName } from "@/countries/names";
+import { airDate, monthOfYear } from "@/i18n/format";
 import type { Translate } from "@/i18n/index";
-import { artistPath } from "@/shared/urls";
+import { artistPath, episodePath } from "@/shared/urls";
 import {
   agesByYear,
   episodeEndSongs,
@@ -9,6 +10,13 @@ import {
   type SongCountEntry,
   streaks,
 } from "@/stats/airing-highlights";
+import {
+  type SeasonalSong,
+  seasonalSongs,
+  type WideEpisode,
+  widestInCountries,
+  widestInYears,
+} from "@/stats/episode-highlights";
 import type { Figure } from "@/stats/highlight-layout.helpers";
 import type { HighlightText, Opened } from "@/stats/highlight-lists.helpers";
 import {
@@ -16,6 +24,8 @@ import {
   decades,
   evergreens,
   favourites,
+  heardOnce,
+  missing,
   oldest,
   pairs,
   releaseYear,
@@ -31,6 +41,7 @@ import type {
   SongEnds,
   SongPair,
   SongStat,
+  SongTurn,
 } from "@/stats/queries";
 
 type FigureText = Awaited<ReturnType<typeof getTranslations<"highlights.figure">>>;
@@ -43,8 +54,10 @@ const charted = <T>(found: T[]): T[] | null => (found.length > 1 ? found : null)
 
 export function highlightsView({
   songs,
+  artistSongs,
   artists,
   together,
+  inTurn,
   episodes,
   inRange,
   links,
@@ -56,8 +69,11 @@ export function highlightsView({
   tc,
 }: {
   songs: SongStat[];
+  /** The songs artists are counted from, before the country filter. */
+  artistSongs: SongStat[];
   artists: ArtistStat[];
   together: SongPair[];
+  inTurn: SongTurn[];
   episodes: number;
   /** The analysed episodes of the range, which tell which episodes aired in a row. */
   inRange: ScopeEpisode[];
@@ -145,7 +161,7 @@ export function highlightsView({
     evergreens: shown(evergreens(songs)),
     playCount: (count: number) => tu("plays", { count }),
     pairs: shown(
-      pairs(together, songs).map(([first, second, count]) => ({
+      pairs(together, songs, (pair) => pair.episodes).map(([first, second, count]) => ({
         key: `${first.recording} ${second.recording}`,
         first,
         second,
@@ -156,6 +172,41 @@ export function highlightsView({
         } satisfies Opened,
       })),
     ),
+    inTurn: shown(
+      pairs(inTurn, songs, (turn) => turn.times).map(([first, second, count]) => ({
+        key: `${first.recording} ${second.recording}`,
+        first,
+        second,
+        value: t("focus.times", { count }),
+      })),
+    ),
+    missing: shown(
+      missing(artists).map((artist) =>
+        artistEntry(artist, t("lastHeard", { date: airDate(artist.lastAired) })),
+      ),
+    ),
+    heardOnce: shown(
+      heardOnce(artists, artistSongs).map(({ artist, count }) =>
+        artistEntry(artist, tu("songs", { count })),
+      ),
+    ),
+    widestYears: shown(
+      widestInYears(links, inRange, songs).map((wide) =>
+        episodeEntry(
+          wide,
+          wide.years
+            ? t("yearRange", { first: String(wide.years.first), last: String(wide.years.last) })
+            : "",
+        ),
+      ),
+    ),
+    widestCountries: shown(
+      widestInCountries(links, inRange, songs).map((wide) =>
+        episodeEntry(wide, t("countryCount", { count: wide.countries })),
+      ),
+    ),
+    seasonal: shown(seasonalSongs(links, inRange, songs)),
+    seasonMonth: ({ month }: SeasonalSong) => monthOfYear(month),
     openers: shown(episodeEndSongs(ends, songs, "opened")),
     closers: shown(episodeEndSongs(ends, songs, "closed")),
     episodeCount: ({ count }: SongCountEntry) => tu("episodes", { count }),
@@ -170,6 +221,15 @@ export function highlightsView({
     labels: shown(shares(songs, (song) => [song.label])),
   };
 }
+
+/** An episode in a ranked list: its title linking to it, its air day, and `value`. */
+const episodeEntry = ({ episode }: WideEpisode, value: string) => ({
+  key: episode.id,
+  href: episodePath(episode.id, episode.airDate),
+  title: episode.title,
+  day: airDate(episode.airDate),
+  value,
+});
 
 /** Each song's first airing, by recording. */
 export const firstAirings = (songs: SongStat[]) =>

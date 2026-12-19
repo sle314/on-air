@@ -3,7 +3,7 @@ import type { HighlightsInput } from "@/stats/highlights-input";
 import { Highlights } from "@/stats/highlights-section";
 import { panelBase } from "@/stats/panel-request";
 import { PanelScope } from "@/stats/panel-scope";
-import type { ScopeEpisode, SongPair, StatsScope } from "@/stats/queries";
+import type { ScopeEpisode, SongPair, SongTurn, StatsScope } from "@/stats/queries";
 import type { StatsQuery } from "@/stats/stats-query";
 
 /** The highlights of every song counted, or of one artist or song once picked. */
@@ -12,6 +12,7 @@ export function HighlightsTab({
   scope,
   input,
   together,
+  inTurn,
   episodes,
   inRange,
 }: {
@@ -19,6 +20,7 @@ export function HighlightsTab({
   scope: StatsScope;
   input: HighlightsInput;
   together: SongPair[];
+  inTurn: SongTurn[];
   episodes: number;
   inRange: ScopeEpisode[];
 }) {
@@ -33,8 +35,10 @@ export function HighlightsTab({
       ) : (
         <Highlights
           songs={songs}
+          artistSongs={artistSongs}
           artists={artists}
           together={together}
+          inTurn={inTurn}
           episodes={episodes}
           scope={scope}
           inRange={inRange}

@@ -5,7 +5,9 @@ import {
   decades,
   evergreens,
   favourites,
+  heardOnce,
   LISTED,
+  missing,
   oldest,
   pairs,
   shares,
@@ -18,6 +20,7 @@ import { artistStat, songStat } from "@/testing/stats-rows";
 const artist = (name: string, plays: number, songs: number): ArtistStat =>
   artistStat(name, { id: plays * 100 + songs, plays, songs });
 
+const episodesOf = ({ episodes }: { episodes: number }) => episodes;
 const names = (found: { name: string }[]) => found.map((entry) => entry.name);
 const titles = (found: SongStat[]) => found.map((entry) => entry.title);
 
@@ -117,15 +120,41 @@ describe("highlights", () => {
       { first: "a", second: "gone", episodes: 3 },
       { first: "a", second: "b", episodes: 2 },
     ];
-    expect(pairs(found, songs).map(([a, b, count]) => [a.title, b.title, count])).toEqual([
-      ["a", "b", 2],
-    ]);
+    expect(
+      pairs(found, songs, episodesOf).map(([a, b, count]) => [a.title, b.title, count]),
+    ).toEqual([["a", "b", 2]]);
     const many = Array.from({ length: LISTED + 5 }, (_, index) => songStat(`s${index}`));
     const manyFound = many
       .slice(1)
       .map((song) => ({ first: "s0", second: song.title, episodes: 2 }));
-    const kept = pairs(manyFound, many);
+    const kept = pairs(manyFound, many, episodesOf);
     expect(kept).toHaveLength(LISTED);
     expect(kept.at(-1)?.[1].title).toBe(`s${LISTED}`);
+  });
+
+  it("find artists aired often but away the longest, never one heard on the latest day", () => {
+    const at = (name: string, plays: number, lastAired: string) =>
+      artistStat(name, { id: plays, plays, lastAired });
+    const artists = [
+      at("Latest", 9, "2026-06-01"),
+      at("Long gone", 3, "2025-01-01"),
+      at("Gone", 5, "2026-01-01"),
+      at("Twice", 2, "2024-01-01"),
+    ];
+    expect(names(missing(artists))).toEqual(["Long gone", "Gone"]);
+  });
+
+  it("count each artist's songs heard once, of artists with more than one", () => {
+    const credit = (id: number) => ({ id, name: String(id), slug: String(id), nameKey: "" });
+    const songs = [
+      songStat("a", { artists: [credit(1)] }),
+      songStat("b", { artists: [credit(1), credit(2)] }),
+      songStat("c", { artists: [credit(2)], plays: 4 }),
+      songStat("d", { artists: [credit(3)] }),
+    ];
+    const artists = [1, 2, 3].map((id) => artistStat(String(id), { id }));
+    expect(heardOnce(artists, songs).map(({ artist, count }) => [artist.name, count])).toEqual([
+      ["1", 2],
+    ]);
   });
 });

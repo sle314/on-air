@@ -157,6 +157,46 @@ export async function playedTogether(
     limit ${limit}`);
 }
 
+/** One song aired straight after another, and how many times. */
+export interface SongTurn {
+  first: string;
+  second: string;
+  times: number;
+}
+
+/** Songs aired one straight after the other more than once in a scope, most often first, of
+ * the `among` recordings only when given. The order is the episode's own, so a filter never
+ * makes two songs neighbours that had another between them. */
+export async function airedInTurn(
+  scope: StatsScope,
+  among: string[] | null,
+  limit: number,
+): Promise<SongTurn[]> {
+  "use cache";
+  cacheLoadedData();
+  const kept =
+    among === null
+      ? sql`true`
+      : sql`${inList(sql`recording`, among)} and ${inList(sql`next`, among)}`;
+  return rows<SongTurn>(sql`
+    with ordered as (
+        select
+            a.recording,
+            lead(a.recording) over (
+                partition by a.episode_id order by a.start_s, a.recording
+            ) as next
+        from airings a
+        where ${airingsIn(scope)}
+    )
+    select recording as first, next as second, count(*)::int as times
+    from ordered
+    where next is not null and next <> recording and ${kept}
+    group by recording, next
+    having count(*) > 1
+    order by times desc, first, second
+    limit ${limit}`);
+}
+
 /** A song aired near the chosen ones, and in how many episodes, or how many times. */
 export interface SongCount {
   recording: string;

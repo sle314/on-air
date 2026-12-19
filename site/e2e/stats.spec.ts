@@ -68,6 +68,10 @@ async function holdPanelRequests(page: Page, answer = (route: Route) => route.co
   return { release, requests: () => requests };
 }
 
+/** Every episode address a page's HTML names, in its markup or its React data. */
+const episodeLinksIn = (html: string) =>
+  [...html.matchAll(/\/episodes\/[^"\\]+/g)].map((found) => found[0]);
+
 const pairCount = (page: Page) =>
   section(page.getByRole("region", { name: "Highlights" }), "Played together").getByRole("button", {
     name: "in 2 episodes",
@@ -640,10 +644,18 @@ test("highlights list openers, closers and streaks, and chart newcomers and the 
   await expect(highlights.getByRole("heading", { name: "Openers", exact: true })).toHaveCount(0);
 });
 
-test("the highlights page sends no popover's list until it opens", async ({ request }) => {
-  const body = await (await request.get("/stats/highlights?show=sample-show")).text();
+test("the highlights page sends no popover's list until it opens", async ({ page, request }) => {
+  const address = "/stats/highlights?show=sample-show";
+  const body = await (await request.get(address)).text();
   expect(body).toContain("Played together");
-  expect(body).not.toContain("/episodes/");
+  // Only the cards that list episodes link to any: a popover's list would add others.
+  await page.goto(address);
+  const cards = page.getByRole("region", { name: /^(Across the years|Around the world)$/ });
+  const listed = await cards
+    .locator('a[href^="/episodes/"]')
+    .evaluateAll((links) => links.map((link) => link.getAttribute("href")));
+  expect(listed.length).toBeGreaterThan(0);
+  expect(new Set(episodeLinksIn(body))).toEqual(new Set(listed));
   const picked = await (
     await request.get("/stats/highlights?show=sample-show&artist=Queen")
   ).text();

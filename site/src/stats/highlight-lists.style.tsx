@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 
 export function RankedScrollBox({ children }: { children: ReactNode }) {
@@ -52,4 +53,20 @@ export function SongNameLine({ children }: { children: ReactNode }) {
 
 export function SongCredit({ children }: { children: ReactNode }) {
   return <span className="text-muted-foreground">{children}</span>;
+}
+
+export function EpisodeLink({
+  href,
+  hint,
+  children,
+}: {
+  href: string;
+  hint: string;
+  children: string;
+}) {
+  return (
+    <Link href={href} title={hint} className="tabular-nums">
+      {children}
+    </Link>
+  );
 }

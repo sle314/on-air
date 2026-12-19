@@ -69,6 +69,51 @@ export function catalogues(artists: ArtistStat[]): ArtistStat[] {
     .slice(0, LISTED);
 }
 
+/** Artists aired often who have been away the longest: the earliest last airing first, of
+ * those not heard on the scope's latest day. */
+export function missing(artists: ArtistStat[]): ArtistStat[] {
+  const latest =
+    artists
+      .map((artist) => artist.lastAired)
+      .toSorted()
+      .at(-1) ?? "";
+  return artists
+    .filter((artist) => artist.plays >= FAVOURITE_PLAYS && artist.lastAired < latest)
+    .toSorted(
+      (a, b) =>
+        a.lastAired.localeCompare(b.lastAired) ||
+        b.plays - a.plays ||
+        a.name.localeCompare(b.name, locale),
+    )
+    .slice(0, LISTED);
+}
+
+export interface ArtistCount {
+  artist: ArtistStat;
+  count: number;
+}
+
+/** Artists with the most songs aired only once, of those with more than one. */
+export function heardOnce(artists: ArtistStat[], songs: SongStat[]): ArtistCount[] {
+  const once = new Map<number, number>();
+  for (const song of songs) {
+    if (song.plays !== 1) continue;
+    for (const { id } of song.artists) once.set(id, (once.get(id) ?? 0) + 1);
+  }
+  return artists
+    .flatMap((artist) => {
+      const count = once.get(artist.id) ?? 0;
+      return count > 1 ? [{ artist, count }] : [];
+    })
+    .toSorted(
+      (a, b) =>
+        b.count - a.count ||
+        b.artist.plays - a.artist.plays ||
+        a.artist.name.localeCompare(b.artist.name, locale),
+    )
+    .slice(0, LISTED);
+}
+
 /** Songs aired again after the longest stretch between their first and last airing. */
 export function evergreens(songs: SongStat[]): SongStat[] {
   return songs
@@ -163,17 +208,25 @@ export function shares(
     .slice(0, LISTED);
 }
 
-/** Pairs of songs aired together, kept only when both songs are among `songs`. */
-export function pairs(found: SongPair[], songs: SongStat[]): [SongStat, SongStat, number][] {
+/** Pairs of songs with how often `countOf` says each pair aired, kept only when both songs
+ * are among `songs`. */
+export function pairs<T extends SongPairing>(
+  found: T[],
+  songs: SongStat[],
+  countOf: (pair: T) => number,
+): [SongStat, SongStat, number][] {
   const byRecording = new Map(songs.map((song) => [song.recording, song]));
   return found
-    .flatMap(({ first, second, episodes }) => {
-      const a = byRecording.get(first);
-      const b = byRecording.get(second);
-      return a && b ? [[a, b, episodes] as [SongStat, SongStat, number]] : [];
+    .flatMap((pair) => {
+      const a = byRecording.get(pair.first);
+      const b = byRecording.get(pair.second);
+      return a && b ? [[a, b, countOf(pair)] as [SongStat, SongStat, number]] : [];
     })
     .slice(0, LISTED);
 }
+
+/** Two songs by recording: aired together, or one after the other. */
+type SongPairing = Pick<SongPair, "first" | "second">;
 
 export function releaseYear(song: Pick<SongStat, "firstReleased">): number | null {
   const year = Number.parseInt(song.firstReleased?.slice(0, 4) ?? "", 10);

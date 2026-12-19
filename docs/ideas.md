@@ -3,6 +3,18 @@
 Work I'd like to do some day, not yet planned. Newest at the top. When one is picked up, it
 moves to a plan in `docs/tasks/` and is crossed off here.
 
+## First releases from the original recording, not a reissue — 2026-12-19
+
+- A song is often matched to a reissue's or compilation's recording, so its first release
+  is that one's: Bowie's "Changes" shows 1994 and Italy, R.E.M.'s "Radio Free Europe" 1990
+  and Italy. Five of the top eight in a "released abroad first" card were like that, so the
+  card was left out of the stats highlights until this is fixed.
+- The year feeds the oldest songs, the decades and the song page too. Options: take the
+  earliest first release among the artist's recordings of the same title, or skip
+  compilations (MusicBrainz release-group types) when choosing where it first came out.
+- Then add the card back: songs first released in a state that is none of their own, the
+  most aired first.
+
 ## ~~Countries from Wikidata for artists MusicBrainz places nowhere~~ — done 2026-12-19
 
 - About 28 artists MusicBrainz knows (it has their id) have no area there, so they get no

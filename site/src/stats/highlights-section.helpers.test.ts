@@ -9,6 +9,7 @@ import type {
   SongEnds,
   SongPair,
   SongStat,
+  SongTurn,
 } from "@/stats/queries";
 import { artistStat, songStat } from "@/testing/stats-rows";
 import messages from "../../messages/en.json";
@@ -59,6 +60,7 @@ const view = (
     songs?: SongStat[];
     artists?: ArtistStat[];
     together?: SongPair[];
+    inTurn?: SongTurn[];
     links?: EpisodeLink[];
     ends?: SongEnds[];
   } = {},
@@ -66,8 +68,10 @@ const view = (
 ) =>
   highlightsView({
     songs: found.songs ?? [balkan, lose, bohemian],
+    artistSongs: found.songs ?? [balkan, lose, bohemian],
     artists: found.artists ?? [azra, queen],
     together: found.together ?? [],
+    inTurn: found.inTurn ?? [],
     firstEver: new Map(),
     episodes,
     inRange,
@@ -157,6 +161,46 @@ describe("highlightsView", () => {
     ]);
   });
 
+  it("pairs songs aired back to back, without a panel", () => {
+    const inTurn = [{ first: "r2", second: "r1", times: 3 }];
+    expect(view({ inTurn }).inTurn).toEqual([
+      { key: "r2 r1", first: lose, second: balkan, value: t("focus.times", { count: 3 }) },
+    ]);
+  });
+
+  it("lists artists missing the longest and those with the most songs heard once", () => {
+    const gone = artistStat("Gone", { id: 3, slug: "gone", plays: 4, lastAired: "2025-06-01" });
+    const once = (title: string) => songStat(title, { recording: title, artists: [credit] });
+    const shown = view({ artists: [azra, gone], songs: [once("a"), once("b"), balkan] });
+    expect(shown.missing?.map((artist) => [artist.name, artist.value])).toEqual([
+      ["Gone", t("lastHeard", { date: "Jun 1, 2025" })],
+    ]);
+    expect(shown.heardOnce?.map((artist) => [artist.name, artist.value])).toEqual([
+      ["Azra", tu("songs", { count: 2 })],
+    ]);
+  });
+
+  it("links the widest episodes and names the month seasonal songs air in", () => {
+    const links = [
+      { recording: "r1", episode: 1, plays: 1 },
+      { recording: "r2", episode: 1, plays: 1 },
+      { recording: "r1", episode: 2, plays: 1 },
+    ];
+    const shown = view({ links, songs: [balkan, { ...lose, countries: ["HR", "YU"] }] });
+    expect(shown.widestYears).toEqual([
+      {
+        key: 1,
+        href: "/episodes/1-2025-12-01",
+        title: "2025-12-01",
+        day: "Dec 1, 2025",
+        value: t("yearRange", { first: "1982", last: "1988" }),
+      },
+    ]);
+    expect(shown.widestCountries).toBeNull();
+    expect(shown.seasonal).toBeNull();
+    expect(shown.seasonMonth({ song: balkan, month: 12 })).toBe("December");
+  });
+
   it("lists openers, closers and streaks, and charts newcomers and ages over two or more points", () => {
     const links = [
       { recording: "r1", episode: 1, plays: 1 },
@@ -195,6 +239,12 @@ describe("highlightsView", () => {
       oldest: null,
       evergreens: null,
       pairs: null,
+      inTurn: null,
+      missing: null,
+      heardOnce: null,
+      widestYears: null,
+      widestCountries: null,
+      seasonal: null,
       openers: null,
       closers: null,
       streaks: null,

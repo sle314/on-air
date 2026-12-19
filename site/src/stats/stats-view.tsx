@@ -12,7 +12,7 @@ import { AppliedFilters } from "@/stats/applied-filters";
 import { FocusField } from "@/stats/focus-section";
 import { LISTED } from "@/stats/highlights";
 import { HighlightsTab } from "@/stats/highlights-tab";
-import { playedTogether } from "@/stats/queries";
+import { airedInTurn, playedTogether } from "@/stats/queries";
 import { loadScope, loadStats } from "@/stats/stats-data";
 import {
   CountryPicker,
@@ -87,9 +87,12 @@ async function StatsView({ searchParams, tab }: Props) {
   const scope = await loadScope(request.show.id, request.query);
   const data = await loadStats(scope);
   const view = statsView({ tab, show: request.show, data, t, tc });
-  const together = view.highlights
-    ? await playedTogether(scope.counted, view.pairsAmong, LISTED)
-    : [];
+  const [together, inTurn] = view.highlights
+    ? await Promise.all([
+        playedTogether(scope.counted, view.pairsAmong, LISTED),
+        airedInTurn(scope.counted, view.pairsAmong, LISTED),
+      ])
+    : [[], []];
   return (
     <StatsBody>
       <FilterBar
@@ -191,6 +194,7 @@ async function StatsView({ searchParams, tab }: Props) {
               scope={data.counted}
               input={view.highlights}
               together={together}
+              inTurn={inTurn}
               episodes={data.countedEpisodes}
               inRange={data.inRange}
             />
