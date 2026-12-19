@@ -675,6 +675,17 @@ def test_countries_set_by_hand_win_and_the_artists_still_without_one_are_listed(
     assert result.output.strip() == "Every artist has a country."
 
 
+@pytest.mark.usefixtures("load_env")
+def test_artists_without_a_country_are_listed_by_their_names_as_written(
+    conn: psycopg.Connection, settings: Settings
+) -> None:
+    write_run(settings, listed(11), [released("a", "[/x] Band [bold]", "Song")])
+    load_all(conn, settings, facts=KnownFacts())
+    result = CliRunner().invoke(app, ["no-country"], terminal_width=200)
+    assert result.exit_code == 0, result.output
+    assert "[/x] Band [bold]" in result.output
+
+
 def test_artists_and_songs_get_addresses_from_their_names_numbered_when_shared(
     conn: psycopg.Connection, settings: Settings
 ) -> None:

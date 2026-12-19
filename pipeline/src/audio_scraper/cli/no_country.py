@@ -1,5 +1,6 @@
 import psycopg
 from rich.table import Table
+from rich.text import Text
 
 from audio_scraper.catalog.musicbrainz import SERVICE as MUSICBRAINZ
 from audio_scraper.cli.runtime import console
@@ -26,5 +27,5 @@ def no_country_command() -> None:
     for column in ("Artist", "Songs", "MusicBrainz id"):
         table.add_column(column)
     for artist in found:
-        table.add_row(artist.name, str(artist.songs), artist.external_id or "not matched")
+        table.add_row(Text(artist.name), str(artist.songs), artist.external_id or "not matched")
     console.print(table)
