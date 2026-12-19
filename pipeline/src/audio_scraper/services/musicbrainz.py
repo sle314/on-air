@@ -60,13 +60,13 @@ class MusicBrainzFacts:
 async def _refresh_names(
     store: JsonStore, wanted: dict[str, str], lookups: MusicBrainzLookups, data: MusicBrainzData
 ) -> bool:
-    """False when any request failed."""
-    unasked = sorted(wanted.keys() - data.artist_searches.keys())
+    """Names credited on songs found by ISRC need no search. False when any request failed."""
+    unasked = sorted(key for key, name in wanted.items() if data.needs_name_search(name))
     asks = ((key, partial(lookups.find_artist, wanted[key])) for key in unasked)
     searched = await _ask_each(
         partial(store.write, MB_ARTIST_SEARCHES), data.artist_searches, "artist_search", asks
     )
-    found = {mbid for name in wanted.values() if (mbid := data.artist_named(name))}
+    found = {mbid for name in wanted.values() for mbid in data.artist_ids(name)}
     return await _ask_artists(store, found, lookups, data) and searched
 
 

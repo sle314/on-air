@@ -9,7 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from audio_scraper.catalog.credits import Credit
 from audio_scraper.domain.models import Track
-from audio_scraper.domain.text import name_key
+from audio_scraper.domain.text import artist_match_key
 
 
 class _Fact(BaseModel):
@@ -95,10 +95,10 @@ async def gather_facts(
     played = list(tracks)
     found = await sources.songs.song_facts(played)
     named = [artist for song in found.values() for artist in song.artists]
-    tied = {name_key(artist.name) for artist in named}
+    tied = {artist_match_key(artist.name) for artist in named}
     ours = {credit.name for track in played for credit in credits_of(track)}
     by_name = await sources.artists.artist_facts(
-        sorted(name for name in ours if name_key(name) not in tied)
+        sorted(name for name in ours if artist_match_key(name) not in tied)
     )
     images = await sources.images.artist_images([*named, *by_name.values()])
     return KnownFacts(found, images, by_name)

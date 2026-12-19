@@ -248,6 +248,66 @@ async def test_artists_no_song_ties_are_found_by_name_with_when_their_band_forme
     assert again.asked == []
 
 
+async def test_an_artist_credited_on_a_song_found_by_isrc_needs_no_search(tmp_path) -> None:
+    lookups = FakeMusicBrainz()
+    store = JsonStore(tmp_path)
+    await MusicBrainzFacts(store, lookups).song_facts([song(ISRC)])
+    lookups.asked.clear()
+    found = await MusicBrainzFacts(store, lookups).artist_facts(["EKATARINA VELIKA", "Azra"])
+    assert found == {
+        "ekatarina velika": EKV_FACTS.artists[0].model_copy(update={"name": "EKATARINA VELIKA"})
+    }
+    assert lookups.asked == ["name:Azra"]
+
+
+def recordings_crediting(*artists: tuple[str, str]) -> dict[str, list[Record]]:
+    return {
+        f"GBAAA000000{n}": [musicbrainz_recording(f"rec-{n}", artist)]
+        for n, artist in enumerate(artists)
+    }
+
+
+def test_a_name_credited_to_two_artists_is_taken_for_neither_nor_searched() -> None:
+    data = MusicBrainzData(
+        recordings=recordings_crediting(("one", "Pips"), ("two", "Pips")),
+        artist_searches={"pips": [musicbrainz_found("one", "Pips", 100)]},
+    )
+    assert data.artist_ids("Pips") == ()
+    assert data.artist_facts("Pips") is None
+    assert not data.needs_name_search("Pips")
+
+
+def test_a_name_found_by_search_is_matched_across_spellings() -> None:
+    data = MusicBrainzData(
+        artist_searches={
+            "the brothers and sisters": [musicbrainz_found("bs", "The Brothers & Sisters", 100)]
+        }
+    )
+    assert data.artist_named("The Brothers and Sisters") == "bs"
+
+
+def joint(*artists: tuple[str, str, str | None]) -> MusicBrainzData:
+    credit: list[JsonValue] = [
+        {"name": name, "joinphrase": " & ", "artist": {"id": mbid, "name": name}}
+        for mbid, name, _ in artists
+    ]
+    return MusicBrainzData(
+        recordings={ISRC: [{"id": "rec", "title": "Song", "artist-credit": credit}]},
+        artists={mbid: {"id": mbid, "country": state} for mbid, _, state in artists},
+    )
+
+
+@pytest.mark.parametrize(("crazy_horse", "state"), [("CA", "CA"), ("US", None), (None, None)])
+def test_a_credit_line_of_several_artists_takes_only_a_state_they_all_share(
+    crazy_horse: str | None, state: str | None
+) -> None:
+    data = joint(("ny", "Neil Young", "CA"), ("ch", "Crazy Horse", crazy_horse))
+    assert data.artist_ids("Neil Young & Crazy Horse") == ("ny", "ch")
+    assert data.artist_facts("Neil Young and Crazy Horse") == ArtistFacts(
+        name="Neil Young and Crazy Horse", country=state
+    )
+
+
 @pytest.mark.parametrize(
     ("artist", "state"),
     [

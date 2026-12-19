@@ -9,7 +9,7 @@ from audio_scraper.catalog.facts import ArtistFacts, ArtistImage, KnownFacts, So
 from audio_scraper.db.catalog import UPSERT_TRACK_ID
 from audio_scraper.db.namesakes import merge_namesakes
 from audio_scraper.db.rows import APPLE_MUSIC
-from audio_scraper.domain.text import name_key
+from audio_scraper.domain.text import artist_match_key, name_key
 
 CREDITS = """
     select t.id, t.key, a.id, a.name from tracks t
@@ -116,8 +116,8 @@ def _matched(ours: list[tuple[int, str]], song: SongFacts) -> list[tuple[int, Ar
     """Our credited artists with the outside artist each one is: by name, or by place in the
     credits when both list as many artists (names written in another script differ) and no
     other of ours took that one by name."""
-    place_of = {name_key(artist.name): place for place, artist in enumerate(song.artists)}
-    named = [place_of.get(name_key(name)) for _, name in ours]
+    place_of = {artist_match_key(a.name): place for place, a in enumerate(song.artists)}
+    named = [place_of.get(artist_match_key(name)) for _, name in ours]
     by_place = len(ours) == len(song.artists)
     found = []
     for place, ((artist_id, _), by_name) in enumerate(zip(ours, named, strict=True)):

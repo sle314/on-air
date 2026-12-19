@@ -614,6 +614,18 @@ def test_an_outside_artist_matched_by_name_is_not_also_taken_by_place(
     ]
 
 
+def test_an_outside_artist_spelled_otherwise_is_still_matched_by_name(
+    conn: psycopg.Connection, settings: Settings
+) -> None:
+    write_run(settings, listed(11), [released("a", "Ricchi & Poveri", "Song")])
+    theirs = (
+        ArtistFacts(name="Ricchi e Poveri", ids={"musicbrainz": "rp"}, country="IT"),
+        ArtistFacts(name="Guest", ids={"musicbrainz": "guest"}, country="GB"),
+    )
+    load_all(conn, settings, facts=KnownFacts(songs={"a": SongFacts(artists=theirs)}))
+    assert rows(conn, "select name, country from artists") == [("Ricchi & Poveri", "IT")]
+
+
 def test_artists_and_songs_get_addresses_from_their_names_numbered_when_shared(
     conn: psycopg.Connection, settings: Settings
 ) -> None:

@@ -1,5 +1,7 @@
+from collections import defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass, field
+from functools import cached_property
 from typing import Protocol
 
 from pydantic import Field
@@ -9,7 +11,7 @@ from audio_scraper.catalog.countries import GONE_STATES
 from audio_scraper.catalog.credits import isrc_of, plain_title
 from audio_scraper.catalog.facts import ArtistFacts, SongFacts
 from audio_scraper.domain.models import Track
-from audio_scraper.domain.text import name_key
+from audio_scraper.domain.text import artist_match_key, name_key
 
 SERVICE = "musicbrainz"
 MAX_AREA_DEPTH = 6
@@ -42,8 +44,13 @@ class Recording(Lenient):
         if not self.title or plain_title(self.title) != plain_title(track.title):
             return False
         ours = name_key(track.artist)
-        together = "".join(f"{credit.name}{credit.joinphrase}" for credit in self.credits)
+        together = self.credit_line
         return ours in {name_key(credit.name) for credit in self.credits} | {name_key(together)}
+
+    @property
+    def credit_line(self) -> str:
+        """All its credits as one name, e.g. "Neil Young & Crazy Horse"."""
+        return "".join(f"{credit.name}{credit.joinphrase}" for credit in self.credits)
 
 
 class AreaRef(Lenient):
@@ -134,22 +141,65 @@ class MusicBrainzData:
     artist_searches: dict[str, list[Record]] = field(default_factory=dict)
 
     def artist_named(self, name: str) -> str | None:
-        """The artist with exactly this name, when MusicBrainz ranks one clearly above any
-        other of that name: "Bob Marley" the reggae artist over the comedian, but neither
-        of two producers called "Pips"."""
-        key = name_key(name)
-        found = [FoundArtist.model_validate(raw) for raw in self.artist_searches.get(key, [])]
+        """The artist with this name, when MusicBrainz ranks one clearly above any other of
+        that name: "Bob Marley" the reggae artist over the comedian, but neither of two
+        producers called "Pips"."""
+        key = artist_match_key(name)
+        found = [
+            FoundArtist.model_validate(raw) for raw in self.artist_searches.get(name_key(name), [])
+        ]
         exact = sorted(
-            (artist for artist in found if name_key(artist.name) == key),
+            (artist for artist in found if artist_match_key(artist.name) == key),
             key=lambda artist: -artist.score,
         )
         if not exact or (len(exact) > 1 and exact[0].score - exact[1].score < CLEAR_LEAD):
             return None
         return exact[0].id
 
-    def artist_facts(self, name: str) -> ArtistFacts | None:
+    def credited_as(self, name: str) -> set[tuple[str, ...]]:
+        """The artists credited under this name on songs found by their ISRC: one artist
+        credited by it, or every artist of a credit line that reads as it ("Neil Young &
+        Crazy Horse"). More than one entry means the name stands for different artists."""
+        return self._credited_by_name.get(artist_match_key(name), set())
+
+    @cached_property
+    def _credited_by_name(self) -> dict[str, set[tuple[str, ...]]]:
+        # Read once: recordings are all asked before any artist is looked up by name.
+        found: defaultdict[str, set[tuple[str, ...]]] = defaultdict(set)
+        for answer in self.recordings.values():
+            for recording in map(Recording.model_validate, answer):
+                for credit in recording.credits:
+                    for named in {credit.name, credit.artist.name}:
+                        found[artist_match_key(named)].add((credit.artist.id,))
+                if len(recording.credits) > 1:
+                    every = tuple(credit.artist.id for credit in recording.credits)
+                    found[artist_match_key(recording.credit_line)].add(every)
+        return found
+
+    def needs_name_search(self, name: str) -> bool:
+        return not self.credited_as(name) and name_key(name) not in self.artist_searches
+
+    def artist_ids(self, name: str) -> tuple[str, ...]:
+        """The MusicBrainz artists a name of ours stands for, as credited on our songs, else
+        as a search by it surely found; empty when unsure."""
+        credited = self.credited_as(name)
+        if credited:
+            return next(iter(credited)) if len(credited) == 1 else ()
         mbid = self.artist_named(name)
-        return self._facts_of(mbid, name) if mbid else None
+        return (mbid,) if mbid else ()
+
+    def artist_facts(self, name: str) -> ArtistFacts | None:
+        """A credit line of several artists counts as one artist only for a state they all
+        share: it has no MusicBrainz id of its own."""
+        match self.artist_ids(name):
+            case ():
+                return None
+            case (mbid,):
+                return self._facts_of(mbid, name)
+            case several:
+                states = {self.state(mbid) for mbid in several}
+                shared = next(iter(states)) if len(states) == 1 else None
+                return ArtistFacts(name=name, country=shared)
 
     def recording(self, track: Track) -> Recording | None:
         """The earliest released recording the track's ISRC was given to, else the earliest

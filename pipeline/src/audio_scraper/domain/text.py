@@ -6,6 +6,12 @@ _DASH_SUFFIX = re.compile(r"\s[-\u2013\u2014]\s.*")
 _LEADING_ARTICLE = re.compile(r"^the\s+")
 _FEATURING = re.compile(r"\b(feat|ft|featuring)\b.*")
 _NON_WORD = re.compile(r"[^\w]+")
+# Letters Unicode doesn't decompose into a base letter and an accent.
+_PLAIN_LETTERS = str.maketrans(
+    {"\N{LATIN SMALL LETTER DOTLESS I}": "i", "ł": "l", "ø": "o", "æ": "ae", "œ": "oe", "ß": "ss"}
+)
+# "and" in the languages our artists' names come in, which services spell or leave out.
+_JOINING_WORDS = frozenset(["and", "e", "et", "i", "y", "und"])
 
 
 def fold(text: str) -> str:
@@ -26,6 +32,17 @@ def normalize_name(text: str) -> str:
 
 def name_key(text: str) -> str:
     return words(fold(text))
+
+
+def artist_match_key(text: str) -> str:
+    """Looser than name_key, for telling whether two services' names mean one artist:
+    "Ricchi e Poveri", "The Brothers and Sisters" and "Łukasz" match "Ricchi & Poveri",
+    "Brothers & Sisters" and "Lukasz"."""
+    named = name_key(text).translate(_PLAIN_LETTERS).split()
+    if named[:1] == ["the"]:
+        named = named[1:]
+    kept = [word for word in named if word not in _JOINING_WORDS]
+    return " ".join(kept) or name_key(text)
 
 
 def words(text: str) -> str:
