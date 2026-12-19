@@ -11,7 +11,7 @@ from on_air.catalog.countries import FORMER_STATES, GONE_STATES, release_day
 from on_air.catalog.credits import isrc_of, plain_title
 from on_air.catalog.facts import ArtistFacts, SongFacts
 from on_air.domain.models import Track
-from on_air.domain.text import artist_match_key, name_key
+from on_air.domain.text import artist_match_key, fold, name_key, words
 
 SERVICE = "musicbrainz"
 MAX_AREA_DEPTH = 6
@@ -21,6 +21,9 @@ CLEAR_LEAD = 10
 _NOT_STATES = GONE_STATES | {"XE", "XW"}
 # Gone states but the ones a song's countries name.
 _NOT_RELEASE_STATES = _NOT_STATES - FORMER_STATES.keys()
+# Words in a recording's disambiguation that make it another take of the song than the one
+# first released, unless our own title says it is one: "live, 1974-06-16: Toronto".
+_OTHER_TAKES = frozenset(["live", "dj", "video", "demo", "instrumental", "karaoke", "remix"])
 
 
 class CreditedArtist(Lenient):
@@ -62,6 +65,7 @@ class Recording(Lenient):
     id: str
     title: str = ""
     first_release_date: str | None = Field(None, alias="first-release-date")
+    disambiguation: str = ""
     credits: list[ArtistCredit] = Field(default_factory=list, alias="artist-credit")
     releases: list[Release] = Field(default_factory=list)
 
@@ -86,8 +90,12 @@ class Recording(Lenient):
 
     def is_song(self, track: Track) -> bool:
         """The same title, versions aside, by an artist credited under our artist's name, or
-        all of them together under it: never a cover, nor another artist's song."""
+        all of them together under it: never a cover, nor another artist's song, nor a live
+        take, mix or video unless our title names one."""
         if not self.title or plain_title(self.title) != plain_title(track.title):
+            return False
+        other_takes = _OTHER_TAKES & set(words(fold(self.disambiguation)).split())
+        if other_takes - set(words(fold(track.title)).split()):
             return False
         ours = name_key(track.artist)
         together = self.credit_line
@@ -285,10 +293,15 @@ class MusicBrainzData:
         recording = self.recording(track)
         if recording is None:
             return None
+        first, where = recording.first_release_date, recording.first_released_in
+        # The recording found is often a reissue's or a compilation's, with a first release
+        # of its own: a year on the scan before it means an earlier one, placed nowhere.
+        if _year_before(track.released, first):
+            first, where = track.released, None
         return SongFacts(
             ids={SERVICE: recording.id},
-            first_released=recording.first_release_date,
-            first_released_in=recording.first_released_in,
+            first_released=first,
+            first_released_in=where,
             artists=tuple(
                 self._facts_of(credit.artist.id, credit.name) for credit in recording.credits
             ),
@@ -358,7 +371,19 @@ def search_key(track: Track) -> str:
 
 
 def _earliest(recordings: Iterable[Recording]) -> Recording | None:
-    return min(recordings, key=lambda one: one.first_release_date or "9999", default=None)
+    """The first released, by year: within one, the one on the most releases, as a song's
+    best known recording is, over one dated by its year alone that came out once."""
+    return min(recordings, key=_first_out, default=None)
+
+
+def _first_out(recording: Recording) -> tuple[str, int, str]:
+    when = recording.first_release_date or "9999"
+    return when[:4], -len(recording.releases), when
+
+
+def _year_before(year: str | None, first: str | None) -> bool:
+    scanned, out = release_day(year), release_day(first)
+    return bool(scanned and out and scanned.year < out.year)
 
 
 def _is_state(area: Area) -> bool:

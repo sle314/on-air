@@ -525,6 +525,61 @@ def test_a_recording_is_first_released_where_only_its_earliest_releases_came_out
     assert Recording.model_validate(raw).first_released_in == place
 
 
+def test_a_search_skips_other_takes_and_within_a_year_takes_the_most_released() -> None:
+    blur = ("blur", "Blur")
+
+    def take(mbid: str, released: str, out: int, disambiguation: str = "") -> Record:
+        releases = [musicbrainz_release(released, "GB")] * out
+        return musicbrainz_recording(
+            mbid,
+            blur,
+            released=released,
+            title="The Universal",
+            releases=releases,
+            disambiguation=disambiguation,
+        )
+
+    found = [
+        take("budokan", "1995", 1, "live, 1995-11-08: Budokan, Tokyo"),
+        take("promo", "1995", 1),
+        take("single", "1995-09-06", 83),
+        take("video", "1994", 1, "music video"),
+    ]
+
+    def picked(title: str, among: list[Record]) -> str | None:
+        data = MusicBrainzData(searches={"blur|the universal": among})
+        recording = data.recording(Track(key="u", artist="Blur", title=title))
+        return recording.id if recording else None
+
+    assert picked("The Universal", found) == "single"
+    assert picked("The Universal", found[:1]) is None
+    assert picked("The Universal (Live)", found[:1]) == "budokan"
+
+
+@pytest.mark.parametrize(
+    ("scanned", "first_release"),
+    [
+        ("1971", ("1971", None)),
+        ("1994", ("1994", "IT")),
+        ("1999", ("1994", "IT")),
+        (None, ("1994", "IT")),
+        ("n/a", ("1994", "IT")),
+    ],
+    ids=["earlier-scan", "same-year", "later-scan", "no-scan", "not-a-year"],
+)
+def test_a_scan_dated_before_the_recording_first_came_out_gives_the_year_and_no_place(
+    scanned: str | None, first_release: tuple[str, str | None]
+) -> None:
+    """MusicBrainz often has a reissue's recording of a song, first out on a compilation."""
+    compilation = musicbrainz_recording(
+        "comp", (EKV, "EKV"), released="1994", releases=[musicbrainz_release("1994", "IT")]
+    )
+    data = MusicBrainzData(recordings={ISRC: [compilation]})
+    found = data.song_facts(song(ISRC).model_copy(update={"released": scanned}))
+    assert found is not None
+    assert (found.first_released, found.first_released_in) == first_release
+
+
 def test_a_release_dated_by_its_year_alone_leaves_a_dated_first_release_unplaced() -> None:
     releases = [musicbrainz_release("1986-03-01", "GB"), musicbrainz_release("1986", "US")]
     raw = musicbrainz_recording("r", released="1986-03-01", releases=releases)

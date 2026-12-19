@@ -3,17 +3,26 @@
 Work I'd like to do some day, not yet planned. Newest at the top. When one is picked up, it
 moves to a plan in `docs/tasks/` and is crossed off here.
 
-## First releases from the original recording, not a reissue — 2026-12-19
+## A wider MusicBrainz search for songs it knows no ISRC of — 2026-12-19
+
+- A song MusicBrainz doesn't know by ISRC is searched by artist and title, 25 recordings at a
+  time, and for well-known songs the studio original is often not among them: Queen's "Don't
+  Stop Me Now" finds live takes and a 1984 compilation, Blur's "Song 2" a 2004 one.
+- Ask for 100 (MusicBrainz's most), or leave live takes out of the query, then ask the 800
+  or so saved searches again once, as ISRCs were asked again for their releases.
+- Then a "released abroad first" card on the stats highlights could be tried again: songs
+  first released in a state that is none of their own, the most aired first.
+
+## ~~First releases from the original recording, not a reissue~~ — done 2026-12-19
 
 - A song is often matched to a reissue's or compilation's recording, so its first release
-  is that one's: Bowie's "Changes" shows 1994 and Italy, R.E.M.'s "Radio Free Europe" 1990
+  is that one's: Bowie's "Changes" showed 1994 and Italy, R.E.M.'s "Radio Free Europe" 1990
   and Italy. Five of the top eight in a "released abroad first" card were like that, so the
-  card was left out of the stats highlights until this is fixed.
-- The year feeds the oldest songs, the decades and the song page too. Options: take the
-  earliest first release among the artist's recordings of the same title, or skip
-  compilations (MusicBrainz release-group types) when choosing where it first came out.
-- Then add the card back: songs first released in a state that is none of their own, the
-  most aired first.
+  card was left out of the stats highlights.
+- Done: a scan year before MusicBrainz's first release wins and places the song nowhere,
+  and searches skip live takes, DJ mixes and videos and prefer, within a year, the
+  recording on the most releases. On the dev data 172 songs change year (Sade's "Your Love
+  Is King" 1987 → 1984, Idoli's "Kenozoik" 1997 → 1982) and 83 their first-release state.
 
 ## ~~Countries from Wikidata for artists MusicBrainz places nowhere~~ — done 2026-12-19
 

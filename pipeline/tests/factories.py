@@ -64,6 +64,7 @@ def musicbrainz_recording(
     released: str = "1986",
     title: str = "Song",
     releases: list[JsonValue] | None = None,
+    disambiguation: str = "",
 ) -> Record:
     credit: list[JsonValue] = [
         {"name": name, "artist": {"id": artist, "name": name}} for artist, name in artists
@@ -72,6 +73,7 @@ def musicbrainz_recording(
         "id": mbid,
         "title": title,
         "first-release-date": released,
+        "disambiguation": disambiguation,
         "artist-credit": credit,
         "releases": releases or [],
     }

@@ -99,7 +99,11 @@ releases too. From them `load` sets each artist's state today (`artists.country`
 track's first release date (`tracks.first_released`) and the state that first release came out
 in (`tracks.first_released_in`: only when every release that day came out in one state,
 Yugoslavia or Czechoslovakia included, and the releases listed reach back to the first one;
-none for a worldwide release), and each recording's countries
+none for a worldwide release). MusicBrainz often has the song as a reissue's or compilation's
+recording, first out years later: when the scan's year is earlier, that year is the first
+release and it is placed nowhere. A song found by search takes the first released of the
+studio takes (not a live one, a DJ mix or a video unless its title says so), within a year
+the one on the most releases. Then `load` sets each recording's countries
 (`recording_countries`): its artists' states, plus Yugoslavia or Czechoslovakia when the song
 first came out while its artists' state was part of it (an EKV song from 1986 is Serbia and
 Yugoslavia; a song from 2015 by a Croatian band is only Croatia). Our artist is the one MusicBrainz
