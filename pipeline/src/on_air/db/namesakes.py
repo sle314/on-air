@@ -16,9 +16,13 @@ CREDITED_NAME_KEYS = """
     select distinct a.id, a.key, a.name_key from artists a
     join track_artists ta on ta.artist_id = a.id
 """
+# One row per track: two merged namesakes credited on one track would otherwise make the
+# upsert touch the same row twice, which Postgres refuses.
 MOVE_CREDITS_TO_SURVIVOR = """
     insert into track_artists (track_id, artist_id, position)
-    select track_id, %(kept)s, position from track_artists where artist_id = any(%(merged)s)
+    select track_id, %(kept)s, min(position) from track_artists
+    where artist_id = any(%(merged)s)
+    group by track_id
     on conflict (track_id, artist_id) do update
     set position = least(track_artists.position, excluded.position)
 """
