@@ -1,0 +1,8 @@
+{
+  "name": "on-air-deploy",
+  "private": true,
+  "description": "The Vercel CLI the deploy runs, installed from the lockfile beside it.",
+  "dependencies": {
+    "vercel": "69.4.0"
+  }
+}

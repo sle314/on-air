@@ -15,6 +15,13 @@ updates:
     open-pull-requests-limit: 0
     cooldown:
       default-days: 7
+  - package-ecosystem: npm
+    directory: /.github/vercel
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 0
+    cooldown:
+      default-days: 7
   - package-ecosystem: github-actions
     directory: /
     schedule:

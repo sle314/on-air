@@ -93,6 +93,11 @@ jobs:
         uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
           node-version-file: .node-version
+      # From the lockfile, in a step without the token, so every package is the one reviewed
+      # and none runs an install script.
+      - name: Install the Vercel CLI
+        if: steps.head.outputs.current == 'true'
+        run: npm ci --prefix .github/vercel --ignore-scripts --no-audit --no-fund
       # Built without the production domains, so a job cancelled or timed out mid-build
       # leaves a deployment that never goes live.
       - name: Build on Vercel
@@ -100,7 +105,7 @@ jobs:
         if: steps.head.outputs.current == 'true'
         # --non-interactive pins the JSON shape, which the CLI changes when it detects an AI agent.
         run: |
-          result=$(npx --yes vercel@69.4.0 deploy --prod --skip-domain --yes --json --non-interactive)
+          result=$(.github/vercel/node_modules/.bin/vercel deploy --prod --skip-domain --yes --json --non-interactive)
           url=$(jq -r '.deployment.url // empty' <<< "$result")
           if [[ "$url" != https://* ]]; then
             echo "::error::vercel deploy returned no https deployment URL"
@@ -108,8 +113,6 @@ jobs:
           fi
           echo "url=$url" >> "$GITHUB_OUTPUT"
         env:
-          # The token is in this step: run no install scripts from the CLI's dependencies.
-          npm_config_ignore_scripts: "true"
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
@@ -119,9 +122,8 @@ jobs:
         run: scripts/deploy-is-current.sh
       - name: Put the build live
         if: steps.built.outputs.current == 'true'
-        run: npx --yes vercel@69.4.0 promote "$DEPLOYMENT_URL" --yes
+        run: .github/vercel/node_modules/.bin/vercel promote "$DEPLOYMENT_URL" --yes
         env:
-          npm_config_ignore_scripts: "true"
           DEPLOYMENT_URL: ${{ steps.build.outputs.url }}
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
