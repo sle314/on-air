@@ -157,14 +157,15 @@ export async function playedTogether(
     limit ${limit}`);
 }
 
-/** One song aired straight after another, and how many times. */
+/** One song aired straight after another, and in how many episodes. */
 export interface SongTurn {
   first: string;
   second: string;
-  times: number;
+  episodes: number;
 }
 
-/** Songs aired one straight after the other more than once in a scope, most often first, of
+/** Songs aired one straight after the other in more than one episode of a scope, in the most
+ * episodes first, of
  * the `among` recordings only when given. The order is the episode's own, so a filter never
  * makes two songs neighbours that had another between them. */
 export async function airedInTurn(
@@ -182,18 +183,19 @@ export async function airedInTurn(
     with ordered as (
         select
             a.recording,
+            a.episode_id,
             lead(a.recording) over (
                 partition by a.episode_id order by a.start_s, a.recording
             ) as next
         from airings a
         where ${airingsIn(scope)}
     )
-    select recording as first, next as second, count(*)::int as times
+    select recording as first, next as second, count(distinct episode_id)::int as episodes
     from ordered
     where next is not null and next <> recording and ${kept}
     group by recording, next
-    having count(*) > 1
-    order by times desc, first, second
+    having count(distinct episode_id) > 1
+    order by episodes desc, first, second
     limit ${limit}`);
 }
 

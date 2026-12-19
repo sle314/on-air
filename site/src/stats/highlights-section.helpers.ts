@@ -179,11 +179,11 @@ export function highlightsView({
       })),
     ),
     inTurn: shown(
-      pairs(inTurn, songs, (turn) => turn.times).map(([first, second, count]) => ({
+      pairs(inTurn, songs, (turn) => turn.episodes).map(([first, second, count]) => ({
         key: `${first.recording} ${second.recording}`,
         first,
         second,
-        value: t("focus.times", { count }),
+        value: tu("episodes", { count }),
       })),
     ),
     missing: shown(

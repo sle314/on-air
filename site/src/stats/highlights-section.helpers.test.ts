@@ -162,9 +162,9 @@ describe("highlightsView", () => {
   });
 
   it("pairs songs aired back to back, without a panel", () => {
-    const inTurn = [{ first: "r2", second: "r1", times: 3 }];
+    const inTurn = [{ first: "r2", second: "r1", episodes: 3 }];
     expect(view({ inTurn }).inTurn).toEqual([
-      { key: "r2 r1", first: lose, second: balkan, value: t("focus.times", { count: 3 }) },
+      { key: "r2 r1", first: lose, second: balkan, value: tu("episodes", { count: 3 }) },
     ]);
   });
 

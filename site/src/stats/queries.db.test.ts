@@ -119,10 +119,10 @@ describe.skipIf(skipWithoutDatabase)("stats for a scope", () => {
     expect(await playedTogether({ show }, [], 10)).toEqual([]);
   });
 
-  it("pairs songs aired one straight after the other more than once, in that order", async () => {
+  it("pairs songs aired one straight after the other in more than one episode, in that order", async () => {
     const queen = await recordingOf("Queen / Somebody To Love");
     const cave = await recordingOf("Nick Cave & The Bad Seeds / Red Right Hand");
-    const turn = { first: queen, second: cave, times: 2 };
+    const turn = { first: queen, second: cave, episodes: 2 };
     expect(await airedInTurn({ show }, null, 10)).toEqual([turn]);
     expect(await airedInTurn({ show }, null, 0)).toEqual([]);
     expect(await airedInTurn({ show, episodes: [] }, null, 10)).toEqual([]);
