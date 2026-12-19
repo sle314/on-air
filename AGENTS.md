@@ -55,7 +55,7 @@ most training data: read `site/node_modules/next/dist/docs/` before using a Next
   upserts it into Postgres and is safe to repeat. Fix data by fixing the pipeline and
   reloading, never by editing rows by hand.
 - **Migrations are plain SQL** in `pipeline/src/audio_scraper/db/migrations/`, applied by
-  `load`. Add a new numbered file; never edit one already applied. Don't use drizzle-kit
+  `load`, `migrate`, and the deploy before each build. Add a new numbered file; never edit one already applied. Don't use drizzle-kit
   generate or migrate: Drizzle only reads.
 - **The site's schema is pulled, not written.** After a migration, `pnpm db:pull` updates
   `site/src/db/schema.ts`; `pnpm db:check` fails when it is stale. Site queries are plain

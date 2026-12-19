@@ -125,7 +125,7 @@ moves to a plan in `docs/tasks/` and is crossed off here.
   playlists; keeping a playlist up to date when an episode is re-analysed.
 - Maybe also a playlist per show (most played, or everything).
 
-## Hosting, database and deployment — 2026-12-15
+## ~~Hosting, database and deployment~~ — done 2026-12-19
 
 - Put the site online: Vercel for the site, a hosted Postgres (e.g. Neon) for the data.
 - How the database gets there: whether the pipeline writes straight to the hosted database or
@@ -149,10 +149,10 @@ moves to a plan in `docs/tasks/` and is crossed off here.
   - Not needed while solo and without PRs: PR template, CODEOWNERS, a release robot.
 - Done 2026-12-18: the site deploys from GitHub Actions; MIT licence; Dependabot for security
   fixes only, with a week's wait on new releases (uv too, yt-dlp exempt); weekly CI;
-  Semgrep before each deploy; Node in `.node-version`, uv in `required-version`; a pre-push
-  hook running the checks for the parts a push touches. Left: GitHub's secret scanning with
-  push protection and Dependabot security updates (repository settings), and migrations as
-  their own step before a deploy.
+  Semgrep before each deploy, which is the gate on `main` (no PRs, so no required checks); Node in `.node-version`, uv in `required-version`; a pre-push
+  hook running the checks for the parts a push touches. GitHub's secret scanning with push
+  protection and Dependabot security updates are on (2026-12-19). Migrations run as their own
+  step before each deploy's build (2026-12-19).
 
 ## ~~Guardrails, a harness and agent context~~ — done 2026-12-15
 

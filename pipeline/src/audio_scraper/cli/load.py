@@ -1,9 +1,6 @@
 import asyncio
-from collections.abc import Generator
-from contextlib import contextmanager
 from typing import Annotated
 
-import psycopg
 import typer
 from rich.table import Table
 
@@ -11,7 +8,7 @@ from audio_scraper.cli.runtime import configure_logging, console
 from audio_scraper.config import Settings
 from audio_scraper.db.changes import EpisodeChange, LoadChanges
 from audio_scraper.db.load import load_all
-from audio_scraper.db.lock import exclusive_load
+from audio_scraper.db.lock import load_connection
 from audio_scraper.db.migrate import migrate
 from audio_scraper.locks import file_lock
 from audio_scraper.services.catalog import catalog_and_facts
@@ -38,14 +35,15 @@ def load_command(
     configure_logging()
     settings = Settings()
     store = JsonStore(settings.catalog_dir)
+    database_url = settings.database_url.get_secret_value()
     # Migrated before the fetching, which can take many minutes, so a site already expecting
     # the new schema never meets the old one meanwhile.
-    with _load_connection(settings) as conn:
+    with load_connection(database_url) as conn:
         applied = migrate(conn)
     # No connection is held while fetching, so a slow fetch never holds the load lock either.
     with file_lock(settings.catalog_dir / FETCH_LOCK, on_wait=_waiting_for_fetch):
         catalog, facts = asyncio.run(catalog_and_facts(settings, store, offline=offline))
-    with _load_connection(settings) as conn:
+    with load_connection(database_url) as conn:
         summary = load_all(conn, settings, catalog, facts, keep_facts=facts is None)
     if applied:
         console.print(f"Applied migrations: {', '.join(applied)}")
@@ -80,15 +78,6 @@ def load_command(
 
 def _waiting_for_fetch() -> None:
     console.print("Waiting for another load to finish fetching…")
-
-
-@contextmanager
-def _load_connection(settings: Settings) -> Generator[psycopg.Connection]:
-    with (
-        psycopg.connect(settings.database_url.get_secret_value(), autocommit=True) as conn,
-        exclusive_load(conn),
-    ):
-        yield conn
 
 
 def _print_changes(changes: LoadChanges, *, every: bool) -> None:

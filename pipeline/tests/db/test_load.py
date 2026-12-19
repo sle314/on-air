@@ -1,6 +1,6 @@
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 import httpx
@@ -1102,6 +1102,30 @@ def test_a_failed_migration_keeps_the_earlier_ones_and_is_tried_again(
         assert rows(conn, "select to_regclass('second') is null") == [(True,)]
         (tmp_path / "0002_broken.sql").write_text("create table second (id int);")
         assert migrate(conn) == ["0002_broken.sql"]
+
+
+@pytest.mark.usefixtures("load_env")
+def test_the_migrate_command_applies_only_what_is_missing(database_url: str) -> None:
+    first = CliRunner().invoke(app, ["migrate"])
+    assert first.exit_code == 0, first.output
+    with psycopg.connect(database_url) as conn:
+        applied = rows(conn, "select name from schema_migrations order by name")
+    assert applied == sorted((s.name,) for s in MIGRATIONS.iterdir() if s.name.endswith(".sql"))
+    again = CliRunner().invoke(app, ["migrate"])
+    assert again.exit_code == 0, again.output
+    assert "No migrations to apply." in again.output
+
+
+@pytest.mark.usefixtures("load_env")
+def test_the_migrate_command_gives_up_while_a_load_holds_the_database(
+    database_url: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("audio_scraper.cli.migrate.LOAD_WAIT", timedelta(milliseconds=200))
+    with psycopg.connect(database_url, autocommit=True) as loading, exclusive_load(loading):
+        result = CliRunner().invoke(app, ["migrate"])
+        assert result.exit_code == 1, result.output
+        assert "Another load kept the database busy" in result.output
+        assert rows(loading, "select to_regclass('schema_migrations') is null") == [(True,)]
 
 
 def apply_migrations_before(conn: psycopg.Connection, name: str) -> None:

@@ -6,7 +6,7 @@ description: Use before adding or changing anything in the database schema of au
 # Adding a database migration
 
 The pipeline owns the schema. Migrations are plain SQL files, applied in name order by
-`audio-scraper load` (`pipeline/src/audio_scraper/db/migrate.py`), each in its own transaction,
+`audio-scraper load`, `audio-scraper migrate` and the deploy before each build (`pipeline/src/audio_scraper/db/migrate.py`), each in its own transaction,
 and recorded in `schema_migrations`. The site never defines tables; it pulls the schema.
 
 ## Steps
@@ -18,6 +18,11 @@ and recorded in `schema_migrations`. The site never defines tables; it pulls the
    default or a backfill in the same file; a backfill that needs the pipeline's own rules
    (text folding, keys) is done by `load` instead, with a comment in the SQL saying so (see
    `0007_version_key.sql`).
+   The deploy migrates the hosted database before building, while the previous site is still
+   live, so keep that site working too: add columns and views first, and rename or drop what
+   it reads only in a later push, once the code that stopped reading it is live. A column
+   that `load` fills stays empty until the next hosted load: push the site code that reads
+   it after that load, or make the site cope with it empty.
 3. **Grants.** New tables are readable by the site's role through default privileges. A new
    **view** is not: add `grant select on <view> to audio_scraper_reader;` (see
    `0006_airings.sql`). Because of those default privileges every new table is readable by
