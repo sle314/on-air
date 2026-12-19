@@ -1,4 +1,4 @@
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Mapping
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 
@@ -9,6 +9,7 @@ from shazamio import HTTPClient, Shazam
 from audio_scraper.catalog.apple import AppleArtists
 from audio_scraper.catalog.facts import FactSources
 from audio_scraper.catalog.musicbrainz_api import MusicBrainz
+from audio_scraper.catalog.overrides import ArtistOverrides
 from audio_scraper.catalog.shazam import ShazamDetails
 from audio_scraper.catalog.wikimedia import Wikimedia, WikimediaImages
 from audio_scraper.config import Settings
@@ -56,7 +57,7 @@ async def open_catalog(
         yield (
             ShazamDetails(shazam, shazam_throttle(settings)),
             AppleArtists(http, Throttle(APPLE_INTERVAL_S)),
-            fact_sources(store, http),
+            fact_sources(store, http, ArtistOverrides.load(settings.artists_file).musicbrainz),
         )
 
 
@@ -75,11 +76,14 @@ MIXCLOUD_INTERVAL_S = 1.0
 MUSICBRAINZ_INTERVAL_S = 1.0
 
 
-def fact_sources(store: JsonStore, http: httpx.AsyncClient | None) -> FactSources:
+def fact_sources(
+    store: JsonStore, http: httpx.AsyncClient | None, chosen: Mapping[str, str] | None = None
+) -> FactSources:
     """The services song facts and artist photos come from; the only place that names them.
-    Without a client, only their saved answers are used."""
+    Without a client, only their saved answers are used. chosen are MusicBrainz artists
+    picked by hand, by folded name."""
     musicbrainz = MusicBrainzFacts(
-        store, MusicBrainz(http, Throttle(MUSICBRAINZ_INTERVAL_S)) if http else None
+        store, MusicBrainz(http, Throttle(MUSICBRAINZ_INTERVAL_S)) if http else None, chosen
     )
     return FactSources(
         songs=musicbrainz,

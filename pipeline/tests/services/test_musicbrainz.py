@@ -260,6 +260,16 @@ async def test_an_artist_credited_on_a_song_found_by_isrc_needs_no_search(tmp_pa
     assert lookups.asked == ["name:Azra"]
 
 
+async def test_an_artist_picked_by_hand_wins_over_any_search(tmp_path) -> None:
+    lookups = FakeMusicBrainz()
+    lookups.artists_by_id["azra"] = {"id": "azra", "country": "HR", "relations": []}
+    store = JsonStore(tmp_path)
+    picked = MusicBrainzFacts(store, lookups, chosen={"azra": "azra"})
+    found = await picked.artist_facts(["AZRA"])
+    assert found == {"azra": ArtistFacts(name="AZRA", ids={"musicbrainz": "azra"}, country="HR")}
+    assert lookups.asked == ["azra"]
+
+
 def recordings_crediting(*artists: tuple[str, str]) -> dict[str, list[Record]]:
     return {
         f"GBAAA000000{n}": [musicbrainz_recording(f"rec-{n}", artist)]

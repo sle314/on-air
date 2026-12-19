@@ -1,5 +1,5 @@
 from collections import defaultdict
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from functools import cached_property
 from typing import Protocol
@@ -139,6 +139,8 @@ class MusicBrainzData:
     searches: dict[str, list[Record]] = field(default_factory=dict)
     # Found by name, for artists no song ties to theirs, by folded name.
     artist_searches: dict[str, list[Record]] = field(default_factory=dict)
+    # Artists a person picked by hand, by folded name.
+    chosen: Mapping[str, str] = field(default_factory=dict)
 
     def artist_named(self, name: str) -> str | None:
         """The artist with this name, when MusicBrainz ranks one clearly above any other of
@@ -177,11 +179,14 @@ class MusicBrainzData:
         return found
 
     def needs_name_search(self, name: str) -> bool:
-        return not self.credited_as(name) and name_key(name) not in self.artist_searches
+        key = name_key(name)
+        return not (key in self.chosen or self.credited_as(name) or key in self.artist_searches)
 
     def artist_ids(self, name: str) -> tuple[str, ...]:
-        """The MusicBrainz artists a name of ours stands for, as credited on our songs, else
-        as a search by it surely found; empty when unsure."""
+        """The MusicBrainz artists a name of ours stands for: as picked by hand, else as
+        credited on our songs, else as a search by it surely found; empty when unsure."""
+        if chosen := self.chosen.get(name_key(name)):
+            return (chosen,)
         credited = self.credited_as(name)
         if credited:
             return next(iter(credited)) if len(credited) == 1 else ()

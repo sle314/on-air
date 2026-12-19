@@ -1,0 +1,11 @@
+# Artists that matching to MusicBrainz misses, set by hand; `load` reads this before it
+# searches. `audio-scraper no-country` lists the artists still without a country. Names are
+# as our credits write them; case and accents don't matter.
+
+# Name = MusicBrainz artist id (the UUID in musicbrainz.org/artist/<id>), for an artist a
+# search finds no one or several of, and no song of theirs ties to MusicBrainz's.
+[musicbrainz]
+
+# Name = ISO 3166 code of the artist's state today ("HR", "RS"), for an artist MusicBrainz
+# doesn't know or files under no place. It wins over what MusicBrainz says.
+[country]

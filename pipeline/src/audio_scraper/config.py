@@ -17,6 +17,8 @@ class Settings(BaseSettings):
 
     data_dir: Path = Path("data")
     shows_dir: Path = Path("shows")
+    # Artists matching can't place, set by hand: see the file itself.
+    artists_file: Path = Path("artists.toml")
     recognizer_interval_s: float = 2.0
     database_url: SecretStr = SecretStr(LOCAL_DATABASE_URL)
     # Only for `pipeline-login`, which gives database_url's login the schema.

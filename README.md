@@ -26,6 +26,7 @@ uv run audio-scraper load                           # results into Postgres; saf
                                                     # says what's new (--all lists every change)
 uv run audio-scraper load --offline                 # the same, without fetching song details
 uv run audio-scraper migrate                        # only the migrations, loading nothing
+uv run audio-scraper no-country                     # artists still without a country
 uv run audio-scraper pipeline-login                 # give a login of its own the schema (hosting)
 uv run audio-scraper compare <link>... [--gaps]     # ask ACRCloud too, and show what each found
 ```
@@ -103,6 +104,10 @@ leading "The"). An artist no song of its own ties that way is the one credited u
 other songs found by ISRC, else the one a search by name finds, only when MusicBrainz ranks it
 clearly above any namesake; a credit of several artists as one ("Neil Young & Crazy Horse") gets a
 state only when they all share it. A wrong country is worse than none, so an unsure name gets none.
+For the artists this misses, `audio-scraper no-country` lists those with no country after the last
+load, and [`pipeline/artists.toml`](pipeline/artists.toml), kept by hand, gives one its MusicBrainz
+artist (used before any search, for an artist no song of its own ties) or its country outright
+(for one MusicBrainz doesn't know or files under no place); the next load uses it.
 
 Artist photos come from Wikimedia Commons, through the Wikidata item MusicBrainz links each artist
 to; each is stored with its author and licence (`artist_images`), and the artist page credits it.

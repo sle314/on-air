@@ -626,6 +626,56 @@ def test_an_outside_artist_spelled_otherwise_is_still_matched_by_name(
     assert rows(conn, "select name, country from artists") == [("Ricchi & Poveri", "IT")]
 
 
+@pytest.mark.usefixtures("load_env")
+def test_countries_set_by_hand_win_and_the_artists_still_without_one_are_listed(
+    conn: psycopg.Connection, settings: Settings
+) -> None:
+    write_run(
+        settings,
+        listed(11),
+        [
+            released("a", "Azra", "Balkan"),
+            released("b", "Kojoti", "Trese"),
+            released("c", "Nobody", "Unknown"),
+            released("d", "Placeless", "Nowhere"),
+            released("e", "Nobody", "Again"),
+        ],
+    )
+    azra = ArtistFacts(name="Azra", ids={"musicbrainz": "azra"}, country="RS")
+    placeless = ArtistFacts(name="Placeless", ids={"musicbrainz": "placeless"})
+    facts = KnownFacts(
+        songs={
+            "a": SongFacts(first_released="1985", artists=(azra,)),
+            "d": SongFacts(artists=(placeless,)),
+        },
+        countries={"azra": "HR", "kojoti": "HR"},
+    )
+    load_all(conn, settings, facts=facts)
+    assert rows(conn, "select name, country from artists order by name") == [
+        ("Azra", "HR"),
+        ("Kojoti", "HR"),
+        ("Nobody", None),
+        ("Placeless", None),
+    ]
+    countries = """
+        select t.key, rc.country from recording_countries rc
+        join tracks t on t.recording = rc.recording order by 1, 2"""
+    assert rows(conn, countries) == [("a", "HR"), ("a", "YU"), ("b", "HR")]
+    result = CliRunner().invoke(app, ["no-country"], terminal_width=200)
+    assert result.exit_code == 0, result.output
+    listed_rows = [
+        line for line in result.output.splitlines() if "Nobody" in line or "Placeless" in line
+    ]
+    assert [line.split() for line in listed_rows] == [
+        ["│", "Nobody", "│", "2", "│", "not", "matched", "│"],
+        ["│", "Placeless", "│", "1", "│", "placeless", "│"],
+    ]
+    everyone = {"azra": "HR", "kojoti": "HR", "nobody": "GB", "placeless": "US"}
+    load_all(conn, settings, facts=KnownFacts(countries=everyone))
+    result = CliRunner().invoke(app, ["no-country"])
+    assert result.output.strip() == "Every artist has a country."
+
+
 def test_artists_and_songs_get_addresses_from_their_names_numbered_when_shared(
     conn: psycopg.Connection, settings: Settings
 ) -> None:

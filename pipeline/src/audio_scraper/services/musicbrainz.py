@@ -1,5 +1,5 @@
 import logging
-from collections.abc import Awaitable, Callable, Iterable
+from collections.abc import Awaitable, Callable, Iterable, Mapping
 from functools import partial
 
 import httpx
@@ -22,14 +22,16 @@ from audio_scraper.storage import (
 LOG = logging.getLogger(__name__)
 
 
-def read_musicbrainz(store: JsonStore) -> MusicBrainzData:
-    """Each file is read on its own, so a damaged one costs only its own answers."""
+def read_musicbrainz(store: JsonStore, chosen: Mapping[str, str] | None = None) -> MusicBrainzData:
+    """Each file is read on its own, so a damaged one costs only its own answers. chosen
+    are artists picked by hand, by folded name."""
     return MusicBrainzData(
         store.read_cache(MB_RECORDINGS) or {},
         store.read_cache(MB_ARTISTS) or {},
         store.read_cache(MB_AREAS) or {},
         store.read_cache(MB_SEARCHES) or {},
         store.read_cache(MB_ARTIST_SEARCHES) or {},
+        chosen or {},
     )
 
 
@@ -37,9 +39,15 @@ class MusicBrainzFacts:
     """Song facts from MusicBrainz. Its answers are saved as they come, so a run cut short
     keeps what it got, and without lookups (offline) only saved answers are used."""
 
-    def __init__(self, store: JsonStore, lookups: MusicBrainzLookups | None) -> None:
+    def __init__(
+        self,
+        store: JsonStore,
+        lookups: MusicBrainzLookups | None,
+        chosen: Mapping[str, str] | None = None,
+    ) -> None:
         self._store = store
         self._lookups = lookups
+        self._chosen = chosen
         self.skipped = 0
 
     async def song_facts(self, tracks: Iterable[Track]) -> dict[str, SongFacts]:
@@ -51,7 +59,7 @@ class MusicBrainzFacts:
 
     async def artist_facts(self, names: Iterable[str]) -> dict[str, ArtistFacts]:
         wanted = {name_key(name): name for name in names if name_key(name)}
-        data = read_musicbrainz(self._store)
+        data = read_musicbrainz(self._store, self._chosen)
         if self._lookups and not await _refresh_names(self._store, wanted, self._lookups, data):
             self.skipped += 1
         return {key: facts for key, name in wanted.items() if (facts := data.artist_facts(name))}

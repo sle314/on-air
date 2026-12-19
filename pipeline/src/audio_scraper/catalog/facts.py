@@ -48,12 +48,13 @@ class ArtistImage(_Fact):
 
 @dataclass(frozen=True)
 class KnownFacts:
-    """Song facts by track key, facts about artists no song ties to by folded name, and
-    artist photos by "service:id"."""
+    """Song facts by track key, facts about artists no song ties to by folded name, artist
+    photos by "service:id", and countries set by hand by folded name, which win."""
 
     songs: Mapping[str, SongFacts] = field(default_factory=dict)
     images: Mapping[str, ArtistImage] = field(default_factory=dict)
     artists: Mapping[str, ArtistFacts] = field(default_factory=dict)
+    countries: Mapping[str, str] = field(default_factory=dict)
 
 
 class SongFactsSource(Protocol):

@@ -57,6 +57,9 @@ def apply_facts(conn: Connection, facts: KnownFacts) -> None:
     for artist_id, name in conn.execute(CREDITED_ARTISTS).fetchall():
         if artist_id not in artists and (theirs := facts.artists.get(name_key(name))):
             artists[artist_id] = theirs
+        if country := facts.countries.get(name_key(name)):
+            known = artists.get(artist_id) or ArtistFacts(name=name)
+            artists[artist_id] = known.model_copy(update={"country": country})
     artists = merge_namesakes(conn, artists)
     for artist_id, theirs in artists.items():
         _set_artist(conn, artist_id, theirs, _image_of(theirs, facts.images))

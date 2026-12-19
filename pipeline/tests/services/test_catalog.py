@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pytest
 
+from audio_scraper.answers import Record
 from audio_scraper.catalog.facts import (
     FactSources,
     KnownFacts,
@@ -13,7 +14,7 @@ from audio_scraper.config import Settings
 from audio_scraper.domain.models import Track
 from audio_scraper.services import catalog as catalog_service
 from audio_scraper.services.catalog import catalog_and_facts, played_tracks, refresh_catalog
-from audio_scraper.storage import ARTIST_NAMES, MB_RECORDINGS, PLAYS, JsonStore
+from audio_scraper.storage import ARTIST_NAMES, MB_ARTISTS, MB_RECORDINGS, PLAYS, JsonStore
 from tests.factories import play, track
 from tests.fakes import FakeArtists, FakeDetails, NoFacts
 
@@ -75,6 +76,21 @@ async def test_offline_damaged_answers_keep_the_facts_loaded_before(settings: Se
     _, facts = await catalog_and_facts(settings, store, offline=True)
     assert facts is None
     assert damaged.read_text() == "{"
+
+
+async def test_the_artists_file_picks_musicbrainz_artists_and_sets_countries(
+    settings: Settings,
+) -> None:
+    JsonStore(settings.runs_dir / "x" / "1").write(PLAYS, [play("a", artist="Azra")])
+    azra = "0b6b1cb5-3b54-4e1f-9c39-a3c0c6a62d1c"
+    store = JsonStore(settings.catalog_dir)
+    artists: dict[str, Record | None] = {azra: {"id": azra, "country": "HR", "relations": []}}
+    store.write(MB_ARTISTS, artists)
+    settings.artists_file.write_text(f'[musicbrainz]\nAzra = "{azra}"\n[country]\nKojoti = "HR"\n')
+    _, facts = await catalog_and_facts(settings, store, offline=True)
+    assert facts is not None
+    assert facts.artists["azra"].country == "HR"
+    assert facts.countries == {"kojoti": "HR"}
 
 
 class CountingStore(JsonStore):

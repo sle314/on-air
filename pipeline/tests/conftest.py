@@ -25,6 +25,12 @@ def _no_retry_backoff() -> None:
     stamina.set_testing(True, attempts=3)
 
 
+@pytest.fixture(autouse=True)
+def _no_hand_set_artists(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Settings read from the environment would otherwise take the checked-in file."""
+    monkeypatch.setenv("AUDIO_SCRAPER_ARTISTS_FILE", str(tmp_path / "artists.toml"))
+
+
 @pytest.fixture
 def real_retries(monkeypatch: pytest.MonkeyPatch) -> Iterator[list[float]]:
     """Retries as configured in the code, with the waits recorded instead of slept."""

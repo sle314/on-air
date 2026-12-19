@@ -7,6 +7,7 @@ from typing import NamedTuple, Protocol
 import httpx
 
 from audio_scraper.catalog.facts import KnownFacts, gather_facts
+from audio_scraper.catalog.overrides import ArtistOverrides
 from audio_scraper.catalog.shazam import TrackDetailsError
 from audio_scraper.catalog.store import Catalog, fill_missing, read_catalog
 from audio_scraper.config import Settings
@@ -121,10 +122,12 @@ async def catalog_and_facts(
     """The catalog and outside facts for every played song; online, what is missing is
     fetched first. No facts while saved answers are damaged and not all asked again: facts
     drawn from part of them would clear the rest from the database."""
+    overrides = ArtistOverrides.load(settings.artists_file)
     if offline:
         catalog = read_catalog(store)
         tracks = map(catalog.track, played_tracks(settings))
-        facts = await gather_facts(tracks, catalog.credits, fact_sources(store, None))
+        sources = fact_sources(store, None, overrides.musicbrainz)
+        facts = await gather_facts(tracks, catalog.credits, sources)
         complete = False
     else:
         async with open_catalog(settings, store) as (details, artists, sources):
@@ -132,6 +135,7 @@ async def catalog_and_facts(
             catalog, refreshed = await refresh_catalog(store, played, details, artists)
             facts = await gather_facts(map(catalog.track, played), catalog.credits, sources)
         complete = refreshed and sources.complete
+    facts = replace(facts, countries=overrides.countries)
     if complete:
         _settle_damage(store)
         return catalog, facts
