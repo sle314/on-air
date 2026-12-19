@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { serveImages } from "./sections";
 
 const meta = (page: Page, attribute: "name" | "property", key: string) =>
   page.locator(`meta[${attribute}="${key}"]`).getAttribute("content");
@@ -58,5 +59,23 @@ test("robots and sitemaps guide crawlers, and headers keep browsers from guessin
   const home = await request.get("/");
   expect(home.headers()["x-content-type-options"]).toBe("nosniff");
   expect(home.headers()["x-frame-options"]).toBe("DENY");
+  expect(home.headers()["content-security-policy"]).toContain("object-src 'none'");
   expect(home.headers()["x-powered-by"]).toBeUndefined();
+});
+
+test("pages load, artwork and lists opened in place included, within their security policy", async ({
+  page,
+}) => {
+  const blocked: string[] = [];
+  page.on("console", (message) => {
+    if (message.text().includes("Content Security Policy")) blocked.push(message.text());
+  });
+  // Served here, never fetched, yet still checked against the policy as images from elsewhere.
+  await serveImages(page, "https://**");
+  await page.goto("/shows/sample-show");
+  await expect(page.locator('img[src^="https://"]').first()).toBeVisible();
+  await page.goto("/stats/highlights?show=sample-show");
+  await page.getByRole("button", { name: "in 2 episodes" }).first().click();
+  await expect(page.getByRole("dialog").getByRole("listitem").first()).toBeVisible();
+  expect(blocked).toEqual([]);
 });
