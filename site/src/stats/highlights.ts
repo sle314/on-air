@@ -113,15 +113,22 @@ export function decadeSongs(songs: SongStat[], start: number, limit: number): So
 
 /** The release year half the airings are older than, of the songs whose year is known. */
 export function typicalYear(songs: SongStat[]): number | null {
-  const dated = songs
-    .map((song) => ({ year: releaseYear(song), plays: song.plays }))
-    .filter((song): song is { year: number; plays: number } => song.year !== null)
-    .toSorted((a, b) => a.year - b.year);
-  const half = dated.reduce((sum, song) => sum + song.plays, 0) / 2;
+  return weightedMedian(
+    songs.flatMap((song) => {
+      const year = releaseYear(song);
+      return year === null ? [] : [{ value: year, weight: song.plays }];
+    }),
+  );
+}
+
+/** The value at least half the weight is at or below, or null for none. */
+export function weightedMedian(found: { value: number; weight: number }[]): number | null {
+  const sorted = found.toSorted((a, b) => a.value - b.value);
+  const half = sorted.reduce((sum, each) => sum + each.weight, 0) / 2;
   let seen = 0;
-  for (const song of dated) {
-    seen += song.plays;
-    if (seen >= half) return song.year;
+  for (const each of sorted) {
+    seen += each.weight;
+    if (seen >= half) return each.value;
   }
   return null;
 }
