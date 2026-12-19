@@ -126,7 +126,18 @@ export async function searchCountries(key: string): Promise<string[]> {
   cacheLoadedData("minutes");
   const found = await rows<{ country: string }>(sql`
     with ${creditedArtists},
-    matched as (select r.recording from recordings r where ${songMatches(key)})
+    matched as (select r.recording from recordings r where ${songMatches(key)}),
+    candidates as (
+        select c.recording, c.artist_id
+        from credited c
+        join artists ar on ar.id = c.artist_id
+        where ${artistMatches(key)}
+    ),
+    -- The airings view is asked once for every matching artist's songs, not once per artist.
+    aired as (
+        select distinct a.recording from airings a
+        where a.recording = any(array(select recording from candidates))
+    )
     select rc.country from recording_countries rc
     where rc.recording = any(array(
         select a.recording from airings a
@@ -134,12 +145,9 @@ export async function searchCountries(key: string): Promise<string[]> {
     ))
     union
     select ac.country from artist_countries ac
-    join artists ar on ar.id = ac.artist_id
-    where ${artistMatches(key)}
-      and exists (
-          select from airings a
-          where a.recording = any(array(select c.recording from credited c where c.artist_id = ar.id))
-      )`);
+    where ac.artist_id in (
+        select c.artist_id from candidates c join aired using (recording)
+    )`);
   return found.map((row) => row.country);
 }
 
