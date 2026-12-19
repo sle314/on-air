@@ -215,7 +215,7 @@ Settings can be overridden with `AUDIO_SCRAPER_*` environment variables or a `.e
 ## Site
 
 A Next.js app in `site/` that reads the database the pipeline loads; it never writes to it.
-Requires Node 24, as `.node-version` at the root says (CI reads it too).
+Requires Node 26, as `.node-version` at the root says (CI reads it too).
 
 ```sh
 cd site
@@ -349,9 +349,9 @@ connects, neither of which survives the pooled address.
 4. **Vercel:** import the repository with `site` as its root directory and these environment
    variables: `DATABASE_URL` (the site's login from step 3), `SITE_URL` (its public address),
    `REFRESH_TOKEN` (the value in `pipeline/.env.hosted`). The build reads the database, so it
-   needs them too. `site/vercel.json` installs and builds through corepack, which comes with
-   Node 24 (hence `"node": "24.x"`) and uses the pnpm that `package.json` names; Vercel's own
-   detection fell back to an old pnpm that can't read the lockfile.
+   needs them too. `site/vercel.json` installs and builds through a pinned corepack run with
+   npx (Node 26 no longer bundles it), which uses the pnpm that `package.json` names; Vercel's
+   own detection fell back to an old pnpm that can't read the lockfile.
 5. **Refreshing:** set `AUDIO_SCRAPER_SITE_URL` in `pipeline/.env.hosted` to the site's address;
    from then on each hosted load refreshes the site.
 6. **Deploys:** `.github/workflows/deploy.yml` deploys each push to `main` once its
@@ -365,7 +365,7 @@ connects, neither of which survives the pooled address.
    and `VERCEL_PROJECT_ID` (the project's Settings → General → Project ID). Do this
    before the first push that carries the workflow: otherwise GitHub creates the
    environment itself, with no branch limit, and the deploy fails for want of secrets.
-   Set the project's Node.js Version (Settings → Build and Deployment) to 24.x, as
+   Set the project's Node.js Version (Settings → Build and Deployment) to 26.x, as
    `engines` says.
    Before each build, a job of its own runs `audio-scraper migrate` against Neon, so a
    push that needs a new table or column doesn't wait for your next load. Give it the

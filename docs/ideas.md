@@ -145,7 +145,7 @@ moves to a plan in `docs/tasks/` and is crossed off here.
   - Migrations as their own step before a deploy.
   - A `LICENSE`, if the repository goes public (which licence is still to choose).
   - Pin tool versions at the root (e.g. a `mise.toml`): Node and uv aren't pinned today
-    (CI uses Node 24); Python is in `pipeline/.python-version`, pnpm in `package.json`.
+    (CI uses Node 26); Python is in `pipeline/.python-version`, pnpm in `package.json`.
   - Not needed while solo and without PRs: PR template, CODEOWNERS, a release robot.
 - Done 2026-12-18: the site deploys from GitHub Actions; MIT licence; Dependabot for security
   fixes only, with a week's wait on new releases (uv too, yt-dlp exempt); weekly CI;
