@@ -3,6 +3,7 @@ import {
   airedAlongside,
   airingsByYear,
   artistStats,
+  episodeEnds,
   episodeLinks,
   neighbours,
   playedTogether,
@@ -159,5 +160,29 @@ describe.skipIf(skipWithoutDatabase)("stats for a scope", () => {
       { recording: texasSun, episode: episodeId("2025-12-05"), plays: 2 },
     ]);
     expect(await airingsByYear({ show }, [])).toEqual([]);
+  });
+
+  it("counts the episodes each song opened and closed, by when its airing started", async () => {
+    const songs = await songStats({ show });
+    const named = new Map(songs.map((song) => [song.recording, `${song.artist} / ${song.title}`]));
+    const ends = (await episodeEnds({ show })).map(({ recording, opened, closed }) => [
+      named.get(recording),
+      opened,
+      closed,
+    ]);
+    expect(ends.toSorted()).toEqual(
+      [
+        ["!!! / Me and Giuliani Down by the School Yard", 1, 0],
+        ["Aretha Franklin / Somebody To Love", 0, 1],
+        ["Khruangbin & Leon Bridges / Texas Sun", 1, 0],
+        ["Nick Cave & The Bad Seeds / Red Right Hand", 0, 1],
+        ["Queen / Somebody To Love", 2, 0],
+        ["Queen / Somebody To Love (Live)", 1, 0],
+        ["Đorđe Balašević / Ne lomite mi bagrenje", 0, 1],
+        ["Цеца / Кукавица", 0, 2],
+      ].toSorted(),
+    );
+    expect(await episodeEnds({ show, from: "2026-02-13" })).toHaveLength(2);
+    expect(await episodeEnds({ show, episodes: [] })).toEqual([]);
   });
 });

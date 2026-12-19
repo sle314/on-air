@@ -246,3 +246,37 @@ export async function neighbours(
       .map(({ recording: r, count }) => ({ recording: r, count }));
   return { before: side("before"), after: side("after") };
 }
+
+/** How many episodes of a scope a song opened and closed. */
+export interface SongEnds {
+  recording: string;
+  opened: number;
+  closed: number;
+}
+
+/** The songs that opened or closed an episode of a scope, by when each airing started. */
+export async function episodeEnds(scope: StatsScope): Promise<SongEnds[]> {
+  "use cache";
+  cacheLoadedData();
+  return rows<SongEnds>(sql`
+    with ordered as (
+        select
+            a.recording,
+            row_number() over (
+                partition by a.episode_id order by a.start_s, a.recording
+            ) as from_start,
+            row_number() over (
+                partition by a.episode_id order by a.start_s desc, a.recording desc
+            ) as from_end
+        from airings a
+        where ${airingsIn(scope)}
+    )
+    select
+        recording,
+        count(*) filter (where from_start = 1)::int as opened,
+        count(*) filter (where from_end = 1)::int as closed
+    from ordered
+    where from_start = 1 or from_end = 1
+    group by recording
+    order by recording`);
+}
