@@ -292,7 +292,9 @@ test("each filter clears on its own, and offers to only while set", async ({ pag
   ).toHaveCount(0);
 });
 
-test("on a phone, the menu reaches stats and each dropdown opens and closes", async ({ page }) => {
+test("on a phone, the menu reaches stats, and dropdowns open within an unscrolling page", async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 375, height: 800 });
   await page.goto("/");
   const stats = page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Stats" });
@@ -301,10 +303,24 @@ test("on a phone, the menu reaches stats and each dropdown opens and closes", as
   await page.getByLabel("Show", { exact: true }).selectOption("sample-show");
   await expect(page.getByText("Counted from 5 analysed episodes")).toBeVisible();
 
+  const width = await page.evaluate(() => document.documentElement.clientWidth);
+  const noSidewaysScroll = () =>
+    page.evaluate(
+      () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+    );
+  expect(await noSidewaysScroll()).toBe(true);
   for (const button of ["All 5 episodes", "From any country", "Any genre"]) {
     await page.getByText(button, { exact: true }).filter({ visible: true }).click();
     const panel = page.locator("details[open] > div");
     await expect(panel).toBeVisible();
+    // The panel moves back on screen once it has opened and measured itself.
+    await expect
+      .poll(async () => {
+        const box = await panel.boundingBox();
+        return box !== null && box.x >= 0 && box.x + box.width <= width;
+      })
+      .toBe(true);
+    expect(await noSidewaysScroll()).toBe(true);
     await page.keyboard.press("Escape");
     await expect(panel).toBeHidden();
   }
