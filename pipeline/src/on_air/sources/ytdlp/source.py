@@ -136,10 +136,20 @@ class YtDlpSource:
     def _listed(self, info: Info) -> Episode | None:
         """One malformed entry must not cost the rest of the listing."""
         try:
-            return to_episode(info, self._first_seen)
+            return to_episode(_with_extractor(info), self._first_seen)
         except ValueError:
             LOG.warning("ytdlp_entry_malformed", extra={"id": info.get("id")}, exc_info=True)
             return None
+
+
+def _with_extractor(info: Info) -> Info:
+    """A flat entry may not name its extractor; the first that handles its address is the one
+    yt-dlp would use, so the episode gets the source it gets when looked up by that address."""
+    if text(info, "extractor_key") or text(info, "ie_key"):
+        return info
+    url = text(info, "webpage_url") or text(info, "url")
+    found = next((ie.ie_key() for ie in _EXTRACTORS if url and ie.suitable(url)), None)
+    return {**info, "ie_key": found} if found else info
 
 
 def _is_live(info: Info) -> bool:

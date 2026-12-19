@@ -118,6 +118,21 @@ async def test_a_channel_lists_videos_of_every_tab() -> None:
     ]
 
 
+async def test_an_entry_not_naming_its_extractor_gets_the_source_of_its_address() -> None:
+    entry: dict[str, JsonValue] = {
+        "id": "x",
+        "url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+        "upload_date": "20261204",
+    }
+
+    async def extract(url: str, *, flat: bool) -> Info:  # noqa: ARG001
+        return {"entries": [entry]}
+
+    listed = [e async for e in YtDlpSource(extract, UNTHROTTLED).account_episodes(CHANNEL)]
+    looked_up = await YtDlpSource(from_site, UNTHROTTLED).episode(VIDEO)
+    assert [episode.source for episode in listed] == [looked_up.source] == ["youtube"]
+
+
 async def test_a_playlist_listing_itself_is_followed_only_so_deep() -> None:
     loop = "https://www.youtube.com/playlist?list=loop"
     asked: list[str] = []
