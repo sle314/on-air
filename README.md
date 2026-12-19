@@ -285,8 +285,10 @@ site (search results only for minutes): give the site a `REFRESH_TOKEN` and the 
 same value in `AUDIO_SCRAPER_SITE_REFRESH_TOKEN`, with the site's address in
 `AUDIO_SCRAPER_SITE_URL`. `load` sends the token only over https or to localhost, and refuses
 an address with a user name or password in it. A load that cannot reach the site says so and
-exits with an error; pages then refresh within an hour, as they also do after the site
-restarts, which forgets a refresh.
+exits with an error; run it again once the site is reachable (`--offline` makes that quick),
+since pages otherwise keep their old data for up to 30 days. They keep it that long on
+purpose: on Vercel every render of a page is a billed ISR write, so a page is only rendered
+again after a load.
 Queries are plain SQL, so the pulled schema does not type them:
 the database tests, one or more per query, are what catch a query a migration breaks.
 
@@ -353,11 +355,17 @@ connects, neither of which survives the pooled address.
    npx (Node 26 no longer bundles it), which uses the pnpm that `package.json` names; Vercel's
    own detection fell back to an old pnpm that can't read the lockfile.
 5. **Refreshing:** set `AUDIO_SCRAPER_SITE_URL` in `pipeline/.env.hosted` to the site's address;
-   from then on each hosted load refreshes the site.
-6. **Deploys:** `.github/workflows/deploy.yml` deploys each push to `main` once its
-   checks pass (pipeline, site, Semgrep); Vercel's own Git deploys are off (`site/vercel.json`). If the newest
-   commit on `main` fails its checks, nothing deploys until a later push passes: an older
-   commit that passed doesn't go live in its place. In GitHub, add an environment
+   from then on each hosted load refreshes the site. A refresh makes every page render again
+   on its next visit, and each render whose page changed is a billed ISR write, so during a
+   backfill load the hosted database in batches (say once a day), not after every episode.
+6. **Deploys:** `.github/workflows/deploy.yml` checks each push to `main` (pipeline, site,
+   Semgrep) and deploys it once they pass, if the push changes what the site is built from
+   (`site/`, `.node-version` or the migrations; `scripts/deploy-is-current.sh`). A push of
+   docs or pipeline code alone leaves the live site as it is, since every deployment starts
+   Vercel's page cache empty and refilling it is billed. Vercel's own Git deploys are off
+   (`site/vercel.json`). If the newest commit changing the site fails its checks, nothing
+   deploys until a later push changing the site passes: an older commit that passed doesn't
+   go live in its place. In GitHub, add an environment
    `production` (Settings → Environments) limited to the `main` branch, and give it three
    secrets with `gh secret set <name> --env production`, which asks for the value:
    `VERCEL_TOKEN` (Vercel → Account Settings → Tokens, scoped to the team that owns the
@@ -379,13 +387,14 @@ connects, neither of which survives the pooled address.
    it only after that load. A migration stays applied even if its build fails, and there
    are no down-migrations: roll back only to a deployment that reads the current schema,
    and past a dropped column fix forward instead.
-7. **Page check:** once a build is live, the workflow opens every page in the sitemaps
+7. **Page check:** `gh workflow run pages` opens every page in the sitemaps
    (`site/scripts/check-pages.ts`) and fails if any errors, including those that fail after
    their 200 status has streamed. Only a sample of pages is built ahead, so this is where a
-   page broken by odd real data shows up, and it renders each page once for its first
-   visitor. Set the site's address as a repository variable with
-   `gh variable set SITE_URL`; without it the check is skipped with a warning. To check by
-   hand: `node site/scripts/check-pages.ts https://<site>`.
+   page broken by odd real data shows up. It runs only by hand, not after each deploy: it
+   renders every page, and each render on a new deployment is a billed ISR write, so run it
+   after a change that could break pages on real data. Set the site's address as a
+   repository variable with `gh variable set SITE_URL`; without it the check is skipped with
+   a warning. To check from your own computer: `node site/scripts/check-pages.ts https://<site>`.
 8. **Rate limit:** the lists that open in place (`/api/children`, `/api/highlights`) answer
    any address, so a script trying many could keep the database busy. In Vercel, the
    project's **Firewall → Configure → New Rule**: if **Request Path** starts with `/api/`,

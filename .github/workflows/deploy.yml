@@ -22,19 +22,21 @@ jobs:
     # A dispatch from another branch runs the checks and stops.
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    permissions: {}
+    permissions:
+      contents: read
     timeout-minutes: 5
     outputs:
       current: ${{ steps.head.outputs.current }}
     steps:
-      - name: Is this still the newest main?
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts
+      - name: Does this push change the site, and is it still the newest that does?
         id: head
-        run: &is-newest-main |
-          newest=$(git ls-remote --exit-code "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" refs/heads/main)
-          if [ "${newest%%[[:space:]]*}" = "$GITHUB_SHA" ]; then current=true; else current=false; fi
-          echo "current=$current" >> "$GITHUB_OUTPUT"
-      - if: steps.head.outputs.current != 'true'
-        run: echo "::notice::main has moved past this commit; its own run deploys it"
+        run: scripts/deploy-is-current.sh --changed
+        env:
+          BEFORE: ${{ github.event.before }}
   # Before the build, which reads the database. The site still live meanwhile meets the new
   # schema too, so a migration must keep the code before it working. A job of its own, so no
   # Python package it installs can touch the runner the Vercel token is used on.
@@ -77,8 +79,6 @@ jobs:
     runs-on: ubuntu-latest
     environment: production
     timeout-minutes: 20
-    outputs:
-      live: ${{ steps.built.outputs.current }}
     concurrency:
       group: deploy-production
       cancel-in-progress: false
@@ -86,9 +86,9 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           persist-credentials: false
-      - name: Is this still the newest main, after waiting for the deploy before it?
+      - name: Is this still the newest change to the site, after waiting for the deploy before it?
         id: head
-        run: *is-newest-main
+        run: scripts/deploy-is-current.sh
       - if: steps.head.outputs.current == 'true'
         uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
@@ -113,10 +113,10 @@ jobs:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
-      - name: Is this still the newest main, after the build?
+      - name: Is this still the newest change to the site, after the build?
         id: built
         if: steps.head.outputs.current == 'true'
-        run: *is-newest-main
+        run: scripts/deploy-is-current.sh
       - name: Put the build live
         if: steps.built.outputs.current == 'true'
         run: npx --yes vercel@69.4.0 promote "$DEPLOYMENT_URL" --yes
@@ -126,30 +126,3 @@ jobs:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
-      - if: steps.built.outputs.current != 'true'
-        run: echo "::notice::main has moved past this commit; its own run deploys it"
-  # Only a sample of pages is built ahead, so one broken by odd data fails on its first visit.
-  pages:
-    needs: deploy
-    if: needs.deploy.outputs.live == 'true'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-        with:
-          persist-credentials: false
-          sparse-checkout: site/scripts
-      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
-        with:
-          node-version-file: .node-version
-      - name: Open every page in the sitemaps
-        run: |
-          if [ -z "$SITE_URL" ]; then
-            echo "::warning::Set the repository variable SITE_URL to check the live pages"
-            exit 0
-          fi
-          node site/scripts/check-pages.ts "$SITE_URL"
-        env:
-          SITE_URL: ${{ vars.SITE_URL }}

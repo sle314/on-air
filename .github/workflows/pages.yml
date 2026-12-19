@@ -1,0 +1,32 @@
+name: pages
+
+# Run by hand (`gh workflow run pages`), not after each deploy: opening every page renders it,
+# and each render on a new deployment is a billed ISR write.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # Only a sample of pages is built ahead, so one broken by odd data fails on its first visit.
+  pages:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+          sparse-checkout: site/scripts
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version-file: .node-version
+      - name: Open every page in the sitemaps
+        run: |
+          if [ -z "$SITE_URL" ]; then
+            echo "::warning::Set the repository variable SITE_URL to check the live pages"
+            exit 0
+          fi
+          node site/scripts/check-pages.ts "$SITE_URL"
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
