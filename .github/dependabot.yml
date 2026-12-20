@@ -15,6 +15,9 @@ updates:
     open-pull-requests-limit: 0
     cooldown:
       default-days: 7
+  # The CLI runs as a native binary. Its JS fallback, @vercel/cli-support, installs only on
+  # rarer systems, never on CI, but its pinned packages fill the lockfile, so the overrides in
+  # package.json keep them patched. A new advisory there fails to update: raise its override.
   - package-ecosystem: npm
     directory: /.github/vercel
     schedule:
