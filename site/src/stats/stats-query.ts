@@ -20,7 +20,8 @@ export interface StatsQuery extends CountryFilter, SongFilter {
   recording: string | null;
 }
 
-/** Longer than any artist, song or genre name; anything longer is cut, never an error. */
+/** Longer than any artist, song or genre name, or a search for one; anything longer is cut,
+ * never an error. */
 const MAX_NAME_LENGTH = 200;
 
 const MAX_PICKED = 500;
@@ -52,6 +53,7 @@ export function parseStatsQuery(raw: SearchParams): StatsQuery {
     song: focusOf(raw, "song"),
     artistId: id(values(raw, "aid")[0]),
     recording: focusOf(raw, "recording"),
+    search: focusOf(raw, "q"),
     genres: named(raw, "genre"),
     releasedFrom,
     releasedTo,
@@ -83,6 +85,7 @@ export function scopeParams(scope: ScopeFields): URLSearchParams {
   if (scope.from) search.set("from", scope.from);
   if (scope.to) search.set("to", scope.to);
   for (const id of scope.episodes ?? []) search.append("e", String(id));
+  if (scope.search) search.set("q", scope.search);
   for (const genre of scope.genres ?? []) search.append("genre", genre);
   if (scope.releasedFrom != null) search.set("rfrom", String(scope.releasedFrom));
   if (scope.releasedTo != null) search.set("rto", String(scope.releasedTo));

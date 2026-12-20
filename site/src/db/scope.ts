@@ -7,15 +7,22 @@ export interface StatsScope {
   episodes?: number[];
 }
 
-/** What a song must be to count: of one of the genres when any are named, and released
- * within the years when either end is set. */
+/** What a song must be to count: matching the search when there is one, of one of the genres
+ * when any are named, and released within the years when either end is set. */
 export interface SongFilter {
+  /** Words that its title, artists, label or genre must hold between them, as typed. */
+  search: string | null;
   genres: string[];
   releasedFrom: number | null;
   releasedTo: number | null;
 }
 
-export const ANY_SONG: SongFilter = { genres: [], releasedFrom: null, releasedTo: null };
+export const ANY_SONG: SongFilter = {
+  search: null,
+  genres: [],
+  releasedFrom: null,
+  releasedTo: null,
+};
 
 /** What an opened row's children are kept to: the episodes its list counts and, on the stats
  * page, the songs its filters keep, so a row and what it opens to agree. */

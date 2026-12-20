@@ -179,8 +179,11 @@
       "episodes": "Count every episode",
       "countries": "Clear countries",
       "genres": "Clear genres",
-      "released": "Clear release years"
+      "released": "Clear release years",
+      "search": "Clear the search"
     },
+    "search": "Search",
+    "searchPlaceholder": "Artist, song, label, genre",
     "releasedFrom": "From",
     "releasedTo": "To",
     "releasedFromLabel": "Released from",
@@ -192,6 +195,7 @@
       "episodes": "{count, plural, one {# picked episode} other {# picked episodes}}",
       "released": "{range, select, both {Released {from}–{to}} from {Released from {from}} other {Released until {to}}}",
       "artist": "By {name}",
+      "search": "“{text}”",
       "remove": "Remove {filter}",
       "removeArtist": "Remove the artist {name}",
       "clearAll": "Clear all"

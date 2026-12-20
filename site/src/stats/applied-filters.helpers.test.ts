@@ -32,6 +32,7 @@ describe("appliedFilters", () => {
   it("names each set filter in the order of the form, and nothing while only the show is picked", () => {
     expect(applied({})).toEqual({ filters: [], clearAllHref: null });
     const set = applied({
+      q: "love",
       from: "2026-01-01",
       to: "2026-02-13",
       e: ["1", "2"],
@@ -41,6 +42,7 @@ describe("appliedFilters", () => {
       rto: "1990",
     });
     expect(set.filters.map((filter) => filter.text)).toEqual([
+      "“love”",
       "From Jan 1, 2026",
       "Until Feb 13, 2026",
       "2 picked episodes",
@@ -49,7 +51,7 @@ describe("appliedFilters", () => {
       "Rock",
       "Released 1985–1990",
     ]);
-    expect(set.filters[4]?.removeLabel).toBe("Remove Pop");
+    expect(set.filters[5]?.removeLabel).toBe("Remove Pop");
     expect(applied({ rfrom: "1985" }).filters[0]?.text).toBe("Released from 1985");
     expect(applied({ rto: "1990" }).filters[0]?.text).toBe("Released until 1990");
   });

@@ -200,6 +200,52 @@ test("a date typed key by key applies once whole, and Back restores the filters 
   await expect(page.getByText("Counted from 5 analysed episodes")).toBeVisible();
 });
 
+test("the search narrows the lists and the artist and song fields as it is typed, and one Back undoes it", async ({
+  page,
+}) => {
+  await page.goto("/stats?show=sample-show");
+  const songs = section(page, "Most played songs");
+  const artists = section(page, "Most played artists");
+  await expect(songs.getByRole("link", { name: "Red Right Hand" }).first()).toBeVisible();
+  const search = page.getByRole("searchbox", { name: "Search", exact: true });
+  const offered = (field: Locator) =>
+    field.evaluate((input: HTMLInputElement) =>
+      Array.from(input.list?.options ?? [], (option) => option.value),
+    );
+
+  const visited = trackNavigations(page);
+  await search.pressSequentially("SOMEBODY", { delay: 30 });
+  await expect(page).toHaveURL(/\/stats\?show=sample-show&q=SOMEBODY$/);
+  await expect(songs.getByRole("listitem")).toHaveCount(3);
+  await expect(artists.getByRole("listitem")).toHaveCount(2);
+  await expect(artists.getByRole("link", { name: "Aretha Franklin" }).first()).toBeVisible();
+  await expect(page.getByRole("list", { name: "Filters in use" })).toContainText("“SOMEBODY”");
+  // Each pause of typing loads its results once; the letters before it are never sent alone.
+  expect(visited).toHaveLength(1);
+
+  const artist = page.getByLabel("Artist", { exact: true });
+  const song = page.getByLabel("Song", { exact: true });
+  await artist.focus();
+  await expect.poll(() => offered(artist)).toEqual(["Aretha Franklin", "Queen"]);
+  await song.focus();
+  await expect.poll(() => offered(song)).toHaveLength(3);
+
+  await search.focus();
+  await search.evaluate((input: HTMLInputElement) =>
+    input.setSelectionRange(input.value.length, input.value.length),
+  );
+  await search.pressSequentially(" live", { delay: 30 });
+  await expect(page).toHaveURL(/q=SOMEBODY\+live/);
+  await expect(songs.getByRole("listitem")).toHaveCount(1);
+  await expect(search).toHaveValue("SOMEBODY live");
+
+  // Typing on replaced the search's entry, so one Back goes to the page before it.
+  await page.goBack();
+  await expect(page).toHaveURL(/\/stats\?show=sample-show$/);
+  await expect(search).toHaveValue("");
+  await expect(songs.getByRole("link", { name: "Red Right Hand" }).first()).toBeVisible();
+});
+
 test("results stay in view, marked busy, while the next ones load", async ({ page }) => {
   await page.goto("/stats?show=sample-show");
   const results = page.locator("[aria-busy]", {

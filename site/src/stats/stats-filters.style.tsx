@@ -75,6 +75,29 @@ export function ShowSelectArrow() {
   );
 }
 
+export function SearchFilterField({
+  id,
+  defaultValue,
+  placeholder,
+}: {
+  id: string;
+  defaultValue: string;
+  placeholder: string;
+}) {
+  return (
+    <Input
+      type="search"
+      id={id}
+      name="q"
+      enterKeyHint="search"
+      autoComplete="off"
+      defaultValue={defaultValue}
+      placeholder={placeholder}
+      className="w-64 max-w-full"
+    />
+  );
+}
+
 export function YearField({
   name,
   defaultValue,

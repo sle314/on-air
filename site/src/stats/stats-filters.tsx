@@ -21,6 +21,7 @@ import {
   FilterFieldHead,
   FilterFieldLabel,
   FilterFieldName,
+  SearchFilterField,
   ShowSelectArrow,
   ShowSelectBox,
   ShowSelectField,
@@ -82,6 +83,14 @@ export function ShowSelect({
       </ShowSelectField>
       <ShowSelectArrow />
     </ShowSelectBox>
+  );
+}
+
+/** Words to find in the songs' titles, artists, labels and genres, applied as they're typed;
+ * not keyed by its value, which would reset it mid-word when the last pause's results land. */
+export function SearchInput({ value, placeholder }: { value: string | null; placeholder: string }) {
+  return (
+    <SearchFilterField id="stats-search" defaultValue={value ?? ""} placeholder={placeholder} />
   );
 }
 

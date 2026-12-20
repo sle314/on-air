@@ -42,6 +42,7 @@ function scopeOf(search: URLSearchParams, show: number | undefined): ChildScope 
     from: query.from ?? undefined,
     to: query.to ?? undefined,
     episodes: query.episodes ?? undefined,
+    search: query.search,
     genres: query.genres,
     releasedFrom: query.releasedFrom,
     releasedTo: query.releasedTo,

@@ -105,6 +105,7 @@ describe("the show's tabs", () => {
     expect(showSongsPageView(show, t).toRow(song, range).node?.scope).toEqual({
       show: 1,
       from: "2026-01-01",
+      search: null,
       genres: [],
       releasedFrom: null,
       releasedTo: null,

@@ -12,6 +12,7 @@ const unset = {
   song: null,
   artistId: null,
   recording: null,
+  search: null,
   genres: [],
   releasedFrom: null,
   releasedTo: null,
@@ -33,6 +34,8 @@ describe("parseStatsQuery", () => {
     expect(
       parseStatsQuery({ show: "", from: "2026-02-30", to: "soon", e: ["0", "x", "-1"] }),
     ).toEqual(unset);
+    expect(parseStatsQuery({ q: "  ljubav " }).search).toBe("ljubav");
+    expect(parseStatsQuery({ q: "   " }).search).toBeNull();
     expect(parseStatsQuery({ artist: "  Azra ", song: "  " })).toMatchObject({
       artist: "Azra",
       song: null,

@@ -5,7 +5,7 @@ import { type Picked, songLabel } from "@/stats/focus";
 import { type StatsQuery, type StatsTab, statsHref } from "@/stats/stats-query";
 
 export type AppliedMessage =
-  `stats.applied.${"from" | "to" | "episodes" | "released" | "artist" | "remove" | "removeArtist"}`;
+  `stats.applied.${"from" | "to" | "episodes" | "released" | "artist" | "search" | "remove" | "removeArtist"}`;
 
 type AppliedText = Translate<AppliedMessage>;
 
@@ -20,6 +20,7 @@ const CLEARED: Partial<StatsQuery> = {
   from: null,
   to: null,
   episodes: null,
+  search: null,
   countries: [],
   except: false,
   genres: [],
@@ -56,6 +57,8 @@ export function appliedFilters(
   const artist = picked.artist?.name ?? query.artist;
   const song = picked.song ? songLabel(picked.song) : query.song;
   const filters = [
+    query.search &&
+      filter("search", t("stats.applied.search", { text: query.search }), { search: null }),
     query.from &&
       filter("from", t("stats.applied.from", { date: airDate(query.from) }), { from: null }),
     query.to && filter("to", t("stats.applied.to", { date: airDate(query.to) }), { to: null }),

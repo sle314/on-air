@@ -19,6 +19,7 @@ import {
   EpisodePicker,
   FilterField,
   GenrePicker,
+  SearchInput,
   ShowSelect,
   YearInput,
 } from "@/stats/stats-filters";
@@ -115,6 +116,9 @@ async function StatsView({ searchParams, tab }: Props) {
                 picked={request.show.slug}
                 placeholder={t("stats.selectShow")}
               />
+            </FilterField>
+            <FilterField id="stats-search" label={t("stats.search")} clear={view.searchClear}>
+              <SearchInput value={data.query.search} placeholder={t("stats.searchPlaceholder")} />
             </FilterField>
             <FilterField id="stats-from" label={t("stats.from")} clear={view.fromClear}>
               <DateField

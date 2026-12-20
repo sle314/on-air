@@ -1,19 +1,43 @@
 import type { SongFilter } from "@/db/scope";
 import { locale } from "@/i18n/index";
+import { nameKey } from "@/search/fold";
 import { releaseYear } from "@/stats/highlights";
 import type { ArtistStat, SongStat } from "@/stats/queries";
 
+type Searched = Pick<SongStat, "title" | "artist" | "artists" | "label" | "genre">;
+
 export const filtersSongs = (filter: SongFilter) =>
-  filter.genres.length > 0 || filter.releasedFrom !== null || filter.releasedTo !== null;
+  filter.search !== null ||
+  filter.genres.length > 0 ||
+  filter.releasedFrom !== null ||
+  filter.releasedTo !== null;
+
+/** The search's words, each to be found somewhere in what a song is called and who made it,
+ * however it was accented or cased: "queen live" finds Queen's live takes. */
+export function searchWords(search: string | null): string[] {
+  return search === null ? [] : nameKey(search).split(" ").filter(Boolean);
+}
+
+export function matchesSearch(song: Searched, words: string[]): boolean {
+  if (words.length === 0) return true;
+  const found = nameKey(
+    [song.title, song.artist, ...song.artists.map((one) => one.name), song.label, song.genre]
+      .filter(Boolean)
+      .join(" "),
+  );
+  return words.every((word) => found.includes(word));
+}
 
 /** The songs a filter keeps; a song with no known year is left out once years are set. */
-export function keptSongs<Song extends Pick<SongStat, "genre" | "firstReleased">>(
+export function keptSongs<Song extends Searched & Pick<SongStat, "firstReleased">>(
   songs: Song[],
   filter: SongFilter,
 ): Song[] {
   if (!filtersSongs(filter)) return songs;
+  const words = searchWords(filter.search);
   const genres = new Set(filter.genres);
   return songs.filter((song) => {
+    if (!matchesSearch(song, words)) return false;
     if (genres.size > 0 && !(song.genre !== null && genres.has(song.genre))) return false;
     if (filter.releasedFrom === null && filter.releasedTo === null) return true;
     const year = releaseYear(song);

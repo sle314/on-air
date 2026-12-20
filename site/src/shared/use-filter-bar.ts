@@ -1,6 +1,6 @@
 import { useRouter } from "next/navigation";
 import { type FormEvent, useCallback, useEffect, useRef, useTransition } from "react";
-import { filterQuery, typed, whole } from "@/shared/filter-bar.helpers";
+import { filterQuery, SEARCH_PAUSE_MS, searching, typed, whole } from "@/shared/filter-bar.helpers";
 import { withQuery } from "@/shared/urls";
 
 export function useFilterBar(action: string, clearsOnChange: Record<string, string[]>) {
@@ -8,6 +8,8 @@ export function useFilterBar(action: string, clearsOnChange: Record<string, stri
   const [pending, startTransition] = useTransition();
   const form = useRef<HTMLFormElement>(null);
   const applied = useRef("");
+  const pause = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const unapplied = useRef(false);
 
   const queryOf = useCallback((drop: string[] = []) => {
     const element = form.current;
@@ -19,11 +21,15 @@ export function useFilterBar(action: string, clearsOnChange: Record<string, stri
   }, []);
 
   const apply = useCallback(
-    (drop: string[] = []) => {
+    (drop: string[] = [], typing = false) => {
+      clearTimeout(pause.current);
+      unapplied.current = false;
       const query = queryOf(drop);
       if (query === applied.current) return;
+      // Typing on in a search already applied replaces it, so Back skips each pause.
+      const how = typing && searching(applied.current) ? "replace" : "push";
       applied.current = query;
-      startTransition(() => router.push(withQuery(action, query), { scroll: false }));
+      startTransition(() => router[how](withQuery(action, query), { scroll: false }));
     },
     [action, queryOf, router],
   );
@@ -35,6 +41,13 @@ export function useFilterBar(action: string, clearsOnChange: Record<string, stri
     const element = form.current;
     if (element && !pending) {
       applied.current = filterQuery(renderedEntries(element), [], () => false);
+      // Back or a removed filter changes what a search field holds. Its own results leave it
+      // be, a space typed after the last word included, as do letters not yet applied.
+      for (const field of element.querySelectorAll<HTMLInputElement>("input[type=search]")) {
+        if (!unapplied.current && field.value.trim() !== field.defaultValue) {
+          field.value = field.defaultValue;
+        }
+      }
     }
   });
 
@@ -56,11 +69,22 @@ export function useFilterBar(action: string, clearsOnChange: Record<string, stri
     const toggled = (event: Event) => {
       if (event.target instanceof HTMLDetailsElement && !event.target.open) apply();
     };
+    const input = (event: Event) => {
+      const field = event.target;
+      if (field instanceof HTMLInputElement && field.type === "search") {
+        clearTimeout(pause.current);
+        unapplied.current = true;
+        pause.current = setTimeout(() => apply([], true), SEARCH_PAUSE_MS);
+      }
+    };
+    element.addEventListener("input", input);
     element.addEventListener("change", changed);
     element.addEventListener("focusout", left);
     // A details' toggle doesn't bubble, so it's caught on the way down.
     element.addEventListener("toggle", toggled, true);
     return () => {
+      clearTimeout(pause.current);
+      element.removeEventListener("input", input);
       element.removeEventListener("change", changed);
       element.removeEventListener("focusout", left);
       element.removeEventListener("toggle", toggled, true);

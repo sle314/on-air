@@ -120,6 +120,7 @@ export interface ArtistSong extends SongSummary {
   /** The earliest known release: "1985", "1985-05" or "1985-05-12". */
   firstReleased: string | null;
   genre: string | null;
+  label: string | null;
 }
 
 /** An artist's songs, most played first, counted over the episodes of `scope`. */
@@ -132,6 +133,7 @@ export async function artistSongs(artistId: number, scope: StatsScope = {}): Pro
         ${SONG_COLUMNS},
         ${FIRST_RELEASED},
         display.genre,
+        display.label,
         count(*)::int as plays,
         max(${airDate("e")})::text as "lastAired"
     from credited c

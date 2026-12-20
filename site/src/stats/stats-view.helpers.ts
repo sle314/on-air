@@ -1,5 +1,5 @@
 import { type CountryText, namedCountries } from "@/countries/names";
-import type { PickedSongs } from "@/db/scope";
+import { ANY_SONG, type PickedSongs } from "@/db/scope";
 import { anyOfList } from "@/i18n/format";
 import type { Translate } from "@/i18n/index";
 import { artistRow, type RowMessage, songRow } from "@/list/rows";
@@ -12,7 +12,7 @@ import { findPicked, type Picked, songsBy } from "@/stats/focus";
 import { highlightsInput } from "@/stats/highlights-input";
 import { panelBase } from "@/stats/panel-request";
 import type { ArtistStat, SongStat } from "@/stats/queries";
-import { artistsOfSongs, filtersSongs, genresOf } from "@/stats/song-filter";
+import { artistsOfSongs, filtersSongs, genresOf, keptSongs } from "@/stats/song-filter";
 import type { StatsData } from "@/stats/stats-data";
 import {
   parseStatsQuery,
@@ -27,7 +27,7 @@ export const CLEARS_ON_CHANGE = { show: ["e", "artist", "song"] };
 
 type StatsText = Translate<
   | RowMessage
-  | `stats.clear.${"from" | "to" | "episodes" | "countries" | "genres" | "released"}`
+  | `stats.clear.${"from" | "to" | "episodes" | "countries" | "genres" | "released" | "search"}`
   | AppliedMessage
   | "stats.pickedEpisodes"
   | "stats.allEpisodes"
@@ -102,6 +102,7 @@ export function statsView({
     show: show.id,
     scope: {
       ...data.counted,
+      search: query.search,
       genres: query.genres,
       releasedFrom: query.releasedFrom,
       releasedTo: query.releasedTo,
@@ -158,7 +159,8 @@ export function statsView({
           }
         : null,
     genres: {
-      options: genresOf(scopeSongs),
+      // Narrowed by the search alone, so ticking one genre doesn't hide the others.
+      options: genresOf(keptSongs(scopeSongs, { ...ANY_SONG, search: query.search })),
       summary:
         query.genres.length === 0
           ? t("stats.anyGenre")
@@ -167,6 +169,9 @@ export function statsView({
             : t("stats.genresPicked", { count: query.genres.length }),
       clear: { href: without({ genres: [] }), label: t("stats.clear.genres") },
     },
+    searchClear: query.search
+      ? { href: without({ search: null }), label: t("stats.clear.search") }
+      : undefined,
     releasedClear:
       query.releasedFrom !== null || query.releasedTo !== null
         ? {

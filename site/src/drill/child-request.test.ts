@@ -31,7 +31,7 @@ describe("parseChildRequest", () => {
       parseChildRequest(
         "artist",
         "12",
-        search("show=3&from=2026-01-01&e=9&e=4&genre=Rock&rfrom=1970&junk=1"),
+        search("show=3&from=2026-01-01&e=9&e=4&q=azra&genre=Rock&rfrom=1970&junk=1"),
       ),
     ).toEqual({
       kind: "artist",
@@ -40,6 +40,7 @@ describe("parseChildRequest", () => {
         show: 3,
         from: "2026-01-01",
         episodes: [4, 9],
+        search: "azra",
         genres: ["Rock"],
         releasedFrom: 1970,
         releasedTo: null,
@@ -52,13 +53,14 @@ describe("parseChildRequest", () => {
       show: 3,
       to: "2026-06-30",
       episodes: [4],
+      search: "love song",
       genres: ["Rock"],
       releasedFrom: null,
       releasedTo: 1989,
     };
     const url = new URL(childrenUrl({ kind: "song", id: 1, scope }), "http://localhost");
     expect(url.pathname + url.search).toBe(
-      "/api/children/song/1?show=3&to=2026-06-30&e=4&genre=Rock&rto=1989",
+      "/api/children/song/1?show=3&to=2026-06-30&e=4&q=love+song&genre=Rock&rto=1989",
     );
     expect(parseChildRequest("song", "1", url.searchParams)?.scope).toEqual(scope);
     expect(childrenUrl({ kind: "song", id: 1 })).toBe("/api/children/song/1");

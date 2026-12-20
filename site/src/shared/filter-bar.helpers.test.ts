@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { filterQuery, typed, whole } from "@/shared/filter-bar.helpers";
+import { filterQuery, searching, typed, whole } from "@/shared/filter-bar.helpers";
 
 describe("typed", () => {
   it("is a date or a year", () => {
@@ -39,5 +39,12 @@ describe("filterQuery", () => {
     expect(filterQuery(entries, [], never)).toBe("show=the-show&genre=rock&genre=jazz&rfrom=19");
     expect(filterQuery(entries, ["genre"], (name) => name === "rfrom")).toBe("show=the-show");
     expect(filterQuery([["photo", new File([], "x.png")]], [], never)).toBe("");
+  });
+});
+
+describe("searching", () => {
+  it("is a query holding a search", () => {
+    expect(searching("show=a&q=love")).toBe(true);
+    expect(searching("show=a")).toBe(false);
   });
 });
