@@ -5,6 +5,7 @@ import {
   focusHref,
   named,
   songPick,
+  suggestions,
 } from "@/stats/focus-picker.helpers";
 
 const choices = (picked: Partial<FocusChoices> = {}): FocusChoices => ({
@@ -79,5 +80,21 @@ describe("focusHref", () => {
       `${page}?artist=${encodeURIComponent("Балашевић")}`,
       `${page}?show=a`,
     ]);
+  });
+});
+
+describe("suggestions", () => {
+  const names = ["Azra", "Električni Orgazam", "Haustor", "Idoli", "Šarlo Akrobata"];
+
+  it("offers the names holding what is typed, ignoring case and accents", () => {
+    expect(suggestions(names, "  ORG")).toEqual(["Električni Orgazam"]);
+    expect(suggestions(names, "sarlo")).toEqual(["Šarlo Akrobata"]);
+    expect(suggestions(names, "Šarlo")).toEqual(["Šarlo Akrobata"]);
+    expect(suggestions(names, "zz")).toEqual([]);
+  });
+
+  it("offers no more than its limit, from the start of the list while nothing is typed", () => {
+    expect(suggestions(names, "", 2)).toEqual(["Azra", "Električni Orgazam"]);
+    expect(suggestions(names, "a", 3)).toEqual(["Azra", "Električni Orgazam", "Haustor"]);
   });
 });

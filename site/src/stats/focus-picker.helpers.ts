@@ -57,5 +57,23 @@ export function focusHref(href: string, pick: FocusPick): string {
   return query ? `${href}${href.includes("?") ? "&" : "?"}${query}` : href;
 }
 
+/** Chrome on Android freezes on a list of thousands; any more than this is narrowed by typing. */
+export const MAX_SUGGESTIONS = 50;
+
+const loose = (text: string) =>
+  text.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase(locale);
+
+/** The names a field offers for what is typed in it: those holding it, ignoring case and
+ * accents, so never fewer than the browser would show itself, and at most `limit`. */
+export function suggestions(options: string[], typed: string, limit = MAX_SUGGESTIONS): string[] {
+  const wanted = loose(typed.trim());
+  const found: string[] = [];
+  for (const option of options) {
+    if (found.length === limit) break;
+    if (loose(option).includes(wanted)) found.push(option);
+  }
+  return found;
+}
+
 /** The artist field's id, where "Clear both" leaves focus once its own button has gone. */
 export const ARTIST_FIELD_ID = "stats-artist";

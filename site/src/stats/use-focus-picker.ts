@@ -15,6 +15,7 @@ import {
   type FocusPick,
   focusHref,
   songPick,
+  suggestions,
 } from "@/stats/focus-picker.helpers";
 
 export function useFocusPicker(choices: FocusChoices, href: string) {
@@ -75,12 +76,15 @@ export function useFocusPicker(choices: FocusChoices, href: string) {
 
 export function useNameInput(
   id: string,
+  value: string,
+  options: string[],
   onChange: (value: string, picked: boolean) => void,
   onEnter: () => void,
   onClear: () => void,
 ) {
   // Thousands of names: their options stay out of the page's markup until the field is used.
   const [used, setUsed] = useState(false);
+  const offered = useMemo(() => (used ? suggestions(options, value) : []), [used, options, value]);
   const fieldRef = useRef<HTMLInputElement>(null);
   // A field focused before hydration missed its focus event.
   useEffect(() => {
@@ -89,7 +93,7 @@ export function useNameInput(
   return {
     fieldRef,
     optionsId: `${id}-options`,
-    used,
+    offered,
     markUsed: () => setUsed(true),
     // The clear button goes once the field is empty, so focus moves to the field, not the page.
     clear: () => {

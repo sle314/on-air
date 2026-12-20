@@ -117,12 +117,12 @@ function NameInput({
   const {
     fieldRef,
     optionsId,
-    used,
+    offered,
     markUsed,
     change,
     keyDown,
     clear: clearField,
-  } = useNameInput(id, onChange, onEnter, onClear);
+  } = useNameInput(id, value, options, onChange, onEnter, onClear);
   return (
     <NameInputBox>
       <NameLabel htmlFor={id}>{label}</NameLabel>
@@ -141,7 +141,9 @@ function NameInput({
         />
         {value && <ClearFieldButton label={clear} onClick={clearField} />}
         <datalist id={optionsId}>
-          {used && options.map((option) => <option key={option} value={option} />)}
+          {offered.map((option) => (
+            <option key={option} value={option} />
+          ))}
         </datalist>
       </NameFieldBox>
     </NameInputBox>
