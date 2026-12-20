@@ -61,24 +61,31 @@ export function focusFieldView(
     ...(picked.unknown.artist && query.artist ? [query.artist] : []),
     ...(picked.unknown.song && query.song ? [query.song] : []),
   ];
+  const artistNames = [
+    ...new Set(
+      artists
+        .toSorted((a, b) => b.plays - a.plays || byName(a.name, b.name))
+        .map((each) => each.name),
+    ),
+  ];
+  const { search } = query;
   return {
     artist,
     song,
-    artists: [
-      ...new Set(
-        artists
-          .toSorted((a, b) => b.plays - a.plays || byName(a.name, b.name))
-          .map((each) => each.name),
-      ),
-    ],
+    artists: artistNames,
     songs: songOptions,
     songArtists: artists.filter((each) => songKeys.has(each.nameKey)).map((each) => each.name),
     href: statsHref({ ...query, artist: null, song: null }, tab),
     text: {
       artist: t("artist"),
       song: t("song"),
-      artistPlaceholder: t("artistPlaceholder"),
-      songPlaceholder: t("songPlaceholder"),
+      // A search cuts both lists short; saying so tells a short list from missing names.
+      artistPlaceholder: search
+        ? t("artistsMatch", { count: artistNames.length, search })
+        : t("artistPlaceholder"),
+      songPlaceholder: search
+        ? t("songsMatch", { count: songOptions.length, search })
+        : t("songPlaceholder"),
       clearArtist: t("clearArtist"),
       clearSong: t("clearSong"),
       clearBoth: t("clear"),

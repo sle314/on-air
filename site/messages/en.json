@@ -288,6 +288,8 @@
       "song": "Song",
       "artistPlaceholder": "Any artist",
       "songPlaceholder": "Any song",
+      "artistsMatch": "{count, plural, =0 {No artists match} one {# artist matches} other {# artists match}} “{search}”",
+      "songsMatch": "{count, plural, =0 {No songs match} one {# song matches} other {# songs match}} “{search}”",
       "clearArtist": "Clear artist",
       "clearSong": "Clear song",
       "clear": "Clear both",

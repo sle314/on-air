@@ -107,6 +107,18 @@ describe("focusFieldView", () => {
     expect(field({ artist: "azra" }, artists, "played").href).toBe("/stats?show=sample-show");
   });
 
+  it("says in its fields how many names a search leaves", () => {
+    expect(field({}).text).toMatchObject({
+      artistPlaceholder: "Any artist",
+      songPlaceholder: "Any song",
+    });
+    expect(field({ q: "love" }).text).toMatchObject({
+      artistPlaceholder: "2 artists match “love”",
+      songPlaceholder: "3 songs match “love”",
+    });
+    expect(field({ q: "love" }, [azra]).text.artistPlaceholder).toBe("1 artist matches “love”");
+  });
+
   it("says which asked-for names didn't air", () => {
     const view = field({ artist: "Nobody", song: "Nothing" });
     expect(view.missing.map((missing) => missing.name)).toEqual(["Nobody", "Nothing"]);

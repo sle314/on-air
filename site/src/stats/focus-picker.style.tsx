@@ -46,7 +46,7 @@ export function NameField({
   forSongs: boolean;
 }) {
   return (
-    <Input {...props} className={forSongs ? "w-80 max-w-full pr-8" : "w-56 max-w-full pr-8"} />
+    <Input {...props} className={forSongs ? "w-80 max-w-full pr-8" : "w-64 max-w-full pr-8"} />
   );
 }
 
