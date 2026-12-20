@@ -4,3 +4,7 @@ allowBuilds:
   esbuild: true
   sharp: false
   unrs-resolver: false
+# drizzle-kit pins esbuild 0.18 (through @esbuild-kit) and 0.25, both under advisories that
+# Dependabot can't fix within those pins.
+overrides:
+  esbuild: 0.28.2
