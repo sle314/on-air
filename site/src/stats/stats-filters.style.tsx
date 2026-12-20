@@ -93,7 +93,8 @@ export function SearchFilterField({
       autoComplete="off"
       defaultValue={defaultValue}
       placeholder={placeholder}
-      className="w-64 max-w-full"
+      // The filter's own clear link above it is the one way to empty it, as on every filter.
+      className="w-64 max-w-full [&::-webkit-search-cancel-button]:appearance-none"
     />
   );
 }
