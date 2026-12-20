@@ -226,7 +226,8 @@ test("the search narrows the lists and the artist and song fields as it is typed
   const artist = page.getByLabel("Artist", { exact: true });
   const song = page.getByLabel("Song", { exact: true });
   await artist.focus();
-  await expect.poll(() => offered(artist)).toEqual(["Aretha Franklin", "Queen"]);
+  // Most played first.
+  await expect.poll(() => offered(artist)).toEqual(["Queen", "Aretha Franklin"]);
   await song.focus();
   await expect.poll(() => offered(song)).toHaveLength(3);
 

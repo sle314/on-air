@@ -57,14 +57,16 @@ export function focusHref(href: string, pick: FocusPick): string {
   return query ? `${href}${href.includes("?") ? "&" : "?"}${query}` : href;
 }
 
-/** Chrome on Android freezes on a list of thousands; any more than this is narrowed by typing. */
-export const MAX_SUGGESTIONS = 50;
+/** Chrome on Android freezes on a list of thousands, and a phone shows a few at a time; any
+ * more than this is narrowed by typing. */
+export const MAX_SUGGESTIONS = 20;
 
 const loose = (text: string) =>
   text.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase(locale);
 
-/** The names a field offers for what is typed in it: those holding it, ignoring case and
- * accents, so never fewer than the browser would show itself, and at most `limit`. */
+/** The names a field offers for what is typed in it, in the order given: those holding it,
+ * ignoring case and accents, so never fewer than the browser would show itself, and at most
+ * `limit`. */
 export function suggestions(options: string[], typed: string, limit = MAX_SUGGESTIONS): string[] {
   const wanted = loose(typed.trim());
   const found: string[] = [];

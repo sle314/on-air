@@ -80,13 +80,13 @@ describe("focusFieldView", () => {
     );
   };
 
-  it("offers every artist and song, sorted, with nothing picked", () => {
+  it("offers every artist and song, most played first, with nothing picked", () => {
     const view = field({}, [queen, azra]);
     expect(view).toMatchObject({ artist: null, artists: ["Azra", "Queen"] });
     expect(view.songs.map((option) => option.label)).toEqual([
       "Balkan – Azra",
-      "Bohemian – Queen",
       "Lose – Azra",
+      "Bohemian – Queen",
     ]);
     expect(view).toMatchObject({ songArtists: [], missing: [] });
   });

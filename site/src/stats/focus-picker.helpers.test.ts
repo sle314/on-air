@@ -93,7 +93,7 @@ describe("suggestions", () => {
     expect(suggestions(names, "zz")).toEqual([]);
   });
 
-  it("offers no more than its limit, from the start of the list while nothing is typed", () => {
+  it("offers no more than its limit, in the list's order, its first ones while nothing is typed", () => {
     expect(suggestions(names, "", 2)).toEqual(["Azra", "Električni Orgazam"]);
     expect(suggestions(names, "a", 3)).toEqual(["Azra", "Električni Orgazam", "Haustor"]);
   });

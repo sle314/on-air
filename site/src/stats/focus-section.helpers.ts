@@ -41,15 +41,19 @@ export function focusFieldView(
   const artist = picked.artist?.name ?? query.artist;
   const song = picked.song ? songLabel(picked.song) : query.song;
   const artistKey = artist ? nameKey(artist) : "";
-  const byLabel = new Map(songs.map((each) => [songLabel(each), each]));
+  // Most played first, so an empty field's few suggestions are the likeliest picks.
+  const byLabel = new Map(
+    songs
+      .toSorted((a, b) => b.plays - a.plays || byName(a.title, b.title))
+      .map((each) => [songLabel(each), each]),
+  );
   const credited = (each: SongStat) => each.artists.some((one) => one.nameKey === artistKey);
   const songOptions: SongOption[] = [...byLabel.entries()]
     .filter(([, each]) => !artistKey || credited(each))
     .map(([label, each]) => ({
       label,
       artist: artist && credited(each) ? artist : (each.artists[0]?.name ?? null),
-    }))
-    .toSorted((a, b) => byName(a.label, b.label));
+    }));
   const songKeys = new Set(
     (song ? byLabel.get(song)?.artists : undefined)?.map((one) => one.nameKey),
   );
@@ -60,7 +64,13 @@ export function focusFieldView(
   return {
     artist,
     song,
-    artists: [...new Set(artists.map((each) => each.name))].toSorted(byName),
+    artists: [
+      ...new Set(
+        artists
+          .toSorted((a, b) => b.plays - a.plays || byName(a.name, b.name))
+          .map((each) => each.name),
+      ),
+    ],
     songs: songOptions,
     songArtists: artists.filter((each) => songKeys.has(each.nameKey)).map((each) => each.name),
     href: statsHref({ ...query, artist: null, song: null }, tab),
