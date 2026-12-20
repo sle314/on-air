@@ -508,6 +508,8 @@ test("an artist's or song's page opens its own highlights", async ({ page }) => 
   await artist.fill("");
   await pickFromList(artist, "Queen");
   await expect(page).toHaveURL(/artist=Queen$/);
+  // A pick lets go of the field, closing the browser's list of names.
+  await expect(artist).not.toBeFocused();
   await expect(highlights.getByRole("heading", { name: "Queen" })).toBeVisible();
   const songs = section(highlights, "Most played songs");
   await expect(songs.getByRole("listitem")).toHaveCount(2);
@@ -536,6 +538,7 @@ test("an artist's or song's page opens its own highlights", async ({ page }) => 
 
   await artist.fill("Nobody");
   await artist.press("Enter");
+  await expect(artist).not.toBeFocused();
   await expect(page.getByText("Nothing called “Nobody” aired in these episodes.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Clear both" })).toHaveCount(0);
   await song.fill("Nothing");

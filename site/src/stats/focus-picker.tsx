@@ -108,8 +108,8 @@ function NameInput({
   value: string;
   options: string[];
   /** `picked` when the value came whole, from the list or a paste, not a typed letter. */
-  onChange: (value: string, picked: boolean) => void;
-  onEnter: () => void;
+  onChange: (value: string, picked: boolean) => boolean;
+  onEnter: () => boolean;
   clear: string;
   onClear: () => void;
   forSongs?: boolean;

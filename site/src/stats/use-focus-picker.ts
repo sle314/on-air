@@ -44,19 +44,23 @@ export function useFocusPicker(choices: FocusChoices, href: string) {
       setTyped((now) => ({ ...now, artist: value }));
       const pick = picked && artistPick(choices, value);
       if (pick) open(pick);
+      return Boolean(pick);
     },
     chooseSong: (value: string, picked: boolean) => {
       setTyped((now) => ({ ...now, song: value }));
       const pick = picked && songPick(choices, value);
       if (pick) open(pick);
+      return Boolean(pick);
     },
     enterArtist: () => {
       const name = typed.artist.trim();
       if (name) open({ artist: name });
+      return Boolean(name);
     },
     enterSong: () => {
       const name = typed.song.trim();
       if (name) open({ artist, song: name });
+      return Boolean(name);
     },
     clearArtist: () => {
       setTyped((now) => ({ ...now, artist: "" }));
@@ -78,8 +82,9 @@ export function useNameInput(
   id: string,
   value: string,
   options: string[],
-  onChange: (value: string, picked: boolean) => void,
-  onEnter: () => void,
+  /** Each says whether it applied the field, which then lets go of focus. */
+  onChange: (value: string, picked: boolean) => boolean,
+  onEnter: () => boolean,
   onClear: () => void,
 ) {
   // Thousands of names: their options stay out of the page's markup until the field is used.
@@ -107,13 +112,14 @@ export function useNameInput(
       const typed =
         input instanceof InputEvent &&
         (input.inputType.startsWith("insertText") || input.inputType.startsWith("delete"));
-      onChange(event.target.value, !typed);
+      // Letting go closes the browser's list of names, and a phone's keyboard.
+      if (onChange(event.target.value, !typed)) event.target.blur();
     },
     keyDown: (event: KeyboardEvent<HTMLInputElement>) => {
       if (event.key !== "Enter") return;
       // The field sits in the filters' form, which Enter would otherwise submit.
       event.preventDefault();
-      onEnter();
+      if (onEnter()) event.currentTarget.blur();
     },
   };
 }
