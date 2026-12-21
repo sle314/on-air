@@ -28,6 +28,7 @@ describe("GET /api/highlights", () => {
         query: parseStatsQuery({ show: "sample-show" }),
       },
       expect.any(Function),
+      expect.any(Function),
     );
   });
 

@@ -338,3 +338,62 @@ export async function episodeEnds(scope: StatsScope): Promise<SongEnds[]> {
     group by recording
     order by recording`);
 }
+
+/** The episodes of a scope that `recording` opened or closed, as `episodeEnds` counts them. */
+export async function endedEpisodes(
+  scope: StatsScope,
+  recording: string,
+  side: "opened" | "closed",
+): Promise<number[]> {
+  "use cache";
+  cacheLoadedData();
+  const order =
+    side === "opened" ? sql`a.start_s, a.recording` : sql`a.start_s desc, a.recording desc`;
+  const found = await rows<{ episode: number }>(sql`
+    with ordered as (
+        select
+            a.recording,
+            a.episode_id,
+            row_number() over (partition by a.episode_id order by ${order}) as place
+        from airings a
+        where ${airingsIn(scope)}
+    )
+    select episode_id::int as episode
+    from ordered
+    where place = 1 and recording = ${recording}
+    order by episode_id`);
+  return found.map(({ episode }) => episode);
+}
+
+/** An episode, and how many times in it one song aired straight before another. */
+export interface EpisodeTurns {
+  episode: number;
+  count: number;
+}
+
+/** The episodes of a scope where `first` aired straight before `second`, as `airedInTurn`
+ * and `neighbours` count them. */
+export async function turnEpisodes(
+  scope: StatsScope,
+  first: string,
+  second: string,
+): Promise<EpisodeTurns[]> {
+  "use cache";
+  cacheLoadedData();
+  return rows<EpisodeTurns>(sql`
+    with ordered as (
+        select
+            a.recording,
+            a.episode_id,
+            lead(a.recording) over (
+                partition by a.episode_id order by a.start_s, a.recording
+            ) as next
+        from airings a
+        where ${airingsIn(scope)}
+    )
+    select episode_id::int as episode, count(*)::int as count
+    from ordered
+    where recording = ${first} and next = ${second}
+    group by episode_id
+    order by episode_id`);
+}

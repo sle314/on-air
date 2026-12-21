@@ -4,12 +4,14 @@ import {
   airedInTurn,
   airingsByYear,
   artistStats,
+  endedEpisodes,
   episodeEnds,
   episodeLinks,
   neighbours,
   playedTogether,
   scopeEpisodes,
   songStats,
+  turnEpisodes,
 } from "@/stats/queries";
 import { skipWithoutDatabase } from "@/testing/db";
 import { notLoaded, sampleEpisodeIds, sampleGuestMixId, sampleShowId } from "@/testing/sample";
@@ -129,6 +131,15 @@ describe.skipIf(skipWithoutDatabase)("stats for a scope", () => {
     expect(await airedInTurn({ show }, [queen, cave], 10)).toEqual([turn]);
     expect(await airedInTurn({ show }, [cave], 10)).toEqual([]);
     expect(await airedInTurn({ show }, [], 10)).toEqual([]);
+    const both = [
+      { episode: episodeId("2025-11-07"), count: 1 },
+      { episode: episodeId("2026-02-13"), count: 1 },
+    ].toSorted((a, b) => a.episode - b.episode);
+    expect(await turnEpisodes({ show }, queen, cave)).toEqual(both);
+    expect(await turnEpisodes({ show }, cave, queen)).toEqual([]);
+    expect(await turnEpisodes({ show, from: "2026-01-01" }, queen, cave)).toEqual([
+      { episode: episodeId("2026-02-13"), count: 1 },
+    ]);
   });
 
   it("tells what aired with one song: by year, right before and after, and alongside", async () => {
@@ -206,5 +217,11 @@ describe.skipIf(skipWithoutDatabase)("stats for a scope", () => {
       ["Цеца / Кукавица", 0, 1],
     ]);
     expect(await episodeEnds({ show, episodes: [] })).toEqual([]);
+    const cukavica = await recordingOf("Цеца / Кукавица");
+    expect(await endedEpisodes({ show }, cukavica, "closed")).toHaveLength(2);
+    expect(await endedEpisodes({ show }, cukavica, "opened")).toEqual([]);
+    expect(await endedEpisodes({ show, from: "2026-02-13" }, cukavica, "closed")).toEqual([
+      episodeId("2026-02-13"),
+    ]);
   });
 });

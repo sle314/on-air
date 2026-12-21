@@ -13,6 +13,14 @@ const eachKind: { [P in PanelSubject["panel"]]: Extract<PanelSubject, { panel: P
   song: { panel: "song", rec: "isrc:X1" },
   alongside: { panel: "alongside", rec: "isrc:X1" },
   pair: { panel: "pair", rec: "name:a & b|c+d #1 % ž", with: "name:e=f?g/h" },
+  streak: { panel: "streak", rec: "isrc:X1" },
+  end: { panel: "end", rec: "isrc:X1", side: "closed" },
+  turn: { panel: "turn", rec: "isrc:X1", with: "isrc:X2" },
+  year: { panel: "year", year: 2025 },
+  share: { panel: "share", of: "label", name: "Jugoton & Co / 1 = 2?" },
+  month: { panel: "month", month: "2025-03" },
+  age: { panel: "age", year: 2026 },
+  spread: { panel: "spread", id: 7, of: "countries" },
 };
 const subjects: PanelSubject[] = Object.values(eachKind);
 
@@ -42,6 +50,25 @@ describe("parsePanelRequest", () => {
       with: "b",
     });
     expect(parse("alongside", `${show}&rec=a`)?.subject).toEqual({ panel: "alongside", rec: "a" });
+    expect(parse("end", `${show}&rec=a&side=opened`)?.subject).toEqual({
+      panel: "end",
+      rec: "a",
+      side: "opened",
+    });
+    expect(parse("share", `${show}&of=genre&name=Rock`)?.subject).toEqual({
+      panel: "share",
+      of: "genre",
+      name: "Rock",
+    });
+    expect(parse("month", `${show}&month=2025-12`)?.subject).toEqual({
+      panel: "month",
+      month: "2025-12",
+    });
+    expect(parse("spread", `${show}&id=7&of=years`)?.subject).toEqual({
+      panel: "spread",
+      id: 7,
+      of: "years",
+    });
     expect(parse("artist", `${show}&id=12&country=GB&except=1`)?.query).toEqual(
       query(`${show}&country=GB&except=1`),
     );
@@ -61,6 +88,15 @@ describe("parsePanelRequest", () => {
       ["song", "show=s&rec="],
       ["pair", "show=s&rec=a"],
       ["alongside", "rec=a"],
+      ["end", "show=s&rec=a&side=middle"],
+      ["turn", "show=s&with=b"],
+      ["year", "show=s&year=twenty"],
+      ["share", "show=s&of=mood&name=x"],
+      ["share", "show=s&of=genre"],
+      ["month", "show=s&month=2025-13"],
+      ["month", "show=s&month=2025-3"],
+      ["spread", "show=s&id=7&of=moods"],
+      ["spread", "show=s&id=x&of=years"],
     ] as const) {
       expect(parse(panel, text)).toBeNull();
     }
@@ -79,10 +115,10 @@ describe("panelUrl", () => {
 
   it("names its subject apart from every field of a stats query", () => {
     const every = query(
-      "show=s&from=2026-01-01&to=2026-02-01&e=1&artist=A&song=S&genre=G&rfrom=1970&rto=1980&country=GB&except=1",
+      "show=s&from=2026-01-01&to=2026-02-01&e=1&q=x&artist=A&song=S&genre=G&rfrom=1970&rto=1980&country=GB&except=1",
     );
     const names = new Set(statsParams(every).keys());
-    expect(names.size).toBe(11);
+    expect(names.size).toBe(12);
     for (const subject of subjects) {
       for (const name of new URL(panelUrl("", subject), "http://localhost").searchParams.keys()) {
         expect(names.has(name)).toBe(false);

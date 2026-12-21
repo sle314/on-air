@@ -338,6 +338,14 @@
       "episodesWithBoth": "Episodes with both",
       "episodesAlongside": "Episodes with both it and {name}",
       "decadeSongs": "Most played from the {start}s",
+      "streak": "{name}, episodes in a row",
+      "ends": "{side, select, opened {Episodes {name} opened} other {Episodes {name} closed}}",
+      "inTurn": "{first}, then {second}",
+      "year": "Episodes in {year}",
+      "share": "{of, select, country {Most played from {name}} genre {Most played {name}} other {Most played on {name}}}",
+      "month": "New in {month}",
+      "age": "Most aired in {year}, with their age",
+      "spread": "{of, select, years {Its songs by release year} other {Its songs by country}}",
       "times": "×{count, number}"
     }
   },

@@ -662,6 +662,36 @@ test("highlight panels list what their count counts, and link onwards", async ({
   await expect(page).toHaveURL(/\/artists\/queen$/);
 });
 
+test("every highlight's count opens what it counts", async ({ page }) => {
+  await page.goto("/stats/highlights?show=sample-show");
+  const highlights = page.getByRole("region", { name: "Highlights" });
+  const opened = async (title: string, items: (string | RegExp)[]) => {
+    const dialog = page.getByRole("dialog", { name: title });
+    await expect(dialog.getByRole("listitem")).toHaveText(items);
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+  };
+
+  await section(highlights, "Openers").getByRole("button", { name: "2 episodes" }).click();
+  await opened("Episodes Somebody To Love opened", ["Feb 13, 2026", "Nov 7, 2025"]);
+  await section(highlights, "Streaks").getByRole("button", { name: "2 in a row" }).click();
+  await opened("Red Right Hand, episodes in a row", ["Dec 5, 2025", "Nov 7, 2025"]);
+  await section(highlights, "Genres").getByRole("button").first().click();
+  await expect(page.getByRole("dialog")).toHaveAccessibleName(/^Most played /);
+  await page.keyboard.press("Escape");
+  await highlights.getByRole("button", { name: /^Nov 2025:/ }).click();
+  await opened("New in Nov 2025", [
+    /^Red Right Hand · Nick Cave & The Bad Seeds\s*Nov 7, 2025$/,
+    /^Somebody To Love · Queen\s*Nov 7, 2025$/,
+  ]);
+  await highlights.getByRole("button", { name: /^2026:/ }).click();
+  await opened("Most aired in 2026, with their age", [
+    /^Кукавица · Цеца\s*20 yrs$/,
+    /^Somebody To Love · Queen\s*50 yrs$/,
+    /^Ne lomite mi bagrenje · Đorđe Balašević\s*41 yrs$/,
+  ]);
+});
+
 test("highlights list openers, closers and streaks, and chart newcomers and the music's age", async ({
   page,
 }) => {

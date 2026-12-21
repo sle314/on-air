@@ -142,6 +142,25 @@ describe("highlightsView", () => {
     expect(shown.labels?.map((each) => each.name)).toEqual(["Jugoton"]);
   });
 
+  it("opens each listed song's episodes, and each share's songs by the value songs hold", () => {
+    const shown = view();
+    expect(shown.songOpens(balkan)).toEqual({
+      title: t("panel.episodesWith", { name: balkan.title }),
+      subject: { panel: "song", rec: balkan.recording },
+    });
+    expect(shown.openerOpens(balkan).subject).toEqual({
+      panel: "end",
+      rec: balkan.recording,
+      side: "opened",
+    });
+    expect(shown.closerOpens(balkan).subject).toMatchObject({ side: "closed" });
+    const yugoslavia = shown.countries?.[0];
+    expect(yugoslavia && shown.shareOpens("country")(yugoslavia)).toEqual({
+      title: t("panel.share", { of: "country", name: tc("former.YU") }),
+      subject: { panel: "share", of: "country", name: "YU" },
+    });
+  });
+
   it("pairs songs aired together, each pair opening the episodes with both", () => {
     const together = [
       { first: "r1", second: "r2", episodes: 2 },
@@ -161,10 +180,19 @@ describe("highlightsView", () => {
     ]);
   });
 
-  it("pairs songs aired back to back, without a panel", () => {
+  it("pairs songs aired back to back, opening the episodes they did, in that order", () => {
     const inTurn = [{ first: "r2", second: "r1", episodes: 3 }];
     expect(view({ inTurn }).inTurn).toEqual([
-      { key: "r2 r1", first: lose, second: balkan, value: tu("episodes", { count: 3 }) },
+      {
+        key: "r2 r1",
+        first: lose,
+        second: balkan,
+        value: tu("episodes", { count: 3 }),
+        opens: {
+          title: t("panel.inTurn", { first: lose.title, second: balkan.title }),
+          subject: { panel: "turn", rec: "r2", with: "r1" },
+        },
+      },
     ]);
   });
 
@@ -201,6 +229,10 @@ describe("highlightsView", () => {
         title: "2025-12-01",
         day: "Dec 1, 2025",
         value: t("yearRange", { first: "1982", last: "1988" }),
+        opens: {
+          title: t("panel.spread", { of: "years" }),
+          subject: { panel: "spread", id: 1, of: "years" },
+        },
       },
     ]);
     expect(shown.widestCountries).toBeNull();

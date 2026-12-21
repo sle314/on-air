@@ -9,7 +9,8 @@ export async function GET(request: Request, context: RouteContext<"/api/highligh
   const { panel } = await context.params;
   const parsed = parsePanelRequest(panel, new URL(request.url).searchParams);
   if (!parsed) return notFound();
-  const rows = await panelRows(parsed, await getTranslations());
+  const [t, tc] = await Promise.all([getTranslations(), getTranslations("countries")]);
+  const rows = await panelRows(parsed, t, tc);
   if (!rows) return notFound();
   // Short, so a load's refresh reaches the browser soon after the pages.
   return Response.json(rows, { headers: { "Cache-Control": "public, max-age=60" } });

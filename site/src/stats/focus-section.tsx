@@ -141,22 +141,22 @@ export async function FocusHighlights({
         {view.streaks && <StreaksCard found={view.streaks} t={t} />}
         {view.openers && (
           <Card title={t("openers")} note={t("openersNote")}>
-            <SongEntries found={view.openers} value={view.episodeCount} />
+            <SongEntries found={view.openers} value={view.episodeCount} opens={view.openerOpens} />
           </Card>
         )}
         {view.closers && (
           <Card title={t("closers")} note={t("closersNote")}>
-            <SongEntries found={view.closers} value={view.episodeCount} />
+            <SongEntries found={view.closers} value={view.episodeCount} opens={view.closerOpens} />
           </Card>
         )}
         {view.before && (
           <Card title={tf("before")}>
-            <SongEntries found={view.before} value={view.times} />
+            <SongEntries found={view.before} value={view.times} opens={view.beforeOpens} />
           </Card>
         )}
         {view.after && (
           <Card title={tf("after")}>
-            <SongEntries found={view.after} value={view.times} />
+            <SongEntries found={view.after} value={view.times} opens={view.afterOpens} />
           </Card>
         )}
         {view.alongside && (

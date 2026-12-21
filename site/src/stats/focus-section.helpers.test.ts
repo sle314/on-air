@@ -172,7 +172,18 @@ describe("focusHighlightsView", () => {
       ["2026", 1],
     ]);
     expect(bars?.[0]?.title).toBe(tf("yearPlays", { year: "2024", count: 2 }));
+    expect(bars?.[0]?.opens).toEqual({
+      title: t("panel.year", { year: "2024" }),
+      subject: { panel: "year", year: 2024 },
+    });
     expect(view(songFocus).yearBars).toBeNull();
+  });
+
+  it("opens the episodes a neighbour aired in turn with a song, the earlier one first", () => {
+    const song = view(songFocus);
+    expect(song.beforeOpens?.(lose).subject).toEqual({ panel: "turn", rec: "r2", with: "r1" });
+    expect(song.afterOpens?.(lose).subject).toEqual({ panel: "turn", rec: "r1", with: "r2" });
+    expect(view(artistFocus).beforeOpens).toBeUndefined();
   });
 
   it("sums up the plays, standing, release years (when known) and air dates", () => {

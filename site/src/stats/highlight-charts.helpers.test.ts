@@ -14,7 +14,7 @@ import messages from "../../messages/en.json";
 
 const t = createTranslator({ locale: "en", messages, namespace: "highlights" });
 
-const share = (name: string, part: number) => ({ name, plays: 1, share: part });
+const share = (name: string, part: number) => ({ key: name, name, plays: 1, share: part });
 
 describe("sharesView", () => {
   it("colours the first five, listed largest first, and counts the rest together as others", () => {

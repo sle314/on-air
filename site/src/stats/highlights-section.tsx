@@ -117,7 +117,7 @@ export async function Highlights({
         )}
         {view.oldest && (
           <Card title={t("oldest")} note={t("oldestNote")}>
-            <SongEntries found={view.oldest} value={view.oldestYear} />
+            <SongEntries found={view.oldest} value={view.oldestYear} opens={view.songOpens} />
           </Card>
         )}
         {view.evergreens && (
@@ -135,18 +135,18 @@ export async function Highlights({
         )}
         {view.openers && (
           <Card title={t("openers")} note={t("openersNote")}>
-            <SongEntries found={view.openers} value={view.episodeCount} />
+            <SongEntries found={view.openers} value={view.episodeCount} opens={view.openerOpens} />
           </Card>
         )}
         {view.closers && (
           <Card title={t("closers")} note={t("closersNote")}>
-            <SongEntries found={view.closers} value={view.episodeCount} />
+            <SongEntries found={view.closers} value={view.episodeCount} opens={view.closerOpens} />
           </Card>
         )}
         {view.streaks && <StreaksCard found={view.streaks} t={t} />}
         {view.seasonal && (
           <Card title={t("seasonal")} note={t("seasonalNote")}>
-            <SongEntries found={view.seasonal} value={view.seasonMonth} />
+            <SongEntries found={view.seasonal} value={view.seasonMonth} opens={view.songOpens} />
           </Card>
         )}
         {view.widestYears && (
@@ -163,17 +163,17 @@ export async function Highlights({
       <HighlightCards>
         {view.countries && (
           <Card title={t("countries")} note={t("countriesNote")}>
-            <Shares shares={view.countries} t={t} />
+            <Shares shares={view.countries} opens={view.shareOpens("country")} t={t} />
           </Card>
         )}
         {view.genres && (
           <Card title={t("genres")}>
-            <Shares shares={view.genres} t={t} />
+            <Shares shares={view.genres} opens={view.shareOpens("genre")} t={t} />
           </Card>
         )}
         {view.labels && (
           <Card title={t("labels")}>
-            <Shares shares={view.labels} t={t} />
+            <Shares shares={view.labels} opens={view.shareOpens("label")} t={t} />
           </Card>
         )}
       </HighlightCards>
@@ -229,7 +229,14 @@ function SongPairs({
 function EpisodeEntries({
   found,
 }: {
-  found: { key: number; href: string; title: string; day: string; value: string }[];
+  found: {
+    key: number;
+    href: string;
+    title: string;
+    day: string;
+    value: string;
+    opens: Opened;
+  }[];
 }) {
   return (
     <Ranked>
@@ -238,6 +245,7 @@ function EpisodeEntries({
           key={episode.key}
           name={<EpisodeName href={episode.href} title={episode.title} day={episode.day} />}
           value={episode.value}
+          opens={episode.opens}
         />
       ))}
     </Ranked>

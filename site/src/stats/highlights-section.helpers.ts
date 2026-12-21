@@ -17,6 +17,7 @@ import {
   widestInCountries,
   widestInYears,
 } from "@/stats/episode-highlights";
+import { endPanel, songPanel, turnPanel } from "@/stats/highlight-cards.helpers";
 import type { Figure } from "@/stats/highlight-layout.helpers";
 import type { HighlightText, Opened } from "@/stats/highlight-lists.helpers";
 import {
@@ -29,10 +30,12 @@ import {
   oldest,
   pairs,
   releaseYear,
+  type Share,
   shares,
   totals,
   typicalYear,
 } from "@/stats/highlights";
+import type { ShareField, SpreadField } from "@/stats/panel-request";
 import { percentOf } from "@/stats/percent";
 import type {
   ArtistStat,
@@ -184,6 +187,7 @@ export function highlightsView({
         first,
         second,
         value: tu("episodes", { count }),
+        opens: turnPanel(first, second, t),
       })),
     ),
     missing: shown(
@@ -203,12 +207,17 @@ export function highlightsView({
           wide.years
             ? t("yearRange", { first: String(wide.years.first), last: String(wide.years.last) })
             : "",
+          spreadPanel(wide, "years", t),
         ),
       ),
     ),
     widestCountries: shown(
       widestInCountries(links, inRange, songs).map((wide) =>
-        episodeEntry(wide, t("countryCount", { count: wide.countries })),
+        episodeEntry(
+          wide,
+          t("countryCount", { count: wide.countries }),
+          spreadPanel(wide, "countries", t),
+        ),
       ),
     ),
     seasonal: shown(seasonalSongs(links, inRange, songs)),
@@ -216,25 +225,45 @@ export function highlightsView({
     openers: shown(episodeEndSongs(ends, songs, "opened")),
     closers: shown(episodeEndSongs(ends, songs, "closed")),
     episodeCount: ({ count }: SongCountEntry) => tu("episodes", { count }),
+    songOpens: (song: SongStat) => songPanel(song, t),
+    openerOpens: endPanel("opened", t),
+    closerOpens: endPanel("closed", t),
     streaks: shown(streaks(links, inRange, songs)),
     overTime: newSongs !== null || ages !== null,
     newcomers: newSongs,
     ages,
+    // By code, so a country's songs are asked for by it; named once counted.
     countries: shown(
-      shares(songs, (song) => song.countries.map((code) => localCountryName(code, tc))),
+      shares(songs, (song) => song.countries).map((share) => ({
+        ...share,
+        name: localCountryName(share.key, tc),
+      })),
     ),
     genres: shown(shares(songs, (song) => [song.genre])),
     labels: shown(shares(songs, (song) => [song.label])),
+    shareOpens:
+      (of: ShareField) =>
+      (share: Share): Opened => ({
+        title: t("panel.share", { of, name: share.name }),
+        subject: { panel: "share", of, name: share.key },
+      }),
   };
 }
 
-/** An episode in a ranked list: its title linking to it, its air day, and `value`. */
-const episodeEntry = ({ episode }: WideEpisode, value: string) => ({
+/** An episode in a ranked list: its title linking to it, its air day, and `value`, which
+ * opens its songs. */
+const episodeEntry = ({ episode }: WideEpisode, value: string, opens: Opened) => ({
   key: episode.id,
   href: episodePath(episode.id, episode.airDate),
   title: episode.title,
   day: airDate(episode.airDate),
   value,
+  opens,
+});
+
+const spreadPanel = ({ episode }: WideEpisode, of: SpreadField, t: HighlightText): Opened => ({
+  title: t("panel.spread", { of }),
+  subject: { panel: "spread", id: episode.id, of },
 });
 
 /** Each song's first airing, by recording. */

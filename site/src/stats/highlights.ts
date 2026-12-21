@@ -11,6 +11,8 @@ export const DECADE_SONGS = 10;
 const FAVOURITE_PLAYS = 3;
 
 export interface Share {
+  /** The value shared, as songs hold it: a country's code, a genre, a label. */
+  key: string;
   name: string;
   plays: number;
   /** Of all airings counted, 0 to 1. */
@@ -198,7 +200,7 @@ export function shares(
     }
   }
   return [...plays]
-    .map(([name, count]) => ({ name, plays: count, share: count / all }))
+    .map(([name, count]) => ({ key: name, name, plays: count, share: count / all }))
     .toSorted((a, b) => b.plays - a.plays || a.name.localeCompare(b.name, locale))
     .slice(0, LISTED);
 }

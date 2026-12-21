@@ -7,7 +7,7 @@ import { artistPath } from "@/shared/urls";
 import { episodeEndSongs, type SongCountEntry, streaks } from "@/stats/airing-highlights";
 import { type Focus, type Picked, songLabel } from "@/stats/focus";
 import type { SongOption } from "@/stats/focus-picker.helpers";
-import { songPanel } from "@/stats/highlight-cards.helpers";
+import { endPanel, songPanel, turnPanel } from "@/stats/highlight-cards.helpers";
 import type { Bar } from "@/stats/highlight-charts.helpers";
 import type { Figure } from "@/stats/highlight-layout.helpers";
 import type { HighlightText, Opened } from "@/stats/highlight-lists.helpers";
@@ -99,8 +99,9 @@ export const focusRecordings = (focus: Focus) =>
     ? { counted: focus.songs.map((song) => song.recording), song: null }
     : { counted: [focus.song.recording], song: focus.song.recording };
 
-/** One bar a year from the first to the last, empty years included. */
-function yearBars(found: YearCount[], t: FocusText): Bar[] {
+/** One bar a year from the first to the last, empty years included, each opening its
+ * episodes. */
+function yearBars(found: YearCount[], t: FocusText, th: HighlightText): Bar[] {
   const counts = new Map(found.map(({ year, count }) => [year, count]));
   const years = found.map(({ year }) => year);
   const bars: Bar[] = [];
@@ -112,6 +113,7 @@ function yearBars(found: YearCount[], t: FocusText): Bar[] {
       name: String(year),
       title: t("yearPlays", { year: String(year), count }),
       value: count,
+      opens: { title: th("panel.year", { year: String(year) }), subject: { panel: "year", year } },
     });
   }
   return bars;
@@ -209,7 +211,7 @@ export function focusHighlightsView({
         ? { href: artistPath(focus.artist.slug), name: focus.artist.name }
         : null,
     song: focus.kind === "song" ? focus.song : null,
-    yearBars: years.length > 0 ? yearBars(years, tf) : null,
+    yearBars: years.length > 0 ? yearBars(years, tf, t) : null,
     decades: byDecade.length > 0 ? byDecade : null,
     figures,
     artistSongs: focus.kind === "artist" ? focus.songs.map((song) => ({ song })) : null,
@@ -218,6 +220,8 @@ export function focusHighlightsView({
     openers: ranked((theirs) => episodeEndSongs(ends, theirs, "opened")),
     closers: ranked((theirs) => episodeEndSongs(ends, theirs, "closed")),
     episodeCount: ({ count }: SongCountEntry) => tu("episodes", { count }),
+    openerOpens: endPanel("opened", t),
+    closerOpens: endPanel("closed", t),
     before: listed(around?.before),
     after: listed(around?.after),
     alongside: listed(alongside),
@@ -226,6 +230,11 @@ export function focusHighlightsView({
     songOpens: (song: SongStat) => songPanel(song, t),
     times: ({ count }: { count: number }) => tf("times", { count }),
     inEpisodes: ({ count }: { count: number }) => t("inEpisodes", { count }),
+    // Only a song has neighbours; each count opens the episodes the two aired in turn in.
+    beforeOpens:
+      focus.kind === "song" ? (song: SongStat) => turnPanel(song, focus.song, t) : undefined,
+    afterOpens:
+      focus.kind === "song" ? (song: SongStat) => turnPanel(focus.song, song, t) : undefined,
     alongsideOpens: (song: SongStat): Opened => ({
       title: t("panel.episodesAlongside", { name: focusName }),
       subject: { panel: "alongside", rec: song.recording },

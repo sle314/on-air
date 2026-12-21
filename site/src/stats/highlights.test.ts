@@ -107,9 +107,9 @@ describe("highlights", () => {
       songStat("b", { countries: ["GB"] }),
     ];
     expect(shares(songs, (found) => found.countries)).toEqual([
-      { name: "RS", plays: 3, share: 0.75 },
-      { name: "YU", plays: 3, share: 0.75 },
-      { name: "GB", plays: 1, share: 0.25 },
+      { key: "RS", name: "RS", plays: 3, share: 0.75 },
+      { key: "YU", name: "YU", plays: 3, share: 0.75 },
+      { key: "GB", name: "GB", plays: 1, share: 0.25 },
     ]);
     expect(shares(songs, (found) => [found.genre])).toEqual([]);
   });

@@ -4,17 +4,18 @@ import { searchParamsOf } from "@/shared/urls";
 import type { PanelSubject } from "@/stats/panel-request";
 import type { PanelRow } from "@/stats/panel-row";
 import { panelRows } from "@/stats/panels";
-import { songStats } from "@/stats/queries";
+import { scopeEpisodes, songStats } from "@/stats/queries";
 import { parseStatsQuery } from "@/stats/stats-query";
 import { skipWithoutDatabase } from "@/testing/db";
 import { notLoaded, sampleArtistIds, sampleShowId } from "@/testing/sample";
 import messages from "../../messages/en.json";
 
 const t = createTranslator({ locale: "en", messages });
+const tc = createTranslator({ locale: "en", messages, namespace: "countries" });
 const parse = (query: string) => parseStatsQuery(searchParamsOf(new URLSearchParams(query)));
 
 const rows = (subject: PanelSubject, query = "") =>
-  panelRows({ subject, query: parse(`show=sample-show&${query}`) }, t);
+  panelRows({ subject, query: parse(`show=sample-show&${query}`) }, t, tc);
 const texts = (found: PanelRow[] | null) =>
   found?.map((row) => [row.text, row.byline, row.value].filter(Boolean).join(" · "));
 
@@ -69,6 +70,60 @@ describe.skipIf(skipWithoutDatabase)("highlights panels", () => {
     ]);
   });
 
+  it("lists the episodes of a run, of an opener or closer, and of two songs in turn", async () => {
+    const hand = pair().with;
+    expect(texts(await rows({ panel: "streak", rec: hand }))).toEqual([
+      "Dec 5, 2025",
+      "Nov 7, 2025",
+    ]);
+    expect(await rows({ panel: "streak", rec: rec("Цеца / Кукавица") })).toEqual([]);
+    expect(texts(await rows({ panel: "end", rec: pair().rec, side: "opened" }))).toEqual([
+      "Feb 13, 2026",
+      "Nov 7, 2025",
+    ]);
+    expect(await rows({ panel: "end", rec: pair().rec, side: "closed" })).toEqual([]);
+    expect(texts(await rows({ panel: "turn", rec: pair().rec, with: hand }))).toEqual([
+      "Feb 13, 2026",
+      "Nov 7, 2025",
+    ]);
+    expect(await rows({ panel: "turn", rec: hand, with: pair().rec })).toEqual([]);
+    expect(texts(await rows({ panel: "year", year: 2025 }, "artist=Queen"))).toEqual([
+      "Nov 7, 2025",
+    ]);
+  });
+
+  it("lists the songs of a share, a month's newcomers, a year's ages and an episode's spread", async () => {
+    expect(texts(await rows({ panel: "share", of: "genre", name: "Rock" }))).toEqual([
+      "Somebody To Love · Queen · 2 plays",
+      "Somebody To Love (Live) · Queen · 1 play",
+    ]);
+    expect(texts(await rows({ panel: "share", of: "country", name: "RS" }))).toEqual([
+      "Кукавица · Цеца · 2 plays",
+      "Ne lomite mi bagrenje · Đorđe Balašević · 1 play",
+    ]);
+    expect(await rows({ panel: "share", of: "label", name: "Nobody's" })).toEqual([]);
+    expect(texts(await rows({ panel: "month", month: "2025-11" }))).toEqual([
+      "Red Right Hand · Nick Cave & The Bad Seeds · Nov 7, 2025",
+      "Somebody To Love · Queen · Nov 7, 2025",
+    ]);
+    // The most aired that year first, then the oldest.
+    expect(texts(await rows({ panel: "age", year: 2026 }))).toEqual([
+      "Кукавица · Цеца · 20 yrs",
+      "Somebody To Love · Queen · 50 yrs",
+      "Ne lomite mi bagrenje · Đorđe Balašević · 41 yrs",
+    ]);
+    const latest = (await scopeEpisodes({ show: await sampleShowId() }))[0]?.id ?? 0;
+    expect(texts(await rows({ panel: "spread", id: latest, of: "years" }))).toEqual([
+      "Somebody To Love · Queen · 1976",
+      "Кукавица · Цеца · 2006",
+    ]);
+    expect(texts(await rows({ panel: "spread", id: latest, of: "countries" }))).toEqual([
+      "Кукавица · Цеца · Serbia",
+      "Somebody To Love · Queen · United Kingdom",
+    ]);
+    expect(await rows({ panel: "spread", id: 999_999, of: "years" })).toBeNull();
+  });
+
   it("counts as the page's filters count", async () => {
     expect(await rows({ panel: "decade", start: 1980 }, "country=GB")).toEqual([]);
     expect(texts(await rows({ panel: "artist", id: queen() }, "country=GB"))).toEqual([
@@ -93,6 +148,9 @@ describe.skipIf(skipWithoutDatabase)("highlights panels", () => {
     expect(texts(bySong)).toEqual(["Feb 13, 2026", "Nov 7, 2025"]);
     expect(await rows({ panel: "decade", start: 1980 }, "song=Red Right Hand")).toBeNull();
     expect(await rows({ panel: "alongside", rec: pair().rec })).toBeNull();
+    // A year's episodes are a picked artist's or song's; the rest belong to every song's page.
+    expect(await rows({ panel: "year", year: 2025 })).toBeNull();
+    expect(await rows({ panel: "share", of: "genre", name: "Rock" }, "artist=Queen")).toBeNull();
     // A picked artist's decade songs need no byline.
     expect(texts(await rows({ panel: "decade", start: 1970 }, "artist=Queen"))).toEqual([
       "Somebody To Love · 2 plays",
@@ -100,7 +158,9 @@ describe.skipIf(skipWithoutDatabase)("highlights panels", () => {
   });
 
   it("refuses a popover the page couldn't have", async () => {
-    expect(await panelRows({ subject: pair(), query: parse("show=no-such-show") }, t)).toBeNull();
+    expect(
+      await panelRows({ subject: pair(), query: parse("show=no-such-show") }, t, tc),
+    ).toBeNull();
     expect(await rows({ panel: "artist", id: 999_999 })).toBeNull();
     expect(await rows({ panel: "song", rec: "isrc:NOPE" })).toBeNull();
     expect(await rows({ ...pair(), with: "isrc:NOPE" })).toBeNull();

@@ -1,9 +1,11 @@
 import { createTranslator } from "next-intl";
 import { describe, expect, it } from "vitest";
-import { airDate } from "@/i18n/format";
+import { airDate, monthName } from "@/i18n/format";
 import {
+  agesCardView,
   decadesCardView,
   evergreensCardView,
+  newcomersCardView,
   songPanel,
   streaksCardView,
 } from "@/stats/highlight-cards.helpers";
@@ -46,14 +48,33 @@ describe("evergreensCardView", () => {
 });
 
 describe("streaksCardView", () => {
-  it("gives each song the days its run went between, and its length", () => {
+  it("gives each song the days its run went between, and its length, opening its episodes", () => {
     const streak = { song: krug, episodes: 3, first: "2026-01-02", last: "2026-01-16" };
     expect(streaksCardView([streak], t)).toEqual([
       {
         song: krug,
         aired: t("span", { first: airDate("2026-01-02"), last: airDate("2026-01-16") }),
         value: t("inARow", { count: 3 }),
+        opens: {
+          title: t("panel.streak", { name: "Krug" }),
+          subject: { panel: "streak", rec: "r1" },
+        },
       },
     ]);
+  });
+});
+
+describe("newcomersCardView and agesCardView", () => {
+  it("open a month's new songs, and a year's songs with their age", () => {
+    const [march] = newcomersCardView([{ month: "2026-03", songs: 2 }], t).bars;
+    expect(march?.opens).toEqual({
+      title: t("panel.month", { month: monthName("2026-03") }),
+      subject: { panel: "month", month: "2026-03" },
+    });
+    const [year] = agesCardView([{ year: 2026, age: 31 }], t).bars;
+    expect(year?.opens).toEqual({
+      title: t("panel.age", { year: "2026" }),
+      subject: { panel: "age", year: 2026 },
+    });
   });
 });

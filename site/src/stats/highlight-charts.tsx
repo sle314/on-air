@@ -14,13 +14,22 @@ import {
   Swatch,
 } from "@/stats/highlight-charts.style";
 import { Entry, Ranked } from "@/stats/highlight-lists";
-import type { HighlightText } from "@/stats/highlight-lists.helpers";
+import type { HighlightText, Opened } from "@/stats/highlight-lists.helpers";
 import type { Share } from "@/stats/highlights";
 import { PanelDetails } from "@/stats/panel-details";
 
 /** One bar split by share, the largest few in colour, above the list naming them. */
-export function Shares({ shares, t }: { shares: Share[]; t: HighlightText }) {
-  const view = sharesView(shares, t);
+export function Shares({
+  shares,
+  opens,
+  t,
+}: {
+  shares: Share[];
+  /** What each share's value opens: its songs. */
+  opens?: (share: Share) => Opened;
+  t: HighlightText;
+}) {
+  const view = sharesView(shares, t, opens);
   return (
     <SharesStack>
       <ShareBar>
@@ -44,6 +53,7 @@ export function Shares({ shares, t }: { shares: Share[]; t: HighlightText }) {
               </ShareName>
             }
             value={entry.value}
+            opens={entry.opens}
           />
         ))}
       </Ranked>

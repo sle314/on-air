@@ -88,6 +88,7 @@ export function StreaksCard({ found, t }: { found: Streak[]; t: HighlightText })
               </>
             }
             value={entry.value}
+            opens={entry.opens}
           />
         ))}
       </Ranked>

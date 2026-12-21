@@ -28,7 +28,7 @@ export interface Bar {
 }
 
 /** Widths are of the shares' sum when it passes 100%, as a song can count for several countries. */
-export function sharesView(listed: Share[], t: HighlightText) {
+export function sharesView(listed: Share[], t: HighlightText, opens?: (share: Share) => Opened) {
   const total = Math.max(
     1,
     listed.reduce((sum, entry) => sum + entry.share, 0),
@@ -59,11 +59,12 @@ export function sharesView(listed: Share[], t: HighlightText) {
       name: entry.name,
       series: SERIES[index] ?? null,
       value: percent(entry.share),
+      opens: opens?.(entry),
     })),
   };
 }
 
-/** Heights are of the tallest bar; only a bar with airings opens. */
+/** Heights are of the tallest bar; only a bar above zero opens. */
 export function barsView(bars: Bar[]) {
   const most = Math.max(...bars.map((bar) => bar.value));
   return bars.map((bar) => ({
@@ -88,8 +89,13 @@ export const decadeBars = (
     value: decade.plays,
   }));
 
-export const monthBars = (found: MonthCount[], t: HighlightText): Bar[] =>
+export const monthBars = (
+  found: MonthCount[],
+  t: HighlightText,
+  opens?: (month: string, name: string) => Opened,
+): Bar[] =>
   found.map(({ month, songs }, index) => ({
+    opens: opens?.(month, monthName(month)),
     key: month,
     short:
       found.length <= NAMED_MONTHS
@@ -102,8 +108,13 @@ export const monthBars = (found: MonthCount[], t: HighlightText): Bar[] =>
     value: songs,
   }));
 
-export const ageBars = (found: YearAge[], t: HighlightText): Bar[] =>
+export const ageBars = (
+  found: YearAge[],
+  t: HighlightText,
+  opens?: (year: number) => Opened,
+): Bar[] =>
   found.map(({ year, age }) => ({
+    opens: opens?.(year),
     key: String(year),
     short: String(year),
     name: String(year),
