@@ -92,6 +92,17 @@ export const artists = pgTable("artists", {
 	unique("artists_slug_key").on(table.slug),
 ]);
 
+export const detections = pgView("detections", {	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	id: bigint({ mode: "number" }),
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	eventId: bigint("event_id", { mode: "number" }),
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	trackId: bigint("track_id", { mode: "number" }),
+	startS: doublePrecision("start_s"),
+	endS: doublePrecision("end_s"),
+	hits: integer(),
+}).as(sql`SELECT id, episode_id AS event_id, track_id, start_s, end_s, hits FROM plays`);
+
 export const episodes = pgTable("episodes", {
 	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
 	id: bigint({ mode: "number" }).primaryKey().generatedAlwaysAsIdentity({ name: "episodes_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 9223372036854775807, cache: 1 }),
@@ -115,6 +126,21 @@ export const episodes = pgTable("episodes", {
 		}).onDelete("set null"),
 	unique("episodes_source_external_id_key").on(table.source, table.externalId),
 ]);
+
+export const events = pgView("events", {	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	id: bigint({ mode: "number" }),
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	seriesId: bigint("series_id", { mode: "number" }),
+	source: text(),
+	externalId: text("external_id"),
+	url: text(),
+	title: text(),
+	publishedAt: timestamp("published_at", { withTimezone: true, mode: 'string' }),
+	airedOn: date("aired_on"),
+	durationS: doublePrecision("duration_s"),
+	tags: text(),
+	imageUrl: text("image_url"),
+}).as(sql`SELECT id, show_id AS series_id, source, external_id, url, title, published_at, aired_on, duration_s, tags, image_url FROM episodes`);
 
 export const plays = pgTable("plays", {
 	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
@@ -143,6 +169,31 @@ export const plays = pgTable("plays", {
 	check("plays_hits_check", sql`hits > 0`),
 ]);
 
+export const radioEvents = pgView("radio_events", {	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	id: bigint({ mode: "number" }),
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	seriesId: bigint("series_id", { mode: "number" }),
+	source: text(),
+	externalId: text("external_id"),
+	url: text(),
+	title: text(),
+	publishedAt: timestamp("published_at", { withTimezone: true, mode: 'string' }),
+	airedOn: date("aired_on"),
+	durationS: doublePrecision("duration_s"),
+	tags: text(),
+	imageUrl: text("image_url"),
+}).as(sql`SELECT id, series_id, source, external_id, url, title, published_at, aired_on, duration_s, tags, image_url FROM events`);
+
+export const radioPlays = pgView("radio_plays", {	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	eventId: bigint("event_id", { mode: "number" }),
+	recording: text(),
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	trackId: bigint("track_id", { mode: "number" }),
+	startS: doublePrecision("start_s"),
+	endS: doublePrecision("end_s"),
+	hits: integer(),
+}).as(sql`SELECT episode_id AS event_id, recording, track_id, start_s, end_s, hits FROM airings`);
+
 export const recordingCountries = pgTable("recording_countries", {
 	recording: text().notNull(),
 	country: text().notNull(),
@@ -167,6 +218,17 @@ export const retiredSlugs = pgTable("retired_slugs", {
 	primaryKey({ columns: [table.slug, table.kind], name: "retired_slugs_pkey"}),
 	check("retired_slugs_kind_check", sql`kind = ANY (ARRAY['artist'::text, 'song'::text])`),
 ]);
+
+export const series = pgView("series", {	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	id: bigint({ mode: "number" }),
+	slug: text(),
+	name: text(),
+	source: text(),
+	account: text(),
+	weekday: smallint(),
+	description: text(),
+	imageUrl: text("image_url"),
+}).as(sql`SELECT id, slug, name, source, account, weekday, description, image_url FROM shows`);
 
 export const shows = pgTable("shows", {
 	// You can use { mode: "bigint" } if numbers are exceeding js number limitations

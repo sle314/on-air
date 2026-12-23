@@ -15,13 +15,23 @@ def heard(key: str, start_s: float, end_s: float, isrc: str = ISRC) -> TrackPlay
 
 
 def airings(conn: psycopg.Connection, settings: Settings, plays: list[TrackPlay]) -> list[tuple]:
+    """The airings `plays` become, which `radio_plays` must merge exactly as `airings` does."""
     write_run(settings, listed(11), plays)
     load_all(conn, settings)
-    return rows(
+    merged = rows(
         conn,
         "select t.key, a.start_s, a.end_s, a.hits from airings a"
         " join tracks t on t.id = a.track_id order by a.start_s",
     )
+    assert (
+        rows(
+            conn,
+            "select t.key, a.start_s, a.end_s, a.hits from radio_plays a"
+            " join tracks t on t.id = a.track_id order by a.start_s",
+        )
+        == merged
+    )
+    return merged
 
 
 def test_copies_back_to_back_are_one_airing(conn: psycopg.Connection, settings: Settings) -> None:
