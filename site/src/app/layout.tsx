@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { RootBody, RootHtml, RootMain } from "@/layout/root.style";
 import { SiteHeader } from "@/layout/site-header";
 import { themeScript } from "@/layout/theme";
+import { siteShareImages } from "@/seo/share-image";
 import { metadataBase } from "@/shared/canonical";
 import "./globals.css";
 
@@ -18,7 +19,13 @@ export async function generateMetadata(): Promise<Metadata> {
     metadataBase,
     title: { default: t("name"), template: `%s · ${t("name")}` },
     description: t("description"),
-    openGraph: { siteName: t("name"), type: "website", description: t("description") },
+    openGraph: {
+      siteName: t("name"),
+      type: "website",
+      description: t("description"),
+      images: siteShareImages(t("name")),
+    },
+    twitter: { card: "summary_large_image", images: siteShareImages(t("name")) },
   };
 }
 

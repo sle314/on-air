@@ -23,6 +23,5 @@ export async function episodeMetadata(episode: Episode, songs: SongSummary[]): P
     title: episode.title,
     description,
     path: episodePath(episode.id, episode.airDate),
-    image: episode.imageUrl,
   });
 }

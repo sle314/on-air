@@ -1,15 +1,26 @@
-import type { Page } from "@playwright/test";
+import type { APIRequestContext, Page } from "@playwright/test";
 import { serveImages } from "./sections";
 import { expect, test } from "./test";
 
 const meta = (page: Page, attribute: "name" | "property", key: string) =>
   page.locator(`meta[${attribute}="${key}"]`).getAttribute("content");
 
+/** A share tag as served, which is what link previews read: a browser keeps the layout's
+ * picture beside the page's own once it has navigated. */
+const shared = async (request: APIRequestContext, path: string, key: string) => {
+  const html = await (await request.get(path)).text();
+  const tags = [
+    ...html.matchAll(new RegExp(`<meta (?:property|name)="${key}" content="([^"]*)"`, "g")),
+  ];
+  return tags.map((tag) => tag[1]);
+};
+
 const structuredData = async (page: Page) =>
   JSON.parse((await page.locator('script[type="application/ld+json"]').textContent()) ?? "{}");
 
 test("an artist page describes the artist, with its photo, for search and sharing", async ({
   page,
+  request,
 }) => {
   await page.goto("/shows/sample-show/artists");
   await page.getByRole("main").getByRole("link", { name: "Đorđe Balašević" }).click();
@@ -17,9 +28,9 @@ test("an artist page describes the artist, with its photo, for search and sharin
   expect(await meta(page, "name", "description")).toMatch(
     /^Đorđe Balašević on the radio: 1 play of 1 song in 1 episode, last on .+\. Most played: Ne lomite mi bagrenje\.$/,
   );
-  expect(await meta(page, "property", "og:image")).toBe(
+  expect(await shared(request, page.url(), "og:image")).toEqual([
     "https://upload.wikimedia.org/sample/400px-balasevic.jpg",
-  );
+  ]);
   expect(await meta(page, "property", "og:title")).toBe("Đorđe Balašević");
   expect(await structuredData(page)).toMatchObject({
     "@type": "MusicGroup",
@@ -28,21 +39,38 @@ test("an artist page describes the artist, with its photo, for search and sharin
   });
 });
 
-test("a song page describes the song, with its cover, for search and sharing", async ({ page }) => {
+test("a song page describes the song, with its cover, for search and sharing", async ({
+  page,
+  request,
+}) => {
   await page.goto("/shows/sample-show/songs");
   await page.getByRole("main").getByRole("link", { name: "Texas Sun" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Texas Sun");
   expect(await meta(page, "name", "description")).toMatch(
     /^Texas Sun by Khruangbin & Leon Bridges: played 2 times in 1 episode, last on .+\. First released in 2019\.$/,
   );
-  expect(await meta(page, "property", "og:image")).toMatch(/^https:/);
-  expect(await meta(page, "name", "twitter:card")).toBe("summary");
+  expect(await shared(request, page.url(), "og:image")).toEqual([expect.stringMatching(/^https:/)]);
+  expect(await shared(request, page.url(), "twitter:card")).toEqual(["summary"]);
   expect(await structuredData(page)).toMatchObject({
     "@type": "MusicRecording",
     name: "Texas Sun",
     datePublished: "2019-02-12",
     byArtist: [{ name: "Khruangbin" }, { name: "Leon Bridges" }],
   });
+});
+
+test("pages without a cover of their own share the site's picture, not a show's", async ({
+  request,
+}) => {
+  for (const path of ["/", "/stats", "/shows/sample-show"]) {
+    expect(await shared(request, path, "og:image")).toEqual([
+      expect.stringMatching(/\/share-image$/),
+    ]);
+    expect(await shared(request, path, "twitter:card")).toEqual(["summary_large_image"]);
+  }
+  const picture = await request.get("/share-image");
+  expect(picture.status()).toBe(200);
+  expect(picture.headers()["content-type"]).toBe("image/png");
 });
 
 test("robots and sitemaps guide crawlers, and headers keep browsers from guessing or framing", async ({
