@@ -1,6 +1,8 @@
 import { sql } from "drizzle-orm";
 import { cacheLoadedData } from "@/db/cache";
 import { rows } from "@/db/client";
+import type { StatsScope } from "@/db/scope";
+import { inScope } from "@/db/sql";
 
 /** A band's concerts, as the series of its artist. */
 export interface LiveSeries {
@@ -75,6 +77,14 @@ export async function liveSeriesOf(artistSlug: string): Promise<LiveSeries | und
   const [found] = await rows<LiveSeries>(
     sql`${LIVE_SERIES} and ar.slug = ${artistSlug} group by s.id, ar.id order by s.id limit 1`,
   );
+  return found;
+}
+
+/** A band's concerts by their series' id, when the series is a band's. */
+export async function liveSeriesById(id: number): Promise<LiveSeries | undefined> {
+  "use cache";
+  cacheLoadedData();
+  const [found] = await rows<LiveSeries>(sql`${LIVE_SERIES} and s.id = ${id} group by s.id, ar.id`);
   return found;
 }
 
@@ -163,4 +173,23 @@ export async function concertSongs(concertId: number): Promise<ConcertSong[]> {
     left join tracks t on t.id = song.track_id
     where song.event_id = ${concertId}
     order by song.position`);
+}
+
+/** The concerts of a scope where the song of this track was played, newest first. */
+export async function concertsPlaying(
+  trackId: number,
+  scope: StatsScope,
+): Promise<ConcertSummary[]> {
+  "use cache";
+  cacheLoadedData();
+  return rows<ConcertSummary>(sql`
+    select ${CONCERT_COLUMNS}
+    from events e
+    ${CONCERT_PLACES}
+    where e.kind = 'concert' and ${inScope(scope)}
+      and e.id = any(array(
+          select p.event_id from live_plays p
+          where p.recording = (select t.recording from tracks t where t.id = ${trackId})
+      ))
+    order by e.aired_on desc, e.day_order desc, e.id desc`);
 }

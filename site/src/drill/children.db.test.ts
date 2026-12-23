@@ -15,6 +15,7 @@ import {
 import messages from "../../messages/en.json";
 
 const t = createTranslator({ locale: "en", messages });
+const tc = createTranslator({ locale: "en", messages, namespace: "countries" });
 
 describe.skipIf(skipWithoutDatabase)("children of a row", () => {
   let showId = 0;
@@ -30,11 +31,12 @@ describe.skipIf(skipWithoutDatabase)("children of a row", () => {
   });
 
   const open = (kind: "artist" | "song" | "episode", id: number, show?: number) =>
-    childrenOf({ kind, id, scope: { series: show, ...ANY_SONG } }, t);
+    childrenOf({ kind, id, scope: { series: show, ...ANY_SONG } }, t, tc);
   const queenIn = (scope: Partial<ChildScope>) =>
     childrenOf(
       { kind: "artist", id: artistId("queen"), scope: { series: showId, ...ANY_SONG, ...scope } },
       t,
+      tc,
     );
 
   it("finds a show by its id", async () => {

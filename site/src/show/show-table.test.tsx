@@ -128,7 +128,7 @@ describe("ShowTable", () => {
         emptyText: "Nothing yet",
       }),
     );
-    expect(html).toContain("Nothing aired between these dates.");
+    expect(html).toContain("Nothing played between these dates.");
     expect(html).toContain('name="from"');
     expect(html).not.toContain("Nothing yet");
   });

@@ -105,6 +105,7 @@ describe("GET /api/children", () => {
     expect(childrenOf).toHaveBeenCalledWith(
       { kind: "episode", id: 7, scope: { series: 3, ...ANY_SONG } },
       expect.any(Function),
+      expect.any(Function),
     );
   });
 

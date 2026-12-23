@@ -1,11 +1,13 @@
 import { type ArtistSong, artistSongs, creditedArtistSlugs, getArtist } from "@/artist/queries";
+import type { FormerText } from "@/countries/names";
 import type { ChildScope, PickedSongs } from "@/db/scope";
 import type { ChildRequest } from "@/drill/child-request";
 import { getEpisode, tracklist } from "@/episode/queries";
 import type { Translate } from "@/i18n/index";
 import { airingRow, type ListRow, type RowMessage, songRow, tracklistRow } from "@/list/rows";
 import { type ConcertMessage, concertSongRows } from "@/live/concert-page.helpers";
-import { concertSongs, getConcert } from "@/live/queries";
+import { concertRow, type LiveMessage } from "@/live/live-page.helpers";
+import { concertSongs, concertsPlaying, getConcert, liveSeriesById } from "@/live/queries";
 import { getShowById } from "@/show/queries";
 import { airedSongSlugs, getSong, songEpisodes } from "@/song/queries";
 import { countedScope } from "@/stats/counted-scope";
@@ -21,18 +23,28 @@ export interface Children {
 }
 
 export type ChildMessage =
-  RowMessage | ConcertMessage | "episode.incompleteBody" | "episode.noSongs" | "concert.noSongs";
+  | RowMessage
+  | ConcertMessage
+  | LiveMessage
+  | "episode.incompleteBody"
+  | "episode.noSongs"
+  | "concert.noSongs";
 
-/** The children of a row, or null when the row (or its show) doesn't exist or has none to
+/** The children of a row, or null when the row (or its series) doesn't exist or has none to
  * offer. Existence is checked through the pages' own cached lookups first, so made-up ids
- * never reach the children queries. */
+ * never reach the children queries. A band's series keeps a song to its concerts. */
 export async function childrenOf(
   request: ChildRequest,
   t: Translate<ChildMessage>,
+  tc: FormerText,
 ): Promise<Children | null> {
   const { id } = request;
-  const { series: show } = request.scope;
-  if (show !== undefined && !(await getShowById(show))) return null;
+  const { series } = request.scope;
+  const show = series === undefined ? undefined : (await getShowById(series))?.id;
+  const band = series === undefined || show ? undefined : await liveSeriesById(series);
+  if (series !== undefined && !show && !band) return null;
+  if (band)
+    return request.kind === "song" ? bandSongChildren(id, band, request.scope, t, tc) : null;
   const scope = await countedChildScope(request.scope);
   // Only these reach the SQL; the song filters apply afterwards, so they stay out of its cache.
   const episodeScope = {
@@ -80,6 +92,24 @@ export async function childrenOf(
       };
     }
   }
+}
+
+/** The concerts of a band's scope where a song was played, each opening to its setlist. */
+async function bandSongChildren(
+  trackId: number,
+  band: { id: number; artistSlug: string },
+  scope: ChildScope,
+  t: Translate<ChildMessage>,
+  tc: FormerText,
+): Promise<Children | null> {
+  const concerts = await concertsPlaying(trackId, {
+    series: band.id,
+    from: scope.from,
+    to: scope.to,
+  });
+  // A song the band never played, or a made-up id, has nothing to open to.
+  if (concerts.length === 0) return null;
+  return { rows: concerts.map((concert) => concertRow(concert, band.artistSlug, t, tc)) };
 }
 
 const isPicked = (song: ArtistSong, { creditedWith, track }: PickedSongs) =>

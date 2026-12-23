@@ -14,7 +14,8 @@ test("a band seen only live has a page of its concerts, each opening to its song
       "2 concerts · 1 with a known setlist · 3 songs · played from Apr 11, 2025 to Apr 12, 2025",
     ),
   ).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "Artist pages" })).toHaveCount(0);
+  const tabs = page.getByRole("navigation", { name: "Artist pages" });
+  await expect(tabs.getByRole("link")).toHaveText(["Concerts", "Songs"]);
   const links = page.locator("main").getByRole("link", { name: /^Apr 1[12], 2025$/ });
   await expect(links).toHaveText(["Apr 12, 2025", "Apr 11, 2025"]);
   await expect(page.getByText("Setlist unknown")).toHaveCount(1);
@@ -24,6 +25,27 @@ test("a band seen only live has a page of its concerts, each opening to its song
   await expect(page.getByText("Sample Closer")).toBeVisible();
   await expect(page.getByText("Encore")).toBeVisible();
   await expect(page.getByText("Tape")).toBeVisible();
+});
+
+test("a band's songs tab lists what it played, each song opening to its concerts", async ({
+  page,
+}) => {
+  await page.goto(BAND);
+  const tabs = page.getByRole("navigation", { name: "Artist pages" });
+  await tabs.getByRole("link", { name: "Songs" }).click();
+  await expect(page).toHaveURL(new RegExp(`${BAND}/songs$`));
+  await expect(tabs.getByRole("link", { name: "Songs" })).toHaveAttribute("aria-current", "page");
+  const main = page.locator("main");
+  await expect(main.getByText("Sample Original")).toBeVisible();
+  // Tapes and songs nobody named aren't counted.
+  await expect(main.getByText("Sample Intro")).toHaveCount(0);
+  await expect(main.getByText("Cover")).toHaveCount(1);
+  await expect(main.getByRole("link", { name: "Queen" })).toBeVisible();
+  await page.getByRole("button", { name: "What’s under Sample Original" }).click();
+  // Under a song its concerts don't open back to songs, as a radio song's episodes don't.
+  await expect(page.getByRole("button", { name: "What’s under Apr 12, 2025" })).toHaveCount(0);
+  await main.getByRole("link", { name: "Apr 12, 2025" }).click();
+  await expect(page).toHaveURL(/\/live\/\d+-2025-04-12-sampletown$/);
 });
 
 test("a concert lists its songs by set, marking tape and covers, linking pages that exist", async ({

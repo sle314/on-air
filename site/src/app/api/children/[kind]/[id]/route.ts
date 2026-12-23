@@ -10,7 +10,8 @@ export async function GET(request: Request, context: RouteContext<"/api/children
   const { kind, id } = await context.params;
   const parsed = parseChildRequest(kind, id, new URL(request.url).searchParams);
   if (!parsed) return notFound();
-  const children = await childrenOf(parsed, await getTranslations());
+  const [t, tc] = await Promise.all([getTranslations(), getTranslations("countries")]);
+  const children = await childrenOf(parsed, t, tc);
   if (!children) return notFound();
   // Short, so a load's refresh reaches the browser soon after the pages.
   return Response.json(children, { headers: { "Cache-Control": "public, max-age=60" } });

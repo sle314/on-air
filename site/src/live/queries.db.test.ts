@@ -1,13 +1,14 @@
 import { createTranslator } from "next-intl";
 import { describe, expect, it } from "vitest";
 import { artistShows } from "@/artist/queries";
-import { ANY_SONG } from "@/db/scope";
+import { ANY_SONG, type ChildScope } from "@/db/scope";
 import { childrenOf } from "@/drill/children";
 import {
   concertList,
   concertSongs,
   getConcert,
   liveArtistSlugs,
+  liveSeriesById,
   liveSeriesOf,
   newestConcerts,
 } from "@/live/queries";
@@ -17,6 +18,7 @@ import { sampleArtistIds, sampleShowId } from "@/testing/sample";
 import messages from "../../messages/en.json";
 
 const t = createTranslator({ locale: "en", messages });
+const tc = createTranslator({ locale: "en", messages, namespace: "countries" });
 
 const BAND = "the-sample-band";
 
@@ -108,6 +110,7 @@ describe.skipIf(skipWithoutDatabase)("live queries", () => {
     const opened = await childrenOf(
       { kind: "concert", id: await concertId(0), scope: ANY_SONG },
       t,
+      tc,
     );
     expect(opened?.rows.map((row) => [row.title, row.badge?.text, row.at])).toEqual([
       ["Sample Intro", "Tape", undefined],
@@ -116,7 +119,7 @@ describe.skipIf(skipWithoutDatabase)("live queries", () => {
       ["Unknown song", undefined, undefined],
       ["Sample Closer", undefined, "Encore"],
     ]);
-    expect(await childrenOf({ kind: "concert", id: 0, scope: ANY_SONG }, t)).toBeNull();
+    expect(await childrenOf({ kind: "concert", id: 0, scope: ANY_SONG }, t, tc)).toBeNull();
   });
 
   it("count an artist's plays per show", async () => {
@@ -145,5 +148,28 @@ describe.skipIf(skipWithoutDatabase)("live queries", () => {
       "Queen",
       "The Sample Band",
     ]);
+  });
+
+  it("open a band's song to the concerts it was played at, within the dates", async () => {
+    const series = (await liveSeriesOf(BAND))?.id ?? 0;
+    expect((await liveSeriesById(series))?.artistSlug).toBe(BAND);
+    expect(await liveSeriesById(await sampleShowId())).toBeUndefined();
+    const original = (await songStats({ series })).find((s) => s.title === "Sample Original");
+    const trackId = original?.trackId ?? 0;
+    const open = (scope: Partial<ChildScope>) =>
+      childrenOf({ kind: "song", id: trackId, scope: { series, ...ANY_SONG, ...scope } }, t, tc);
+    const opened = await open({});
+    expect(opened?.rows.map((row) => [row.title, row.node?.kind])).toEqual([
+      ["Apr 12, 2025", "concert"],
+    ]);
+    expect(await open({ to: "2025-04-11" })).toBeNull();
+    // Only a song opens within a band's series; a made-up song has nothing to open to.
+    expect(await open({ series: 0 })).toBeNull();
+    expect(
+      await childrenOf({ kind: "song", id: 0, scope: { series, ...ANY_SONG } }, t, tc),
+    ).toBeNull();
+    expect(
+      await childrenOf({ kind: "artist", id: 1, scope: { series, ...ANY_SONG } }, t, tc),
+    ).toBeNull();
   });
 });

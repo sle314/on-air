@@ -93,11 +93,13 @@
     "tabs": {
       "label": "Artist pages",
       "concerts": "Concerts",
+      "songs": "Songs",
       "radio": "On the radio"
     },
     "showsEmpty": "No show has played this artist.",
     "seeShow": "Go to the show",
-    "radioTitle": "{name} on the radio"
+    "radioTitle": "{name} on the radio",
+    "songsTitle": "{name}: songs played live"
   },
   "units": {
     "episodes": "{count, plural, one {# episode} other {# episodes}}",
@@ -139,7 +141,7 @@
     "to": "To",
     "applyDates": "Show these dates",
     "allDates": "All dates",
-    "emptyDates": "Nothing aired between these dates."
+    "emptyDates": "Nothing played between these dates."
   },
   "drill": {
     "toggle": "What’s under {title}",
@@ -379,7 +381,9 @@
     "playedOn": "played on {date}",
     "playedFrom": "played from {first} to {last}",
     "empty": "No concerts loaded yet.",
-    "setlistUnknown": "Setlist unknown"
+    "setlistUnknown": "Setlist unknown",
+    "lastPlayed": "last played {date}",
+    "noSongs": "No songs known yet: none of their setlists is known."
   },
   "concert": {
     "title": "{band} at {place}",

@@ -6,7 +6,7 @@ import { byOrder, earliest, latest, lowest, most, type TableSpec } from "@/list/
 import type { ConcertSummary, LiveSeries } from "@/live/queries";
 import { artistPath, concertPath } from "@/shared/urls";
 
-export type LiveText = Translate<
+export type LiveMessage =
   | "live.known"
   | "live.playedOn"
   | "live.playedFrom"
@@ -15,8 +15,9 @@ export type LiveText = Translate<
   | "units.concerts"
   | "units.songs"
   | "table.sorts.newest"
-  | "table.sorts.oldest"
->;
+  | "table.sorts.oldest";
+
+export type LiveText = Translate<LiveMessage>;
 
 /** On one date, the concert played later comes first when newest are first. */
 export const CONCERT_TABLE: TableSpec<ConcertSummary, "newest" | "oldest"> = {

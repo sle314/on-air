@@ -32,7 +32,7 @@ export interface Pages {
   artists: readonly string[];
 }
 
-interface PageSets {
+export interface PageSets {
   songs: ReadonlySet<string>;
   artists: ReadonlySet<string>;
 }
@@ -105,7 +105,7 @@ export function concertSongRows(songs: ConcertSong[], pages: Pages, t: SongText)
   );
 }
 
-const pageSets = (pages: Pages): PageSets => ({
+export const pageSets = (pages: Pages): PageSets => ({
   songs: new Set(pages.songs),
   artists: new Set(pages.artists),
 });

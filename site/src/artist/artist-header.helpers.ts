@@ -7,10 +7,10 @@ import type { Translate } from "@/i18n/index";
 import { joined } from "@/list/rows";
 import { type LiveText, liveFacts } from "@/live/live-page.helpers";
 import type { TabLink } from "@/shared/tab-links";
-import { artistPath, artistRadioPath } from "@/shared/urls";
+import { artistPath, artistRadioPath, artistSongsPath } from "@/shared/urls";
 import { statsHref } from "@/stats/stats-query";
 
-export type ArtistTab = "concerts" | "radio";
+export type ArtistTab = "concerts" | "songs" | "radio";
 
 export type ArtistHeaderText = LiveText &
   Translate<
@@ -21,6 +21,7 @@ export type ArtistHeaderText = LiveText &
     | "artist.onRadio"
     | "artist.live"
     | "artist.tabs.concerts"
+    | "artist.tabs.songs"
     | "artist.tabs.radio"
   >;
 
@@ -39,7 +40,8 @@ export function radioFacts(artist: Artist, t: ArtistHeaderText): string | undefi
 }
 
 /** The header of an artist's pages: what the radio played and their concerts, each on a line
- * of its own and named only when there are both; tabs only then too. */
+ * of its own and named only when there are both. A band has tabs: its concerts, the songs it
+ * played and, when the radio played it too, the radio's. */
 export function artistHeaderView(
   hub: ArtistHub,
   tab: ArtistTab | null,
@@ -64,7 +66,7 @@ export function artistHeaderView(
     highlightsHref: radio?.mainShow
       ? statsHref({ show: radio.mainShow, artist: radio.name, artistId: radio.id }, "highlights")
       : null,
-    tabs: both
+    tabs: live
       ? ([
           {
             href: artistPath(hub.slug),
@@ -72,10 +74,19 @@ export function artistHeaderView(
             current: tab === "concerts",
           },
           {
-            href: artistRadioPath(hub.slug),
-            text: t("artist.tabs.radio"),
-            current: tab === "radio",
+            href: artistSongsPath(hub.slug),
+            text: t("artist.tabs.songs"),
+            current: tab === "songs",
           },
+          ...(radio
+            ? [
+                {
+                  href: artistRadioPath(hub.slug),
+                  text: t("artist.tabs.radio"),
+                  current: tab === "radio",
+                },
+              ]
+            : []),
         ] satisfies TabLink[])
       : null,
   };
