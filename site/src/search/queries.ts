@@ -133,7 +133,7 @@ export async function searchCountries(key: string): Promise<string[]> {
         join artists ar on ar.id = c.artist_id
         where ${artistMatches(key)}
     ),
-    -- The airings view is asked once for every matching artist's songs, not once per artist.
+    -- The radio_plays view is asked once for every matching artist's songs, not once per artist.
     aired as (
         select distinct a.recording from radio_plays a
         where a.recording = any(array(select recording from candidates))

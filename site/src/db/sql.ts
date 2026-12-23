@@ -62,7 +62,7 @@ credited as (
 )`;
 }
 
-/** Restricts the `airings` view to the recordings in `credited`. A join can't reach inside
+/** Restricts the `radio_plays` view to the recordings in `credited`. A join can't reach inside
  * the view, which would then be built for every play in the database; this filter can. */
 export const ONLY_CREDITED_AIRINGS = sql`a.recording = any(array(select recording from credited))`;
 

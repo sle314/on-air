@@ -139,9 +139,13 @@ In the database a song is a `track`: one Shazam entry. Copies of one recording f
 different entries share its `recording` (the `recordings` view has one row each): the same ISRC
 makes them one, and without an ISRC so does the exact same artist and title. Covers, live takes,
 remixes and remasters stay apart; where two recordings carry the very same artist and title (a
-live album or reissue under its own ISRC), the site names each one's album and year. Copies heard in one stretch are separate plays, so counts of how
-often a song aired use the `airings` view: consecutive plays of one recording, with no other song
-between them, are one airing (copies split by a long stretch of failed clips still count twice). Artists are credited per track in `track_artists`: the main
+live album or reissue under its own ISRC), the site names each one's album and year. Shows are
+`series` and their episodes `events`, names that fit live concerts too. Copies heard in one
+stretch are separate `detections`, so counts of how often a song aired use the `radio_plays`
+view: consecutive detections of one recording, with no other song between them, are one airing
+(copies split by a long stretch of failed clips still count twice). Radio pages read
+`radio_events` and `radio_plays`, so nothing else that comes to share these tables is counted
+as radio. Artists are credited per track in `track_artists`: the main
 artist by Apple id, and the names that follow it in the credit ("Khruangbin & Leon Bridges"),
 while a band named with an "&" stays one artist. Artists with the same name are one artist,
 since Apple sometimes lists a band under a second id, unless MusicBrainz knows them as

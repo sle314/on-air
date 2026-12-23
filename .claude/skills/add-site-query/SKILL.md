@@ -1,6 +1,6 @@
 ---
 name: add-site-query
-description: Use before adding or changing a database query in the on-air site (a `queries.ts` in a feature folder of site/src/), or any page data that comes from Postgres. Covers plain SQL through Drizzle, caching until the next load, counting airings, and the database test each query needs.
+description: Use before adding or changing a database query in the on-air site (a `queries.ts` in a feature folder of site/src/), or any page data that comes from Postgres. Covers plain SQL through Drizzle, caching until the next load, counting radio plays, and the database test each query needs.
 ---
 
 # Adding a site query
@@ -30,9 +30,10 @@ one.
    Values go in as `${...}`, which Drizzle sends as parameters: never build SQL strings by
    hand. Alias columns to camelCase (`e.air_date as "airDate"`) and cast what Postgres would
    return as bigint or numeric (`::int`, `::text`).
-3. **Count airings, not plays**: how often a song aired comes from the `airings` view, where
-   back-to-back copies of one recording count once. Don't join the view on a column (Postgres
-   can't push that inside it); restrict it with `a.recording = any(array(select ...))` as
+3. **Count radio plays, not detections**: how often a song aired comes from the `radio_plays`
+   view, where back-to-back copies of one recording count once; radio episodes and shows come
+   from `radio_events` and `series`. Don't join the view on a column (Postgres can't push
+   that inside it); restrict it with `a.recording = any(array(select ...))` as
    `ONLY_CREDITED_AIRINGS` does, or it builds every airing.
 4. **Keep work in SQL**: sorting and limits in the query when the page needs one slice; one
    cached list per show when the page sorts and pages it in many ways (see `showEpisodeList`).
