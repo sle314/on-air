@@ -3,6 +3,20 @@
 Work I'd like to do some day, not yet planned. Newest at the top. When one is picked up, it
 moves to a plan in `docs/tasks/` and is crossed off here.
 
+## Sign in and mark the concerts you went to — 2026-12-23
+
+- Visitors sign in (Google first) and mark concerts they went to; the live stats then also
+  work over "my concerts": songs heard most, debuts and rarities caught, cities, and so on.
+- It changes three ground rules, so it needs its own plan first:
+  - The site only reads today, as a login that can't write. Saving marks needs a writer:
+    a separate table and login for user data only, or a small service, so the read-only
+    guarantee still holds for everything else.
+  - Concerts are local only (setlist.fm's terms; see the series and events plan). Showing
+    them publicly first needs the switch to a short cache with their required links.
+  - Accounts are personal data: a privacy notice, deleting an account and its marks, and as
+    little kept as possible (an id and the marks, no profile).
+- Ask before adding the auth library (Auth.js or similar).
+
 ## A home button in the header — 2026-12-23
 
 - The top left is a plain text link home; make it a proper home button (an icon, or the
@@ -199,6 +213,10 @@ moves to a plan in `docs/tasks/` and is crossed off here.
   episode is loaded or on demand; Spotify's API terms and limits for creating many
   playlists; keeping a playlist up to date when an episode is re-analysed.
 - Maybe also a playlist per show (most played, or everything).
+- 2026-12-23: or let a signed-in visitor save any list (an episode, a concert, a show's or
+  their own most played) as a playlist in their own Spotify account, with Spotify's own
+  sign-in and only the playlist scope; no shared account owning many playlists. Spotify's
+  development mode allows only a few named users until it approves an extended quota.
 - 2026-12-23: also playlists from a band's setlists (one concert, a tour's typical set, or
   the most played live), once the setlists work lands. They'd be built from our own matched
   songs, not by copying setlist.fm.
