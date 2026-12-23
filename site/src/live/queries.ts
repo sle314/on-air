@@ -2,7 +2,7 @@ import { type SQL, sql } from "drizzle-orm";
 import { cacheLoadedData } from "@/db/cache";
 import { rows } from "@/db/client";
 import type { StatsScope } from "@/db/scope";
-import { inScope, SONG_COLUMNS, type SongSummary } from "@/db/sql";
+import { ARTIST_IMAGE, inScope, SONG_COLUMNS, type SongSummary } from "@/db/sql";
 import { artistMatches, songMatches } from "@/search/queries";
 
 /** A band's concerts, as the series of its artist. */
@@ -16,6 +16,8 @@ export interface LiveSeries {
   songs: number;
   firstDate: string | null;
   lastDate: string | null;
+  /** A photo of the band, or else a cover of its songs, or null. */
+  imageUrl: string | null;
 }
 
 export interface ConcertSummary {
@@ -64,7 +66,8 @@ select
     (select count(distinct p.recording)::int from live_plays p
         join events played on played.id = p.event_id where played.series_id = s.id) as songs,
     min(e.aired_on)::text as "firstDate",
-    max(e.aired_on)::text as "lastDate"
+    max(e.aired_on)::text as "lastDate",
+    ${ARTIST_IMAGE}
 from series s
 join artists ar on ar.id = s.artist_id
 left join events e on e.series_id = s.id and e.kind = 'concert'
@@ -334,21 +337,26 @@ export async function liveSeriesList(): Promise<LiveSeries[]> {
 export interface BandConcert extends ConcertSummary {
   bandName: string;
   artistSlug: string;
+  imageUrl: string | null;
 }
 
-/** The `limit` latest concerts of every band. */
-export async function latestConcerts(limit: number): Promise<BandConcert[]> {
+/** Every concert of every band, or of the band with this series id, the latest first. */
+export async function everyConcert(seriesId?: number): Promise<BandConcert[]> {
   "use cache";
   cacheLoadedData();
   return rows<BandConcert>(sql`
-    select ${CONCERT_COLUMNS}, s.name as "bandName", ar.slug as "artistSlug"
+    with bands as (
+        select s.id, s.name, ar.slug, ${ARTIST_IMAGE}
+        from series s join artists ar on ar.id = s.artist_id
+        where s.kind = 'live' ${seriesId === undefined ? sql`` : sql`and s.id = ${seriesId}`}
+    )
+    select ${CONCERT_COLUMNS}, b.name as "bandName", b.slug as "artistSlug",
+        b."imageUrl"
     from events e
-    join series s on s.id = e.series_id
-    join artists ar on ar.id = s.artist_id
+    join bands b on b.id = e.series_id
     ${CONCERT_PLACES}
     where e.kind = 'concert'
-    order by e.aired_on desc, e.day_order desc, e.id desc
-    limit ${limit}`);
+    order by e.aired_on desc, e.day_order desc, e.id desc`);
 }
 
 /** A song as one band played it live, for the radio's pages of the song or its artist. */

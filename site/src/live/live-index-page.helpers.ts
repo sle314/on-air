@@ -1,35 +1,47 @@
 import type { FormerText } from "@/countries/names";
 import type { Translate } from "@/i18n/index";
-import { joined, type ListRow } from "@/list/rows";
+import type { ListRow } from "@/list/rows";
 import { concertRow, type LiveText, liveFacts } from "@/live/live-page.helpers";
 import type { BandConcert, LiveSeries } from "@/live/queries";
-import { artistPath } from "@/shared/urls";
+import { artistPath, plainId } from "@/shared/urls";
+import type { Carried } from "@/show/show-table.helpers";
 
-/** How many of the latest concerts the Live page lists. */
-export const LATEST_CONCERTS = 20;
+/** The address parameter keeping the Live page's concerts to one band, by its series id. */
+export const BAND_PARAM = "band";
 
-export type LiveIndexText = LiveText & Translate<"liveIndex.empty">;
+export type LiveIndexText = LiveText &
+  Translate<"liveIndex.empty" | "liveIndex.bandLabel" | "liveIndex.allBands">;
 
-/** A band, linking its page, with its concerts' facts. */
+/** A band, with its photo, linking its page, with its concerts' facts. */
 export function bandRow(band: LiveSeries, t: LiveText): ListRow {
   return {
     key: `band-${band.id}`,
     href: artistPath(band.artistSlug),
     title: band.name,
     detail: liveFacts(band, t),
+    image: band.imageUrl,
+    portrait: true,
   };
 }
 
-/** The Live page: every band with its concerts' facts, and the latest concerts of all of
- * them, each opening to its setlist. */
+/** A concert among every band's: its band's photo and link before its place and tour. */
+export function bandConcertRow(concert: BandConcert, t: LiveText, tc: FormerText): ListRow {
+  return {
+    ...concertRow(concert, concert.artistSlug, t, tc),
+    artists: [{ href: artistPath(concert.artistSlug), name: concert.bandName }],
+    image: concert.imageUrl,
+    portrait: true,
+  };
+}
+
+/** The Live page: every band with its concerts' facts, then every concert of them all in one
+ * paged table, which a picker keeps to one band once there are several. */
 export function liveIndexPageView({
   bands,
-  concerts,
   t,
   tc,
 }: {
   bands: LiveSeries[];
-  concerts: BandConcert[];
   t: LiveIndexText;
   tc: FormerText;
 }) {
@@ -37,9 +49,28 @@ export function liveIndexPageView({
     empty: bands.length === 0,
     emptyText: t("liveIndex.empty"),
     bandRows: bands.map((band) => bandRow(band, t)),
-    concertRows: concerts.map((concert): ListRow => {
-      const row = concertRow(concert, concert.artistSlug, t, tc);
-      return { ...row, detail: joined(concert.bandName, row.detail) };
-    }),
+    bandPicker:
+      bands.length > 1
+        ? {
+            param: BAND_PARAM,
+            label: t("liveIndex.bandLabel"),
+            allText: t("liveIndex.allBands"),
+            options: bands.map((band) => ({ value: String(band.id), text: band.name })),
+          }
+        : null,
+    concerts: {
+      base: "/live",
+      carry: [BAND_PARAM],
+      bandOf: (carried: Carried) => pickedBand(carried, bands),
+      toRow: (concert: BandConcert) => bandConcertRow(concert, t, tc),
+      sortLabels: { newest: t("table.sorts.newest"), oldest: t("table.sorts.oldest") },
+      emptyText: t("live.empty"),
+    },
   };
+}
+
+function pickedBand(carried: Carried, bands: LiveSeries[]): number | undefined {
+  const value = carried[BAND_PARAM];
+  const id = value === undefined ? null : plainId(value);
+  return bands.some((band) => band.id === id) ? (id ?? undefined) : undefined;
 }

@@ -15,6 +15,7 @@ const band: LiveSeries = {
   songs: 3,
   firstDate: "2024-01-01",
   lastDate: "2025-04-12",
+  imageUrl: "https://images.example/band.jpg",
 };
 
 const concert: BandConcert = {
@@ -24,25 +25,51 @@ const concert: BandConcert = {
   venue: "Hall",
   city: "Town",
   country: null,
-  tour: null,
+  tour: "Big Tour",
   songs: 3,
   bandName: "The Band",
   artistSlug: "the-band",
+  imageUrl: "https://images.example/band.jpg",
 };
 
 describe("liveIndexPageView", () => {
-  it("links each band to its page and names the band of each latest concert", () => {
-    const view = liveIndexPageView({ bands: [band], concerts: [concert], t, tc });
+  it("shows each band with its photo, linking its page", () => {
+    const view = liveIndexPageView({ bands: [band], t, tc });
     expect(view.empty).toBe(false);
-    expect(view.bandRows[0]).toMatchObject({ href: "/artists/the-band", title: "The Band" });
+    expect(view.bandRows[0]).toMatchObject({
+      href: "/artists/the-band",
+      title: "The Band",
+      image: "https://images.example/band.jpg",
+      portrait: true,
+    });
     expect(view.bandRows[0]?.detail).toContain('units.concerts {"count":2}');
-    expect(view.concertRows[0]).toMatchObject({
+  });
+
+  it("gives each concert its band's photo and link before its place and tour", () => {
+    const row = liveIndexPageView({ bands: [band], t, tc }).concerts.toRow(concert);
+    expect(row).toMatchObject({
       href: "/artists/the-band/live/9-2025-04-12-town",
-      detail: "The Band · Hall, Town",
+      artists: [{ href: "/artists/the-band", name: "The Band" }],
+      detail: "Hall, Town · Big Tour",
+      image: "https://images.example/band.jpg",
+      portrait: true,
     });
   });
 
+  it("offers a band picker only with several bands, and keeps to a band it knows", () => {
+    expect(liveIndexPageView({ bands: [band], t, tc }).bandPicker).toBeNull();
+    const other = { ...band, id: 5, name: "Other Band", artistSlug: "other-band" };
+    const view = liveIndexPageView({ bands: [band, other], t, tc });
+    expect(view.bandPicker?.options).toEqual([
+      { value: "4", text: "The Band" },
+      { value: "5", text: "Other Band" },
+    ]);
+    expect(view.concerts.bandOf({ band: "5" })).toBe(5);
+    expect(view.concerts.bandOf({ band: "99" })).toBeUndefined();
+    expect(view.concerts.bandOf({})).toBeUndefined();
+  });
+
   it("says so when no band is loaded", () => {
-    expect(liveIndexPageView({ bands: [], concerts: [], t, tc }).empty).toBe(true);
+    expect(liveIndexPageView({ bands: [], t, tc }).empty).toBe(true);
   });
 });

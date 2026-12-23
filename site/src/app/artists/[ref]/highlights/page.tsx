@@ -4,10 +4,10 @@ import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { ArtistHeader } from "@/artist/artist-header";
 import { artistHubOf } from "@/artist/artist-hub";
+import { AddressPicker } from "@/live/address-picker";
 import { BandHighlights, BandHighlightsLoading } from "@/live/band-highlights-section";
 import { HIDDEN } from "@/live/live-seo";
 import { bandTours } from "@/live/queries";
-import { TourPicker } from "@/live/tour-picker";
 import { tourFilterView } from "@/live/tours.helpers";
 import { liveParams } from "@/routes/params";
 import { pageMetadata } from "@/seo/metadata";
@@ -50,7 +50,8 @@ export default async function ArtistHighlightsPage({ params, searchParams }: Pro
       <ArtistHeader hub={hub} tab="highlights" />
       {filter.picker && (
         <Suspense fallback={null}>
-          <TourPicker
+          <AddressPicker
+            param={filter.picker.param}
             label={filter.picker.label}
             allText={filter.picker.allText}
             options={filter.picker.options}

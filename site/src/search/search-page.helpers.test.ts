@@ -106,6 +106,7 @@ describe("searching concerts", () => {
     plays: 2,
     concerts: 2,
     lastDate: "2025-04-12",
+    imageUrl: null,
   };
   const band = {
     id: 4,
@@ -116,6 +117,7 @@ describe("searching concerts", () => {
     songs: 1,
     firstDate: "2024-01-01",
     lastDate: "2025-04-12",
+    imageUrl: null,
   };
 
   it("reads the source from the address, the radio unless concerts are asked for", () => {

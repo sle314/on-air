@@ -13,6 +13,7 @@ export type TourText = Translate<"tours.label" | "tours.all" | "tours.option">;
 export function tourPickerView(tours: Tour[], t: TourText) {
   if (tours.length === 0) return null;
   return {
+    param: TOUR_PARAM,
     label: t("tours.label"),
     allText: t("tours.all"),
     options: tours.map((tour) => ({

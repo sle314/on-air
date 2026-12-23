@@ -475,7 +475,9 @@
     "title": "Live",
     "intro": "Bands whose concerts are kept here, and what they played.",
     "bands": "Bands",
-    "latest": "Latest concerts",
+    "concerts": "Concerts",
+    "bandLabel": "Band",
+    "allBands": "Every band",
     "empty": "No concerts are loaded yet."
   }
 }

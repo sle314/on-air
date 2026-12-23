@@ -10,8 +10,8 @@ import {
   bandTours,
   concertList,
   concertSongs,
+  everyConcert,
   getConcert,
-  latestConcerts,
   liveArtistSlugs,
   liveCoversOf,
   livePerformancesOf,
@@ -50,6 +50,7 @@ describe.skipIf(skipWithoutDatabase)("live queries", () => {
       songs: 4,
       firstDate: "2024-06-01",
       lastDate: "2025-04-12",
+      imageUrl: null,
     });
     expect(await liveSeriesOf("queen")).toBeUndefined();
     expect(await liveArtistSlugs()).toEqual(["nick-cave-the-bad-seeds", BAND]);
@@ -307,17 +308,23 @@ describe.skipIf(skipWithoutDatabase)("live queries", () => {
     ]);
   });
 
-  it("list every band, the latest playing first, and the latest concerts of them all", async () => {
+  it("list every band, the latest playing first, and every concert of them all or of one", async () => {
     expect((await liveSeriesList()).map((band) => band.artistSlug)).toEqual([
       "nick-cave-the-bad-seeds",
       BAND,
     ]);
-    expect(
-      (await latestConcerts(3)).map((concert) => [concert.date, concert.bandName, concert.songs]),
-    ).toEqual([
+    const all = await everyConcert();
+    expect(all.map((concert) => [concert.date, concert.bandName, concert.songs])).toEqual([
       ["2025-10-01", "Nick Cave & The Bad Seeds", 2],
       ["2025-04-12", "The Sample Band", 3],
       ["2025-04-11", "The Sample Band", 0],
+      ["2024-06-01", "The Sample Band", 2],
+    ]);
+    const series = (await liveSeriesOf(BAND))?.id ?? 0;
+    expect((await everyConcert(series)).map((concert) => concert.bandName)).toEqual([
+      "The Sample Band",
+      "The Sample Band",
+      "The Sample Band",
     ]);
   });
 

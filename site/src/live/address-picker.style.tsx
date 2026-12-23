@@ -1,11 +1,11 @@
 import { ChevronDown } from "lucide-react";
 import type { ChangeEvent, ReactNode } from "react";
 
-export function TourLine({ children }: { children: ReactNode }) {
+export function PickerLine({ children }: { children: ReactNode }) {
   return <div className="flex flex-wrap items-center gap-2 text-sm">{children}</div>;
 }
 
-export function TourLabel({ htmlFor, children }: { htmlFor: string; children: string }) {
+export function PickerLabel({ htmlFor, children }: { htmlFor: string; children: string }) {
   return (
     <label htmlFor={htmlFor} className="text-muted-foreground">
       {children}
@@ -13,11 +13,11 @@ export function TourLabel({ htmlFor, children }: { htmlFor: string; children: st
   );
 }
 
-export function TourSelectBox({ children }: { children: ReactNode }) {
+export function PickerSelectBox({ children }: { children: ReactNode }) {
   return <div className="relative w-fit max-w-full">{children}</div>;
 }
 
-export function TourSelectField({
+export function PickerSelectField({
   id,
   value,
   onChange,
@@ -40,7 +40,7 @@ export function TourSelectField({
   );
 }
 
-export function TourSelectArrow() {
+export function PickerSelectArrow() {
   return (
     <ChevronDown
       aria-hidden

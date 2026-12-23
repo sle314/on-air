@@ -5,10 +5,10 @@ import { Suspense } from "react";
 import { ArtistHeader } from "@/artist/artist-header";
 import { artistHubOf } from "@/artist/artist-hub";
 import { creditedArtistSlugs } from "@/artist/queries";
+import { AddressPicker } from "@/live/address-picker";
 import { HIDDEN } from "@/live/live-seo";
 import { liveSongsPageView } from "@/live/live-songs-page.helpers";
 import { bandTours } from "@/live/queries";
-import { TourPicker } from "@/live/tour-picker";
 import { liveParams } from "@/routes/params";
 import { pageMetadata } from "@/seo/metadata";
 import { DetailPage } from "@/shared/detail-page";
@@ -59,7 +59,8 @@ export default async function ArtistSongsPage({ params, searchParams }: Props) {
       <ArtistHeader hub={hub} tab="songs" />
       {view.tours.picker && (
         <Suspense fallback={null}>
-          <TourPicker
+          <AddressPicker
+            param={view.tours.picker.param}
             label={view.tours.picker.label}
             allText={view.tours.picker.allText}
             options={view.tours.picker.options}

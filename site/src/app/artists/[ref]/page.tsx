@@ -8,10 +8,10 @@ import { artistPageView } from "@/artist/artist-page.helpers";
 import { artistMetadata } from "@/artist/artist-seo";
 import { artistSongs } from "@/artist/queries";
 import { DrillList } from "@/drill/drill-list";
+import { AddressPicker } from "@/live/address-picker";
 import { CONCERT_TABLE } from "@/live/live-page.helpers";
 import { HIDDEN, liveMetadata } from "@/live/live-seo";
 import { bandTours, concertList, liveCoversOf } from "@/live/queries";
-import { TourPicker } from "@/live/tour-picker";
 import { artistParams } from "@/routes/params";
 import { JsonLd } from "@/seo/json-ld";
 import { DetailPage } from "@/shared/detail-page";
@@ -56,7 +56,8 @@ export default async function ArtistPage({ params, searchParams }: Props) {
         <>
           {concerts.tours.picker && (
             <Suspense fallback={null}>
-              <TourPicker
+              <AddressPicker
+                param={concerts.tours.picker.param}
                 label={concerts.tours.picker.label}
                 allText={concerts.tours.picker.allText}
                 options={concerts.tours.picker.options}

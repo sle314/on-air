@@ -194,7 +194,7 @@ test("an artist without concerts keeps their page as it was, with no tabs", asyn
   }
 });
 
-test("the Live page lists the bands and their latest concerts, opening a setlist in place", async ({
+test("the Live page lists the bands and every concert, kept to a band and opening a setlist", async ({
   page,
 }) => {
   await page.goto("/");
@@ -207,10 +207,20 @@ test("the Live page lists the bands and their latest concerts, opening a setlist
     "Nick Cave & The Bad Seeds",
     "The Sample Band",
   ]);
-  const latest = section(page, "Latest concerts");
-  await expect(latest.getByText(/^The Sample Band · Sample Hall, Sampletown/)).toHaveCount(2);
-  await latest.getByRole("button", { name: "What’s under Apr 12, 2025" }).click();
-  await expect(latest.getByText("Sample Closer")).toBeVisible();
+  const concerts = section(page, "Concerts");
+  await expect(concerts.getByRole("link", { name: "The Sample Band" })).toHaveCount(3);
+  await expect(concerts.getByRole("link", { name: "Nick Cave & The Bad Seeds" })).toHaveCount(1);
+
+  await page.getByLabel("Band").selectOption({ label: "The Sample Band" });
+  await expect(page).toHaveURL(/band=\d+/);
+  await expect(concerts.getByRole("link", { name: "Nick Cave & The Bad Seeds" })).toHaveCount(0);
+  await concerts.getByRole("button", { name: "What’s under Apr 12, 2025" }).click();
+  await expect(concerts.getByText("Sample Closer")).toBeVisible();
+
+  await concerts.getByRole("link", { name: "Oldest first" }).click();
+  await expect(page).toHaveURL(/band=\d+/);
+  await expect(concerts.getByRole("link", { name: /^Jun 1, 2024/ })).toBeVisible();
+
   await bands.getByRole("link", { name: "The Sample Band" }).click();
   await expect(page).toHaveURL(new RegExp(`${BAND}$`));
 });
