@@ -133,6 +133,14 @@ test("a cover's page under the band names whose song it is and links the radio's
   await page.getByRole("link", { name: "On the radio" }).click();
   // The radio's song page, not the band's.
   await expect(page).toHaveURL(/:\d+\/songs\/[^/]+$/);
+  const playedLive = section(page, "Played live");
+  await expect(playedLive.getByText("1 play")).toBeVisible();
+  await playedLive.getByRole("link", { name: "The Sample Band" }).click();
+  await expect(page).toHaveURL(new RegExp(`${BAND}/songs/[^/]+$`));
+  await page.getByRole("link", { name: "Queen" }).click();
+  await expect(
+    section(page, "Played live by other bands").getByRole("link", { name: "Somebody To Love" }),
+  ).toBeVisible();
 });
 
 test("a band the radio aired too has a tab of its shows, each song opening to its episodes", async ({
@@ -184,4 +192,41 @@ test("an artist without concerts keeps their page as it was, with no tabs", asyn
     await page.goto(path);
     await expect(page.getByRole("heading", { name: "Not found" })).toBeVisible();
   }
+});
+
+test("the Live page lists the bands and their latest concerts, opening a setlist in place", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const nav = page.getByRole("navigation", { name: "Main" });
+  await nav.getByRole("link", { name: "Live" }).click();
+  await expect(page).toHaveURL(/\/live$/);
+  await expect(nav.getByRole("link", { name: "Live" })).toHaveAttribute("aria-current", "page");
+  const bands = section(page, "Bands");
+  await expect(bands.getByRole("link")).toHaveText([
+    "Nick Cave & The Bad Seeds",
+    "The Sample Band",
+  ]);
+  const latest = section(page, "Latest concerts");
+  await expect(latest.getByText(/^The Sample Band · Sample Hall, Sampletown/)).toHaveCount(2);
+  await latest.getByRole("button", { name: "What’s under Apr 12, 2025" }).click();
+  await expect(latest.getByText("Sample Closer")).toBeVisible();
+  await bands.getByRole("link", { name: "The Sample Band" }).click();
+  await expect(page).toHaveURL(new RegExp(`${BAND}$`));
+});
+
+test("search finds what bands played once asked for concerts, each song under its band", async ({
+  page,
+}) => {
+  await page.goto("/search?q=sample%20original");
+  await expect(page.getByText("Nothing played matches that.")).toBeVisible();
+  await page.getByRole("link", { name: "Concerts" }).click();
+  await expect(page).toHaveURL(/in=live/);
+  const songs = section(page, "Songs");
+  await songs.getByRole("link", { name: "Sample Original" }).click();
+  await expect(page).toHaveURL(new RegExp(`${BAND}/songs/[^/]+$`));
+
+  await page.goto("/search?q=sample%20band&in=live");
+  await section(page, "Bands").getByRole("link", { name: "The Sample Band" }).click();
+  await expect(page).toHaveURL(new RegExp(`${BAND}$`));
 });

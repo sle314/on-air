@@ -79,7 +79,10 @@
     "artists": "Artists",
     "none": "Nothing played matches that.",
     "tooShort": "Type at least two letters or digits.",
-    "shown": "Showing the top {count, number} of {total, number}"
+    "shown": "Showing the top {count, number} of {total, number}",
+    "source": "Search",
+    "radio": "The radio",
+    "live": "Concerts"
   },
   "artist": {
     "songs": "Songs played",
@@ -236,6 +239,7 @@
     "label": "Main",
     "shows": "Shows",
     "stats": "Stats",
+    "live": "Live",
     "incomplete": "Incomplete"
   },
   "highlights": {
@@ -385,7 +389,9 @@
     "empty": "No concerts loaded yet.",
     "setlistUnknown": "Setlist unknown",
     "lastPlayed": "last played {date}",
-    "noSongs": "No songs known yet: none of their setlists is known."
+    "noSongs": "No songs known yet: none of their setlists is known.",
+    "playedLive": "Played live",
+    "coveredLive": "Played live by other bands"
   },
   "concert": {
     "title": "{band} at {place}",
@@ -464,5 +470,12 @@
     "songCount": "{count, plural, one {# song} other {# songs}}",
     "share": "{count} · {under, select, yes {<1%} other {{share, number, percent}}}",
     "empty": "No concerts to count."
+  },
+  "liveIndex": {
+    "title": "Live",
+    "intro": "Bands whose concerts are kept here, and what they played.",
+    "bands": "Bands",
+    "latest": "Latest concerts",
+    "empty": "No concerts are loaded yet."
   }
 }

@@ -11,11 +11,18 @@ import {
   concertList,
   concertSongs,
   getConcert,
+  latestConcerts,
   liveArtistSlugs,
+  liveCoversOf,
+  livePerformancesOf,
   liveSeriesById,
+  liveSeriesList,
   liveSeriesOf,
   newestConcerts,
+  searchBands,
+  searchLiveSongs,
 } from "@/live/queries";
+import { nameKey } from "@/search/fold";
 import { artistStats, songStats } from "@/stats/queries";
 import { skipWithoutDatabase } from "@/testing/db";
 import { sampleArtistIds, sampleShowId } from "@/testing/sample";
@@ -298,5 +305,54 @@ describe.skipIf(skipWithoutDatabase)("live queries", () => {
       "2024-06-01",
       "2024-06-01",
     ]);
+  });
+
+  it("list every band, the latest playing first, and the latest concerts of them all", async () => {
+    expect((await liveSeriesList()).map((band) => band.artistSlug)).toEqual([
+      "nick-cave-the-bad-seeds",
+      BAND,
+    ]);
+    expect(
+      (await latestConcerts(3)).map((concert) => [concert.date, concert.bandName, concert.songs]),
+    ).toEqual([
+      ["2025-10-01", "Nick Cave & The Bad Seeds", 2],
+      ["2025-04-12", "The Sample Band", 3],
+      ["2025-04-11", "The Sample Band", 0],
+    ]);
+  });
+
+  it("give the bands that played a song live, and an artist's songs other bands played", async () => {
+    const series = (await liveSeriesOf(BAND))?.id ?? 0;
+    const cover = (await songStats({ series })).find((song) => song.artist === "Queen");
+    const played = await livePerformancesOf(cover?.recording ?? "");
+    expect(played).toEqual([
+      {
+        bandName: "The Sample Band",
+        artistSlug: BAND,
+        songSlug: cover?.slug,
+        title: "Somebody To Love",
+        plays: 1,
+        concerts: 1,
+        lastDate: "2025-04-12",
+      },
+    ]);
+    const artists = await sampleArtistIds();
+    expect(await liveCoversOf(artists("queen"))).toEqual(played);
+    // A band's own songs at its own concerts are its Concerts tab, not covers.
+    expect(await liveCoversOf(artists("nick-cave-the-bad-seeds"))).toEqual([]);
+  });
+
+  it("search the songs bands played, each under its band, and the bands by name", async () => {
+    expect((await searchLiveSongs("sample")).map((found) => [found.title, found.plays])).toEqual([
+      ["Sample Original", 2],
+      ["Sample Ballad", 1],
+      ["Sample Closer", 1],
+      ["Sample Rarity", 1],
+    ]);
+    expect((await searchLiveSongs("queen")).map((found) => found.bandName)).toEqual([
+      "The Sample Band",
+    ]);
+    expect((await searchBands(nameKey("SAMPLE"))).map((band) => band.artistSlug)).toEqual([BAND]);
+    expect(await searchBands("queen")).toEqual([]);
   });
 });

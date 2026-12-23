@@ -3,6 +3,8 @@ import type { CreditedArtist } from "@/db/sql";
 import type { Translate } from "@/i18n/index";
 import { locale } from "@/i18n/index";
 import { airingRow, artistLinks, type RowMessage, songRow } from "@/list/rows";
+import { type PlayedLiveText, playedLiveRows } from "@/live/played-live.helpers";
+import type { LivePerformance } from "@/live/queries";
 import type { Song, SongEpisode, SongVersion } from "@/song/queries";
 import { songLabel } from "@/stats/focus";
 import { statsHref } from "@/stats/stats-query";
@@ -47,6 +49,7 @@ export function songPageView({
   artists,
   episodes,
   versions,
+  live = [],
   t,
   tc,
 }: {
@@ -54,7 +57,9 @@ export function songPageView({
   artists: CreditedArtist[];
   episodes: SongEpisode[];
   versions: SongVersion[];
-  t: SongPageText;
+  /** The bands that played it live, when concerts are loaded. */
+  live?: LivePerformance[];
+  t: SongPageText & PlayedLiveText;
   tc: FormerText;
 }) {
   const plays = episodes.reduce((sum, episode) => sum + episode.plays, 0);
@@ -65,6 +70,7 @@ export function songPageView({
     ...firstRelease(song, t, tc),
   ];
   return {
+    playedLive: live.length > 0 ? playedLiveRows(live, "band", t) : null,
     artists:
       artists.length === 0
         ? null

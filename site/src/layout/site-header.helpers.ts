@@ -16,6 +16,7 @@ export function siteHeaderView(t: SiteHeaderText) {
     navLabels: {
       shows: t("nav.shows"),
       stats: t("nav.stats"),
+      live: t("nav.live"),
       incomplete: t("nav.incomplete"),
     } satisfies Record<NavKey, string>,
     themeLabels: themes,

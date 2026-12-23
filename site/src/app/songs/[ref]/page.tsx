@@ -4,6 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { Fragment } from "react";
 import { Artwork } from "@/artwork/artwork";
 import { DrillList } from "@/drill/drill-list";
+import { livePerformancesOf } from "@/live/queries";
 import { songParams } from "@/routes/params";
 import { JsonLd } from "@/seo/json-ld";
 import { DetailFacts, DetailHeader, DetailHighlightsLink, DetailPage } from "@/shared/detail-page";
@@ -31,12 +32,13 @@ export default async function SongPage({ params }: Props) {
   const song = await fromSlug(params, songBySlug, getSong);
   if (!song) notFound();
   const [t, tc] = await Promise.all([getTranslations(), getTranslations("countries")]);
-  const [artists, episodes, versions] = await Promise.all([
+  const [artists, episodes, versions, live] = await Promise.all([
     songArtists(song.recording),
     songEpisodes(song.recording),
     songVersions(song.recording),
+    livePerformancesOf(song.recording),
   ]);
-  const view = songPageView({ song, artists, episodes, versions, t, tc });
+  const view = songPageView({ song, artists, episodes, versions, live, t, tc });
   return (
     <DetailPage>
       <JsonLd data={songJsonLd(song, artists)} />
@@ -71,6 +73,13 @@ export default async function SongPage({ params }: Props) {
         <SectionHeading>{t("song.airings")}</SectionHeading>
         <DrillList above={["song"]} numbered={false} rows={view.airings} />
       </section>
+
+      {view.playedLive && (
+        <section>
+          <SectionHeading>{t("live.playedLive")}</SectionHeading>
+          <DrillList numbered={false} rows={view.playedLive} />
+        </section>
+      )}
 
       {view.versions && (
         <section>

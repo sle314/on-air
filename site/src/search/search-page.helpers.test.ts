@@ -2,7 +2,12 @@ import { describe, expect, it } from "vitest";
 import { ANY_COUNTRY } from "@/countries/filter";
 import type { ArtistSummary } from "@/db/sql";
 import type { SongMatch } from "@/search/queries";
-import { NO_MATCHES, searchPageView, searchRequest } from "@/search/search-page.helpers";
+import {
+  NO_MATCHES,
+  searchPageView,
+  searchRequest,
+  searchView,
+} from "@/search/search-page.helpers";
 
 const t = (key: string, values?: Record<string, string | number>) =>
   values ? `${key} ${JSON.stringify(values)}` : key;
@@ -91,3 +96,75 @@ describe("searchPageView", () => {
     expect(view({ songs: { rows: [song], total: 1 } }).artists).toBeNull();
   });
 });
+
+describe("searching concerts", () => {
+  const performance = {
+    bandName: "The Band",
+    artistSlug: "the-band",
+    songSlug: "balkan",
+    title: "Balkan",
+    plays: 2,
+    concerts: 2,
+    lastDate: "2025-04-12",
+  };
+  const band = {
+    id: 4,
+    name: "The Band",
+    artistSlug: "the-band",
+    concerts: 2,
+    known: 2,
+    songs: 1,
+    firstDate: "2024-01-01",
+    lastDate: "2025-04-12",
+  };
+
+  it("reads the source from the address, the radio unless concerts are asked for", () => {
+    expect(searchRequest({ q: "balkan", in: "live" })).toMatchObject({
+      source: "live",
+      live: true,
+    });
+    expect(searchRequest({ q: "balkan", in: "tv" })).toMatchObject({
+      source: "radio",
+      live: false,
+    });
+  });
+
+  it("offers the choice only when bands are loaded, keeping the query", () => {
+    const request = searchRequest({ q: "balkan", in: "live" });
+    const none = searchView({
+      request,
+      results: { kind: "radio", bandsLoaded: false, ...noRadio },
+      t,
+      tc,
+    });
+    expect(none.sources).toBeNull();
+    const live = searchView({
+      request,
+      results: { kind: "live", bandsLoaded: true, songs: [performance], bands: [band] },
+      t,
+      tc,
+    });
+    expect(live.sources?.current).toBe("live");
+    expect(live.sources?.choices.map((choice) => choice.href)).toEqual([
+      "/search?q=balkan",
+      "/search?q=balkan&in=live",
+    ]);
+    expect(live.countryFilter).toBeNull();
+    expect(live.artistsHeading).toBe("liveIndex.bands");
+    // A song found in concerts opens under the band that played it.
+    expect(live.songs?.rows[0]).toMatchObject({
+      href: "/artists/the-band/songs/balkan",
+      title: "Balkan",
+    });
+    expect(live.artists?.rows[0]).toMatchObject({ href: "/artists/the-band", title: "The Band" });
+    const nothing = searchView({
+      request,
+      results: { kind: "live", bandsLoaded: true, songs: [], bands: [] },
+      t,
+      tc,
+    });
+    expect(nothing.emptyNote).toBe("search.none");
+  });
+});
+
+const noRadio = { songs: NO_MATCHES, artists: NO_MATCHES, countries: [] };

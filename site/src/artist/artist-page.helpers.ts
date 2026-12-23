@@ -5,7 +5,8 @@ import type { FormerText } from "@/countries/names";
 import type { Translate } from "@/i18n/index";
 import { type RowMessage, songRow } from "@/list/rows";
 import { concertTableView, type LiveText } from "@/live/live-page.helpers";
-import type { Tour } from "@/live/queries";
+import { type PlayedLiveText, playedLiveRows } from "@/live/played-live.helpers";
+import type { LivePerformance, Tour } from "@/live/queries";
 import { type TourText, tourFilterView } from "@/live/tours.helpers";
 
 /** A band's concerts when they are loaded, else the songs the radio played; the structured
@@ -14,13 +15,16 @@ export function artistPageView({
   hub,
   songs,
   tours,
+  covers = [],
   t,
   tc,
 }: {
   hub: ArtistHub;
   songs: ArtistSong[];
   tours: Tour[];
-  t: Translate<RowMessage> & LiveText & TourText;
+  /** Its songs other bands played live. */
+  covers?: LivePerformance[];
+  t: Translate<RowMessage> & LiveText & TourText & PlayedLiveText;
   tc: FormerText;
 }) {
   return {
@@ -30,5 +34,6 @@ export function artistPageView({
       ? { id: hub.live.id, ...concertTableView(hub.live, t, tc), tours: tourFilterView(tours, t) }
       : null,
     songRows: songs.map((song) => songRow(song, t)),
+    coveredLive: covers.length > 0 ? playedLiveRows(covers, "song", t) : null,
   };
 }

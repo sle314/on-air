@@ -2,9 +2,10 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { CountryFilterForm } from "@/countries/country-filter";
 import { DrillList } from "@/drill/drill-list";
-import { searchArtists, searchCountries, searchSongs } from "@/search/queries";
-import { NO_MATCHES, searchPageView, searchRequest } from "@/search/search-page.helpers";
+import { Choices } from "@/list/table-controls";
+import { searchRequest, searchView } from "@/search/search-page.helpers";
 import { SearchPageStack, ShownNote } from "@/search/search-page.style";
+import { searchResults } from "@/search/search-results";
 import { ListColumns, ListNote, ListPageTitle } from "@/shared/list-page";
 import { SectionHeading } from "@/shared/section-heading";
 import type { SearchParams } from "@/shared/urls";
@@ -24,30 +25,28 @@ export default async function SearchPage({ searchParams }: Props) {
     getTranslations("countries"),
     searchParams,
   ]);
-  const { query, key, searchable, filter } = searchRequest(raw);
-  const [songs, artists, countries] = searchable
-    ? await Promise.all([
-        searchSongs(key, filter),
-        searchArtists(key, filter),
-        searchCountries(key),
-      ])
-    : [NO_MATCHES, NO_MATCHES, []];
-  const view = searchPageView({ query, filter, songs, artists, countries, t, tc });
+  const request = searchRequest(raw);
+  const view = searchView({ request, results: await searchResults(request), t, tc });
   return (
     <SearchPageStack>
       <ListPageTitle>{view.title}</ListPageTitle>
+      {view.sources && (
+        <Choices
+          label={view.sources.label}
+          current={view.sources.current}
+          choices={view.sources.choices}
+        />
+      )}
       {view.countryFilter && (
         <CountryFilterForm
           action="/search"
           keep={view.countryFilter.keep}
           offered={view.countryFilter.offered}
-          filter={filter}
+          filter={request.filter}
           t={tc}
         />
       )}
-      {!searchable ? (
-        <ListNote>{t("search.tooShort")}</ListNote>
-      ) : view.emptyNote ? (
+      {view.emptyNote ? (
         <ListNote>{view.emptyNote}</ListNote>
       ) : (
         <ListColumns>
@@ -60,7 +59,7 @@ export default async function SearchPage({ searchParams }: Props) {
           )}
           {view.artists && (
             <section>
-              <SectionHeading>{t("search.artists")}</SectionHeading>
+              <SectionHeading>{view.artistsHeading}</SectionHeading>
               {view.artists.shown && <ShownNote>{view.artists.shown}</ShownNote>}
               <DrillList rows={view.artists.rows} />
             </section>

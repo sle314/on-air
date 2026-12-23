@@ -23,13 +23,13 @@ export interface Matches<T> {
 
 const LIMIT = 20;
 
-const songMatches = (key: string) => sql`exists (
+export const songMatches = (key: string) => sql`exists (
     select from tracks copy
     where copy.recording = r.recording
       and strpos(replace(copy.song_key, '|', ' '), ${key}) > 0
 )`;
 
-const artistMatches = (key: string) => sql`strpos(ar.name_key, ${key}) > 0`;
+export const artistMatches = (key: string) => sql`strpos(ar.name_key, ${key}) > 0`;
 
 /** Kept by the filter, given whether a row comes from any of its countries; a row from no
  * known country is kept when countries are left out. Filtered here, before the limit, so the

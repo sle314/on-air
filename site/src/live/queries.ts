@@ -1,8 +1,9 @@
-import { sql } from "drizzle-orm";
+import { type SQL, sql } from "drizzle-orm";
 import { cacheLoadedData } from "@/db/cache";
 import { rows } from "@/db/client";
 import type { StatsScope } from "@/db/scope";
 import { inScope, SONG_COLUMNS, type SongSummary } from "@/db/sql";
+import { artistMatches, songMatches } from "@/search/queries";
 
 /** A band's concerts, as the series of its artist. */
 export interface LiveSeries {
@@ -319,4 +320,99 @@ export async function bandSetlists(seriesId: number, tour?: number): Promise<Set
     where e.series_id = ${seriesId}
       ${tour === undefined ? sql`` : sql`and e.tour_id = ${tour}`}
     order by e.aired_on, coalesce(e.day_order, 0), e.id, p.position`);
+}
+
+/** Every band whose concerts are loaded, the one playing most recently first. */
+export async function liveSeriesList(): Promise<LiveSeries[]> {
+  "use cache";
+  cacheLoadedData();
+  return rows<LiveSeries>(
+    sql`${LIVE_SERIES} group by s.id, ar.id order by max(e.aired_on) desc nulls last, s.name`,
+  );
+}
+
+export interface BandConcert extends ConcertSummary {
+  bandName: string;
+  artistSlug: string;
+}
+
+/** The `limit` latest concerts of every band. */
+export async function latestConcerts(limit: number): Promise<BandConcert[]> {
+  "use cache";
+  cacheLoadedData();
+  return rows<BandConcert>(sql`
+    select ${CONCERT_COLUMNS}, s.name as "bandName", ar.slug as "artistSlug"
+    from events e
+    join series s on s.id = e.series_id
+    join artists ar on ar.id = s.artist_id
+    ${CONCERT_PLACES}
+    where e.kind = 'concert'
+    order by e.aired_on desc, e.day_order desc, e.id desc
+    limit ${limit}`);
+}
+
+/** A song as one band played it live, for the radio's pages of the song or its artist. */
+export interface LivePerformance {
+  bandName: string;
+  artistSlug: string;
+  songSlug: string;
+  title: string;
+  plays: number;
+  concerts: number;
+  lastDate: string;
+}
+
+const PERFORMANCES = (recordings: SQL, notBy: SQL) => sql`
+    select s.name as "bandName", ar.slug as "artistSlug", slug.slug as "songSlug", r.title,
+        count(*)::int as plays, count(distinct p.event_id)::int as concerts,
+        max(e.aired_on)::text as "lastDate"
+    from live_plays p
+    join events e on e.id = p.event_id
+    join series s on s.id = e.series_id
+    join artists ar on ar.id = s.artist_id
+    join recordings r on r.recording = p.recording
+    join recording_slugs slug on slug.recording = p.recording
+    where p.recording = any(array(${recordings})) and ${notBy}
+    group by s.id, ar.slug, slug.slug, r.title, p.recording
+    order by plays desc, s.name, r.title`;
+
+/** The bands that played this recording live. */
+export async function livePerformancesOf(recording: string): Promise<LivePerformance[]> {
+  "use cache";
+  cacheLoadedData();
+  return rows<LivePerformance>(PERFORMANCES(sql`select ${recording}::text`, sql`true`));
+}
+
+/** The songs of this artist other bands played live, its own concerts left out. */
+export async function liveCoversOf(artistId: number): Promise<LivePerformance[]> {
+  "use cache";
+  cacheLoadedData();
+  return rows<LivePerformance>(
+    PERFORMANCES(
+      sql`select t.recording from track_artists credit
+          join tracks t on t.id = credit.track_id where credit.artist_id = ${artistId}`,
+      sql`s.artist_id <> ${artistId}`,
+    ),
+  );
+}
+
+// Any visitor can send a new query, so search results are kept only briefly.
+
+/** The songs bands played live whose folded "artist title" holds the folded query, each as
+ * one band played it, most played first. */
+export async function searchLiveSongs(key: string): Promise<LivePerformance[]> {
+  "use cache";
+  cacheLoadedData("minutes");
+  return rows<LivePerformance>(
+    PERFORMANCES(sql`select r.recording from recordings r where ${songMatches(key)}`, sql`true`),
+  );
+}
+
+/** The bands whose folded name holds the folded query, the one playing most recently first. */
+export async function searchBands(key: string): Promise<LiveSeries[]> {
+  "use cache";
+  cacheLoadedData("minutes");
+  return rows<LiveSeries>(sql`
+    ${LIVE_SERIES} and ${artistMatches(key)}
+    group by s.id, ar.id order by max(e.aired_on) desc nulls last, s.name`);
 }

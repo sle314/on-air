@@ -9,6 +9,7 @@ describe("siteHeaderView", () => {
     expect(siteHeaderView(t).navLabels).toEqual({
       shows: "nav.shows",
       stats: "nav.stats",
+      live: "nav.live",
       incomplete: "nav.incomplete",
     });
   });

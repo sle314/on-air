@@ -1,13 +1,15 @@
-import { ChartColumn, CircleAlert, Radio } from "lucide-react";
+import { ChartColumn, CircleAlert, Guitar, Radio } from "lucide-react";
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
 import type { NavKey } from "@/layout/site-nav.helpers";
 import { cn } from "@/shared/utils";
 
-const ICONS = { shows: Radio, stats: ChartColumn, incomplete: CircleAlert } satisfies Record<
-  NavKey,
-  unknown
->;
+const ICONS = {
+  shows: Radio,
+  stats: ChartColumn,
+  live: Guitar,
+  incomplete: CircleAlert,
+} satisfies Record<NavKey, unknown>;
 
 export function NavList({ children }: { children: ReactNode }) {
   return <ul className="flex items-center gap-1">{children}</ul>;

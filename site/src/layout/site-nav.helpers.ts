@@ -4,6 +4,7 @@ import { statsHref } from "@/stats/stats-query";
 const LINKS = [
   { href: "/", key: "shows" },
   { href: "/stats", key: "stats" },
+  { href: "/live", key: "live" },
   { href: "/incomplete", key: "incomplete" },
 ] as const;
 

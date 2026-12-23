@@ -10,7 +10,7 @@ import { artistSongs } from "@/artist/queries";
 import { DrillList } from "@/drill/drill-list";
 import { CONCERT_TABLE } from "@/live/live-page.helpers";
 import { HIDDEN, liveMetadata } from "@/live/live-seo";
-import { bandTours, concertList } from "@/live/queries";
+import { bandTours, concertList, liveCoversOf } from "@/live/queries";
 import { TourPicker } from "@/live/tour-picker";
 import { artistParams } from "@/routes/params";
 import { JsonLd } from "@/seo/json-ld";
@@ -41,11 +41,12 @@ export default async function ArtistPage({ params, searchParams }: Props) {
   const hub = await artistHubOf(params);
   if (!hub) notFound();
   const [t, tc] = await Promise.all([getTranslations(), getTranslations("countries")]);
-  const [songs, tours] = await Promise.all([
+  const [songs, tours, covers] = await Promise.all([
     hub.radio ? artistSongs(hub.radio.id) : [],
     hub.live ? bandTours(hub.live.id) : [],
+    hub.radio ? liveCoversOf(hub.radio.id) : [],
   ]);
-  const view = artistPageView({ hub, songs, tours, t, tc });
+  const view = artistPageView({ hub, songs, tours, covers, t, tc });
   const concerts = view.concerts;
   return (
     <DetailPage>
@@ -79,6 +80,12 @@ export default async function ArtistPage({ params, searchParams }: Props) {
         <section>
           <SectionHeading>{t("artist.songs")}</SectionHeading>
           <DrillList above={["artist"]} rows={view.songRows} />
+        </section>
+      )}
+      {view.coveredLive && (
+        <section>
+          <SectionHeading>{t("live.coveredLive")}</SectionHeading>
+          <DrillList numbered={false} rows={view.coveredLive} />
         </section>
       )}
     </DetailPage>
