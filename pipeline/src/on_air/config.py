@@ -17,6 +17,7 @@ class Settings(BaseSettings):
 
     data_dir: Path = Path("data")
     shows_dir: Path = Path("shows")
+    bands_dir: Path = Path("bands")
     # Artists matching can't place, set by hand: see the file itself.
     artists_file: Path = Path("artists.toml")
     recognizer_interval_s: float = 2.0
@@ -36,6 +37,10 @@ class Settings(BaseSettings):
     acrcloud: Credentials | None = None
     acrcloud_budget: int = 900
     acrcloud_interval_s: float = 0.6
+    # A setlist.fm API key; its standard plan allows 2 requests a second and 1,440 a day.
+    setlistfm_api_key: SecretStr | None = None
+    setlistfm_interval_s: float = 0.6
+    setlistfm_daily_budget: int = 1400
 
     @property
     def audio_dir(self) -> Path:
@@ -67,3 +72,10 @@ class Settings(BaseSettings):
 
     def show_file(self, slug: str) -> Path:
         return self.shows_dir / f"{slug}.toml"
+
+    @property
+    def setlists_dir(self) -> Path:
+        return self.data_dir / "setlists"
+
+    def band_file(self, slug: str) -> Path:
+        return self.bands_dir / f"{slug}.toml"

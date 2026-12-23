@@ -9,6 +9,7 @@ from on_air.cli.load import load_command
 from on_air.cli.migrate import migrate_command
 from on_air.cli.no_country import no_country_command
 from on_air.cli.pipeline_login import pipeline_login_command
+from on_air.cli.setlists import setlists_command
 
 app = typer.Typer(no_args_is_help=True, help="Find the songs played in audio episodes.")
 app.command("episodes")(episodes_command)
@@ -20,3 +21,4 @@ app.command("pipeline-login")(pipeline_login_command)
 app.command("index")(index_command)
 app.command("compare")(compare_command)
 app.command("no-country")(no_country_command)
+app.command("setlists")(setlists_command)
