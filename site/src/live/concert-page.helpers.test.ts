@@ -1,0 +1,167 @@
+import { describe, expect, it } from "vitest";
+import { concertPageView, concertRedirect, concertSets } from "@/live/concert-page.helpers";
+import type { Concert, ConcertSong } from "@/live/queries";
+
+const t = (key: string, values?: Record<string, string | number>) =>
+  values ? `${key} ${JSON.stringify(values)}` : key;
+const tc = (key: string) => key;
+
+const song = (position: number, fields: Partial<ConcertSong> = {}): ConcertSong => ({
+  position,
+  setNumber: 0,
+  setName: null,
+  encore: null,
+  title: `Song ${position}`,
+  artist: "The Band",
+  cover: false,
+  tape: false,
+  guest: null,
+  note: null,
+  songSlug: `song-${position}`,
+  artistSlug: "the-band",
+  ...fields,
+});
+
+const NO_PAGES = { songs: new Set<string>(), artists: new Set<string>() };
+
+const concert: Concert = {
+  id: 7,
+  date: "2025-04-12",
+  dayOrder: 0,
+  venue: "Hall",
+  city: "Novi Sad",
+  country: "RS",
+  tour: null,
+  songs: 2,
+  title: "Hall, Novi Sad",
+  state: null,
+  note: "Rain delay",
+  url: "https://example.test/setlist/7",
+  bandName: "The Band",
+  artistSlug: "the-band",
+};
+
+describe("concertSets", () => {
+  it("numbers songs straight through sets and encores, naming sets only when there are several", () => {
+    const sets = concertSets(
+      [
+        song(0),
+        song(1),
+        song(2, { setNumber: 1, encore: 1 }),
+        song(3, { setNumber: 2, encore: 2 }),
+      ],
+      NO_PAGES,
+      t,
+    );
+    expect(sets.map((set) => [set.heading, set.start, set.rows.length])).toEqual([
+      ["", 1, 2],
+      ['concert.encore {"number":1}', 3, 1],
+      ['concert.encore {"number":2}', 4, 1],
+    ]);
+  });
+
+  it("names numbered sets, a set's own name first", () => {
+    const sets = concertSets(
+      [song(0), song(1, { setNumber: 1, setName: "Acoustic" }), song(2, { setNumber: 2 })],
+      NO_PAGES,
+      t,
+    );
+    expect(sets.map((set) => set.heading)).toEqual([
+      'concert.set {"number":1}',
+      "Acoustic",
+      'concert.set {"number":3}',
+    ]);
+  });
+
+  it("links a song and a cover's artist only to pages that exist", () => {
+    const [set] = concertSets(
+      [
+        song(0, { cover: true, artist: "Queen", artistSlug: "queen", songSlug: "somebody" }),
+        song(1, { cover: true, artist: "Nobody", artistSlug: "nobody" }),
+        song(2),
+      ],
+      { songs: new Set(["somebody"]), artists: new Set(["queen", "the-band"]) },
+      t,
+    );
+    expect(set?.rows).toEqual([
+      {
+        key: "song-0",
+        href: "/songs/somebody",
+        title: "Song 0",
+        artists: [{ href: "/artists/queen", name: "Queen" }],
+        detail: undefined,
+        badge: { text: "concert.cover", variant: "outline" },
+      },
+      {
+        key: "song-1",
+        href: undefined,
+        title: "Song 1",
+        artists: undefined,
+        detail: "Nobody",
+        badge: { text: "concert.cover", variant: "outline" },
+      },
+      // The band's own song names no artist: the page is the band's.
+      {
+        key: "song-2",
+        href: undefined,
+        title: "Song 2",
+        artists: undefined,
+        detail: undefined,
+        badge: undefined,
+      },
+    ]);
+  });
+
+  it("marks tape, names an unnamed song, and gives the guest and note", () => {
+    const [set] = concertSets(
+      [
+        song(0, { tape: true, title: "Intro" }),
+        song(1, { title: "", songSlug: null }),
+        song(2, { guest: "Someone", note: "acoustic" }),
+      ],
+      NO_PAGES,
+      t,
+    );
+    expect(set?.rows.map((row) => [row.title, row.badge?.text, row.detail])).toEqual([
+      ["Intro", "concert.tape", undefined],
+      ["concert.unnamed", undefined, undefined],
+      ["Song 2", undefined, 'concert.with {"guest":"Someone"} · acoustic'],
+    ]);
+  });
+});
+
+describe("concertPageView", () => {
+  it("names the concert by its venue and links the band's concerts and the source", () => {
+    const view = concertPageView({
+      concert,
+      songs: [],
+      pages: { songs: [], artists: [] },
+      t,
+      tc,
+    });
+    expect(view).toMatchObject({
+      title: 'concert.title {"band":"The Band","place":"Hall"}',
+      band: { href: "/artists/the-band/live", name: "The Band" },
+      date: "Apr 12, 2025",
+      place: "Hall, Novi Sad, Serbia",
+      note: "Rain delay",
+      source: { href: "https://example.test/setlist/7" },
+      noSongs: true,
+      sets: [],
+    });
+  });
+});
+
+describe("concertRedirect", () => {
+  it("keeps the concert's own address and sends any other there", () => {
+    expect(concertRedirect({ ref: "the-band", concert: "7-2025-04-12-novi-sad" }, concert)).toBe(
+      undefined,
+    );
+    expect(concertRedirect({ ref: "the-band", concert: "7" }, concert)).toBe(
+      "/artists/the-band/live/7-2025-04-12-novi-sad",
+    );
+    expect(concertRedirect({ ref: "other", concert: "7-2025-04-12-novi-sad" }, concert)).toBe(
+      "/artists/the-band/live/7-2025-04-12-novi-sad",
+    );
+  });
+});

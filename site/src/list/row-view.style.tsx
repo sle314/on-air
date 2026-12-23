@@ -25,6 +25,10 @@ export function RowHeading({ children }: { children: ReactNode }) {
   return <div className="flex flex-wrap items-center gap-x-2">{children}</div>;
 }
 
+export function RowTitle({ children }: { children: string }) {
+  return <span className="font-medium">{children}</span>;
+}
+
 export function RowTitleLink({ href, children }: { href: string; children: string }) {
   return (
     <Link href={href} className="font-medium hover:underline">

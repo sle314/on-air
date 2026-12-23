@@ -1,0 +1,94 @@
+import { describe, expect, it } from "vitest";
+import {
+  concertList,
+  concertSongs,
+  getConcert,
+  liveArtistSlugs,
+  liveSeriesOf,
+  newestConcerts,
+} from "@/live/queries";
+import { skipWithoutDatabase } from "@/testing/db";
+
+const BAND = "the-sample-band";
+
+const concertId = async (index: number) => {
+  const series = await liveSeriesOf(BAND);
+  const concerts = await concertList(series?.id ?? 0);
+  return concerts[index]?.id ?? 0;
+};
+
+describe.skipIf(skipWithoutDatabase)("live queries", () => {
+  it("find a band's concerts by its artist's address", async () => {
+    expect(await liveSeriesOf(BAND)).toEqual({
+      id: expect.any(Number),
+      name: "The Sample Band",
+      artistSlug: BAND,
+      concerts: 2,
+      known: 1,
+      songs: 3,
+      firstDate: "2025-04-11",
+      lastDate: "2025-04-12",
+    });
+    expect(await liveSeriesOf("queen")).toBeUndefined();
+    expect(await liveArtistSlugs()).toEqual([BAND]);
+  });
+
+  it("list its concerts newest first, an empty one with no songs", async () => {
+    const series = await liveSeriesOf(BAND);
+    expect(await concertList(series?.id ?? 0)).toEqual([
+      {
+        id: expect.any(Number),
+        date: "2025-04-12",
+        dayOrder: 0,
+        venue: "Sample Hall",
+        city: "Sampletown",
+        country: "HR",
+        tour: "Sample Tour",
+        songs: 3,
+      },
+      {
+        id: expect.any(Number),
+        date: "2025-04-11",
+        dayOrder: 0,
+        venue: "Sample Hall",
+        city: "Sampletown",
+        country: "HR",
+        tour: null,
+        songs: 0,
+      },
+    ]);
+    expect((await newestConcerts(1)).map((concert) => concert.artistSlug)).toEqual([BAND]);
+  });
+
+  it("give a concert with its band, and its songs in the order played", async () => {
+    const id = await concertId(0);
+    expect(await getConcert(id)).toMatchObject({
+      id,
+      title: "Sample Hall, Sampletown",
+      bandName: "The Sample Band",
+      artistSlug: BAND,
+      url: "https://example.test/setlists/sample-2",
+      note: null,
+    });
+    const songs = await concertSongs(id);
+    expect(
+      songs.map((s) => [
+        s.position,
+        s.setNumber,
+        s.encore,
+        s.title,
+        s.cover,
+        s.tape,
+        s.songSlug !== null,
+      ]),
+    ).toEqual([
+      [0, 0, null, "Sample Intro", false, true, false],
+      [1, 0, null, "Sample Original", false, false, true],
+      [2, 0, null, "Somebody to Love", true, false, true],
+      [3, 0, null, "", false, false, false],
+      [4, 1, 1, "Sample Closer", false, false, true],
+    ]);
+    expect(songs[2]).toMatchObject({ artist: "Queen", artistSlug: "queen" });
+    expect(await getConcert(0)).toBeUndefined();
+  });
+});

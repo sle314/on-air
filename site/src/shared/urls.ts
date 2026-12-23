@@ -1,3 +1,5 @@
+import { nameKey } from "@/search/fold";
+
 /** The "<id>-<slug>" route segment naming a record, before percent-encoding. */
 export const episodeRef = (id: number, airDate: string) => ref(id, airDate);
 
@@ -13,6 +15,12 @@ export const episodePath = (id: number, airDate: string) =>
   `/episodes/${encodeURIComponent(episodeRef(id, airDate))}`;
 export const songPath = (slug: string) => `/songs/${encodeURIComponent(slug)}`;
 export const artistPath = (slug: string) => `/artists/${encodeURIComponent(slug)}`;
+export const livePath = (artistSlug: string) => `${artistPath(artistSlug)}/live`;
+/** A concert's segment: its id, date and city, so the address reads as the concert. */
+export const concertRef = (id: number, date: string, city: string | null) =>
+  ref(id, [date, nameKey(city ?? "").replaceAll(" ", "-")].filter(Boolean).join("-"));
+export const concertPath = (artistSlug: string, id: number, date: string, city: string | null) =>
+  `${livePath(artistSlug)}/${encodeURIComponent(concertRef(id, date, city))}`;
 export const searchPath = (query: string) => `/search?q=${encodeURIComponent(query)}`;
 
 /** A page's search parameters, as Next.js gives them. */

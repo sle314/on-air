@@ -4,16 +4,21 @@ import { type FormerText, localCountryName } from "@/countries/names";
 import { airDate } from "@/i18n/format";
 import type { Translate } from "@/i18n/index";
 import { type RowMessage, songRow } from "@/list/rows";
+import type { LiveSeries } from "@/live/queries";
+import { livePath } from "@/shared/urls";
 import { statsHref } from "@/stats/stats-query";
 
 export function artistPageView({
   artist,
   songs,
+  live,
   t,
   tc,
 }: {
   artist: Artist;
   songs: ArtistSong[];
+  /** The artist's concerts, when a band's setlists are loaded for them. */
+  live?: LiveSeries;
   t: Translate<RowMessage>;
   tc: FormerText;
 }) {
@@ -24,6 +29,7 @@ export function artistPageView({
         ? artist.countries.map((code) => localCountryName(code, tc)).join(" · ")
         : null,
     airedOnce: artist.firstAired === artist.lastAired,
+    liveHref: live ? livePath(artist.slug) : null,
     firstAired: airDate(artist.firstAired),
     lastAired: airDate(artist.lastAired),
     highlightsHref: artist.mainShow

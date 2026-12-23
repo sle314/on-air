@@ -19,7 +19,8 @@ export const opensUnder = (kind: NodeKind, above: readonly NodeKind[]) =>
  * drill-down draw it the same way without messages of their own. */
 export interface ListRow {
   key: string;
-  href: string;
+  /** Where the title links; a row of something with no page of its own has none. */
+  href?: string;
   title: string;
   /** Where in an episode the row's song plays, e.g. "appears at ≈ 12:00". */
   at?: string;

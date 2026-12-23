@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   artistPath,
+  concertPath,
+  concertRef,
   hostName,
   imageUrl,
   parseRef,
@@ -8,6 +10,20 @@ import {
   songPath,
   webUrl,
 } from "@/shared/urls";
+
+describe("concert addresses", () => {
+  it("read as the concert: its id, date and city, the city folded to plain words", () => {
+    expect(concertRef(7, "2025-04-12", "São Paulo")).toBe("7-2025-04-12-sao-paulo");
+    expect(concertRef(7, "2025-04-12", null)).toBe("7-2025-04-12");
+    expect(concertPath("the-band", 7, "2025-04-12", "Novi Sad")).toBe(
+      "/artists/the-band/live/7-2025-04-12-novi-sad",
+    );
+    expect(parseRef(concertRef(7, "2025-04-12", "Zürich"))).toEqual({
+      id: 7,
+      slug: "2025-04-12-zurich",
+    });
+  });
+});
 
 describe("paths", () => {
   it("carry the slug or query, percent-encoded", () => {

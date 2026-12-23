@@ -92,7 +92,8 @@
   "units": {
     "episodes": "{count, plural, one {# episode} other {# episodes}}",
     "plays": "{count, plural, one {# play} other {# plays}}",
-    "songs": "{count, plural, one {# song} other {# songs}}"
+    "songs": "{count, plural, one {# song} other {# songs}}",
+    "concerts": "{count, plural, one {# concert} other {# concerts}}"
   },
   "tabs": {
     "label": "Show sections",
@@ -357,6 +358,31 @@
     "episode": "The {count, plural, one {song} other {# songs}} played in {title}, aired {date}.",
     "episodeTop": "With {songs} and more.",
     "episodeWaiting": "{title}, aired {date}.",
-    "show": "Every song played on {name}: tracklists of {count, plural, one {# episode} other {# episodes}}, with the most played songs and artists."
+    "show": "Every song played on {name}: tracklists of {count, plural, one {# episode} other {# episodes}}, with the most played songs and artists.",
+    "concerts": "{band}: {count, plural, one {# concert} other {# concerts}} and the songs played at them.",
+    "concert": "The songs {band} played at {place} on {date}."
+  },
+  "live": {
+    "title": "{band}: concerts",
+    "concerts": "Concerts",
+    "seeConcerts": "See concerts",
+    "known": "{count, number} with a known setlist",
+    "playedOn": "played on {date}",
+    "playedFrom": "played from {first} to {last}",
+    "empty": "No concerts loaded yet.",
+    "setlistUnknown": "Setlist unknown"
+  },
+  "concert": {
+    "title": "{band} at {place}",
+    "songs": "Songs played",
+    "set": "Set {number}",
+    "encore": "{number, plural, =1 {Encore} other {Encore #}}",
+    "tape": "Tape",
+    "cover": "Cover",
+    "unnamed": "Unknown song",
+    "with": "with {guest}",
+    "noSongs": "The songs played at this concert are not known.",
+    "source": "Setlist",
+    "sourceOn": "See this setlist on {host}"
   }
 }

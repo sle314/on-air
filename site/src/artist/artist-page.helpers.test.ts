@@ -51,6 +51,21 @@ describe("artistPageView", () => {
     });
   });
 
+  it("links the artist's concerts only when a band's setlists are loaded for them", () => {
+    expect(view().liveHref).toBeNull();
+    const live = {
+      id: 1,
+      name: "Azra",
+      artistSlug: "azra",
+      concerts: 1,
+      known: 1,
+      songs: 1,
+      firstDate: null,
+      lastDate: null,
+    };
+    expect(artistPageView({ artist, songs: [], live, t, tc }).liveHref).toBe("/artists/azra/live");
+  });
+
   it("opens the highlights of its main show, none when no show aired it", () => {
     expect(view().highlightsHref).toBeNull();
     const href = view({ mainShow: "sample" }).highlightsHref;

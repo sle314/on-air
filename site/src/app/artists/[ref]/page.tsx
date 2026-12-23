@@ -8,6 +8,7 @@ import { artistJsonLd, artistMetadata } from "@/artist/artist-seo";
 import { artistBySlug, artistSongs, getArtist } from "@/artist/queries";
 import { Artwork } from "@/artwork/artwork";
 import { DrillList } from "@/drill/drill-list";
+import { liveSeriesOf } from "@/live/queries";
 import { artistParams } from "@/routes/params";
 import { JsonLd } from "@/seo/json-ld";
 import { DetailFacts, DetailHeader, DetailHighlightsLink, DetailPage } from "@/shared/detail-page";
@@ -32,8 +33,8 @@ export default async function ArtistPage({ params }: Props) {
   const artist = await fromSlug(params, artistBySlug, getArtist);
   if (!artist) notFound();
   const [t, tc] = await Promise.all([getTranslations(), getTranslations("countries")]);
-  const songs = await artistSongs(artist.id);
-  const view = artistPageView({ artist, songs, t, tc });
+  const [songs, live] = await Promise.all([artistSongs(artist.id), liveSeriesOf(artist.slug)]);
+  const view = artistPageView({ artist, songs, live, t, tc });
   const photo = artist.photo;
   return (
     <DetailPage>
@@ -78,6 +79,9 @@ export default async function ArtistPage({ params }: Props) {
           <DetailHighlightsLink href={view.highlightsHref}>
             {t("stats.seeHighlights")}
           </DetailHighlightsLink>
+        )}
+        {view.liveHref && (
+          <DetailHighlightsLink href={view.liveHref}>{t("live.seeConcerts")}</DetailHighlightsLink>
         )}
       </DetailHeader>
       <section>

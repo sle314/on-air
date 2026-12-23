@@ -12,6 +12,7 @@ import {
   RowHeading,
   RowLine,
   RowRank,
+  RowTitle,
   RowTitleLink,
 } from "@/list/row-view.style";
 import type { ListRow } from "@/list/rows";
@@ -42,7 +43,11 @@ export function RowView({
       )}
       <RowBody>
         <RowHeading>
-          <RowTitleLink href={row.href}>{row.title}</RowTitleLink>
+          {row.href ? (
+            <RowTitleLink href={row.href}>{row.title}</RowTitleLink>
+          ) : (
+            <RowTitle>{row.title}</RowTitle>
+          )}
           {row.badge && <Badge variant={row.badge.variant}>{row.badge.text}</Badge>}
         </RowHeading>
         <RowDetail row={row} />
