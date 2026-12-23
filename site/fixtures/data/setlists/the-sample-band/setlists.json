@@ -1,0 +1,86 @@
+{
+  "fetched_at": "2025-04-13T00:00:00Z",
+  "mbid": "00000000-0000-4000-8000-000000000001",
+  "setlists": [
+    {
+      "id": "sample-2",
+      "eventDate": "12-04-2025",
+      "artist": {
+        "mbid": "00000000-0000-4000-8000-000000000001",
+        "name": "The Sample Band"
+      },
+      "venue": {
+        "id": "sv1",
+        "name": "Sample Hall",
+        "city": {
+          "id": "sc1",
+          "name": "Sampletown",
+          "country": {
+            "code": "HR",
+            "name": "Croatia"
+          }
+        }
+      },
+      "tour": {
+        "name": "Sample Tour"
+      },
+      "sets": {
+        "set": [
+          {
+            "song": [
+              {
+                "name": "Sample Intro",
+                "tape": true
+              },
+              {
+                "name": "Sample Original"
+              },
+              {
+                "name": "Somebody to Love",
+                "cover": {
+                  "name": "Queen"
+                }
+              },
+              {
+                "name": ""
+              }
+            ]
+          },
+          {
+            "encore": 1,
+            "song": [
+              {
+                "name": "Sample Closer"
+              }
+            ]
+          }
+        ]
+      },
+      "url": "https://example.test/setlists/sample-2"
+    },
+    {
+      "id": "sample-1",
+      "eventDate": "11-04-2025",
+      "artist": {
+        "mbid": "00000000-0000-4000-8000-000000000001",
+        "name": "The Sample Band"
+      },
+      "venue": {
+        "id": "sv1",
+        "name": "Sample Hall",
+        "city": {
+          "id": "sc1",
+          "name": "Sampletown",
+          "country": {
+            "code": "HR",
+            "name": "Croatia"
+          }
+        }
+      },
+      "sets": {
+        "set": []
+      },
+      "url": "https://example.test/setlists/sample-1"
+    }
+  ]
+}

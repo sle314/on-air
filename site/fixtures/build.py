@@ -8,6 +8,7 @@ from pathlib import Path
 from on_air.domain.models import Episode, Track, TrackPlay
 from on_air.params import AnalysisParams
 from on_air.runs import RunRecord
+from on_air.setlists.fetch import SETLISTS, SetlistFile
 from on_air.storage import (
     ARTIST_NAMES,
     EPISODE,
@@ -205,9 +206,9 @@ def mb_recording(
 # which lies in Serbia, so his 1985 song is Serbia and Yugoslavia, where it first came out.
 # Texas Sun, by two American artists, first came out in the UK.
 MB_RECORDINGS_BY_ISRC = {
-    "GBUM71405411": [mb_recording(
-            "mb-q1", "1976-11-12", ("mb-queen", "Queen"), first_in="GB"
-        )],
+    "GBUM71405411": [
+        mb_recording("mb-q1", "1976-11-12", ("mb-queen", "Queen"), first_in="GB")
+    ],
     "US38W1945606": [
         mb_recording(
             "mb-kb",
@@ -218,7 +219,9 @@ MB_RECORDINGS_BY_ISRC = {
         )
     ],
     "RSA010600001": [mb_recording("mb-cc", "2006", ("mb-ceca", "Ceca"))],
-    "YUA018500001": [mb_recording("mb-db", "1985", ("mb-db", "Đorđe Balašević"), first_in="YU")],
+    "YUA018500001": [
+        mb_recording("mb-db", "1985", ("mb-db", "Đorđe Balašević"), first_in="YU")
+    ],
     "GBUM70000001": [],
     "RSA011300001": [],
     "AUQ000000001": [mb_recording("mb-qn", "2001", ("mb-queen-au", "Queen"))],
@@ -276,6 +279,53 @@ MB_AREAS_BY_ID = {
 }
 
 
+BAND = "the-sample-band"
+BAND_MBID = "00000000-0000-4000-8000-000000000001"
+BAND_ARTIST = {"mbid": BAND_MBID, "name": "The Sample Band"}
+VENUE = {
+    "id": "sv1",
+    "name": "Sample Hall",
+    "city": {
+        "id": "sc1",
+        "name": "Sampletown",
+        "country": {"code": "HR", "name": "Croatia"},
+    },
+}
+# A band seen only live, playing the show's Queen song as a cover: the radio's pages and
+# counts must stay as they are with it loaded.
+CONCERTS: tuple[dict[str, object], ...] = (
+    {
+        "id": "sample-2",
+        "eventDate": "12-04-2025",
+        "artist": BAND_ARTIST,
+        "venue": VENUE,
+        "tour": {"name": "Sample Tour"},
+        "sets": {
+            "set": [
+                {
+                    "song": [
+                        {"name": "Sample Intro", "tape": True},
+                        {"name": "Sample Original"},
+                        {"name": "Somebody to Love", "cover": {"name": "Queen"}},
+                        {"name": ""},
+                    ]
+                },
+                {"encore": 1, "song": [{"name": "Sample Closer"}]},
+            ]
+        },
+        "url": "https://example.test/setlists/sample-2",
+    },
+    {
+        "id": "sample-1",
+        "eventDate": "11-04-2025",
+        "artist": BAND_ARTIST,
+        "venue": VENUE,
+        "sets": {"set": []},
+        "url": "https://example.test/setlists/sample-1",
+    },
+)
+
+
 def main() -> None:
     shutil.rmtree(DATA, ignore_errors=True)
     listed = [COMPLETE_2025, SECOND_2025, INCOMPLETE, LISTED_ONLY, UNDATED, LATEST]
@@ -287,6 +337,14 @@ def main() -> None:
     catalog.write(MB_AREAS, MB_AREAS_BY_ID)
     catalog.write(WIKIDATA_PORTRAITS, PORTRAITS)
     catalog.write(WIKIMEDIA_FILES, COMMONS_FILES)
+    JsonStore(DATA / "setlists" / BAND).write(
+        SETLISTS,
+        SetlistFile(
+            fetched_at=datetime(2025, 4, 13, tzinfo=UTC),
+            mbid=BAND_MBID,
+            setlists=CONCERTS,
+        ),
+    )
     for found, (plays, failed_at) in RUNS.items():
         store = JsonStore(episode_dir(DATA / "runs", found))
         store.write(EPISODE, found)

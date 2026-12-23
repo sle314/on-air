@@ -24,10 +24,11 @@ describe.skipIf(skipWithoutDatabase)("read-only database access", () => {
 
   it("reads the sample data as the site's login, both views with typed columns", async () => {
     const counts = await Promise.all([db.$count(series), db.$count(events), db.$count(detections)]);
-    expect(counts).toEqual([2, 7, 17]);
+    expect(counts).toEqual([3, 9, 17]);
     const shown = await db.select().from(recordings);
     const heard = await db.select().from(radioPlays);
-    expect(shown).toHaveLength(10);
+    // Every recording, the two only the sample band plays live included.
+    expect(shown).toHaveLength(12);
     expect(heard).toHaveLength(16);
     expect(heard[0]).toEqual({
       eventId: expect.any(Number),

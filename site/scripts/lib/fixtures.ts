@@ -47,6 +47,7 @@ export async function loadSampleDatabase(adminUrl: string, name: string): Promis
         AUDIO_SCRAPER_DATABASE_URL: databaseUrl,
         AUDIO_SCRAPER_DATA_DIR: "fixtures/data",
         AUDIO_SCRAPER_SHOWS_DIR: "fixtures/shows",
+        AUDIO_SCRAPER_BANDS_DIR: "fixtures/bands",
       },
     });
   } catch (error) {
