@@ -78,6 +78,7 @@ def test_migrations_apply_once(conn: psycopg.Connection) -> None:
         "0013_retired_slugs.sql",
         "0014_first_released_in.sql",
         "0015_series_and_events.sql",
+        "0016_rename_to_series_and_events.sql",
     ]
 
 
@@ -469,7 +470,7 @@ def test_artwork_and_read_only_access(conn: psycopg.Connection, settings: Settin
         " and not has_table_privilege('audio_scraper_reader', c.oid, 'select')",
     )
     assert unreadable == []
-    writable = "select has_table_privilege('audio_scraper_reader', 'plays', 'insert')"
+    writable = "select has_table_privilege('audio_scraper_reader', 'detections', 'insert')"
     assert rows(conn, writable) == [(False,)]
 
 
@@ -1346,6 +1347,7 @@ def test_tracks_saved_without_keys_get_them_played_or_not(
             "0013_retired_slugs.sql",
             "0014_first_released_in.sql",
             "0015_series_and_events.sql",
+            "0016_rename_to_series_and_events.sql",
         ]
         with pytest.raises(psycopg.errors.CheckViolation):
             conn.execute("insert into tracks (key, title, artist) values ('new', 'T', 'A')")

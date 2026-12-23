@@ -1,10 +1,10 @@
 import { relations } from "drizzle-orm/relations";
-import { analysisRuns, artistCountries, artistExternalIds, artistImages, artists, episodes, plays, shows, trackArtists, trackExternalIds, tracks } from "./schema";
+import { analysisRuns, artistCountries, artistExternalIds, artistImages, artists, detections, events, series, trackArtists, trackExternalIds, tracks } from "./schema";
 
 export const analysisRunsRelations = relations(analysisRuns, ({one}) => ({
-	episode: one(episodes, {
+	event: one(events, {
 		fields: [analysisRuns.episodeId],
-		references: [episodes.id]
+		references: [events.id]
 	}),
 }));
 
@@ -36,28 +36,28 @@ export const artistsRelations = relations(artists, ({many}) => ({
 	artistCountries: many(artistCountries),
 }));
 
-export const episodesRelations = relations(episodes, ({one, many}) => ({
-	show: one(shows, {
-		fields: [episodes.showId],
-		references: [shows.id]
-	}),
-	plays: many(plays),
-	analysisRuns: many(analysisRuns),
-}));
-
-export const playsRelations = relations(plays, ({one}) => ({
-	episode: one(episodes, {
-		fields: [plays.episodeId],
-		references: [episodes.id]
+export const detectionsRelations = relations(detections, ({one}) => ({
+	event: one(events, {
+		fields: [detections.eventId],
+		references: [events.id]
 	}),
 	track: one(tracks, {
-		fields: [plays.trackId],
+		fields: [detections.trackId],
 		references: [tracks.id]
 	}),
 }));
 
-export const showsRelations = relations(shows, ({many}) => ({
-	episodes: many(episodes),
+export const eventsRelations = relations(events, ({one, many}) => ({
+	series: one(series, {
+		fields: [events.seriesId],
+		references: [series.id]
+	}),
+	detections: many(detections),
+	analysisRuns: many(analysisRuns),
+}));
+
+export const seriesRelations = relations(series, ({many}) => ({
+	events: many(events),
 }));
 
 export const trackArtistsRelations = relations(trackArtists, ({one}) => ({
@@ -79,7 +79,7 @@ export const trackExternalIdsRelations = relations(trackExternalIds, ({one}) => 
 }));
 
 export const tracksRelations = relations(tracks, ({many}) => ({
-	plays: many(plays),
+	detections: many(detections),
 	trackArtists: many(trackArtists),
 	trackExternalIds: many(trackExternalIds),
 }));

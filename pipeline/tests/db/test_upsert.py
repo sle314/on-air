@@ -5,7 +5,7 @@ from on_air.db import upsert as upserts
 from on_air.db.upsert import ARTISTS, Table, upsert, upsert_many
 
 SHOW = {"slug": "s", "name": "Show", "source": "mixcloud", "account": "a", "weekday": None}
-MERGING = Table("shows", ("slug",))
+MERGING = Table("series", ("slug",))
 
 
 def test_rows_sharing_a_key_merge_as_upserted_one_after_another(
@@ -22,7 +22,7 @@ def test_rows_sharing_a_key_merge_as_upserted_one_after_another(
 
 
 def test_a_replacing_table_takes_the_last_row_whole(conn: psycopg.Connection) -> None:
-    replacing = Table("shows", ("slug",), replace=True)
+    replacing = Table("series", ("slug",), replace=True)
     upsert_many(conn, replacing, [{**SHOW, "weekday": 1}, {**SHOW, "weekday": None}])
     assert conn.execute("select weekday from series").fetchall() == [(None,)]
 

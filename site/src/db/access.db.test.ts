@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 import { createDatabase } from "@/db/database";
-import { airings, episodes, plays, recordings, shows } from "@/db/schema";
+import { detections, events, radioPlays, recordings, series } from "@/db/schema";
 import { databaseUrl, query, skipWithoutDatabase, testAdminUrl, testDatabase } from "@/testing/db";
 
 describe.skipIf(skipWithoutDatabase)("read-only database access", () => {
@@ -10,11 +10,11 @@ describe.skipIf(skipWithoutDatabase)("read-only database access", () => {
 
   it("refuses writes as the site's login, and through the site's client even as the admin", async () => {
     await expect(
-      query(databaseUrl ?? "", "update shows set name = 'changed'"),
+      query(databaseUrl ?? "", "update series set name = 'changed'"),
     ).rejects.toMatchObject({ code: "42501" });
     const admin = createDatabase(testAdminUrl());
     try {
-      await expect(admin.execute(sql`update shows set name = 'changed'`)).rejects.toMatchObject({
+      await expect(admin.execute(sql`update series set name = 'changed'`)).rejects.toMatchObject({
         cause: { code: "25006" },
       });
     } finally {
@@ -23,14 +23,14 @@ describe.skipIf(skipWithoutDatabase)("read-only database access", () => {
   });
 
   it("reads the sample data as the site's login, both views with typed columns", async () => {
-    const counts = await Promise.all([db.$count(shows), db.$count(episodes), db.$count(plays)]);
+    const counts = await Promise.all([db.$count(series), db.$count(events), db.$count(detections)]);
     expect(counts).toEqual([2, 7, 17]);
     const shown = await db.select().from(recordings);
-    const heard = await db.select().from(airings);
+    const heard = await db.select().from(radioPlays);
     expect(shown).toHaveLength(10);
     expect(heard).toHaveLength(16);
     expect(heard[0]).toEqual({
-      episodeId: expect.any(Number),
+      eventId: expect.any(Number),
       recording: expect.any(String),
       trackId: expect.any(Number),
       startS: expect.any(Number),

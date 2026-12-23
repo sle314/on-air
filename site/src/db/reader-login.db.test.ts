@@ -41,7 +41,7 @@ describe.skipIf(skipWithoutDatabase)("the site's read-only login", () => {
     await expect(ensureReader(admin, new URL(admin).toString())).rejects.toThrow(UnsafeReaderError);
     for (const grant of [
       (name: string) => `grant audio_scraper to ${name}`,
-      (name: string) => `grant insert on plays to ${name}`,
+      (name: string) => `grant insert on detections to ${name}`,
       (name: string) => `alter role ${name} createdb`,
     ]) {
       const name = role();

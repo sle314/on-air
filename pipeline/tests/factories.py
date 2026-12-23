@@ -157,8 +157,8 @@ def rows(conn: psycopg.Connection, query: LiteralString) -> list[tuple[object, .
     return conn.execute(query).fetchall()
 
 
-# Plays are deleted and inserted again on every load, so only their ids may change.
-_RENUMBERED = {"plays": "id"}
+# Detections are deleted and inserted again on every load, so only their ids may change.
+_RENUMBERED = {"detections": "id"}
 
 
 def dump(conn: psycopg.Connection) -> dict[str, list[tuple[object, ...]]]:
