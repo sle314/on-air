@@ -10,7 +10,14 @@ from on_air.answers import Record
 from on_air.domain.bands import Band
 from on_air.setlists.budget import BudgetSpentError, DailyBudget
 from on_air.setlists.client import API, SetlistFm, create_setlistfm_client
-from on_air.setlists.fetch import SETLISTS, IncompleteFetchError, fetch_band, read_setlists
+from on_air.setlists.fetch import (
+    SETLISTS,
+    Fetched,
+    IncompleteFetchError,
+    SetlistFile,
+    fetch_band,
+    read_setlists,
+)
 from on_air.storage import JsonStore
 from on_air.throttle import Throttle
 
@@ -21,9 +28,10 @@ ROUTE = f"{API}/artist/{MBID}/setlists"
 FETCHED_AT = datetime(2026, 12, 23, tzinfo=UTC)
 
 
-def setlist(number: int, songs: list[JsonValue] | None = None) -> Record:
+def setlist(number: int, songs: list[JsonValue] | None = None, version: str = "v1") -> Record:
     return {
         "id": f"id-{number}",
+        "versionId": version,
         "eventDate": f"{number:02d}-03-2024",
         "artist": {"mbid": MBID, "name": "The Invented"},
         "venue": {
@@ -47,10 +55,41 @@ def page(number: int, total: int, setlists: list[JsonValue]) -> Record:
     }
 
 
-async def fetch(store: JsonStore, budget: DailyBudget | None = None) -> None:
+async def fetch(
+    store: JsonStore, budget: DailyBudget | None = None, *, full: bool = False
+) -> Fetched:
     budget = budget or DailyBudget(store, 100)
     async with create_setlistfm_client("key", budget) as http:
-        await fetch_band(SetlistFm(http, Throttle(0)), BAND, store, clock=lambda: FETCHED_AT)
+        service = SetlistFm(http, Throttle(0))
+        return await fetch_band(service, BAND, store, full=full, clock=lambda: FETCHED_AT)
+
+
+def pages(total: int, *contents: list[JsonValue]) -> list[httpx.Response]:
+    return [
+        httpx.Response(200, json=page(number, total, list(setlists)))
+        for number, setlists in enumerate(contents, 1)
+    ]
+
+
+def asked(route: respx.Route) -> list[str]:
+    return [call.request.url.params["p"] for call in route.calls]
+
+
+def saved_ids(store: JsonStore) -> list[str]:
+    return [s.id for s in read_setlists(store) or []]
+
+
+@pytest.fixture
+def fetched_once(tmp_path: Path) -> JsonStore:
+    """Four setlists saved by an earlier fetch, newest first."""
+    store = JsonStore(tmp_path)
+    store.write(
+        SETLISTS,
+        SetlistFile(
+            fetched_at=FETCHED_AT, mbid=MBID, setlists=tuple(setlist(n) for n in (4, 3, 2, 1))
+        ),
+    )
+    return store
 
 
 @respx.mock
@@ -161,3 +200,68 @@ def test_the_band_files_read() -> None:
     bands = Path(__file__).parents[2] / "bands"
     for path in bands.glob("*.toml"):
         assert Band.load(path).slug == path.stem
+
+
+@respx.mock
+async def test_a_refresh_stops_at_the_first_page_with_nothing_new(fetched_once: JsonStore) -> None:
+    route = respx.get(ROUTE).mock(
+        side_effect=pages(5, [setlist(5), setlist(4)], [setlist(3), setlist(2)], [setlist(1)])
+    )
+    found = await fetch(fetched_once)
+    assert asked(route) == ["1", "2"]
+    assert saved_ids(fetched_once) == ["id-5", "id-4", "id-3", "id-2", "id-1"]
+    assert (found.pages, found.changed) == (2, 1)
+
+
+@respx.mock
+async def test_a_refresh_reads_on_past_an_edited_setlist(fetched_once: JsonStore) -> None:
+    """Edits further back than the first page with nothing new are left to `full`."""
+    edited = setlist(4, [{"name": "Corrected"}], version="v2")
+    route = respx.get(ROUTE).mock(
+        side_effect=pages(4, [edited, setlist(3)], [setlist(2), setlist(1)])
+    )
+    found = await fetch(fetched_once)
+    assert asked(route) == ["1", "2"]
+    saved = read_setlists(fetched_once) or []
+    assert [song.name for song in saved[0].songs] == ["Corrected"]
+    assert found.changed == 1
+
+
+@respx.mock
+async def test_a_refresh_that_does_not_add_up_reads_every_page_and_drops_the_deleted(
+    fetched_once: JsonStore,
+) -> None:
+    route = respx.get(ROUTE).mock(side_effect=pages(3, [setlist(4), setlist(3)], [setlist(1)]))
+    await fetch(fetched_once)
+    assert asked(route) == ["1", "2"]
+    assert saved_ids(fetched_once) == ["id-4", "id-3", "id-1"]
+
+
+@respx.mock
+async def test_full_reads_every_page_even_when_nothing_changed(fetched_once: JsonStore) -> None:
+    route = respx.get(ROUTE).mock(
+        side_effect=pages(4, [setlist(4), setlist(3)], [setlist(2), setlist(1)])
+    )
+    found = await fetch(fetched_once, full=True)
+    assert asked(route) == ["1", "2"]
+    assert found.changed == 4
+
+
+@respx.mock
+async def test_a_walk_cut_short_goes_on_from_its_last_page(tmp_path: Path) -> None:
+    contents: tuple[list[JsonValue], ...] = (
+        [setlist(5), setlist(4)],
+        [setlist(3), setlist(2)],
+        [setlist(1)],
+    )
+    route = respx.get(ROUTE).mock(side_effect=pages(5, *contents))
+    store = JsonStore(tmp_path)
+    with pytest.raises(BudgetSpentError):
+        await fetch(store, DailyBudget(store, 2))
+    assert read_setlists(store) is None
+
+    route.side_effect = pages(5, contents[0], [], contents[2])[0::2]
+    await fetch(store, DailyBudget(JsonStore(tmp_path / "other"), 100))
+    assert asked(route) == ["1", "2", "1", "3"]
+    assert saved_ids(store) == ["id-5", "id-4", "id-3", "id-2", "id-1"]
+    assert not (tmp_path / "pages").exists()

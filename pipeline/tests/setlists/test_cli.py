@@ -4,7 +4,7 @@ import pytest
 import respx
 from typer.testing import CliRunner
 
-from on_air.cli import app
+from on_air.cli import app, runtime
 from tests.setlists.test_fetch import MBID, ROUTE, page, setlist
 
 runner = CliRunner()
@@ -18,6 +18,7 @@ def bands(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     monkeypatch.setenv("AUDIO_SCRAPER_BANDS_DIR", str(bands_dir))
     monkeypatch.setenv("AUDIO_SCRAPER_DATA_DIR", str(tmp_path / "data"))
     monkeypatch.setenv("AUDIO_SCRAPER_SETLISTFM_INTERVAL_S", "0")
+    monkeypatch.setattr(runtime.console, "width", 200)
     return tmp_path
 
 

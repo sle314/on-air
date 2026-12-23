@@ -40,6 +40,13 @@ def setlists_command(
             " join the radio's, read from the database.",
         ),
     ] = False,
+    full: Annotated[
+        bool,
+        typer.Option(
+            help="Read every page, not only up to the first page with nothing new: finds"
+            " setlists edited or deleted further back."
+        ),
+    ] = False,
 ) -> None:
     """Fetch every setlist of the bands in bands/ from setlist.fm. Needs a setlist.fm API key
     in .env; never sends more than SETLISTFM_DAILY_BUDGET requests in any 24 hours."""
@@ -66,7 +73,7 @@ def setlists_command(
             for band in bands:
                 store = JsonStore(settings.setlists_dir / band.slug)
                 try:
-                    fetched = await fetch_band(service, band, store)
+                    fetched = await fetch_band(service, band, store, full=full)
                 except BudgetSpentError as error:
                     done.failed.append(f"Stopped at {band.slug}: {error}; run again tomorrow.")
                     break
@@ -78,15 +85,14 @@ def setlists_command(
                         )
                     )
                     continue
-                artist = (
-                    Setlist.model_validate(fetched.setlists[0]).artist.name
-                    if fetched.setlists
-                    else ""
-                )
+                setlists = fetched.saved.setlists
+                artist = Setlist.model_validate(setlists[0]).artist.name if setlists else ""
                 done.table.add_row(
                     band.slug,
                     artist,
-                    str(len(fetched.setlists)),
+                    str(len(setlists)),
+                    str(fetched.changed),
+                    str(fetched.pages),
                     str(store.root / SETLISTS.filename),
                 )
         return done
@@ -103,7 +109,9 @@ def setlists_command(
 @dataclass
 class _Fetched:
     table: Table = field(
-        default_factory=lambda: _table("Band", "setlist.fm name", "Setlists", "Saved to")
+        default_factory=lambda: _table(
+            "Band", "setlist.fm name", "Setlists", "New or edited", "Pages read", "Saved to"
+        )
     )
     failed: list[str] = field(default_factory=list)
 

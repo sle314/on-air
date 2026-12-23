@@ -59,6 +59,8 @@ class Sets(Lenient):
 
 class Setlist(Lenient):
     id: str
+    # Changes whenever the setlist is edited.
+    version_id: str | None = Field(default=None, alias="versionId")
     event_date: date = Field(alias="eventDate")
     artist: Named
     venue: Venue | None = None
