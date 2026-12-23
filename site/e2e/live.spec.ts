@@ -11,7 +11,7 @@ test("a band seen only live has a page of its concerts, each opening to its song
   await expect(page.getByRole("heading", { level: 1, name: "The Sample Band" })).toBeVisible();
   await expect(
     page.getByText(
-      "2 concerts · 1 with a known setlist · 3 songs · played from Apr 11, 2025 to Apr 12, 2025",
+      "3 concerts · 2 with a known setlist · 4 songs · played from Jun 1, 2024 to Apr 12, 2025",
     ),
   ).toBeVisible();
   const tabs = page.getByRole("navigation", { name: "Artist pages" });
@@ -25,6 +25,30 @@ test("a band seen only live has a page of its concerts, each opening to its song
   await expect(page.getByText("Sample Closer")).toBeVisible();
   await expect(page.getByText("Encore")).toBeVisible();
   await expect(page.getByText("Tape")).toBeVisible();
+});
+
+test("a band's concerts and songs keep to the tour picked, through sorting and opening", async ({
+  page,
+}) => {
+  await page.goto(BAND);
+  const main = page.locator("main");
+  await page.getByLabel("Tour").selectOption({ label: "Early Tour · 1 concert, 2024" });
+  await expect(page).toHaveURL(/\?tour=\d+$/);
+  await expect(main.getByRole("link", { name: "Jun 1, 2024" })).toBeVisible();
+  await expect(main.getByRole("link", { name: "Apr 12, 2025" })).toHaveCount(0);
+  await main.getByRole("link", { name: "Oldest first" }).click();
+  await expect(page).toHaveURL(/sort=oldest&tour=\d+$/);
+  await expect(main.getByRole("link", { name: "Apr 12, 2025" })).toHaveCount(0);
+  await page.getByLabel("Tour").selectOption({ label: "Every tour" });
+  await expect(main.getByRole("link", { name: "Apr 12, 2025" })).toBeVisible();
+
+  await page.goto(`${BAND}/songs`);
+  await page.getByLabel("Tour").selectOption({ label: "Early Tour · 1 concert, 2024" });
+  await expect(main.getByText("Sample Rarity")).toBeVisible();
+  await expect(main.getByText("Sample Closer")).toHaveCount(0);
+  await page.getByRole("button", { name: "What’s under Sample Original" }).click();
+  await expect(main.getByRole("link", { name: "Jun 1, 2024" })).toBeVisible();
+  await expect(main.getByRole("link", { name: "Apr 12, 2025" })).toHaveCount(0);
 });
 
 test("a band's songs tab lists what it played, each song opening to its concerts", async ({
@@ -69,7 +93,7 @@ test("a concert lists its songs by set, marking tape and covers, linking pages t
   await songs.getByRole("link", { name: "Sample Original" }).click();
   await expect(page).toHaveURL(new RegExp(`${BAND}/songs/[^/]+$`));
   await expect(page.getByRole("heading", { level: 1, name: "Sample Original" })).toBeVisible();
-  await expect(page.getByText("opened 1 concert")).toBeVisible();
+  await expect(page.getByText("opened 2 concerts")).toBeVisible();
   await expect(page.getByText("A cover of a song by")).toHaveCount(0);
   await expect(
     section(page, "Played at").getByRole("link", { name: "Apr 12, 2025" }),

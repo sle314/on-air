@@ -33,12 +33,13 @@ export function inList(column: SQL, values: readonly (string | number)[]): SQL {
 }
 
 /** Keeps the episode `e` to a scope. */
-export function inScope({ series, from, to, episodes }: StatsScope): SQL {
+export function inScope({ series, from, to, episodes, tour }: StatsScope): SQL {
   const conditions = [
     series === undefined ? undefined : sql`e.series_id = ${series}`,
     from === undefined ? undefined : sql`${airDate("e")} >= ${from}::date`,
     to === undefined ? undefined : sql`${airDate("e")} <= ${to}::date`,
     episodes === undefined ? undefined : inList(sql`e.id`, episodes),
+    tour === undefined ? undefined : sql`e.tour_id = ${tour}`,
   ].filter((condition) => condition !== undefined);
   return conditions.length > 0 ? sql.join(conditions, sql` and `) : sql`true`;
 }

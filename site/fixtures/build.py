@@ -293,6 +293,12 @@ VENUE = Venue(
     name="Sample Hall",
     city=City(id="sc1", name="Sampletown", country="HR"),
 )
+# An earlier concert abroad, on another tour, so tours, places and debuts have more than one.
+EARLY_VENUE = Venue(
+    id="sv2",
+    name="Old Club",
+    city=City(id="sc2", name="Elsewhere", country="SI"),
+)
 # A band seen only live, playing the show's Queen song as a cover: the radio's pages and
 # counts must stay as they are with it loaded.
 SAMPLE_BAND = BandConcerts(
@@ -318,6 +324,20 @@ SAMPLE_BAND = BandConcerts(
             ),
         ),
         Concert(id="sample-1", date=date(2025, 4, 11), venue=VENUE),
+        Concert(
+            id="sample-0",
+            date=date(2024, 6, 1),
+            venue=EARLY_VENUE,
+            tour="Early Tour",
+            sets=(
+                ConcertSet(
+                    songs=(
+                        ConcertSong(title="Sample Original"),
+                        ConcertSong(title="Sample Rarity"),
+                    )
+                ),
+            ),
+        ),
     ),
 )
 # A band the radio aired too, so its page has both concerts and shows.

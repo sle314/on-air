@@ -338,7 +338,9 @@ Besides a page for each show, episode, song and artist, the site has:
   (`/artists/<slug>/songs`: every song it played live, sorted and paged like a show's songs,
   covers marked, each opening to the concerts it was played at) and, when the radio played it
   too, On the radio (`/artists/<slug>/radio`: each show it aired on, opening to its songs and
-  their episodes). Each concert has a page at `/artists/<slug>/live/<id>-<date>-<city>`, its
+  their episodes). The Concerts and Songs tabs, and Highlights below, keep to one tour when
+  one is picked (`tour` in the address, kept through sorting, paging and the rows opened).
+  Each concert has a page at `/artists/<slug>/live/<id>-<date>-<city>`, its
   songs by set and encore, tape songs and covers marked. Every song it played has a page under
   it, `/artists/<slug>/songs/<song>`, opened from a setlist or the Songs tab: how often and
   over which years it was played, at what share of the concerts with a known setlist, how many

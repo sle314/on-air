@@ -112,6 +112,7 @@ async function bandSongChildren(
     series: band.id,
     from: scope.from,
     to: scope.to,
+    tour: scope.tour,
   });
   // A song the band never played, or a made-up id, has nothing to open to.
   if (concerts.length === 0) return null;

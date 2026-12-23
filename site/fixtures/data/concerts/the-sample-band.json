@@ -89,6 +89,46 @@
       "tour": null,
       "note": null,
       "sets": []
+    },
+    {
+      "id": "sample-0",
+      "date": "2024-06-01",
+      "venue": {
+        "id": "sv2",
+        "name": "Old Club",
+        "city": {
+          "id": "sc2",
+          "name": "Elsewhere",
+          "state": null,
+          "country": "SI"
+        }
+      },
+      "tour": "Early Tour",
+      "note": null,
+      "sets": [
+        {
+          "name": null,
+          "encore": null,
+          "songs": [
+            {
+              "title": "Sample Original",
+              "artist": null,
+              "artist_mbid": null,
+              "tape": false,
+              "guest": null,
+              "note": null
+            },
+            {
+              "title": "Sample Rarity",
+              "artist": null,
+              "artist_mbid": null,
+              "tape": false,
+              "guest": null,
+              "note": null
+            }
+          ]
+        }
+      ]
     }
   ]
 }

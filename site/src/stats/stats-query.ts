@@ -76,6 +76,7 @@ export interface ScopeFields extends Partial<SongFilter>, PickedSongs {
   from?: string | null;
   to?: string | null;
   episodes?: readonly number[] | null;
+  tour?: number;
 }
 
 /** The address fields naming a scope, leaving out what isn't set. */
@@ -85,6 +86,7 @@ export function scopeParams(scope: ScopeFields): URLSearchParams {
   if (scope.from) search.set("from", scope.from);
   if (scope.to) search.set("to", scope.to);
   for (const id of scope.episodes ?? []) search.append("e", String(id));
+  if (scope.tour !== undefined) search.set("tour", String(scope.tour));
   if (scope.search) search.set("q", scope.search);
   for (const genre of scope.genres ?? []) search.append("genre", genre);
   if (scope.releasedFrom != null) search.set("rfrom", String(scope.releasedFrom));

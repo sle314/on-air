@@ -5,24 +5,30 @@ import type { FormerText } from "@/countries/names";
 import type { Translate } from "@/i18n/index";
 import { type RowMessage, songRow } from "@/list/rows";
 import { concertTableView, type LiveText } from "@/live/live-page.helpers";
+import type { Tour } from "@/live/queries";
+import { type TourText, tourFilterView } from "@/live/tours.helpers";
 
 /** A band's concerts when they are loaded, else the songs the radio played; the structured
  * data describes what the radio played either way. */
 export function artistPageView({
   hub,
   songs,
+  tours,
   t,
   tc,
 }: {
   hub: ArtistHub;
   songs: ArtistSong[];
-  t: Translate<RowMessage> & LiveText;
+  tours: Tour[];
+  t: Translate<RowMessage> & LiveText & TourText;
   tc: FormerText;
 }) {
   return {
     tab: hub.live ? ("concerts" as const) : null,
     jsonLd: hub.radio ? artistJsonLd(hub.radio, songs) : null,
-    concerts: hub.live ? { id: hub.live.id, ...concertTableView(hub.live, t, tc) } : null,
+    concerts: hub.live
+      ? { id: hub.live.id, ...concertTableView(hub.live, t, tc), tours: tourFilterView(tours, t) }
+      : null,
     songRows: songs.map((song) => songRow(song, t)),
   };
 }

@@ -90,14 +90,35 @@ describe("liveSongRow", () => {
 });
 
 describe("liveSongsPageView", () => {
+  const tours = [
+    { id: 7, name: "Big Tour", concerts: 12, firstDate: "2023-05-01", lastDate: "2024-02-03" },
+    { id: 8, name: "Short Tour", concerts: 1, firstDate: "2022-06-01", lastDate: "2022-06-01" },
+  ];
+
   it("addresses the band's Songs tab, its rows opening within the table's dates", () => {
-    const view = liveSongsPageView(band, { songs: [], artists: [] }, t);
+    const view = liveSongsPageView(band, { songs: [], artists: [] }, [], t);
     expect(view.base).toBe("/artists/the-band/songs");
     expect(view.emptyText).toBe("live.noSongs");
-    expect(view.toRow(song({}), { from: null, to: "2024-12-31" }).node?.scope).toEqual({
+    expect(view.tours.picker).toBeNull();
+    expect(view.toRow(song({}), { from: null, to: "2024-12-31" }, {}).node?.scope).toEqual({
       series: 4,
       to: "2024-12-31",
       ...ANY_SONG,
     });
+  });
+
+  it("keeps to the tour the address picks, when it is one of the band's", () => {
+    const view = liveSongsPageView(band, { songs: [], artists: [] }, tours, t);
+    expect(view.tours.carry).toEqual(["tour"]);
+    expect(view.tours.picker?.options).toEqual([
+      { value: "7", text: 'tours.option {"name":"Big Tour","count":12,"years":"2023–2024"}' },
+      { value: "8", text: 'tours.option {"name":"Short Tour","count":1,"years":"2022"}' },
+    ]);
+    const all = { from: null, to: null };
+    expect(view.scope(all, { tour: "7" })).toEqual({ series: 4, tour: 7, ...ANY_SONG });
+    expect(view.toRow(song({}), all, { tour: "8" }).node?.scope).toMatchObject({ tour: 8 });
+    // Another band's tour, or no tour at all, keeps every concert.
+    expect(view.scope(all, { tour: "99" })).toEqual({ series: 4, ...ANY_SONG });
+    expect(view.scope(all, { tour: "x" })).toEqual({ series: 4, ...ANY_SONG });
   });
 });

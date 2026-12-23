@@ -4,9 +4,11 @@ import { airDate } from "@/i18n/format";
 import type { Translate } from "@/i18n/index";
 import { joined, type ListRow } from "@/list/rows";
 import { type PageSets, type Pages, pageSets } from "@/live/concert-page.helpers";
-import type { LiveSeries } from "@/live/queries";
+import type { LiveSeries, Tour } from "@/live/queries";
+import { type TourText, tourFilterView } from "@/live/tours.helpers";
 import type { DateRange } from "@/shared/date-range";
 import { artistPath, artistSongsPath, bandSongPath } from "@/shared/urls";
+import type { Carried } from "@/show/show-table.helpers";
 import type { SongStat } from "@/stats/queries";
 
 export type LiveSongText = Translate<
@@ -18,11 +20,13 @@ export type LiveSongText = Translate<
   | `table.sorts.${"plays" | "recent" | "title" | "artist"}`
 >;
 
-/** What a band's song rows open to: its concerts within the table's dates. */
-export const liveScope = (series: number, range: DateRange): ChildScope => ({
+/** What a band's song rows count and open to: its concerts within the table's dates and,
+ * when one is picked, its tour. */
+export const liveScope = (series: number, range: DateRange, tour?: number): ChildScope => ({
   series,
   ...(range.from ? { from: range.from } : {}),
   ...(range.to ? { to: range.to } : {}),
+  ...(tour === undefined ? {} : { tour }),
   ...ANY_SONG,
 });
 
@@ -70,12 +74,22 @@ export function liveSongRow(
 }
 
 /** The table of every song a band played, on its artist's Songs tab. */
-export function liveSongsPageView(band: LiveSeries, pages: Pages, t: LiveSongText) {
+export function liveSongsPageView(
+  band: LiveSeries,
+  pages: Pages,
+  tours: Tour[],
+  t: LiveSongText & TourText,
+) {
   const sets = pageSets(pages);
+  const filter = tourFilterView(tours, t);
+  const scope = (range: DateRange, carried: Carried) =>
+    liveScope(band.id, range, filter.tourOf(carried));
   return {
+    tours: filter,
+    scope,
     base: artistSongsPath(band.artistSlug),
-    toRow: (song: SongStat, range: DateRange) =>
-      liveSongRow(song, band, sets, t, liveScope(band.id, range)),
+    toRow: (song: SongStat, range: DateRange, carried: Carried) =>
+      liveSongRow(song, band, sets, t, scope(range, carried)),
     emptyText: t("live.noSongs"),
     sortLabels: {
       plays: t("table.sorts.plays"),

@@ -39,6 +39,12 @@ export function searchParamsOf(search: URLSearchParams): SearchParams {
 }
 
 /** `base` with a query string, and bare when the query is empty. */
+/** The first value an address gives a parameter, or null. */
+export function firstParam(raw: SearchParams, name: string): string | null {
+  const value = raw[name];
+  return (Array.isArray(value) ? value[0] : value) ?? null;
+}
+
 export function withQuery(base: string, query: URLSearchParams | string): string {
   const search = query.toString();
   return search ? `${base}?${search}` : base;

@@ -6,7 +6,9 @@ import { ArtistHeader } from "@/artist/artist-header";
 import { artistHubOf } from "@/artist/artist-hub";
 import { creditedArtistSlugs } from "@/artist/queries";
 import { HIDDEN } from "@/live/live-seo";
-import { liveScope, liveSongsPageView } from "@/live/live-songs-page.helpers";
+import { liveSongsPageView } from "@/live/live-songs-page.helpers";
+import { bandTours } from "@/live/queries";
+import { TourPicker } from "@/live/tour-picker";
 import { liveParams } from "@/routes/params";
 import { pageMetadata } from "@/seo/metadata";
 import { DetailPage } from "@/shared/detail-page";
@@ -45,19 +47,30 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function ArtistSongsPage({ params, searchParams }: Props) {
   const hub = await bandHubOf(params);
   if (!hub) notFound();
-  const [t, songs, artists] = await Promise.all([
+  const [t, songs, artists, tours] = await Promise.all([
     getTranslations(),
     airedSongSlugs(),
     creditedArtistSlugs(),
+    bandTours(hub.live.id),
   ]);
-  const view = liveSongsPageView(hub.live, { songs, artists }, t);
+  const view = liveSongsPageView(hub.live, { songs, artists }, tours, t);
   return (
     <DetailPage>
       <ArtistHeader hub={hub} tab="songs" />
+      {view.tours.picker && (
+        <Suspense fallback={null}>
+          <TourPicker
+            label={view.tours.picker.label}
+            allText={view.tours.picker.allText}
+            options={view.tours.picker.options}
+          />
+        </Suspense>
+      )}
       <Suspense fallback={<ShowTableLoading />}>
         <ShowTable
           searchParams={searchParams}
-          rows={(range) => songStats(liveScope(hub.live.id, range))}
+          rows={(range, carried) => songStats(view.scope(range, carried))}
+          carry={view.tours.carry}
           spec={SONG_TABLE}
           sortLabels={view.sortLabels}
           letterLabel={view.letterLabel}

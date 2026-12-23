@@ -407,5 +407,10 @@
     "description": "How often and where {band} played {song} live: {plays, plural, one {# time} other {# times}}.",
     "writtenBy": "A cover of a song by",
     "concerts": "Played at"
+  },
+  "tours": {
+    "label": "Tour",
+    "all": "Every tour",
+    "option": "{name} · {count, plural, one {# concert} other {# concerts}}, {years}"
   }
 }

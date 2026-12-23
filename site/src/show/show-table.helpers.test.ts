@@ -1,7 +1,7 @@
 import { createTranslator } from "next-intl";
 import { describe, expect, it } from "vitest";
 import { artistRow } from "@/list/rows";
-import { showTableView } from "@/show/show-table.helpers";
+import { carriedOf, showTableView } from "@/show/show-table.helpers";
 import { ARTIST_TABLE } from "@/show/table-specs";
 import { artistStat } from "@/testing/stats-rows";
 import messages from "../../messages/en.json";
@@ -69,6 +69,19 @@ describe("showTableView", () => {
     expect(
       showTableView({ ...table, raw: { from: "2020-01-01", to: "2021-01-01" } }, tc, tt).rangeKey,
     ).toBe("2020-01-01~2021-01-01");
+  });
+
+  it("keeps the filters it carries in every link, form and row, and keys rows by them", () => {
+    const view = showTableView(
+      { ...table, raw: { from: "2020-01-01", tour: "7" }, carried: { tour: "7" } },
+      tc,
+      tt,
+    );
+    expect(view.sorts.choices.every((choice) => choice.href.endsWith("tour=7"))).toBe(true);
+    expect(view.range?.keep).toContainEqual({ name: "tour", value: "7" });
+    expect(view.range?.clearHref).toMatch(/\?tour=7$/);
+    expect(view.rangeKey).toBe("2020-01-01~?tour=7");
+    expect(carriedOf({ tour: ["7", "8"], sort: "x" }, ["tour", "letter"])).toEqual({ tour: "7" });
   });
 
   it("says why nothing is shown", () => {

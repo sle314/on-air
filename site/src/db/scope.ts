@@ -6,6 +6,8 @@ export interface StatsScope {
   from?: string;
   to?: string;
   episodes?: number[];
+  /** One tour of a band's concerts. */
+  tour?: number;
 }
 
 /** What a song must be to count: matching the search when there is one, of one of the genres

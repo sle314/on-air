@@ -23,9 +23,12 @@ export function parseChildRequest(
   const showId = show === null ? undefined : plainId(show);
   if (!node || nodeId === null || showId === null) return null;
   const scope = scopeOf(search, showId);
-  // Dates and picked episodes are snapped to their show's episodes, so they need one.
+  // Dates, picked episodes and a tour are snapped to their series' events, so they need one.
   const narrowed =
-    scope.from !== undefined || scope.to !== undefined || scope.episodes !== undefined;
+    scope.from !== undefined ||
+    scope.to !== undefined ||
+    scope.episodes !== undefined ||
+    scope.tour !== undefined;
   if (narrowed && showId === undefined) return null;
   return { kind: node, id: nodeId, scope };
 }
@@ -45,6 +48,7 @@ function scopeOf(search: URLSearchParams, series: number | undefined): ChildScop
     from: query.from ?? undefined,
     to: query.to ?? undefined,
     episodes: query.episodes ?? undefined,
+    tour: idParam(search, "tour"),
     search: query.search,
     genres: query.genres,
     releasedFrom: query.releasedFrom,

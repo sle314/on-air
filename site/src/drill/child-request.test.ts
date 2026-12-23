@@ -72,6 +72,14 @@ describe("parseChildRequest", () => {
     ).toEqual(picked);
     expect(parseChildRequest("artist", "2", search("with=x&track=-1"))?.scope).toEqual(ANY_SONG);
     expect(childrenUrl({ kind: "song", id: 1, scope: ANY_SONG })).toBe("/api/children/song/1");
+    const toured = { ...ANY_SONG, series: 3, tour: 9 };
+    const touredUrl = childrenUrl({ kind: "song", id: 1, scope: toured });
+    expect(touredUrl).toBe("/api/children/song/1?show=3&tour=9");
+    expect(
+      parseChildRequest("song", "1", new URL(touredUrl, "http://localhost").searchParams)?.scope,
+    ).toEqual(toured);
+    // A tour, like dates, is one series' own.
+    expect(parseChildRequest("song", "1", search("tour=9"))).toBeNull();
   });
 
   it("refuses anything else", () => {

@@ -10,7 +10,8 @@ import { artistSongs } from "@/artist/queries";
 import { DrillList } from "@/drill/drill-list";
 import { CONCERT_TABLE } from "@/live/live-page.helpers";
 import { HIDDEN, liveMetadata } from "@/live/live-seo";
-import { concertList } from "@/live/queries";
+import { bandTours, concertList } from "@/live/queries";
+import { TourPicker } from "@/live/tour-picker";
 import { artistParams } from "@/routes/params";
 import { JsonLd } from "@/seo/json-ld";
 import { DetailPage } from "@/shared/detail-page";
@@ -40,25 +41,40 @@ export default async function ArtistPage({ params, searchParams }: Props) {
   const hub = await artistHubOf(params);
   if (!hub) notFound();
   const [t, tc] = await Promise.all([getTranslations(), getTranslations("countries")]);
-  const songs = hub.radio ? await artistSongs(hub.radio.id) : [];
-  const view = artistPageView({ hub, songs, t, tc });
+  const [songs, tours] = await Promise.all([
+    hub.radio ? artistSongs(hub.radio.id) : [],
+    hub.live ? bandTours(hub.live.id) : [],
+  ]);
+  const view = artistPageView({ hub, songs, tours, t, tc });
   const concerts = view.concerts;
   return (
     <DetailPage>
       {view.jsonLd && <JsonLd data={view.jsonLd} />}
       <ArtistHeader hub={hub} tab={view.tab} />
       {concerts ? (
-        <Suspense fallback={<ShowTableLoading />}>
-          <ShowTable
-            searchParams={searchParams}
-            rows={() => concertList(concerts.id)}
-            spec={CONCERT_TABLE}
-            sortLabels={concerts.sortLabels}
-            base={concerts.base}
-            toRow={concerts.toRow}
-            emptyText={concerts.emptyText}
-          />
-        </Suspense>
+        <>
+          {concerts.tours.picker && (
+            <Suspense fallback={null}>
+              <TourPicker
+                label={concerts.tours.picker.label}
+                allText={concerts.tours.picker.allText}
+                options={concerts.tours.picker.options}
+              />
+            </Suspense>
+          )}
+          <Suspense fallback={<ShowTableLoading />}>
+            <ShowTable
+              searchParams={searchParams}
+              rows={(_range, carried) => concertList(concerts.id, concerts.tours.tourOf(carried))}
+              carry={concerts.tours.carry}
+              spec={CONCERT_TABLE}
+              sortLabels={concerts.sortLabels}
+              base={concerts.base}
+              toRow={concerts.toRow}
+              emptyText={concerts.emptyText}
+            />
+          </Suspense>
+        </>
       ) : (
         <section>
           <SectionHeading>{t("artist.songs")}</SectionHeading>

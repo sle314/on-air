@@ -6,6 +6,7 @@ import { childrenOf } from "@/drill/children";
 import {
   bandSong,
   bandSongAddresses,
+  bandTours,
   concertList,
   concertSongs,
   getConcert,
@@ -36,10 +37,10 @@ describe.skipIf(skipWithoutDatabase)("live queries", () => {
       id: expect.any(Number),
       name: "The Sample Band",
       artistSlug: BAND,
-      concerts: 2,
-      known: 1,
-      songs: 3,
-      firstDate: "2025-04-11",
+      concerts: 3,
+      known: 2,
+      songs: 4,
+      firstDate: "2024-06-01",
       lastDate: "2025-04-12",
     });
     expect(await liveSeriesOf("queen")).toBeUndefined();
@@ -68,6 +69,16 @@ describe.skipIf(skipWithoutDatabase)("live queries", () => {
         country: "HR",
         tour: null,
         songs: 0,
+      },
+      {
+        id: expect.any(Number),
+        date: "2024-06-01",
+        dayOrder: 0,
+        venue: "Old Club",
+        city: "Elsewhere",
+        country: "SI",
+        tour: "Early Tour",
+        songs: 2,
       },
     ]);
     expect((await newestConcerts(2)).map((concert) => concert.artistSlug)).toEqual([
@@ -137,14 +148,14 @@ describe.skipIf(skipWithoutDatabase)("live queries", () => {
       songs.map(({ title, artist, plays, episodes }) => ({ title, artist, plays, episodes })),
     ).toEqual(
       expect.arrayContaining([
-        { title: "Sample Original", artist: "The Sample Band", plays: 1, episodes: 1 },
+        { title: "Sample Original", artist: "The Sample Band", plays: 2, episodes: 2 },
         { title: "Somebody To Love", artist: "Queen", plays: 1, episodes: 1 },
         { title: "Sample Closer", artist: "The Sample Band", plays: 1, episodes: 1 },
       ]),
     );
     // Tapes and songs nobody named are never counted.
-    expect(songs).toHaveLength(3);
-    expect(songs.every((song) => song.lastAired === "2025-04-12")).toBe(true);
+    expect(songs).toHaveLength(4);
+    expect(songs.find((song) => song.title === "Sample Rarity")?.lastAired).toBe("2024-06-01");
     expect((await artistStats({ series })).map((artist) => artist.name).sort()).toEqual([
       "Queen",
       "The Sample Band",
@@ -162,8 +173,10 @@ describe.skipIf(skipWithoutDatabase)("live queries", () => {
     const opened = await open({});
     expect(opened?.rows.map((row) => [row.title, row.node?.kind])).toEqual([
       ["Apr 12, 2025", "concert"],
+      ["Jun 1, 2024", "concert"],
     ]);
-    expect(await open({ to: "2025-04-11" })).toBeNull();
+    expect((await open({ from: "2025-01-01" }))?.rows).toHaveLength(1);
+    expect(await open({ from: "2024-06-02", to: "2025-04-11" })).toBeNull();
     // Only a song opens within a band's series; a made-up song has nothing to open to.
     expect(await open({ series: 0 })).toBeNull();
     expect(
@@ -196,12 +209,12 @@ describe.skipIf(skipWithoutDatabase)("live queries", () => {
     // The tape before it never opens a concert.
     expect(await counts("Sample Original")).toEqual({
       title: "Sample Original",
-      plays: 1,
-      concerts: 1,
-      opened: 1,
+      plays: 2,
+      concerts: 2,
+      opened: 2,
       closed: 0,
       encores: 0,
-      dates: day,
+      dates: ["2024-06-01", "2025-04-12"],
     });
     expect(await counts("Sample Closer")).toEqual({
       title: "Sample Closer",
@@ -221,10 +234,48 @@ describe.skipIf(skipWithoutDatabase)("live queries", () => {
 
   it("list the addresses of each band's most played songs", async () => {
     const addresses = await bandSongAddresses(5);
-    expect(addresses.filter((a) => a.artistSlug === BAND)).toHaveLength(3);
+    expect(addresses.filter((a) => a.artistSlug === BAND)).toHaveLength(4);
     expect(new Set(addresses.map((a) => a.artistSlug))).toEqual(
       new Set([BAND, "nick-cave-the-bad-seeds"]),
     );
     expect(await bandSongAddresses(1)).toHaveLength(2);
+  });
+
+  it("list a band's tours, the latest first, and keep its concerts, songs and rows to one", async () => {
+    const series = (await liveSeriesOf(BAND))?.id ?? 0;
+    const tours = await bandTours(series);
+    expect(tours).toEqual([
+      {
+        id: expect.any(Number),
+        name: "Sample Tour",
+        concerts: 1,
+        firstDate: "2025-04-12",
+        lastDate: "2025-04-12",
+      },
+      {
+        id: expect.any(Number),
+        name: "Early Tour",
+        concerts: 1,
+        firstDate: "2024-06-01",
+        lastDate: "2024-06-01",
+      },
+    ]);
+    const early = tours[1]?.id ?? 0;
+    expect((await concertList(series, early)).map((concert) => concert.date)).toEqual([
+      "2024-06-01",
+    ]);
+    const songs = await songStats({ series, tour: early });
+    expect(songs.map((song) => [song.title, song.plays]).sort()).toEqual([
+      ["Sample Original", 1],
+      ["Sample Rarity", 1],
+    ]);
+    const original = songs.find((song) => song.title === "Sample Original")?.trackId ?? 0;
+    const opened = await childrenOf(
+      { kind: "song", id: original, scope: { series, tour: early, ...ANY_SONG } },
+      t,
+      tc,
+    );
+    expect(opened?.rows.map((row) => row.title)).toEqual(["Jun 1, 2024"]);
+    expect(await bandTours(await sampleShowId())).toEqual([]);
   });
 });

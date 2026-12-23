@@ -107,8 +107,8 @@ left join venues v on v.id = e.venue_id
 left join cities c on c.id = v.city_id
 left join tours tour on tour.id = e.tour_id`;
 
-/** Every concert of a band's series, newest first. */
-export async function concertList(seriesId: number): Promise<ConcertSummary[]> {
+/** Every concert of a band's series, or of one of its tours, newest first. */
+export async function concertList(seriesId: number, tour?: number): Promise<ConcertSummary[]> {
   "use cache";
   cacheLoadedData();
   return rows<ConcertSummary>(sql`
@@ -116,7 +116,30 @@ export async function concertList(seriesId: number): Promise<ConcertSummary[]> {
     from events e
     ${CONCERT_PLACES}
     where e.series_id = ${seriesId} and e.kind = 'concert'
+      ${tour === undefined ? sql`` : sql`and e.tour_id = ${tour}`}
     order by e.aired_on desc, e.day_order desc, e.id desc`);
+}
+
+export interface Tour {
+  id: number;
+  name: string;
+  concerts: number;
+  firstDate: string;
+  lastDate: string;
+}
+
+/** The tours of a band's concerts, the latest first. */
+export async function bandTours(seriesId: number): Promise<Tour[]> {
+  "use cache";
+  cacheLoadedData();
+  return rows<Tour>(sql`
+    select tour.id::int, tour.name, count(*)::int as concerts,
+        min(e.aired_on)::text as "firstDate", max(e.aired_on)::text as "lastDate"
+    from events e
+    join tours tour on tour.id = e.tour_id
+    where e.series_id = ${seriesId} and e.kind = 'concert'
+    group by tour.id
+    order by max(e.aired_on) desc, min(e.aired_on) desc, tour.id`);
 }
 
 /** The addresses of the `limit` newest concerts. */

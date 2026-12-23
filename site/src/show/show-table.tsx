@@ -10,20 +10,23 @@ import { SkeletonGrid } from "@/loading/skeleton-grid";
 import type { DateRange } from "@/shared/date-range";
 import { ListNote } from "@/shared/list-page";
 import type { SearchParams } from "@/shared/urls";
-import { showTableView, tableRange } from "@/show/show-table.helpers";
+import { type Carried, carriedOf, showTableView, tableRange } from "@/show/show-table.helpers";
 import { TableChoicesRow, TableStack } from "@/show/show-table.style";
 
 interface Props<Row, Sort extends string> {
   /** Awaited here, so only the table waits for the request and the page around it is built ahead. */
   searchParams: Promise<SearchParams>;
-  /** The rows aired within a range; a table that isn't dated is always asked for every date. */
-  rows: (range: DateRange) => Promise<Row[]>;
+  /** The rows aired within a range; a table that isn't dated is always asked for every date.
+   * Also given the values of the parameters it carries. */
+  rows: (range: DateRange, carried: Carried) => Promise<Row[]>;
+  /** Parameters of the page's own the table keeps in its links and forms. */
+  carry?: readonly string[];
   spec: TableSpec<Row, Sort>;
   sortLabels: Record<Sort, string>;
   /** Says what the letters file rows by; a table without letters has none. */
   letterLabel?: string;
   base: string;
-  toRow: (row: Row, range: DateRange) => ListRow;
+  toRow: (row: Row, range: DateRange, carried: Carried) => ListRow;
   emptyText: string;
 }
 
@@ -37,14 +40,16 @@ export async function ShowTable<Row, Sort extends string>({
   base,
   toRow,
   emptyText,
+  carry = [],
 }: Props<Row, Sort>) {
   const [raw, t, tc] = await Promise.all([
     searchParams,
     getTranslations("table"),
     getTranslations("countries"),
   ]);
-  const all = await rows(tableRange(raw, spec));
-  const view = showTableView({ raw, all, spec, sortLabels, base, toRow }, tc, t);
+  const carried = carriedOf(raw, carry);
+  const all = await rows(tableRange(raw, spec), carried);
+  const view = showTableView({ raw, all, spec, sortLabels, base, toRow, carried }, tc, t);
   if (view.empty) return <ListNote>{emptyText}</ListNote>;
   return (
     <TableStack>

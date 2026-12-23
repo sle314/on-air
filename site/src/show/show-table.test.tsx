@@ -104,7 +104,7 @@ describe("ShowTable", () => {
         }
       </NextIntlClientProvider>,
     );
-    expect(rows).toHaveBeenCalledWith({ from: "2026-01-01", to: "2026-03-01" });
+    expect(rows).toHaveBeenCalledWith({ from: "2026-01-01", to: "2026-03-01" }, {});
     expect(html).toContain('name="from" value="2026-01-01"');
     expect(html).toContain('<input type="hidden" name="sort" value="name"/>');
     expect(html).toContain('<input type="hidden" name="letter" value="a"/>');
