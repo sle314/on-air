@@ -67,7 +67,7 @@ export async function sampleTrackIds(
 export async function sampleGuestMixId(): Promise<number> {
   const [found] = await query<{ id: string }>(
     testAdminUrl(),
-    "select id from episodes where show_id is null",
+    "select id from radio_events where series_id is null",
   );
   if (!found) throw new Error("no guest mix in the sample data");
   return Number(found.id);

@@ -58,7 +58,7 @@ export async function getSong(trackId: number): Promise<Song | undefined> {
     join tracks display on display.id = r.track_id
     where copy.id = ${trackId}
       and exists (
-          select from airings a
+          select from radio_plays a
           where a.recording = any(array(select c.recording from tracks c where c.id = ${trackId}))
       )`);
   return song;
@@ -81,7 +81,7 @@ export async function airedSongSlugs(): Promise<string[]> {
   cacheLoadedData();
   const songs = await rows<{ slug: string }>(sql`
     select s.slug from recording_slugs s
-    where exists (select from airings a where a.recording = s.recording)`);
+    where exists (select from radio_plays a where a.recording = s.recording)`);
   return songs.map((song) => song.slug);
 }
 
@@ -121,13 +121,16 @@ export async function songEpisodes(
   "use cache";
   cacheLoadedData();
   return rows<SongEpisode>(sql`
-    select
-        ${SUMMARY_COLUMNS}, count(*)::int as plays, min(a.start_s) as "firstS", ${SHOW_COLUMNS}
+    select ${SUMMARY_COLUMNS}, p.plays, p."firstS", ${SHOW_COLUMNS}
     ${WITH_RUN}
-    join airings a on a.episode_id = e.id
+    join (
+        select a.event_id, count(*)::int as plays, min(a.start_s) as "firstS"
+        from radio_plays a
+        where a.recording = ${recording}
+        group by a.event_id
+    ) p on p.event_id = e.id
     ${WITH_SHOW}
-    where a.recording = ${recording} and ${inScope(scope)}
-    group by e.id, r.episode_id, r.failed, s.slug, s.name
+    where ${inScope(scope)}
     order by "airDate" desc, e.id desc`);
 }
 
@@ -164,7 +167,7 @@ export async function songVersions(recording: string): Promise<SongVersion[]> {
     ) r
     join tracks display on display.id = r.track_id
     cross join lateral (
-        select count(*)::int as plays from airings where recording = o.recording
+        select count(*)::int as plays from radio_plays where recording = o.recording
     ) heard
     where heard.plays > 0
     order by heard.plays desc, r.title, r.track_id`);

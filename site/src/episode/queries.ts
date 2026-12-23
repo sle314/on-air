@@ -20,7 +20,7 @@ export const SUMMARY_COLUMNS = sql`
     r.episode_id is not null as analysed,
     coalesce(r.failed > 0, false) as incomplete`;
 
-export const WITH_RUN = sql`from episodes e left join analysis_runs r on r.episode_id = e.id`;
+export const WITH_RUN = sql`from radio_events e left join analysis_runs r on r.episode_id = e.id`;
 
 /** The show of the episode `e`, null for one outside any show. */
 export interface EpisodeShow {
@@ -29,7 +29,7 @@ export interface EpisodeShow {
 }
 
 /** Joins the show of the episode `e` as `s`, for `SHOW_COLUMNS`. */
-export const WITH_SHOW = sql`left join shows s on s.id = e.show_id`;
+export const WITH_SHOW = sql`left join series s on s.id = e.series_id`;
 
 export const SHOW_COLUMNS = sql`s.slug as "showSlug", s.name as "showName"`;
 
@@ -39,7 +39,7 @@ const EPISODE_SUMMARY = sql`select ${SUMMARY_COLUMNS} ${WITH_RUN}`;
 export async function showEpisodeList(showId: number): Promise<EpisodeSummary[]> {
   "use cache";
   cacheLoadedData();
-  return rows<EpisodeSummary>(sql`${EPISODE_SUMMARY} where e.show_id = ${showId}`);
+  return rows<EpisodeSummary>(sql`${EPISODE_SUMMARY} where e.series_id = ${showId}`);
 }
 
 /** Every episode's id and air date, which make up its page address. */
@@ -47,7 +47,7 @@ export async function episodeAddresses(): Promise<{ id: number; airDate: string 
   "use cache";
   cacheLoadedData();
   return rows<{ id: number; airDate: string }>(sql`
-    select e.id::int, ${airDate("e")}::text as "airDate" from episodes e`);
+    select e.id::int, ${airDate("e")}::text as "airDate" from radio_events e`);
 }
 
 /** The addresses of the `limit` newest episodes. */
@@ -57,7 +57,7 @@ export async function newestEpisodeAddresses(
   "use cache";
   cacheLoadedData();
   return rows<{ id: number; airDate: string }>(sql`
-    select e.id::int, ${airDate("e")}::text as "airDate" from episodes e
+    select e.id::int, ${airDate("e")}::text as "airDate" from radio_events e
     order by ${airDate("e")} desc, e.id desc
     limit ${limit}`);
 }
@@ -107,9 +107,9 @@ export async function tracklist(episodeId: number): Promise<TracklistEntry[]> {
   cacheLoadedData();
   return rows<TracklistEntry>(sql`
     select a.start_s as "startS", ${SONG_COLUMNS}
-    from airings a
+    from radio_plays a
     join recordings r on r.recording = a.recording
     join tracks display on display.id = r.track_id
-    where a.episode_id = ${episodeId}
+    where a.event_id = ${episodeId}
     order by a.start_s, r.track_id`);
 }

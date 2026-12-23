@@ -6,7 +6,7 @@ import { airDate } from "@/db/sql";
  * asks runs before any cache. */
 export async function episodeAirDate(id: number): Promise<string | undefined> {
   const [found] = await rows<{ airDate: string }>(
-    sql`select ${airDate("e")}::text as "airDate" from episodes e where e.id = ${id}`,
+    sql`select ${airDate("e")}::text as "airDate" from radio_events e where e.id = ${id}`,
   );
   return found?.airDate;
 }

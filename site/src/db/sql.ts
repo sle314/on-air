@@ -35,7 +35,7 @@ export function inList(column: SQL, values: readonly (string | number)[]): SQL {
 /** Keeps the episode `e` to a scope. */
 export function inScope({ show, from, to, episodes }: StatsScope): SQL {
   const conditions = [
-    show === undefined ? undefined : sql`e.show_id = ${show}`,
+    show === undefined ? undefined : sql`e.series_id = ${show}`,
     from === undefined ? undefined : sql`${airDate("e")} >= ${from}::date`,
     to === undefined ? undefined : sql`${airDate("e")} <= ${to}::date`,
     episodes === undefined ? undefined : inList(sql`e.id`, episodes),
@@ -47,7 +47,7 @@ export const creditedArtists = creditsOf(null);
 
 /** How often each recording aired, as `airings`. */
 export const airingsPerRecording = sql`
-airings_per_recording as (select recording, count(*) as airings from airings group by recording)`;
+airings_per_recording as (select recording, count(*) as airings from radio_plays group by recording)`;
 
 /** The artists each recording credits, with their first credit position; only the given
  * artist's recordings when one is given. */

@@ -42,15 +42,15 @@ export interface ArtistStat extends ArtistSummary {
 /** Keeps the airings `a` to a scope's episodes. A join on the episode can't reach inside the
  * view, which would then be built for every play in the database; this filter can. */
 const airingsIn = (scope: StatsScope) =>
-  sql`a.episode_id = any(array(select e.id from episodes e where ${inScope(scope)}))`;
+  sql`a.event_id = any(array(select e.id from radio_events e where ${inScope(scope)}))`;
 
 /** Each airing `a` with its episode `e`, for the episode's columns. */
-const WITH_EPISODE = sql`from airings a join episodes e on e.id = a.episode_id`;
+const WITH_EPISODE = sql`from radio_plays a join radio_events e on e.id = a.event_id`;
 
 /** Each song once per episode of the scope it aired in. */
 const airedOnce = (scope: StatsScope) => sql`aired as (
-    select distinct a.episode_id, a.recording
-    from airings a
+    select distinct a.event_id, a.recording
+    from radio_plays a
     where ${airingsIn(scope)}
 )`;
 
@@ -70,7 +70,7 @@ export async function songStats(scope: StatsScope): Promise<SongStat[]> {
         display.genre,
         display.label,
         count(*)::int as plays,
-        count(distinct a.episode_id)::int as episodes,
+        count(distinct a.event_id)::int as episodes,
         min(${airDate("e")})::text as "firstAired",
         max(${airDate("e")})::text as "lastAired"
     ${WITH_EPISODE}
@@ -123,10 +123,10 @@ export async function episodeLinks(scope: StatsScope): Promise<EpisodeLink[]> {
   "use cache";
   cacheLoadedData();
   return rows<EpisodeLink>(sql`
-    select a.recording, a.episode_id::int as episode, count(*)::int as plays
-    from airings a
+    select a.recording, a.event_id::int as episode, count(*)::int as plays
+    from radio_plays a
     where ${airingsIn(scope)}
-    group by a.recording, a.episode_id`);
+    group by a.recording, a.event_id`);
 }
 
 /** Two songs aired in the same episodes, and in how many. */
@@ -150,7 +150,7 @@ export async function playedTogether(
     with ${airedOnce(scope)}, kept as (select * from aired a where ${kept})
     select x.recording as first, y.recording as second, count(*)::int as episodes
     from kept x
-    join kept y on y.episode_id = x.episode_id and y.recording > x.recording
+    join kept y on y.event_id = x.event_id and y.recording > x.recording
     group by x.recording, y.recording
     having count(*) > 1
     order by episodes desc, first, second
@@ -183,18 +183,18 @@ export async function airedInTurn(
     with ordered as (
         select
             a.recording,
-            a.episode_id,
+            a.event_id,
             lead(a.recording) over (
-                partition by a.episode_id order by a.start_s, a.recording
+                partition by a.event_id order by a.start_s, a.recording
             ) as next
-        from airings a
+        from radio_plays a
         where ${airingsIn(scope)}
     )
-    select recording as first, next as second, count(distinct episode_id)::int as episodes
+    select recording as first, next as second, count(distinct event_id)::int as episodes
     from ordered
     where next is not null and next <> recording and ${kept}
     group by recording, next
-    having count(distinct episode_id) > 1
+    having count(distinct event_id) > 1
     order by episodes desc, first, second
     limit ${limit}`);
 }
@@ -221,8 +221,8 @@ export async function airedAlongside(
     with ${airedOnce(scope)}
     select recording, count(*)::int as count
     from aired
-    where episode_id in (
-        select episode_id from aired where ${inList(sql`recording`, recordings)}
+    where event_id in (
+        select event_id from aired where ${inList(sql`recording`, recordings)}
     )
       and not ${inList(sql`recording`, recordings)}
       and ${kept}
@@ -272,13 +272,13 @@ export async function neighbours(
             a.recording,
             lag(a.recording) over running as before,
             lead(a.recording) over running as after
-        from airings a
-        where a.episode_id = any(array(
-            select e.id from episodes e
+        from radio_plays a
+        where a.event_id = any(array(
+            select e.id from radio_events e
             where ${inScope(scope)}
-              and e.id in (select episode_id from airings where recording = ${recording})
+              and e.id in (select event_id from radio_plays where recording = ${recording})
         ))
-        window running as (partition by a.episode_id order by a.start_s, a.recording)
+        window running as (partition by a.event_id order by a.start_s, a.recording)
     ), counted as (
         select 'before' as side, before as recording, count(*)::int as count
         -- A song aired twice in a row would otherwise be its own neighbour.
@@ -321,12 +321,12 @@ export async function episodeEnds(scope: StatsScope): Promise<SongEnds[]> {
         select
             a.recording,
             row_number() over (
-                partition by a.episode_id order by a.start_s, a.recording
+                partition by a.event_id order by a.start_s, a.recording
             ) as from_start,
             row_number() over (
-                partition by a.episode_id order by a.start_s desc, a.recording desc
+                partition by a.event_id order by a.start_s desc, a.recording desc
             ) as from_end
-        from airings a
+        from radio_plays a
         where ${airingsIn(scope)}
     )
     select
@@ -353,15 +353,15 @@ export async function endedEpisodes(
     with ordered as (
         select
             a.recording,
-            a.episode_id,
-            row_number() over (partition by a.episode_id order by ${order}) as place
-        from airings a
+            a.event_id,
+            row_number() over (partition by a.event_id order by ${order}) as place
+        from radio_plays a
         where ${airingsIn(scope)}
     )
-    select episode_id::int as episode
+    select event_id::int as episode
     from ordered
     where place = 1 and recording = ${recording}
-    order by episode_id`);
+    order by event_id`);
   return found.map(({ episode }) => episode);
 }
 
@@ -384,16 +384,16 @@ export async function turnEpisodes(
     with ordered as (
         select
             a.recording,
-            a.episode_id,
+            a.event_id,
             lead(a.recording) over (
-                partition by a.episode_id order by a.start_s, a.recording
+                partition by a.event_id order by a.start_s, a.recording
             ) as next
-        from airings a
+        from radio_plays a
         where ${airingsIn(scope)}
     )
-    select episode_id::int as episode, count(*)::int as count
+    select event_id::int as episode, count(*)::int as count
     from ordered
     where recording = ${first} and next = ${second}
-    group by episode_id
-    order by episode_id`);
+    group by event_id
+    order by event_id`);
 }

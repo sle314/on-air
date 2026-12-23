@@ -66,7 +66,7 @@ export async function searchSongs(
     ),
     matched as (
         select a.recording, count(*)::int as plays, count(*) over ()::int as total
-        from airings a
+        from radio_plays a
         where a.recording = any(array(select recording from candidates))
         group by a.recording
     ),
@@ -110,7 +110,7 @@ export async function searchArtists(
     select
         ar.id::int, ar.name, ar.name_key as "nameKey", ar.slug, ${ARTIST_IMAGE}, count(*)::int as plays,
         count(distinct a.recording)::int as songs, count(*) over ()::int as total
-    from airings a
+    from radio_plays a
     join candidates c on c.recording = a.recording
     join artists ar on ar.id = c.artist_id
     where a.recording = any(array(select recording from candidates))
@@ -135,12 +135,12 @@ export async function searchCountries(key: string): Promise<string[]> {
     ),
     -- The airings view is asked once for every matching artist's songs, not once per artist.
     aired as (
-        select distinct a.recording from airings a
+        select distinct a.recording from radio_plays a
         where a.recording = any(array(select recording from candidates))
     )
     select rc.country from recording_countries rc
     where rc.recording = any(array(
-        select a.recording from airings a
+        select a.recording from radio_plays a
         where a.recording = any(array(select recording from matched))
     ))
     union

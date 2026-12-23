@@ -31,8 +31,8 @@ describe.skipIf(skipWithoutDatabase)("the site's read-only login", () => {
     const name = role();
     const url = loginUrl(name, "it's@100% safe");
     await ensureReader(admin, url);
-    expect(await query(url, "select count(*)::int as n from shows")).toEqual([{ n: 2 }]);
-    await expect(query(url, "delete from plays")).rejects.toMatchObject({ code: "42501" });
+    expect(await query(url, "select count(*)::int as n from series")).toEqual([{ n: 2 }]);
+    await expect(query(url, "delete from detections")).rejects.toMatchObject({ code: "42501" });
     await ensureReader(admin, loginUrl(name, "a new one"));
     expect(await query(loginUrl(name, "a new one"), "select 1 as ok")).toEqual([{ ok: 1 }]);
   });

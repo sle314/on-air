@@ -62,7 +62,7 @@ export async function creditedArtistSlugs(): Promise<string[]> {
     select distinct ar.slug
     from artists ar
     join credited c on c.artist_id = ar.id
-    where exists (select from airings a where a.recording = c.recording)`);
+    where exists (select from radio_plays a where a.recording = c.recording)`);
   return artists.map((artist) => artist.slug);
 }
 
@@ -92,7 +92,7 @@ export async function getArtist(id: number): Promise<Artist | undefined> {
         ar.id::int, ar.name, ar.name_key as "nameKey", ar.slug, ${ARTIST_COUNTRIES},
         count(*)::int as plays,
         count(distinct a.recording)::int as songs,
-        count(distinct a.episode_id)::int as episodes,
+        count(distinct a.event_id)::int as episodes,
         min(${airDate("e")})::text as "firstAired",
         max(${airDate("e")})::text as "lastAired",
         (
@@ -106,8 +106,8 @@ export async function getArtist(id: number): Promise<Artist | undefined> {
         mode() within group (order by s.slug) as "mainShow"
     from artists ar
     join credited c on c.artist_id = ar.id
-    join airings a on a.recording = c.recording
-    join episodes e on e.id = a.episode_id
+    join radio_plays a on a.recording = c.recording
+    join radio_events e on e.id = a.event_id
     ${WITH_SHOW}
     where ar.id = ${id} and ${ONLY_CREDITED_AIRINGS}
     group by ar.id`);
@@ -139,8 +139,8 @@ export async function artistSongs(artistId: number, scope: StatsScope = {}): Pro
     from credited c
     join recordings r on r.recording = c.recording
     join tracks display on display.id = r.track_id
-    join airings a on a.recording = c.recording
-    join episodes e on e.id = a.episode_id
+    join radio_plays a on a.recording = c.recording
+    join radio_events e on e.id = a.event_id
     where c.artist_id = ${artistId} and ${ONLY_CREDITED_AIRINGS}
       and ${inScope(scope)}
     group by r.recording, r.track_id, r.title, r.artist, r.cover_url, display.id

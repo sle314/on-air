@@ -18,16 +18,16 @@ const SUMMARY = sql`
 select
     s.id::int, s.slug, s.name, s.description,
     coalesce(s.image_url, (
-        select e.image_url from episodes e
-        where e.show_id = s.id and e.image_url is not null
+        select e.image_url from radio_events e
+        where e.series_id = s.id and e.image_url is not null
         order by ${airDate("e")} desc limit 1
     )) as "imageUrl",
-    (select count(*)::int from episodes e where e.show_id = s.id) as listed,
-    (select count(*)::int from episodes e join analysis_runs r on r.episode_id = e.id
-        where e.show_id = s.id) as analysed,
-    (select count(*)::int from episodes e join analysis_runs r on r.episode_id = e.id
-        where e.show_id = s.id and r.failed > 0) as incomplete
-from shows s`;
+    (select count(*)::int from radio_events e where e.series_id = s.id) as listed,
+    (select count(*)::int from radio_events e join analysis_runs r on r.episode_id = e.id
+        where e.series_id = s.id) as analysed,
+    (select count(*)::int from radio_events e join analysis_runs r on r.episode_id = e.id
+        where e.series_id = s.id and r.failed > 0) as incomplete
+from series s`;
 
 export async function listShows(): Promise<ShowSummary[]> {
   "use cache";
