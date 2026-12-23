@@ -87,7 +87,17 @@
     "playedFrom": "played from {first} to {last}",
     "photoBy": "Photo: <link>{author}</link>",
     "photoFrom": "Photo: <link>{host}</link>",
-    "photo": "Photo"
+    "photo": "Photo",
+    "onRadio": "On the radio: {facts}",
+    "live": "Live: {facts}",
+    "tabs": {
+      "label": "Artist pages",
+      "concerts": "Concerts",
+      "radio": "On the radio"
+    },
+    "showsEmpty": "No show has played this artist.",
+    "seeShow": "Go to the show",
+    "radioTitle": "{name} on the radio"
   },
   "units": {
     "episodes": "{count, plural, one {# episode} other {# episodes}}",
@@ -360,12 +370,11 @@
     "episodeWaiting": "{title}, aired {date}.",
     "show": "Every song played on {name}: tracklists of {count, plural, one {# episode} other {# episodes}}, with the most played songs and artists.",
     "concerts": "{band}: {count, plural, one {# concert} other {# concerts}} and the songs played at them.",
-    "concert": "The songs {band} played at {place} on {date}."
+    "concert": "The songs {band} played at {place} on {date}.",
+    "artistRadio": "The shows that played {name}, with their songs and episodes."
   },
   "live": {
-    "title": "{band}: concerts",
     "concerts": "Concerts",
-    "seeConcerts": "See concerts",
     "known": "{count, number} with a known setlist",
     "playedOn": "played on {date}",
     "playedFrom": "played from {first} to {last}",

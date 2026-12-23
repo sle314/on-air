@@ -1,40 +1,28 @@
-import { photoCredit } from "@/artist/artist-photo.helpers";
-import type { Artist, ArtistSong } from "@/artist/queries";
-import { type FormerText, localCountryName } from "@/countries/names";
-import { airDate } from "@/i18n/format";
+import type { ArtistHub } from "@/artist/artist-hub";
+import { artistJsonLd } from "@/artist/artist-seo";
+import type { ArtistSong } from "@/artist/queries";
+import type { FormerText } from "@/countries/names";
 import type { Translate } from "@/i18n/index";
 import { type RowMessage, songRow } from "@/list/rows";
-import type { LiveSeries } from "@/live/queries";
-import { livePath } from "@/shared/urls";
-import { statsHref } from "@/stats/stats-query";
+import { concertTableView, type LiveText } from "@/live/live-page.helpers";
 
+/** A band's concerts when they are loaded, else the songs the radio played; the structured
+ * data describes what the radio played either way. */
 export function artistPageView({
-  artist,
+  hub,
   songs,
-  live,
   t,
   tc,
 }: {
-  artist: Artist;
+  hub: ArtistHub;
   songs: ArtistSong[];
-  /** The artist's concerts, when a band's setlists are loaded for them. */
-  live?: LiveSeries;
-  t: Translate<RowMessage>;
+  t: Translate<RowMessage> & LiveText;
   tc: FormerText;
 }) {
   return {
-    credit: artist.photo && photoCredit(artist.photo),
-    countries:
-      artist.countries.length > 0
-        ? artist.countries.map((code) => localCountryName(code, tc)).join(" · ")
-        : null,
-    airedOnce: artist.firstAired === artist.lastAired,
-    liveHref: live ? livePath(artist.slug) : null,
-    firstAired: airDate(artist.firstAired),
-    lastAired: airDate(artist.lastAired),
-    highlightsHref: artist.mainShow
-      ? statsHref({ show: artist.mainShow, artist: artist.name, artistId: artist.id }, "highlights")
-      : null,
+    tab: hub.live ? ("concerts" as const) : null,
+    jsonLd: hub.radio ? artistJsonLd(hub.radio, songs) : null,
+    concerts: hub.live ? { id: hub.live.id, ...concertTableView(hub.live, t, tc) } : null,
     songRows: songs.map((song) => songRow(song, t)),
   };
 }

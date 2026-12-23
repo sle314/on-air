@@ -1,11 +1,13 @@
-import { type ArtistSong, artistSongs, getArtist } from "@/artist/queries";
+import { type ArtistSong, artistSongs, creditedArtistSlugs, getArtist } from "@/artist/queries";
 import type { ChildScope, PickedSongs } from "@/db/scope";
 import type { ChildRequest } from "@/drill/child-request";
 import { getEpisode, tracklist } from "@/episode/queries";
 import type { Translate } from "@/i18n/index";
 import { airingRow, type ListRow, type RowMessage, songRow, tracklistRow } from "@/list/rows";
+import { type ConcertMessage, concertSongRows } from "@/live/concert-page.helpers";
+import { concertSongs, getConcert } from "@/live/queries";
 import { getShowById } from "@/show/queries";
-import { getSong, songEpisodes } from "@/song/queries";
+import { airedSongSlugs, getSong, songEpisodes } from "@/song/queries";
 import { countedScope } from "@/stats/counted-scope";
 import { keptSongs } from "@/stats/song-filter";
 
@@ -18,7 +20,8 @@ export interface Children {
   empty?: string;
 }
 
-export type ChildMessage = RowMessage | "episode.incompleteBody" | "episode.noSongs";
+export type ChildMessage =
+  RowMessage | ConcertMessage | "episode.incompleteBody" | "episode.noSongs" | "concert.noSongs";
 
 /** The children of a row, or null when the row (or its show) doesn't exist or has none to
  * offer. Existence is checked through the pages' own cached lookups first, so made-up ids
@@ -52,6 +55,18 @@ export async function childrenOf(
       const episodes = await songEpisodes(song.recording, episodeScope);
       return {
         rows: episodes.map((episode) => airingRow(episode, t, { show, scope })),
+      };
+    }
+    case "concert": {
+      if (!(await getConcert(id))) return null;
+      const [songs, songPages, artistPages] = await Promise.all([
+        concertSongs(id),
+        airedSongSlugs(),
+        creditedArtistSlugs(),
+      ]);
+      return {
+        rows: concertSongRows(songs, { songs: songPages, artists: artistPages }, t),
+        empty: songs.length === 0 ? t("concert.noSongs") : undefined,
       };
     }
     case "episode": {

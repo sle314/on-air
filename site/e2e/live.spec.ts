@@ -1,32 +1,41 @@
 import { section } from "./sections";
 import { expect, test } from "./test";
 
-const LIVE = "/artists/the-sample-band/live";
+const BAND = "/artists/the-sample-band";
+const BOTH = "/artists/nick-cave-the-bad-seeds";
 
-test("a band's concerts list newest first, saying which have unknown songs", async ({ page }) => {
-  await page.goto(LIVE);
-  await expect(
-    page.getByRole("heading", { level: 1, name: "The Sample Band: concerts" }),
-  ).toBeVisible();
+test("a band seen only live has a page of its concerts, each opening to its songs", async ({
+  page,
+}) => {
+  await page.goto(BAND);
+  await expect(page.getByRole("heading", { level: 1, name: "The Sample Band" })).toBeVisible();
   await expect(
     page.getByText(
       "2 concerts · 1 with a known setlist · 3 songs · played from Apr 11, 2025 to Apr 12, 2025",
     ),
   ).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Artist pages" })).toHaveCount(0);
   const links = page.locator("main").getByRole("link", { name: /^Apr 1[12], 2025$/ });
   await expect(links).toHaveText(["Apr 12, 2025", "Apr 11, 2025"]);
   await expect(page.getByText("Setlist unknown")).toHaveCount(1);
+  // Only a concert whose songs are known opens.
+  await expect(page.getByRole("button", { name: "What’s under Apr 11, 2025" })).toHaveCount(0);
+  await page.getByRole("button", { name: "What’s under Apr 12, 2025" }).click();
+  await expect(page.getByText("Sample Closer")).toBeVisible();
+  await expect(page.getByText("Encore")).toBeVisible();
+  await expect(page.getByText("Tape")).toBeVisible();
 });
 
 test("a concert lists its songs by set, marking tape and covers, linking pages that exist", async ({
   page,
 }) => {
-  await page.goto(LIVE);
+  await page.goto(BAND);
   await page.getByRole("link", { name: "Apr 12, 2025" }).click();
   await expect(page).toHaveURL(/\/live\/\d+-2025-04-12-sampletown$/);
   await expect(
     page.getByRole("heading", { level: 1, name: "The Sample Band at Sample Hall" }),
   ).toBeVisible();
+  await expect(page.getByRole("link", { name: "The Sample Band" })).toHaveAttribute("href", BAND);
   const songs = section(page, "Songs played");
   await expect(songs.getByText("Sample Intro")).toBeVisible();
   await expect(songs.getByRole("link", { name: "Sample Intro" })).toHaveCount(0);
@@ -40,27 +49,53 @@ test("a concert lists its songs by set, marking tape and covers, linking pages t
   await expect(page.getByRole("heading", { level: 1, name: "Somebody To Love" })).toBeVisible();
 });
 
-test("a concert's other addresses lead to its own, and its pages stay out of search engines", async ({
+test("a band the radio aired too has a tab of its shows, each song opening to its episodes", async ({
+  page,
+}) => {
+  await page.goto(BOTH);
+  const tabs = page.getByRole("navigation", { name: "Artist pages" });
+  await expect(tabs.getByRole("link", { name: "Concerts" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  await expect(page.getByText(/^On the radio: /)).toBeVisible();
+  await expect(page.getByText(/^Live: 1 concert · 1 with a known setlist · 2 songs/)).toBeVisible();
+  await tabs.getByRole("link", { name: "On the radio" }).click();
+  await expect(page).toHaveURL(new RegExp(`${BOTH}/radio$`));
+  await expect(page.getByText("Sample Show", { exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Go to the show" })).toHaveAttribute(
+    "href",
+    "/shows/sample-show",
+  );
+  await page.getByRole("button", { name: "What’s under Red Right Hand" }).click();
+  await expect(
+    page.getByRole("link", { name: /^Listen to .+ on Mixcloud$/ }).first(),
+  ).toBeVisible();
+});
+
+test("old and other addresses lead to the right page, and live pages stay out of search engines", async ({
   page,
   request,
 }) => {
-  await page.goto(LIVE);
+  await page.goto(`${BAND}/live`);
+  await expect(page).toHaveURL(new RegExp(`${BAND}$`));
   const own = await page.getByRole("link", { name: "Apr 12, 2025" }).getAttribute("href");
   const id = own?.match(/\/live\/(\d+)-/)?.[1];
   if (!own || !id) throw new Error("the concert has no link");
-  await page.goto(`${LIVE}/${id}`);
+  await page.goto(`${BAND}/live/${id}`);
   await expect(page).toHaveURL(new RegExp(`${own}$`));
-  for (const path of [LIVE, own]) {
+  for (const path of [BAND, own, BOTH, `${BOTH}/radio`]) {
     const html = await (await request.get(path)).text();
     expect(html).toContain('<meta name="robots" content="noindex, nofollow"/>');
   }
 });
 
-test("an artist without concerts has no concerts page, nor a link to one", async ({ page }) => {
-  for (const path of ["/artists/queen/live", `${LIVE}/0-x`]) {
+test("an artist without concerts keeps their page as it was, with no tabs", async ({ page }) => {
+  await page.goto("/artists/queen");
+  await expect(page.getByRole("navigation", { name: "Artist pages" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Songs played" })).toBeVisible();
+  for (const path of ["/artists/queen/radio", `${BAND}/live/0-x`]) {
     await page.goto(path);
     await expect(page.getByRole("heading", { name: "Not found" })).toBeVisible();
   }
-  await page.goto("/artists/queen");
-  await expect(page.getByRole("link", { name: "See concerts" })).toHaveCount(0);
 });

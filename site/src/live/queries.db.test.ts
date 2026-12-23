@@ -1,4 +1,8 @@
+import { createTranslator } from "next-intl";
 import { describe, expect, it } from "vitest";
+import { artistShows } from "@/artist/queries";
+import { ANY_SONG } from "@/db/scope";
+import { childrenOf } from "@/drill/children";
 import {
   concertList,
   concertSongs,
@@ -8,6 +12,10 @@ import {
   newestConcerts,
 } from "@/live/queries";
 import { skipWithoutDatabase } from "@/testing/db";
+import { sampleArtistIds, sampleShowId } from "@/testing/sample";
+import messages from "../../messages/en.json";
+
+const t = createTranslator({ locale: "en", messages });
 
 const BAND = "the-sample-band";
 
@@ -30,7 +38,7 @@ describe.skipIf(skipWithoutDatabase)("live queries", () => {
       lastDate: "2025-04-12",
     });
     expect(await liveSeriesOf("queen")).toBeUndefined();
-    expect(await liveArtistSlugs()).toEqual([BAND]);
+    expect(await liveArtistSlugs()).toEqual(["nick-cave-the-bad-seeds", BAND]);
   });
 
   it("list its concerts newest first, an empty one with no songs", async () => {
@@ -57,7 +65,10 @@ describe.skipIf(skipWithoutDatabase)("live queries", () => {
         songs: 0,
       },
     ]);
-    expect((await newestConcerts(1)).map((concert) => concert.artistSlug)).toEqual([BAND]);
+    expect((await newestConcerts(2)).map((concert) => concert.artistSlug)).toEqual([
+      "nick-cave-the-bad-seeds",
+      BAND,
+    ]);
   });
 
   it("give a concert with its band, and its songs in the order played", async () => {
@@ -90,5 +101,27 @@ describe.skipIf(skipWithoutDatabase)("live queries", () => {
     ]);
     expect(songs[2]).toMatchObject({ artist: "Queen", artistSlug: "queen" });
     expect(await getConcert(0)).toBeUndefined();
+  });
+
+  it("open a concert in place to its songs, the encore's named", async () => {
+    const opened = await childrenOf(
+      { kind: "concert", id: await concertId(0), scope: ANY_SONG },
+      t,
+    );
+    expect(opened?.rows.map((row) => [row.title, row.badge?.text, row.at])).toEqual([
+      ["Sample Intro", "Tape", undefined],
+      ["Sample Original", undefined, undefined],
+      ["Somebody to Love", "Cover", undefined],
+      ["Unknown song", undefined, undefined],
+      ["Sample Closer", undefined, "Encore"],
+    ]);
+    expect(await childrenOf({ kind: "concert", id: 0, scope: ANY_SONG }, t)).toBeNull();
+  });
+
+  it("count an artist's plays per show", async () => {
+    const queen = (await sampleArtistIds())("queen");
+    expect(await artistShows(queen)).toEqual([
+      expect.objectContaining({ id: await sampleShowId(), slug: "sample-show" }),
+    ]);
   });
 });

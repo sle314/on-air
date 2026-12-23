@@ -71,7 +71,6 @@ describe.skipIf(skipWithoutDatabase)("sitemap", () => {
         `${site}/artists/djordje-balasevic`,
         `${site}/artists/khruangbin`,
         `${site}/artists/leon-bridges`,
-        `${site}/artists/nick-cave-the-bad-seeds`,
         `${site}/artists/queen`,
         `${site}/artists/queen-2`,
         `${site}/artists/%D1%86%D0%B5%D1%86%D0%B0`,

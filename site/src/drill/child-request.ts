@@ -9,7 +9,7 @@ export interface ChildRequest {
   scope: ChildScope;
 }
 
-const KINDS: readonly NodeKind[] = ["artist", "song", "episode"];
+const KINDS: readonly NodeKind[] = ["artist", "song", "episode", "concert"];
 
 /** The request a children address names, or null when it names none. */
 export function parseChildRequest(

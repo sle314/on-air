@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { concertPageView, concertRedirect, concertSets } from "@/live/concert-page.helpers";
+import {
+  concertPageView,
+  concertRedirect,
+  concertSets,
+  concertSongRows,
+} from "@/live/concert-page.helpers";
 import type { Concert, ConcertSong } from "@/live/queries";
 
 const t = (key: string, values?: Record<string, string | number>) =>
@@ -130,6 +135,20 @@ describe("concertSets", () => {
   });
 });
 
+describe("concertSongRows", () => {
+  it("lists the songs in one go, each after the first set saying which it is in", () => {
+    const rows = concertSongRows(
+      [song(0), song(1, { setNumber: 1, encore: 1 })],
+      { songs: [], artists: [] },
+      t,
+    );
+    expect(rows.map((row) => [row.title, row.at])).toEqual([
+      ["Song 0", undefined],
+      ["Song 1", 'concert.encore {"number":1}'],
+    ]);
+  });
+});
+
 describe("concertPageView", () => {
   it("names the concert by its venue and links the band's concerts and the source", () => {
     const view = concertPageView({
@@ -141,7 +160,7 @@ describe("concertPageView", () => {
     });
     expect(view).toMatchObject({
       title: 'concert.title {"band":"The Band","place":"Hall"}',
-      band: { href: "/artists/the-band/live", name: "The Band" },
+      band: { href: "/artists/the-band", name: "The Band" },
       date: "Apr 12, 2025",
       place: "Hall, Novi Sad, Serbia",
       note: "Rain delay",

@@ -326,6 +326,21 @@ CONCERTS: tuple[dict[str, object], ...] = (
 )
 
 
+# A band the radio aired too, so its page has both concerts and shows.
+NICK_CAVE = "nick-cave-the-bad-seeds"
+NICK_CAVE_MBID = "00000000-0000-4000-8000-000000000002"
+NICK_CAVE_CONCERTS: tuple[dict[str, object], ...] = (
+    {
+        "id": "sample-nc-1",
+        "eventDate": "01-10-2025",
+        "artist": {"mbid": NICK_CAVE_MBID, "name": "Nick Cave & The Bad Seeds"},
+        "venue": VENUE,
+        "sets": {"set": [{"song": [{"name": "Red Right Hand"}, {"name": "Sample Ballad"}]}]},
+        "url": "https://example.test/setlists/sample-nc-1",
+    },
+)
+
+
 def main() -> None:
     shutil.rmtree(DATA, ignore_errors=True)
     listed = [COMPLETE_2025, SECOND_2025, INCOMPLETE, LISTED_ONLY, UNDATED, LATEST]
@@ -337,14 +352,18 @@ def main() -> None:
     catalog.write(MB_AREAS, MB_AREAS_BY_ID)
     catalog.write(WIKIDATA_PORTRAITS, PORTRAITS)
     catalog.write(WIKIMEDIA_FILES, COMMONS_FILES)
-    JsonStore(DATA / "setlists" / BAND).write(
-        SETLISTS,
-        SetlistFile(
-            fetched_at=datetime(2025, 4, 13, tzinfo=UTC),
-            mbid=BAND_MBID,
-            setlists=CONCERTS,
-        ),
-    )
+    for slug, mbid, concerts in (
+        (BAND, BAND_MBID, CONCERTS),
+        (NICK_CAVE, NICK_CAVE_MBID, NICK_CAVE_CONCERTS),
+    ):
+        JsonStore(DATA / "setlists" / slug).write(
+            SETLISTS,
+            SetlistFile(
+                fetched_at=datetime(2025, 10, 2, tzinfo=UTC),
+                mbid=mbid,
+                setlists=concerts,
+            ),
+        )
     for found, (plays, failed_at) in RUNS.items():
         store = JsonStore(episode_dir(DATA / "runs", found))
         store.write(EPISODE, found)

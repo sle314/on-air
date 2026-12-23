@@ -3,17 +3,18 @@ import { getTranslations } from "next-intl/server";
 import { airDate } from "@/i18n/format";
 import type { Concert, LiveSeries } from "@/live/queries";
 import { pageMetadata } from "@/seo/metadata";
-import { concertPath, livePath } from "@/shared/urls";
+import { artistPath, concertPath } from "@/shared/urls";
 
 // Concerts are kept locally only, never for search engines.
-const HIDDEN = { robots: { index: false, follow: false } } satisfies Metadata;
+export const HIDDEN = { robots: { index: false, follow: false } } satisfies Metadata;
 
+/** The page of a band seen only live. */
 export async function liveMetadata(series: LiveSeries): Promise<Metadata> {
   const t = await getTranslations();
   const metadata = await pageMetadata({
-    title: t("live.title", { band: series.name }),
+    title: series.name,
     description: t("seo.concerts", { band: series.name, count: series.concerts }),
-    path: livePath(series.artistSlug),
+    path: artistPath(series.artistSlug),
   });
   return { ...metadata, ...HIDDEN };
 }

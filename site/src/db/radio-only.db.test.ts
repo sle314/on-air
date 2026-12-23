@@ -33,6 +33,6 @@ describe.skipIf(skipWithoutDatabase)("concerts on radio pages", () => {
     const [concerts] = await rows<{ n: number }>(
       sql`select count(*)::int as n from events where kind = 'concert'`,
     );
-    expect(concerts?.n).toBe(2);
+    expect(concerts?.n).toBe(3);
   });
 });

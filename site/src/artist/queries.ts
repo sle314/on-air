@@ -146,3 +146,37 @@ export async function artistSongs(artistId: number, scope: StatsScope = {}): Pro
     group by r.recording, r.track_id, r.title, r.artist, r.cover_url, display.id
     order by plays desc, "lastAired" desc, r.title, r.track_id`);
 }
+
+/** An artist's plays within one show. */
+export interface ArtistShow {
+  id: number;
+  slug: string;
+  name: string;
+  plays: number;
+  songs: number;
+  episodes: number;
+  firstAired: string;
+  lastAired: string;
+}
+
+/** The shows that aired an artist, most plays first. Guest mixes belong to no show. */
+export async function artistShows(artistId: number): Promise<ArtistShow[]> {
+  "use cache";
+  cacheLoadedData();
+  return rows<ArtistShow>(sql`
+    with ${creditsOf(artistId)}
+    select
+        s.id::int, s.slug, s.name,
+        count(*)::int as plays,
+        count(distinct a.recording)::int as songs,
+        count(distinct a.event_id)::int as episodes,
+        min(${airDate("e")})::text as "firstAired",
+        max(${airDate("e")})::text as "lastAired"
+    from credited c
+    join radio_plays a on a.recording = c.recording
+    join radio_events e on e.id = a.event_id
+    join radio_series s on s.id = e.series_id
+    where c.artist_id = ${artistId} and ${ONLY_CREDITED_AIRINGS}
+    group by s.id, s.slug, s.name
+    order by plays desc, s.name`);
+}

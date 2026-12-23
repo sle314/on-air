@@ -10,21 +10,21 @@ import {
   concertRef,
   decoded,
   hostName,
-  livePath,
   songPath,
   webUrl,
 } from "@/shared/urls";
 
-export type ConcertText = Translate<
-  | "concert.title"
+export type ConcertMessage =
   | "concert.set"
   | "concert.encore"
   | "concert.tape"
   | "concert.cover"
   | "concert.unnamed"
-  | "concert.with"
-  | "concert.sourceOn"
->;
+  | "concert.with";
+
+type SongText = Translate<ConcertMessage>;
+
+export type ConcertText = Translate<ConcertMessage | "concert.title" | "concert.sourceOn">;
 
 /** The addresses that have a page, so a concert links only to those. */
 export interface Pages {
@@ -45,7 +45,7 @@ export interface ConcertSet {
   rows: ListRow[];
 }
 
-export function concertSongRow(song: ConcertSong, pages: PageSets, t: ConcertText): ListRow {
+export function concertSongRow(song: ConcertSong, pages: PageSets, t: SongText): ListRow {
   const songSlug = song.songSlug && pages.songs.has(song.songSlug) ? song.songSlug : null;
   const artistSlug =
     song.cover && song.artistSlug && pages.artists.has(song.artistSlug) ? song.artistSlug : null;
@@ -70,7 +70,7 @@ export function concertSongRow(song: ConcertSong, pages: PageSets, t: ConcertTex
 
 /** The songs by set, numbered straight through: a set's own name, else "Set 2" or "Encore",
  * the number shown only when there is more than one of its kind. */
-export function concertSets(songs: ConcertSong[], pages: PageSets, t: ConcertText): ConcertSet[] {
+export function concertSets(songs: ConcertSong[], pages: PageSets, t: SongText): ConcertSet[] {
   const parts = new Map<number, ConcertSong[]>();
   for (const song of songs) parts.set(song.setNumber, [...(parts.get(song.setNumber) ?? []), song]);
   const all = [...parts.values()];
@@ -97,6 +97,19 @@ export function concertSets(songs: ConcertSong[], pages: PageSets, t: ConcertTex
   });
 }
 
+/** A concert's songs as one list, as it opens in place: each song after the first set says
+ * which set it is in. */
+export function concertSongRows(songs: ConcertSong[], pages: Pages, t: SongText): ListRow[] {
+  return concertSets(songs, pageSets(pages), t).flatMap((set, index) =>
+    set.rows.map((row) => (index > 0 && set.heading ? { ...row, at: set.heading } : row)),
+  );
+}
+
+const pageSets = (pages: Pages): PageSets => ({
+  songs: new Set(pages.songs),
+  artists: new Set(pages.artists),
+});
+
 export function concertPageView({
   concert,
   songs,
@@ -114,7 +127,7 @@ export function concertPageView({
   const source = webUrl(concert.url);
   return {
     title: t("concert.title", { band: concert.bandName, place: concert.venue ?? place }),
-    band: { href: livePath(concert.artistSlug), name: concert.bandName },
+    band: { href: artistPath(concert.artistSlug), name: concert.bandName },
     date: airDate(concert.date),
     place,
     tour: concert.tour,

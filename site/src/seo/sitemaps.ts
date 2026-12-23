@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 import { creditedArtistSlugs } from "@/artist/queries";
 import { cacheLoadedData } from "@/db/cache";
 import { episodeAddresses } from "@/episode/queries";
+import { liveArtistSlugs } from "@/live/queries";
 import { absolute } from "@/seo/metadata";
 import { artistPath, episodePath, showPath, songPath } from "@/shared/urls";
 import { listShows } from "@/show/queries";
@@ -21,8 +22,11 @@ async function pathsOf(kind: Kind): Promise<string[]> {
       return (await episodeAddresses()).map((episode) => episodePath(episode.id, episode.airDate));
     case "songs":
       return (await airedSongSlugs()).map(songPath);
-    case "artists":
-      return (await creditedArtistSlugs()).map(artistPath);
+    case "artists": {
+      // A band's page lists its concerts, which stay out of search engines.
+      const [artists, bands] = await Promise.all([creditedArtistSlugs(), liveArtistSlugs()]);
+      return artists.filter((slug) => !bands.includes(slug)).map(artistPath);
+    }
   }
 }
 

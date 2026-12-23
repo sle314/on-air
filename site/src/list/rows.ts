@@ -6,9 +6,14 @@ import type { Translate } from "@/i18n/index";
 import { locale } from "@/i18n/index";
 import { artistPath, episodePath, hostName, showPath, songPath, webUrl } from "@/shared/urls";
 
-export type NodeKind = "artist" | "song" | "episode";
+export type NodeKind = "artist" | "song" | "episode" | "concert";
 
-const OPENS_TO: Record<NodeKind, NodeKind> = { artist: "song", song: "episode", episode: "song" };
+const OPENS_TO: Record<NodeKind, NodeKind> = {
+  artist: "song",
+  song: "episode",
+  episode: "song",
+  concert: "song",
+};
 
 /** Whether a row opens under the rows already open above it: only to something not yet shown,
  * so a song's episodes don't open back to songs. */

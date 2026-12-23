@@ -1,0 +1,98 @@
+import { describe, expect, it } from "vitest";
+import { artistHeaderView } from "@/artist/artist-header.helpers";
+import type { ArtistHub } from "@/artist/artist-hub";
+import type { Artist } from "@/artist/queries";
+import type { LiveSeries } from "@/live/queries";
+
+const t = (key: string, values?: Record<string, string | number>) =>
+  values ? `${key} ${JSON.stringify(values)}` : key;
+const tc = (key: string) => key;
+
+const artist: Artist = {
+  id: 1,
+  name: "Azra",
+  nameKey: "azra",
+  slug: "azra",
+  countries: [],
+  plays: 3,
+  songs: 2,
+  episodes: 2,
+  firstAired: "2026-01-05",
+  lastAired: "2026-01-05",
+  photo: null,
+  songCover: null,
+  mainShow: null,
+};
+
+const live: LiveSeries = {
+  id: 1,
+  name: "Azra",
+  artistSlug: "azra",
+  concerts: 3,
+  known: 2,
+  songs: 40,
+  firstDate: "1980-01-01",
+  lastDate: "1990-04-12",
+};
+
+const hub = (
+  radio: Partial<Artist> | null = {},
+  concerts: LiveSeries | null = null,
+): ArtistHub => ({
+  slug: "azra",
+  name: "Azra",
+  radio: radio ? { ...artist, ...radio } : undefined,
+  live: concerts ?? undefined,
+});
+
+describe("artistHeaderView", () => {
+  it("credits a photo and lists its countries on one line, each only when it has some", () => {
+    expect(artistHeaderView(hub(), null, t, tc)).toMatchObject({ credit: null, countries: null });
+    const photo = {
+      url: "https://example.com/a.jpg",
+      pageUrl: "https://commons.wikimedia.org/wiki/File:A.jpg",
+      author: null,
+      licence: null,
+      licenceUrl: null,
+    };
+    expect(artistHeaderView(hub({ photo }), null, t, tc).credit).toEqual({
+      key: "artist.photoFrom",
+      host: "commons.wikimedia.org",
+      author: "",
+    });
+    expect(artistHeaderView(hub({ countries: ["RS", "YU"] }), null, t, tc).countries).toBe(
+      "Serbia · former.YU",
+    );
+  });
+
+  it("gives the radio's counts over the days it aired, one day once", () => {
+    expect(artistHeaderView(hub(), null, t, tc).radioFacts).toBe(
+      'units.plays {"count":3} · units.songs {"count":2} · units.episodes {"count":2} · ' +
+        'artist.playedOn {"date":"Jan 5, 2026"}',
+    );
+    expect(artistHeaderView(hub({ lastAired: "2026-03-01" }), null, t, tc).radioFacts).toContain(
+      'artist.playedFrom {"first":"Jan 5, 2026","last":"Mar 1, 2026"}',
+    );
+  });
+
+  it("opens the highlights of its main show, none when no show aired it", () => {
+    expect(artistHeaderView(hub(), null, t, tc).highlightsHref).toBeNull();
+    const href = artistHeaderView(hub({ mainShow: "sample" }), null, t, tc).highlightsHref;
+    const search = new URL(href ?? "", "https://x").searchParams;
+    expect([search.get("show"), search.get("artist")]).toEqual(["sample", "Azra"]);
+  });
+
+  it("names the radio and live lines and offers tabs only when there are both", () => {
+    expect(artistHeaderView(hub(), null, t, tc)).toMatchObject({ liveFacts: null, tabs: null });
+    const both = artistHeaderView(hub({}, live), "radio", t, tc);
+    expect(both.radioFacts).toMatch(/^artist\.onRadio /);
+    expect(both.liveFacts).toMatch(/^artist\.live /);
+    expect(both.tabs).toEqual([
+      { href: "/artists/azra", text: "artist.tabs.concerts", current: false },
+      { href: "/artists/azra/radio", text: "artist.tabs.radio", current: true },
+    ]);
+    const liveOnly = artistHeaderView(hub(null, live), "concerts", t, tc);
+    expect(liveOnly).toMatchObject({ radioFacts: null, tabs: null, highlightsHref: null });
+    expect(liveOnly.liveFacts).toMatch(/^units\.concerts /);
+  });
+});

@@ -4,10 +4,9 @@ import type { Translate } from "@/i18n/index";
 import { joined, type ListRow } from "@/list/rows";
 import { byOrder, earliest, latest, lowest, most, type TableSpec } from "@/list/table";
 import type { ConcertSummary, LiveSeries } from "@/live/queries";
-import { artistPath, concertPath, livePath } from "@/shared/urls";
+import { artistPath, concertPath } from "@/shared/urls";
 
 export type LiveText = Translate<
-  | "live.title"
   | "live.known"
   | "live.playedOn"
   | "live.playedFrom"
@@ -61,34 +60,31 @@ export function concertRow(
     detail: joined(placeOf(concert, tc), concert.tour ?? undefined),
     count: concert.songs > 0 ? t("units.songs", { count: concert.songs }) : undefined,
     badge: concert.songs > 0 ? undefined : { text: t("live.setlistUnknown"), variant: "outline" },
+    // Opens to its setlist, when its songs are known.
+    node: concert.songs > 0 ? { kind: "concert", id: concert.id } : undefined,
   };
 }
 
-/** `artistPages` are the addresses of the artists with a page, so the header links only there. */
-export function livePageView(
-  series: LiveSeries,
-  artistPages: readonly string[],
-  t: LiveText,
-  tc: FormerText,
-) {
+/** "1,655 concerts · 1,482 with a known setlist · 174 songs · played from … to …" */
+export function liveFacts(series: LiveSeries, t: LiveText): string | undefined {
   const first = series.firstDate ? airDate(series.firstDate) : null;
   const last = series.lastDate ? airDate(series.lastDate) : null;
+  return joined(
+    t("units.concerts", { count: series.concerts }),
+    t("live.known", { count: series.known }),
+    t("units.songs", { count: series.songs }),
+    first && last
+      ? first === last
+        ? t("live.playedOn", { date: first })
+        : t("live.playedFrom", { first, last })
+      : undefined,
+  );
+}
+
+/** The table of a band's concerts, on its artist's page. */
+export function concertTableView(series: LiveSeries, t: LiveText, tc: FormerText) {
   return {
-    title: t("live.title", { band: series.name }),
-    artist: artistPages.includes(series.artistSlug)
-      ? { href: artistPath(series.artistSlug), name: series.name }
-      : null,
-    facts: joined(
-      t("units.concerts", { count: series.concerts }),
-      t("live.known", { count: series.known }),
-      t("units.songs", { count: series.songs }),
-      first && last
-        ? first === last
-          ? t("live.playedOn", { date: first })
-          : t("live.playedFrom", { first, last })
-        : undefined,
-    ),
-    base: livePath(series.artistSlug),
+    base: artistPath(series.artistSlug),
     toRow: (concert: ConcertSummary) => concertRow(concert, series.artistSlug, t, tc),
     sortLabels: { newest: t("table.sorts.newest"), oldest: t("table.sorts.oldest") },
     emptyText: t("live.empty"),
