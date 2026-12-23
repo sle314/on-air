@@ -192,7 +192,9 @@ names no service: the band's name and id, when it was synced, and every concert 
 each with its id, date, venue (with its city, state and country code), tour, note and sets; a
 set has its name, which encore it is if any, and its songs in order, each with its title, whose
 song it is when a cover, whether it played from tape, a guest and a note. Anything written in
-this format loads the same way, wherever it came from.
+this format loads the same way, wherever it came from. The notes are for concerts written by
+hand: the sync keeps none of the notes the service's users wrote, a sync over an older file
+drops the ones it held, and a load reads none from a synced file.
 
 Concerts written by hand go in `pipeline/data/concerts/<band>.local.json`, in the same format
 (`mbid` and `synced_at` may be left out), which no sync touches. A load adds its concerts to the

@@ -7,7 +7,7 @@ from pydantic import TypeAdapter
 
 from on_air.answers import Record
 from on_air.domain.bands import Band
-from on_air.domain.concerts import BandConcerts, Concert, concerts_file
+from on_air.domain.concerts import BandConcerts, Concert, concerts_file, without_notes
 from on_air.domain.models import Model
 from on_air.setlists.answers import Setlist, SetlistPage
 from on_air.setlists.client import SetlistFm
@@ -202,9 +202,10 @@ def _known(band: Band, stores: Stores, saved: BandConcerts | None) -> dict[str, 
     versions = stores.service.read_cache(VERSIONS) or _versions_of_sources(stores.service)
     if saved is None or versions is None or saved.mbid != band.mbid:
         return {}
+    # A file from before notes were left out loses them as it is written again.
     return {
         concert.id: (concert, versions.concerts[concert.id])
-        for concert in saved.concerts
+        for concert in without_notes(saved).concerts
         if concert.id in versions.concerts
     }
 

@@ -336,3 +336,33 @@ def test_answers_are_converted_once_and_only_for_their_band(tmp_path: Path) -> N
     stores.service.write(ANSWERS, other.model_copy(update={"mbid": MBID}))
     assert convert_answers(BAND, stores)
     assert not convert_answers(BAND, stores)
+
+
+def noted(number: int) -> Record:
+    return {
+        **setlist(number, [{"name": "First Song", "info": "Tour debut"}]),
+        "info": "Soundcheck: Second Song",
+    }
+
+
+def notes_of(stores: Stores) -> list[str | None]:
+    found = saved(stores)
+    concerts = found.concerts if found else ()
+    return [c.note for c in concerts] + [s.note for c in concerts for s in c.songs]
+
+
+@respx.mock
+async def test_notes_written_on_the_service_are_not_kept(fetched_once: Stores) -> None:
+    respx.get(ROUTE).mock(side_effect=pages(5, [noted(5), setlist(4)], [setlist(3), setlist(2)]))
+    # As a file from before notes were left out held them.
+    earlier = saved(fetched_once)
+    assert earlier
+    fetched_once.concerts.write(
+        concerts_file(BAND.slug),
+        earlier.model_copy(
+            update={"concerts": tuple(c.model_copy(update={"note": "x"}) for c in earlier.concerts)}
+        ),
+    )
+    await fetch(fetched_once)
+    assert saved_ids(fetched_once) == ["id-5", "id-4", "id-3", "id-2", "id-1"]
+    assert set(notes_of(fetched_once)) == {None}

@@ -92,9 +92,29 @@ def read_concerts(store: JsonStore, slug: str) -> BandConcerts | None:
 
 
 def read_band_concerts(store: JsonStore, slug: str) -> BandConcerts | None:
-    """A band's concerts as they load: the synced ones, with those written by hand added and
-    put in place of synced ones of the same id; None when the band has neither."""
-    return with_local(read_concerts(store, slug), store.read(local_concerts_file(slug)))
+    """A band's concerts as they load: the synced ones, without notes, with those written by
+    hand added and put in place of synced ones of the same id; None when the band has
+    neither."""
+    synced = read_concerts(store, slug)
+    return with_local(synced and without_notes(synced), store.read(local_concerts_file(slug)))
+
+
+def without_notes(concerts: BandConcerts) -> BandConcerts:
+    """The concerts with no note on them or their songs: notes in a synced file were written
+    by the service's users, and none of what they write is kept."""
+    return concerts.model_copy(
+        update={"concerts": tuple(_concert_without_notes(c) for c in concerts.concerts)}
+    )
+
+
+def _concert_without_notes(concert: Concert) -> Concert:
+    sets = tuple(
+        part.model_copy(
+            update={"songs": tuple(song.model_copy(update={"note": None}) for song in part.songs)}
+        )
+        for part in concert.sets
+    )
+    return concert.model_copy(update={"note": None, "sets": sets})
 
 
 def with_local(synced: BandConcerts | None, local: BandConcerts | None) -> BandConcerts | None:

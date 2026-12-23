@@ -4,13 +4,13 @@ from on_air.setlists.answers import Venue as ListedVenue
 
 
 def concert_of(setlist: Setlist) -> Concert:
-    """A setlist as this project keeps a concert, nothing of the service's own in it."""
+    """A setlist as this project keeps a concert, nothing of the service's own in it, nor the
+    notes its users wrote."""
     return Concert(
         id=setlist.id,
         date=setlist.event_date,
         venue=_venue(setlist.venue),
         tour=setlist.tour.name if setlist.tour else None,
-        note=setlist.info,
         sets=tuple(
             ConcertSet(
                 name=part.name,
@@ -47,5 +47,4 @@ def _song(song: Song) -> ConcertSong:
         artist_mbid=song.cover.mbid if song.cover else None,
         tape=song.tape,
         guest=song.guest.name if song.guest else None,
-        note=song.info,
     )

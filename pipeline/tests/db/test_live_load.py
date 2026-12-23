@@ -18,6 +18,7 @@ from on_air.domain.concerts import (
     ConcertSong,
     concerts_file,
     local_concerts_file,
+    read_concerts,
 )
 from on_air.setlists.answers import Setlist
 from on_air.setlists.convert import concert_of
@@ -250,3 +251,34 @@ def test_concerts_written_by_hand_are_added_and_win_over_synced_ones(
         " where e.external_id in ('id-1', 'the-invented-2024-05-01') order by 1",
     ) == [("id-1", "Corrected Song"), ("the-invented-2024-05-01", "First Song")]
     assert rows(conn, "select count(*) from events where kind = 'concert'") == [(3,)]
+
+
+def test_only_notes_written_by_hand_are_loaded(
+    conn: psycopg.Connection, settings: Settings
+) -> None:
+    save(settings, *two_concerts())
+    store = JsonStore(settings.concerts_dir)
+    synced = read_concerts(store, "the-invented")
+    assert synced
+    store.write(
+        concerts_file("the-invented"),
+        synced.model_copy(
+            update={"concerts": tuple(c.model_copy(update={"note": "x"}) for c in synced.concerts)}
+        ),
+    )
+    own = Concert(
+        id="the-invented-2024-05-01",
+        date=date(2024, 5, 1),
+        note="My first one",
+        sets=(ConcertSet(songs=(ConcertSong(title="First Song", note="Sang along"),)),),
+    )
+    store.write(
+        local_concerts_file("the-invented"), BandConcerts(band="The Invented", concerts=(own,))
+    )
+    load_all(conn, settings)
+    assert rows(conn, "select external_id, note from events where kind = 'concert' order by 1") == [
+        ("id-1", None),
+        ("id-2", None),
+        ("the-invented-2024-05-01", "My first one"),
+    ]
+    assert rows(conn, "select note from event_songs where note is not null") == [("Sang along",)]
