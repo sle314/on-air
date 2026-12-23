@@ -295,3 +295,28 @@ export async function bandSongAddresses(
     where top.place <= ${limit}
     order by ar.slug, top.place`);
 }
+
+/** A counted song of a band's concert, in the order played. */
+export interface SetlistPlay {
+  concert: number;
+  date: string;
+  recording: string;
+  encore: boolean;
+}
+
+/** Every counted song of a band's concerts, or of one tour's, concert by concert from the
+ * first, each in the order played. */
+export async function bandSetlists(seriesId: number, tour?: number): Promise<SetlistPlay[]> {
+  "use cache";
+  cacheLoadedData();
+  return rows<SetlistPlay>(sql`
+    select p.event_id::int as concert, e.aired_on::text as date, p.recording,
+        part.encore is not null as encore
+    from live_plays p
+    join events e on e.id = p.event_id
+    join event_songs s on s.event_id = p.event_id and s.position = p.position
+    join event_sets part on part.event_id = s.event_id and part.number = s.set_number
+    where e.series_id = ${seriesId}
+      ${tour === undefined ? sql`` : sql`and e.tour_id = ${tour}`}
+    order by e.aired_on, coalesce(e.day_order, 0), e.id, p.position`);
+}

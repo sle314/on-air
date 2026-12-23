@@ -7,10 +7,10 @@ import type { Translate } from "@/i18n/index";
 import { joined } from "@/list/rows";
 import { type LiveText, liveFacts } from "@/live/live-page.helpers";
 import type { TabLink } from "@/shared/tab-links";
-import { artistPath, artistRadioPath, artistSongsPath } from "@/shared/urls";
+import { artistHighlightsPath, artistPath, artistRadioPath, artistSongsPath } from "@/shared/urls";
 import { statsHref } from "@/stats/stats-query";
 
-export type ArtistTab = "concerts" | "songs" | "radio";
+export type ArtistTab = "concerts" | "songs" | "highlights" | "radio";
 
 export type ArtistHeaderText = LiveText &
   Translate<
@@ -22,6 +22,7 @@ export type ArtistHeaderText = LiveText &
     | "artist.live"
     | "artist.tabs.concerts"
     | "artist.tabs.songs"
+    | "artist.tabs.highlights"
     | "artist.tabs.radio"
   >;
 
@@ -77,6 +78,11 @@ export function artistHeaderView(
             href: artistSongsPath(hub.slug),
             text: t("artist.tabs.songs"),
             current: tab === "songs",
+          },
+          {
+            href: artistHighlightsPath(hub.slug),
+            text: t("artist.tabs.highlights"),
+            current: tab === "highlights",
           },
           ...(radio
             ? [

@@ -15,7 +15,7 @@ test("a band seen only live has a page of its concerts, each opening to its song
     ),
   ).toBeVisible();
   const tabs = page.getByRole("navigation", { name: "Artist pages" });
-  await expect(tabs.getByRole("link")).toHaveText(["Concerts", "Songs"]);
+  await expect(tabs.getByRole("link")).toHaveText(["Concerts", "Songs", "Highlights"]);
   const links = page.locator("main").getByRole("link", { name: /^Apr 1[12], 2025$/ });
   await expect(links).toHaveText(["Apr 12, 2025", "Apr 11, 2025"]);
   await expect(page.getByText("Setlist unknown")).toHaveCount(1);
@@ -49,6 +49,27 @@ test("a band's concerts and songs keep to the tour picked, through sorting and o
   await page.getByRole("button", { name: "What’s under Sample Original" }).click();
   await expect(main.getByRole("link", { name: "Jun 1, 2024" })).toBeVisible();
   await expect(main.getByRole("link", { name: "Apr 12, 2025" })).toHaveCount(0);
+});
+
+test("a band's highlights say how its concerts open and close, kept to the tour picked", async ({
+  page,
+}) => {
+  await page.goto(BAND);
+  const tabs = page.getByRole("navigation", { name: "Artist pages" });
+  await tabs.getByRole("link", { name: "Highlights" }).click();
+  await expect(page).toHaveURL(new RegExp(`${BAND}/highlights$`));
+  const main = page.locator("main");
+  const openers = section(page, "Openers");
+  await expect(openers.getByRole("link", { name: "Sample Original" })).toBeVisible();
+  await expect(openers.getByText("2 · 100%")).toBeVisible();
+  await expect(section(page, "Encores").getByText("Sample Closer")).toBeVisible();
+  await expect(section(page, "Covers").getByText("Queen")).toBeVisible();
+  await expect(section(page, "Where it played").getByText("Croatia")).toBeVisible();
+  await page.getByLabel("Tour").selectOption({ label: "Early Tour · 1 concert, 2024" });
+  await expect(section(page, "Openers").getByText("1 · 100%")).toBeVisible();
+  await expect(main.getByText("Sample Closer")).toHaveCount(0);
+  await section(page, "Openers").getByRole("link", { name: "Sample Original" }).click();
+  await expect(page).toHaveURL(new RegExp(`${BAND}/songs/[^/]+$`));
 });
 
 test("a band's songs tab lists what it played, each song opening to its concerts", async ({

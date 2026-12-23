@@ -4,6 +4,7 @@ import { artistShows } from "@/artist/queries";
 import { ANY_SONG, type ChildScope } from "@/db/scope";
 import { childrenOf } from "@/drill/children";
 import {
+  bandSetlists,
   bandSong,
   bandSongAddresses,
   bandTours,
@@ -277,5 +278,25 @@ describe.skipIf(skipWithoutDatabase)("live queries", () => {
     );
     expect(opened?.rows.map((row) => row.title)).toEqual(["Jun 1, 2024"]);
     expect(await bandTours(await sampleShowId())).toEqual([]);
+  });
+
+  it("give a band's counted songs concert by concert, in order, marking encores", async () => {
+    const series = (await liveSeriesOf(BAND))?.id ?? 0;
+    const titles = new Map(
+      (await songStats({ series })).map((song) => [song.recording, song.title]),
+    );
+    const plays = await bandSetlists(series);
+    expect(plays.map((play) => [play.date, titles.get(play.recording), play.encore])).toEqual([
+      ["2024-06-01", "Sample Original", false],
+      ["2024-06-01", "Sample Rarity", false],
+      ["2025-04-12", "Sample Original", false],
+      ["2025-04-12", "Somebody To Love", false],
+      ["2025-04-12", "Sample Closer", true],
+    ]);
+    const early = (await bandTours(series))[1]?.id;
+    expect((await bandSetlists(series, early)).map((play) => play.date)).toEqual([
+      "2024-06-01",
+      "2024-06-01",
+    ]);
   });
 });

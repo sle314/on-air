@@ -90,6 +90,7 @@ describe("artistHeaderView", () => {
     expect(both.tabs).toEqual([
       { href: "/artists/azra", text: "artist.tabs.concerts", current: false },
       { href: "/artists/azra/songs", text: "artist.tabs.songs", current: false },
+      { href: "/artists/azra/highlights", text: "artist.tabs.highlights", current: false },
       { href: "/artists/azra/radio", text: "artist.tabs.radio", current: true },
     ]);
     const liveOnly = artistHeaderView(hub(null, live), "songs", t, tc);
@@ -97,6 +98,7 @@ describe("artistHeaderView", () => {
     expect(liveOnly.tabs).toEqual([
       { href: "/artists/azra", text: "artist.tabs.concerts", current: false },
       { href: "/artists/azra/songs", text: "artist.tabs.songs", current: true },
+      { href: "/artists/azra/highlights", text: "artist.tabs.highlights", current: false },
     ]);
     expect(liveOnly.liveFacts).toMatch(/^units\.concerts /);
   });

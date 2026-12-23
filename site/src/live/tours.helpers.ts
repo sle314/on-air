@@ -1,7 +1,8 @@
 import type { Translate } from "@/i18n/index";
 import type { Tour } from "@/live/queries";
-import { plainId } from "@/shared/urls";
-import type { Carried } from "@/show/show-table.helpers";
+import type { DateRange } from "@/shared/date-range";
+import { plainId, type SearchParams } from "@/shared/urls";
+import { type Carried, carriedOf } from "@/show/show-table.helpers";
 
 /** The address parameter naming a tour. */
 export const TOUR_PARAM = "tour";
@@ -43,3 +44,10 @@ export function tourFilterView(tours: Tour[], t: TourText) {
     tourOf: (carried: Carried) => pickedTour(carried, tours),
   };
 }
+
+/** The tour an address picks, when it is one of the band's. */
+export const tourInAddress = (raw: SearchParams, tours: Tour[]) =>
+  pickedTour(carriedOf(raw, [TOUR_PARAM]), tours);
+
+/** No date range: a band tab without date fields counts every concert. */
+export const EVERY_DATE: DateRange = { from: null, to: null };

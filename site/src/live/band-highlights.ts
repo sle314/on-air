@@ -1,0 +1,243 @@
+import { locale } from "@/i18n/index";
+import type { ConcertSummary, SetlistPlay } from "@/live/queries";
+import type { SongStat } from "@/stats/queries";
+
+/** The most entries a band highlight lists. */
+export const BAND_LISTED = 50;
+
+/** A song and how many concerts, or plays, a highlight counts for it. */
+export interface SongCount {
+  song: SongStat;
+  count: number;
+}
+
+/** The longest run of concerts a song sat out before it came back. */
+export interface SongGap {
+  song: SongStat;
+  /** Concerts with a known setlist played without it in between. */
+  missed: number;
+  /** The concert before the gap and the one it came back at. */
+  from: string;
+  to: string;
+}
+
+export interface Debut {
+  song: SongStat;
+  date: string;
+  concert: number;
+}
+
+export interface PlaceCount {
+  key: string;
+  name: string;
+  country: string | null;
+  concerts: number;
+}
+
+export interface YearCount {
+  year: number;
+  count: number;
+}
+
+type Setlist = SetlistPlay[];
+
+/** The plays grouped by concert, concerts in the order they were played. */
+export function setlistsOf(plays: SetlistPlay[]): Setlist[] {
+  const byConcert = new Map<number, Setlist>();
+  for (const play of plays) {
+    const setlist = byConcert.get(play.concert);
+    if (setlist) setlist.push(play);
+    else byConcert.set(play.concert, [play]);
+  }
+  return [...byConcert.values()];
+}
+
+const byCount = (a: SongCount, b: SongCount) =>
+  b.count - a.count ||
+  b.song.plays - a.song.plays ||
+  a.song.title.localeCompare(b.song.title, locale) ||
+  a.song.recording.localeCompare(b.song.recording);
+
+function ranked(counts: Map<string, number>, songs: Map<string, SongStat>): SongCount[] {
+  return [...counts]
+    .flatMap(([recording, count]) => {
+      const song = songs.get(recording);
+      return song ? [{ song, count }] : [];
+    })
+    .toSorted(byCount)
+    .slice(0, BAND_LISTED);
+}
+
+function counted(recordings: string[], songs: Map<string, SongStat>): SongCount[] {
+  const counts = new Map<string, number>();
+  for (const recording of recordings) counts.set(recording, (counts.get(recording) ?? 0) + 1);
+  return ranked(counts, songs);
+}
+
+const songsByRecording = (songs: SongStat[]) =>
+  new Map(songs.map((song) => [song.recording, song]));
+
+/** Songs by how many concerts they opened. */
+export function openers(setlists: Setlist[], songs: SongStat[]): SongCount[] {
+  return counted(
+    setlists.flatMap((setlist) => setlist.slice(0, 1).map((play) => play.recording)),
+    songsByRecording(songs),
+  );
+}
+
+/** Songs by how many concerts they ended, encores included. */
+export function closers(setlists: Setlist[], songs: SongStat[]): SongCount[] {
+  return counted(
+    setlists.flatMap((setlist) => setlist.slice(-1).map((play) => play.recording)),
+    songsByRecording(songs),
+  );
+}
+
+/** Songs by how many concerts' main sets they ended, of the concerts that had an encore. */
+export function mainSetClosers(setlists: Setlist[], songs: SongStat[]): SongCount[] {
+  return counted(
+    setlists.flatMap((setlist) => {
+      if (!setlist.some((play) => play.encore)) return [];
+      const main = setlist.filter((play) => !play.encore);
+      return main.slice(-1).map((play) => play.recording);
+    }),
+    songsByRecording(songs),
+  );
+}
+
+/** Songs by how often they were played in an encore. */
+export function encores(setlists: Setlist[], songs: SongStat[]): SongCount[] {
+  return counted(
+    setlists.flatMap((setlist) =>
+      setlist.filter((play) => play.encore).map((play) => play.recording),
+    ),
+    songsByRecording(songs),
+  );
+}
+
+/** Each song's first known play, the latest concert first. */
+export function debuts(setlists: Setlist[], songs: SongStat[]): Debut[] {
+  const known = songsByRecording(songs);
+  const first = new Map<string, Debut>();
+  for (const setlist of setlists) {
+    for (const play of setlist) {
+      const song = known.get(play.recording);
+      if (song && !first.has(play.recording)) {
+        first.set(play.recording, { song, date: play.date, concert: play.concert });
+      }
+    }
+  }
+  // Stable, so songs that came in at one concert keep the order they were played in.
+  return [...first.values()].toSorted((a, b) => b.date.localeCompare(a.date));
+}
+
+/** How many songs were first played each year, from the first year to the last. */
+export function debutsPerYear(found: Debut[]): YearCount[] {
+  return perYear(found.map((debut) => debut.date));
+}
+
+/** How many concerts were played each year, from the first year to the last. */
+export function concertsPerYear(concerts: ConcertSummary[]): YearCount[] {
+  return perYear(concerts.map((concert) => concert.date));
+}
+
+function perYear(dates: string[]): YearCount[] {
+  const counts = new Map<number, number>();
+  for (const date of dates) {
+    const year = Number(date.slice(0, 4));
+    counts.set(year, (counts.get(year) ?? 0) + 1);
+  }
+  if (counts.size === 0) return [];
+  const years = [...counts.keys()];
+  const found: YearCount[] = [];
+  for (let year = Math.min(...years); year <= Math.max(...years); year++) {
+    found.push({ year, count: counts.get(year) ?? 0 });
+  }
+  return found;
+}
+
+/** Songs played at only one concert, the latest first. */
+export function rarities(songs: SongStat[]): SongStat[] {
+  return songs
+    .filter((song) => song.episodes === 1)
+    .toSorted(
+      (a, b) => b.lastAired.localeCompare(a.lastAired) || a.title.localeCompare(b.title, locale),
+    )
+    .slice(0, BAND_LISTED);
+}
+
+/** Each song's longest gap between two concerts it was played at, counted in concerts with a
+ * known setlist that went without it; the longest first. */
+export function gaps(setlists: Setlist[], songs: SongStat[]): SongGap[] {
+  const known = songsByRecording(songs);
+  const last = new Map<string, { index: number; date: string }>();
+  const longest = new Map<string, SongGap>();
+  setlists.forEach((setlist, index) => {
+    const date = setlist[0]?.date ?? "";
+    for (const recording of new Set(setlist.map((play) => play.recording))) {
+      const before = last.get(recording);
+      const song = known.get(recording);
+      const missed = before ? index - before.index - 1 : 0;
+      if (song && before && missed > (longest.get(recording)?.missed ?? 0)) {
+        longest.set(recording, { song, missed, from: before.date, to: date });
+      }
+      last.set(recording, { index, date });
+    }
+  });
+  return [...longest.values()]
+    .toSorted(
+      (a, b) =>
+        b.missed - a.missed ||
+        b.to.localeCompare(a.to) ||
+        a.song.recording.localeCompare(b.song.recording),
+    )
+    .slice(0, BAND_LISTED);
+}
+
+/** Covers, by how often they were played. */
+export function covers(songs: SongStat[], isOwn: (song: SongStat) => boolean): SongStat[] {
+  return songs
+    .filter((song) => !isOwn(song))
+    .toSorted((a, b) => b.plays - a.plays || a.title.localeCompare(b.title, locale))
+    .slice(0, BAND_LISTED);
+}
+
+/** Concerts with the most songs counted. */
+export function longestSetlists(concerts: ConcertSummary[]): ConcertSummary[] {
+  return concerts
+    .filter((concert) => concert.songs > 0)
+    .toSorted((a, b) => b.songs - a.songs || b.date.localeCompare(a.date))
+    .slice(0, BAND_LISTED);
+}
+
+/** Places by how many concerts were played there, the most first. */
+export function places(
+  concerts: ConcertSummary[],
+  placeOf: (concert: ConcertSummary) => { key: string; name: string } | null,
+): PlaceCount[] {
+  const found = new Map<string, PlaceCount>();
+  for (const concert of concerts) {
+    const place = placeOf(concert);
+    if (!place) continue;
+    const known = found.get(place.key);
+    if (known) known.concerts++;
+    else found.set(place.key, { ...place, country: concert.country, concerts: 1 });
+  }
+  return [...found.values()]
+    .toSorted((a, b) => b.concerts - a.concerts || a.name.localeCompare(b.name, locale))
+    .slice(0, BAND_LISTED);
+}
+
+export const countryOf = (concert: ConcertSummary) =>
+  concert.country ? { key: concert.country, name: concert.country } : null;
+
+export const cityOf = (concert: ConcertSummary) =>
+  concert.city ? { key: `${concert.country ?? ""}|${concert.city}`, name: concert.city } : null;
+
+export const venueOf = (concert: ConcertSummary) =>
+  concert.venue
+    ? {
+        key: `${concert.country ?? ""}|${concert.city ?? ""}|${concert.venue}`,
+        name: concert.venue,
+      }
+    : null;
