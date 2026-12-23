@@ -75,7 +75,7 @@ class Settings(BaseSettings):
 
     @property
     def setlists_dir(self) -> Path:
-        """setlist.fm's own files: where each concert came from, and a walk's pages."""
+        """setlist.fm's own files: the versions a refresh checks, and a sync's pages."""
         return self.data_dir / "setlists"
 
     @property

@@ -1,50 +1,60 @@
 # on-air
 
-Finds the songs played in audio episodes (radio shows, DJ mixes) and builds per-show tracklists
-and statistics.
+Finds the songs played in audio episodes (radio shows, DJ mixes) and in bands' concerts, and
+builds per-show and per-band tracklists and statistics.
 
 | Part | Stack | Status |
 |---|---|---|
-| [`pipeline/`](pipeline) | Python 3.14, uv, yt-dlp, Shazam (shazamio), Typer | in progress |
+| [`pipeline/`](pipeline) | Python 3.14, uv, yt-dlp, ffmpeg, Typer, psycopg | in progress |
 | [`site/`](site) | Next.js 16, Tailwind, shadcn/ui, Drizzle (read-only) | in progress |
 
 ## Pipeline
 
-Requires [uv](https://docs.astral.sh/uv/) (the version range is `required-version` in
-`pipeline/pyproject.toml`), `ffmpeg` and Docker (for Postgres).
+Requires uv (the version range is `required-version` in `pipeline/pyproject.toml`), `ffmpeg`
+and Docker (for Postgres).
 
 ```sh
-docker compose up -d db                             # Postgres 18 on localhost:5440
+docker compose up -d db                       # Postgres 18 on localhost:5440
 cd pipeline
 uv sync
-uv run on-air episodes glazbeni-kurikulum   # every episode of a show, and missing weeks
-uv run on-air analyze <link-or-file>         # tracklist, compared with the published one
-uv run on-air backfill glazbeni-kurikulum   # every episode, newest first; resumable;
-                                                    # then catches up the index
-uv run on-air index                          # fingerprint songs of analysed episodes
-uv run on-air load                           # results into Postgres; safe to repeat
-                                                    # says what's new (--all lists every change)
-uv run on-air load --offline                 # the same, without fetching song details
-uv run on-air migrate                        # only the migrations, loading nothing
-uv run on-air no-country                     # artists still without a country
-uv run on-air pipeline-login                 # give a login of its own the schema (hosting)
-uv run on-air compare <link>... [--gaps]     # ask ACRCloud too, and show what each found
+uv run on-air backfill glazbeni-kurikulum     # analyse a show's episodes
+uv run on-air load                            # results into Postgres; safe to repeat
 ```
 
-`compare` tries ACRCloud (paid; 14-day trial) on episodes Shazam has already analysed: every clip
-the way the analysis asked Shazam, or with `--gaps` only the clips no song Shazam found covers.
-It needs an ACRCloud project in `pipeline/.env` (see `.env.example`), keeps every answer under
-`pipeline/data/compare/acrcloud/` so no clip is asked about twice, and stops after
-`AUDIO_SCRAPER_ACRCLOUD_BUDGET` requests in all (900, under the trial's 1,000). Nothing it finds
-goes into the database. An episode it can't compare is skipped with its reason and the rest still
-run; the command then exits with an error.
+### Commands
+
+Every command runs from `pipeline/` as `uv run on-air <command>`; `--help` on any of them says
+the same as below.
+
+| Command | What it does |
+|---|---|
+| `episodes <show>` | Lists every episode of a show (a file name in `shows/`) and the weeks that have none. |
+| `analyze <link-or-file>` | Finds the songs played in one episode and scores them against its published tracklist. `--step` and `--clip` (seconds between clips and clip length), `--min-hits` (matching clips a song needs), `--stride` (ask about every Nth clip while a found song plays). |
+| `backfill <show>` | Analyses a show's episodes, newest first, skipping finished ones; resumable. `--limit N` (at most N episodes), `--keep-audio`, `--refresh` (list the episodes again), `--retry-given-up` (try episodes that failed 3 times), `--no-catch-up-index` (skip fingerprinting earlier episodes afterwards). |
+| `index` | Fingerprints the songs of every analysed episode, so repeats are recognised locally. |
+| `load` | Applies the migrations (on this computer only) and loads every show, episode, analysis and band's concerts into Postgres; says what changed. `--offline` (use only song and artist details fetched before), `--all` (list every change, not the first 10), `--accept-removals` (delete a band's concerts gone from its file even when they are more than a few). |
+| `migrate` | Applies the migrations not applied yet, loading nothing. |
+| `pipeline-login` | Gives the pipeline's own login the schema, so `load` and `migrate` run without the admin login (hosting). |
+| `setlists [band]` | Syncs the concerts of the bands in `bands/` (or one) into `data/concerts/`, one file per band. `--full` (read every page, finding setlists edited or deleted further back), `--report` (fetch nothing: what the saved concerts hold and how their songs join the radio's). |
+| `compare <link>...` | Asks a second recognition service about episodes already analysed and shows what each found; nothing goes into the database. `--gaps` (only the clips no song was found for). |
+| `no-country` | Lists the artists with no country since the last load, most songs first, to set by hand in `artists.toml`. |
+
+`compare` tries a paid recognition service (with a short trial) on episodes already analysed:
+every clip the way the analysis asked, or with `--gaps` only the clips no found song covers. It
+needs that service's project in `pipeline/.env` (see `.env.example`), keeps every answer under
+`pipeline/data/compare/` so no clip is asked about twice, and stops after
+`AUDIO_SCRAPER_ACRCLOUD_BUDGET` requests in all (900, under the trial's 1,000). An episode it
+can't compare is skipped with its reason and the rest still run; the command then exits with an
+error.
+
+### Shows and episodes
 
 `analyze` takes a link or a file. Links go to the first source that knows them:
 
 | Source | Takes | Show `account` | Published tracklist |
 |---|---|---|---|
-| `mixcloud` | Mixcloud links | user name | the episode's tracklist |
-| `ytdlp` | any site [yt-dlp](https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md) supports: YouTube, SoundCloud, Bandcamp… | channel or playlist link | chapters named "Artist - Title" |
+| `mixcloud` | links to the radio-show site it is named for | user name | the episode's tracklist |
+| `ytdlp` | links to any site yt-dlp supports | channel or playlist link | chapters named "Artist - Title" |
 | `local` | audio and video files on disk | folder | none |
 
 An episode its site gives no date for keeps the date it was first listed or analysed with.
@@ -58,17 +68,18 @@ One that has failed 3 backfills, say a deleted upload, is left alone after that 
 not tried, without the error; `--retry-given-up` tries it again (the tries are counted in
 `pipeline/data/backfill-failures.json`).
 
-`analyze` cuts a 12 s clip every 60 s, asks Shazam about each, and joins the matches into plays;
+`analyze` cuts a 12 s clip every 60 s, asks the recognition service about each, and joins the
+matches into plays;
 a song needs two matching clips. Results go to `pipeline/data/runs/<source>/<episode>/` as JSON.
 Clip results are cached, so an interrupted run resumes where it stopped, and the scan stops on its
-own when Shazam keeps refusing. When the source publishes a tracklist, the report scores the
+own when the service keeps refusing. When the source publishes a tracklist, the report scores the
 result against it.
 
 Every identified song is also fingerprinted into a local index (`pipeline/data/index/`), from
-the stretch of the episode where it played. Clips are checked against it before Shazam, so a song
-the show plays again costs no Shazam call. Every 10th clip the index answers is checked with
-Shazam as well, which wins and is logged if they disagree (`AUDIO_SCRAPER_INDEX_AUDIT_EVERY`, 0 turns
-it off); the index drops that fingerprint only when Shazam heard another song, not the same artist's
+the stretch of the episode where it played. Clips are checked against it before the recognition service, so a song
+the show plays again costs no call. Every 10th clip the index answers is checked with
+the service as well, which wins and is logged if they disagree (`AUDIO_SCRAPER_INDEX_AUDIT_EVERY`, 0 turns
+it off); the index drops that fingerprint only when the service heard another song, not the same artist's
 same title filed under another entry or version. After its new episodes, `backfill` catches up on episodes analysed before a song was
 indexed, downloading their audio again (`--no-catch-up-index` or `--limit` leaves that out; `index`
 does only that). An index fingerprinted an older way is moved to `stale-format-<n>/` inside it on the next
@@ -90,9 +101,9 @@ as `<name>.<time>.damaged` instead of being written over. Until an online load g
 everything it asks, loads keep the countries, photos and outside ids already in the database and
 exit with an error; songs whose artist names are unknown that time keep their credits as they
 were. Before loading it
-fetches, once each, the details Shazam left out of a scan and the names of credited artists (from
-Apple's free lookup); both are cached in `pipeline/data/catalog/`. It also asks MusicBrainz (free,
-one request a second) about each song's ISRC, the artists credited on it and, for artists filed
+fetches, once each, the details the recognition service left out of a scan and the names of
+credited artists (from a free music store lookup); both are cached in `pipeline/data/catalog/`.
+It also asks an open music database (free, one request a second) about each song's ISRC, the artists credited on it and, for artists filed
 under a state that no longer exists, the places they started in; the answers are kept whole in
 `pipeline/data/catalog/musicbrainz/`. The first such load takes about 15 minutes; later ones ask
 only about new songs, and once more about an ISRC whose saved answer predates asking for its
@@ -100,8 +111,8 @@ releases too. From them `load` sets each artist's state today (`artists.country`
 track's first release date (`tracks.first_released`) and the state that first release came out
 in (`tracks.first_released_in`: only when every release that day came out in one state,
 Yugoslavia or Czechoslovakia included, and the releases listed reach back to the first one;
-none for a worldwide release). MusicBrainz often has the song as a reissue's or compilation's
-recording, first out years later: when the scan's year is earlier, or MusicBrainz has no date,
+none for a worldwide release). The music database often has the song as a reissue's or compilation's
+recording, first out years later: when the scan's year is earlier, or the database has no date,
 that year (from 1900 to this one) is the first release and it is placed nowhere. A song without
 an ISRC is searched by its artist and its title without the parts naming a version ("feat. …",
 "- 2011 Remaster", "(Live)"), so the original is among what comes back. A song found by
@@ -113,47 +124,97 @@ single months before the album). Then `load` sets each recording's countries (`r
 states, plus Yugoslavia or Czechoslovakia when the song first came out while its artists' state
 was part of it; an artist takes such a former state only from its own state (an EKV song from
 1986 is Serbia and Yugoslavia; a song from 2015 by a Croatian band is only Croatia). Our artist
-is the one MusicBrainz credits on the same song under the same name, compared loosely (case,
+is the one the music database credits on the same song under the same name, compared loosely (case,
 accents, "&" or "and", a leading "The"). An artist no song of its own ties that way is the one credited under its name on
-other songs found by ISRC, else the one a search by name finds, only when MusicBrainz ranks it
+other songs found by ISRC, else the one a search by name finds, only when the database ranks it
 clearly above any namesake; a credit of several artists as one ("Neil Young & Crazy Horse") gets a
 state only when they all share it. A wrong country is worse than none, so an unsure name gets none.
-An artist MusicBrainz knows but places nowhere gets its state from Wikidata, through the item
-MusicBrainz links it to (saved in `pipeline/data/catalog/wikimedia/places.json`): its own country
+An artist the music database knows but places nowhere gets its state from an open knowledge
+base, through the item the database links it to (saved in
+`pipeline/data/catalog/wikimedia/places.json`): its own country
 (origin, citizenship) when that names one state that exists today, else the state today of where
 it began (where a band formed, where a person was born), again only when that is one state.
-An item that gave no state is asked again on each load, as Wikidata gets filled in.
+An item that gave no state is asked again on each load, as the knowledge base gets filled in.
 For the artists this misses, `on-air no-country` lists those with no country after the last
 load, and [`pipeline/artists.toml`](pipeline/artists.toml), kept by hand, gives one its MusicBrainz
-artist (used before any search, for an artist no song of its own ties) or its country outright
-(for one neither MusicBrainz nor Wikidata places); the next load uses it.
+id (used before any search, for an artist no song of its own ties) or its country outright
+(for one neither the music database nor the knowledge base places); the next load uses it.
 
-Artist photos come from Wikimedia Commons, through the Wikidata item MusicBrainz links each artist
-to; each is stored with its author and licence (`artist_images`), and the artist page credits it.
+Artist photos come from an open image library, through the knowledge base item the music
+database links each artist to; each is stored with its author and licence (`artist_images`), and the artist page credits it.
 These services fill the roles defined in `catalog/facts.py`, song facts, artist photos and places, in
 shapes that name no service; `fact_sources` in `context.py` is the only place that picks them, so
 another service can take a role by implementing it there, without touching the database or the
 site.
 
-In the database a song is a `track`: one Shazam entry. Copies of one recording found under
+In the database a song is a `track`: one entry of the recognition service. Copies of one recording found under
 different entries share its `recording` (the `recordings` view has one row each): the same ISRC
 makes them one, and without an ISRC so does the exact same artist and title. Covers, live takes,
 remixes and remasters stay apart; where two recordings carry the very same artist and title (a
-live album or reissue under its own ISRC), the site names each one's album and year. Shows are
-`series` and their episodes `events`, names that fit live concerts too. Copies heard in one
+live album or reissue under its own ISRC), the site names each one's album and year. Shows and bands
+are `series` (`kind` `radio` or `live`) and their episodes and concerts `events` (`kind` `radio`
+or `concert`). Copies heard in one
 stretch are separate `detections`, so counts of how often a song aired use the `radio_plays`
 view: consecutive detections of one recording, with no other song between them, are one airing
 (copies split by a long stretch of failed clips still count twice). Radio pages read
-`radio_events` and `radio_plays`, so nothing else that comes to share these tables is counted
-as radio. Artists are credited per track in `track_artists`: the main
-artist by Apple id, and the names that follow it in the credit ("Khruangbin & Leon Bridges"),
+`radio_series`, `radio_events` and `radio_plays`, so concerts are never counted as radio. A
+concert's songs that count are `live_plays`; `plays` holds radio and live plays together, each
+with `ord`, its order within its event (the time for radio, the place in the set live), and
+`counted_events` the events that count (radio episodes once analysed, concerts with a known
+song). Radio and live counts never add together. Artists are credited per track in `track_artists`: the main
+artist by the music store's id, and the names that follow it in the credit ("Khruangbin & Leon Bridges"),
 while a band named with an "&" stays one artist. Artists with the same name are one artist,
-since Apple sometimes lists a band under a second id, unless MusicBrainz knows them as
-different artists. Artists and songs have pages at slugs made from their names, numbered
+since the store sometimes lists a band under a second id, unless the music database knows them
+as different artists. Artists and songs have pages at slugs made from their names, numbered
 (`-2`) when names are shared; a slug once given stays, even when the name changes or a namesake
 arrives later. An artist or song merged into another hands its slug on when that one has none;
 slugs of those gone otherwise are kept in `retired_slugs`, never given to anyone else, and
 return to the same artist or recording if it comes back.
+
+### Bands and concerts
+
+A band is a TOML file in [`pipeline/bands/`](pipeline/bands): its `slug` (its artist's address
+on the site), its `mbid` (the band's MusicBrainz id, which picks the band rather than a name) and
+optionally `[titles]`, mapping a song title as the concert listings write it to the title it
+should read.
+
+```toml
+slug = "the-sample-band"
+mbid = "00000000-0000-4000-8000-000000000001"
+
+[titles]
+"1st Song" = "First Song"
+```
+
+`on-air setlists` syncs each band's concerts from a concert service into
+`pipeline/data/concerts/<band>.json`, the only file `load` reads for it. It is our own format and
+names no service: the band's name and id, when it was synced, and every concert newest first,
+each with its id, date, venue (with its city, state and country code), tour, note and sets; a
+set has its name, which encore it is if any, and its songs in order, each with its title, whose
+song it is when a cover, whether it played from tape, a guest and a note. Anything written in
+this format loads the same way, wherever it came from.
+
+The sync needs the service's API key in `pipeline/.env` (see `.env.example`) and never sends more
+than `AUDIO_SCRAPER_SETLISTFM_DAILY_BUDGET` requests (1,400) in any 24 hours, counted in
+`pipeline/data/setlists/`. Besides the concerts it keeps only each listing's version, in
+`pipeline/data/setlists/<band>/versions.json`, so the next sync stops at the first page with
+nothing new (a refresh usually costs a request or two); `--full` reads every page, which also
+finds listings edited or deleted further back. The file is replaced only once a sync finished
+and found every concert the service counts; otherwise the old file stays and the command exits
+with an error. Pages already read wait in `pipeline/data/setlists/<band>/pages/`, so a sync cut
+short (by the budget, say) goes on from there next time; they are deleted once it finishes.
+`--report` asks nothing and shows what the saved concerts hold and how their songs would join
+the radio's.
+
+`load` turns every band into a series of concerts (`series.kind` `live`, linked to its artist),
+with venues, cities, tours, sets (`event_sets`) and songs in the order played (`event_songs`).
+A song joins the recording the radio played when it is the same song: by artist and title, then
+by title without the parts naming a version, then by the artist's MusicBrainz id; else it becomes
+a song of its own. A cover is the song of the artist who wrote it, marked as a cover. Songs from
+tape and songs nobody named are kept for the concert page but never counted. A concert gone from
+its band's file is deleted, but a load deletes no more than 5% of a band's concerts unless given
+`--accept-removals`, in case a sync went wrong. Concerts keep no address of any listing. A load
+into a hosted database leaves bands out.
 
 The site should connect as a login role that is a member of `audio_scraper_reader`, which can only
 read:
@@ -166,18 +227,19 @@ create role site login password '…' in role audio_scraper_reader;
 
 ```
 src/on_air/
-├── domain/        models, shows, date and text rules; no I/O
-├── sources/       Source protocol + registry; mixcloud/, ytdlp/ and local file sources
+├── domain/        models, shows, bands and their concerts, date and text rules; no I/O
+├── sources/       Source protocol + registry; one per site, yt-dlp and local files
 ├── audio/         download (yt-dlp), ffmpeg, clip schedule
-├── recognition/   Recognizer protocol, Shazam, ACRCloud, local-first chain, clip cache, scanner
+├── recognition/   Recognizer protocol, the services, local-first chain, clip cache, scanner
 ├── fingerprint/   landmark hashing and the local index of songs already identified
 ├── aggregation/   clip matches → plays
 ├── evaluation/    plays vs a reference tracklist
+├── setlists/      the concert service: sync, request budget, matching concert songs to the radio's
 ├── services/      use cases: list episodes, analyze, backfill, index, compare, fetch song
 │                  facts, refresh the site, report
-├── catalog/       song facts and artist photos (Apple, Shazam, MusicBrainz, Wikimedia),
+├── catalog/       song facts and artist photos from outside services,
 │                  credits, countries, and the cache on disk
-├── db/            Postgres: migrations, upserts, loading runs, slugs, what changed
+├── db/            Postgres: migrations, upserts, loading runs and concerts, slugs, what changed
 ├── cli/           Typer commands
 ├── config.py      settings (AUDIO_SCRAPER_* variables, .env)
 ├── context.py     wires settings to services, recognizers and sources, with their pace
@@ -198,7 +260,7 @@ Database tests create and drop their own database on the local Postgres, and are
 is not running (in CI they fail instead). To use another server, set
 `AUDIO_SCRAPER_TEST_DATABASE_URL` to a login that can create databases.
 
-Git hooks ([prek](https://github.com/j178/prek), installed with `uv run prek install`): before a
+Git hooks (prek, installed with `uv run prek install`): before a
 commit they only format and lint (ruff format, ruff check --fix, ty, Biome and tsc); before a
 push they run `scripts/check.sh <part> --quick` for each part the pushed commits touch, and
 Semgrep: everything but the site's sample data, build and browser tests, which CI runs before
@@ -206,7 +268,7 @@ any deploy. The tests, the
 schema check, the build and the browser tests also run in CI and in `scripts/check.sh`, which
 runs everything CI runs (`scripts/check.sh pipeline`, `site` or `semgrep` for one part).
 
-[Semgrep](https://semgrep.dev) scans the code with its default rules (`scripts/semgrep.sh`, in
+Semgrep scans the code with its default rules (`scripts/semgrep.sh`, in
 Docker) and fails on any finding; deploys wait for it. Tests are left out in `.semgrepignore`,
 and the rules the script excludes say why. For a false positive in code, add the path there or
 exclude the rule in the script, with the reason.
@@ -216,12 +278,15 @@ up in quiet weeks. Dependabot (`.github/dependabot.yml`) opens pull requests for
 only, no routine version bumps; it needs **Dependabot security updates** turned on under the
 repository's Settings → Advanced Security.
 
-Outside services are paced, each by its own throttle (`throttle.py`): Shazam one call every 2 s
-(`AUDIO_SCRAPER_RECOGNIZER_INTERVAL_S`), shared through `pipeline/data/pace/` by every command
-running at once, so a load beside a backfill keeps to it, Apple every 3 s, Mixcloud, MusicBrainz and Wikimedia
-every second, yt-dlp's walks through an account's pages every second, and ACRCloud every 0.6 s
-(`AUDIO_SCRAPER_ACRCLOUD_INTERVAL_S`). A refusal doubles the wait, up to 60 s, and each answer
-eases it back toward the start; MusicBrainz instead keeps its pace and retries when busy.
+Outside services are paced, each by its own throttle (`throttle.py`): the recognition service
+one call every 2 s (`AUDIO_SCRAPER_RECOGNIZER_INTERVAL_S`), shared through `pipeline/data/pace/`
+by every command running at once, so a load beside a backfill keeps to it; the music store every
+3 s; the radio-show site, the music database and the knowledge base every second; yt-dlp's walks
+through an account's pages every second; the second recognition service every 0.6 s
+(`AUDIO_SCRAPER_ACRCLOUD_INTERVAL_S`); and the concert service every 0.6 s
+(`AUDIO_SCRAPER_SETLISTFM_INTERVAL_S`), shared the same way. A refusal doubles the wait, up to
+60 s, and each answer eases it back toward the start; the music database instead keeps its pace
+and retries when busy.
 Requests through the shared client (`http.py`) are tried up to 5 times on timeouts, rate limits
 and server errors, waiting as long as a `Retry-After` asks.
 
@@ -245,7 +310,32 @@ pnpm dev                                  # http://localhost:3200
 pnpm check                                # Biome, TypeScript, Vitest
 ```
 
+Every script, run from `site/` as `pnpm <script>`:
+
+| Script | What it does |
+|---|---|
+| `dev` | The site with live reload, on http://localhost:3200. |
+| `build`, `start` | A production build, and serving it. |
+| `check` | Biome, TypeScript and Vitest (unit and database tests); `lint`, `format`, `typecheck` and `test` run one of them. |
+| `e2e` | Playwright, against a production build (see below). |
+| `db:reader`, `db:reader:hosted` | Create the site's read-only login, locally or on the hosted database. |
+| `db:fixtures` | Load the sample data into `audio_scraper_fixtures`, for builds and browser tests. |
+| `db:pull`, `db:check` | Pull the schema from the migrations into `src/db/schema.ts`, or fail when it is stale. |
+
+From the repository root, `scripts/check.sh` runs everything CI runs (`pipeline`, `site` or
+`semgrep` for one part).
+
 Besides a page for each show, episode, song and artist, the site has:
+
+- For a band whose concerts are loaded, its artist page lists the concerts (newest or oldest
+  first), each opening in place to its setlist, with tabs: Concerts, Songs
+  (`/artists/<slug>/songs`: every song it played live, sorted and paged like a show's songs,
+  covers marked, each opening to the concerts it was played at) and, when the radio played it
+  too, On the radio (`/artists/<slug>/radio`: each show it aired on, opening to its songs and
+  their episodes). Each concert has a page at `/artists/<slug>/live/<id>-<date>-<city>`, its
+  songs by set and encore, tape songs and covers marked. Concert data is kept for personal use
+  only, so every page that lists concerts asks search engines not to index it, and none is in
+  the sitemap.
 
 - `/stats`, with two tabs: most played (`/stats`) and highlights (`/stats/highlights`). Filters
   live in the address: `show`, `from` and `to` (air dates), `e` (picked episodes, repeated),
@@ -260,6 +350,7 @@ Besides a page for each show, episode, song and artist, the site has:
 `src/` is arranged by feature, each folder holding its own components, queries and helpers:
 
 - `artist/`, `song/`, `episode/`, `show/`: the pages of each, with their queries.
+- `live/`: a band's concerts and songs played, and the concert pages.
 - `stats/`: the stats page, its filters, most played lists and highlights.
 - `search/`: the search box, its queries and the name folding it shares with the pipeline.
 - `drill/`: rows that open in place; `countries/`: the country filter.
@@ -434,4 +525,4 @@ When the token expires, the deploy fails; create a new one and set `VERCEL_TOKEN
 ## Licence
 
 The code is under the MIT licence (`LICENSE`). It covers the code only, not the songs,
-artwork or tracklists that come from Mixcloud, Shazam and MusicBrainz.
+artwork, tracklists or setlists that come from outside services.
