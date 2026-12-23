@@ -3,6 +3,40 @@
 Work I'd like to do some day, not yet planned. Newest at the top. When one is picked up, it
 moves to a plan in `docs/tasks/` and is crossed off here.
 
+## A home button in the header — 2026-12-23
+
+- The top left is a plain text link home; make it a proper home button (an icon, or the
+  site's mark with the name), easy to hit on a phone.
+
+## Open the stats on Highlights — 2026-12-23
+
+- The stats page opens on Most played (`STATS_PATHS.played` is `/stats`,
+  `site/src/stats/stats-query.ts`); open it on Highlights instead, with Most played as the
+  second tab. Every link built by `statsHref` and the nav link follow the default.
+
+## A favicon of our own — 2026-12-23
+
+- `site/src/app/favicon.ico` is still the starter icon; make one for on-air, plus an
+  `icon` and `apple-icon` in the app folder, in light and dark.
+
+## Link previews (WhatsApp, Slack, social) — 2026-12-23
+
+- Shared links show a small card at best: `seo/metadata.ts` sets Open Graph and a
+  `summary` Twitter card, with an image only when the page has artwork.
+- Make `opengraph-image` routes that draw a preview for every page (show, episode, song,
+  artist, stats): title, a figure or two, the artwork when there is one, the site's look.
+  Then a `summary_large_image` card. Check how WhatsApp and Slack crop and cache them.
+
+## Artists sharing one name — 2026-12-23
+
+- Two artists with the same name (several bands are called Jungle) could have their songs
+  mixed on one page: namesakes merge by folded name when nothing tells them apart
+  (`pipeline/src/on_air/db/namesakes.py`).
+- Checked 2026-12-23 on the dev data: Jungle's 16 songs are all the UK duo's, so nothing is
+  mixed today. Worth a guard anyway: keep namesakes apart when their MusicBrainz ids
+  differ, and list same-named artists for a look. Related: the series and events plan merges
+  artists that share one MusicBrainz id (`docs/tasks/series-events.md`), the opposite case.
+
 ## ~~A wider MusicBrainz search for songs it knows no ISRC of~~ — done 2026-12-19
 
 - A song MusicBrainz doesn't know by ISRC is searched by artist and title, 25 recordings at a
@@ -165,6 +199,9 @@ moves to a plan in `docs/tasks/` and is crossed off here.
   episode is loaded or on demand; Spotify's API terms and limits for creating many
   playlists; keeping a playlist up to date when an episode is re-analysed.
 - Maybe also a playlist per show (most played, or everything).
+- 2026-12-23: also playlists from a band's setlists (one concert, a tour's typical set, or
+  the most played live), once the setlists work lands. They'd be built from our own matched
+  songs, not by copying setlist.fm.
 
 ## ~~Hosting, database and deployment~~ — done 2026-12-19
 
