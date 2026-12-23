@@ -6,8 +6,10 @@ from pydantic import JsonValue
 from tests.db.test_load import apply_migrations_before
 from tests.factories import dump, listed, play, rows, write_run
 from tests.setlists.test_fetch import MBID, setlist
+from typer.testing import CliRunner
 
 from on_air.answers import Record
+from on_air.cli import app
 from on_air.config import Settings
 from on_air.db.load import load_all
 from on_air.db.migrate import migrate
@@ -75,7 +77,6 @@ def test_concerts_load_with_their_places_sets_and_songs(
     radio(settings)
     save(settings, *two_concerts())
     summary = load_all(conn, settings)
-    assert summary.live is not None
     assert (summary.live.bands, summary.live.concerts, summary.live.played) == (1, 2, 4)
     radio_key = rows(conn, "select key from tracks where title = 'First Song'")[0][0]
     assert rows(conn, SONGS_PLAYED) == [
@@ -153,25 +154,78 @@ def test_many_concerts_gone_at_once_are_kept_unless_accepted(
     load_all(conn, settings)
     save(settings, first)
     summary = load_all(conn, settings)
-    assert summary.live is not None
     assert summary.live.kept_removed == {"the-invented": 1}
     assert rows(conn, "select count(*) from events where kind = 'concert'") == [(2,)]
     load_all(conn, settings, accept_removals=True)
     assert rows(conn, "select external_id from events where kind = 'concert'") == [("id-2",)]
 
 
-def test_a_load_without_bands_leaves_them_out(conn: psycopg.Connection, settings: Settings) -> None:
+def write_by_hand(settings: Settings, *concerts: Concert) -> None:
+    JsonStore(settings.concerts_dir).write(
+        local_concerts_file("the-invented"),
+        BandConcerts(band="The Invented", concerts=concerts),
+    )
+
+
+def test_by_hand_only_leaves_synced_concerts_out(
+    conn: psycopg.Connection, settings: Settings
+) -> None:
+    radio(settings)
     save(settings, *two_concerts())
-    summary = load_all(conn, settings, bands=False)
-    assert summary.live is None
+    own = Concert(
+        id="the-invented-2024-05-01",
+        date=date(2024, 5, 1),
+        sets=(ConcertSet(songs=(ConcertSong(title="First Song"),)),),
+    )
+    write_by_hand(settings, own)
+    summary = load_all(conn, settings, by_hand_only=True)
+    assert (summary.live.bands, summary.live.concerts, summary.live.played) == (1, 1, 1)
+    assert rows(conn, "select external_id from events where kind = 'concert'") == [(own.id,)]
+    assert rows(
+        conn,
+        "select a.name from series s join artists a on a.id = s.artist_id where s.kind = 'live'",
+    ) == [("The Invented",)]
+
+    write_by_hand(settings)
+    load_all(conn, settings, by_hand_only=True, accept_removals=True)
+    assert rows(conn, "select count(*) from events where kind = 'concert'") == [(0,)]
+
+
+def test_by_hand_only_skips_a_band_with_only_synced_concerts(
+    conn: psycopg.Connection, settings: Settings
+) -> None:
+    save(settings, *two_concerts())
+    summary = load_all(conn, settings, by_hand_only=True)
+    assert (summary.live.bands, summary.live.unfetched) == (0, [])
     assert rows(conn, "select count(*) from series where kind = 'live'") == [(0,)]
+
+
+def test_the_load_command_sends_a_hosted_database_no_synced_concerts(
+    conn: psycopg.Connection,
+    database_url: str,
+    settings: Settings,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    save(settings, *two_concerts())
+    write_by_hand(settings, Concert(id="the-invented-2024-05-01", date=date(2024, 5, 1)))
+    conn.commit()
+    monkeypatch.setenv("AUDIO_SCRAPER_DATABASE_URL", database_url)
+    monkeypatch.setenv("AUDIO_SCRAPER_DATA_DIR", str(settings.data_dir))
+    monkeypatch.setenv("AUDIO_SCRAPER_SHOWS_DIR", str(settings.shows_dir))
+    monkeypatch.setenv("AUDIO_SCRAPER_BANDS_DIR", str(settings.bands_dir))
+    monkeypatch.setattr("on_air.cli.load.is_local", lambda _conn: False)
+    result = CliRunner().invoke(app, ["load", "--offline"], terminal_width=200)
+    assert result.exit_code == 0, result.output
+    assert "Left out synced concerts" in result.output
+    assert rows(conn, "select external_id from events where kind = 'concert'") == [
+        ("the-invented-2024-05-01",)
+    ]
 
 
 def test_a_band_never_fetched_is_named(conn: psycopg.Connection, settings: Settings) -> None:
     settings.bands_dir.mkdir(parents=True)
     (settings.bands_dir / "later.toml").write_text(f'slug = "later"\nmbid = "{MBID}"\n')
     summary = load_all(conn, settings)
-    assert summary.live is not None
     assert summary.live.unfetched == ["later"]
 
 

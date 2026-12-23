@@ -96,7 +96,12 @@ def read_band_concerts(store: JsonStore, slug: str) -> BandConcerts | None:
     hand added and put in place of synced ones of the same id; None when the band has
     neither."""
     synced = read_concerts(store, slug)
-    return with_local(synced and without_notes(synced), store.read(local_concerts_file(slug)))
+    return with_local(synced and without_notes(synced), read_concerts_by_hand(store, slug))
+
+
+def read_concerts_by_hand(store: JsonStore, slug: str) -> BandConcerts | None:
+    """Only a band's concerts written by hand, or None when it has none."""
+    return store.read(local_concerts_file(slug))
 
 
 def without_notes(concerts: BandConcerts) -> BandConcerts:

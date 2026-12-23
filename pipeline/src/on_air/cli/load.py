@@ -65,14 +65,14 @@ def load_command(
     with file_lock(settings.catalog_dir / FETCH_LOCK, on_wait=_waiting_for_fetch):
         catalog, facts = asyncio.run(catalog_and_facts(settings, store, offline=offline))
     with load_connection(database_url) as conn:
-        # Concerts stay local: their data may not be published.
+        # Synced concerts stay local: their data may not be published.
         summary = load_all(
             conn,
             settings,
             catalog,
             facts,
             keep_facts=facts is None,
-            bands=local,
+            by_hand_only=not local,
             accept_removals=accept_removals,
         )
     if migrations:
@@ -82,7 +82,7 @@ def load_command(
         f" {summary.analysed} analysed episodes and {summary.plays} plays."
     )
     _print_changes(summary.changes, every=every)
-    _print_live(summary.live)
+    _print_live(summary.live, local=local)
     refreshed = refresh_site(settings)
     if refreshed:
         console.print("Refreshed the site.")
@@ -107,10 +107,12 @@ def load_command(
         raise typer.Exit(1)
 
 
-def _print_live(live: LiveSummary | None) -> None:
-    if live is None:
-        console.print("Left out bands and their concerts: they are only loaded locally.")
-        return
+def _print_live(live: LiveSummary, *, local: bool) -> None:
+    if not local:
+        console.print(
+            "Left out synced concerts: a hosted database gets only those written by hand"
+            " (<band>.local.json)."
+        )
     if live.bands:
         console.print(
             f"Loaded {live.bands} bands, {live.concerts} concerts and {live.played} songs played."

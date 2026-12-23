@@ -9,7 +9,12 @@ from on_air.db.catalog import TrackWriter
 from on_air.db.radio_songs import radio_songs
 from on_air.db.upsert import CITIES, LISTED_EPISODES, SHOWS, TOURS, VENUES, upsert, upsert_many
 from on_air.domain.bands import Band
-from on_air.domain.concerts import BandConcerts, Concert, read_band_concerts
+from on_air.domain.concerts import (
+    BandConcerts,
+    Concert,
+    read_band_concerts,
+    read_concerts_by_hand,
+)
 from on_air.domain.models import Track
 from on_air.domain.text import name_key
 from on_air.setlists.matching import RadioSongs
@@ -74,18 +79,25 @@ class LiveSummary:
 
 
 def load_bands(
-    conn: Connection, settings: Settings, tracks: TrackWriter, *, accept_removals: bool = False
+    conn: Connection,
+    settings: Settings,
+    tracks: TrackWriter,
+    *,
+    by_hand_only: bool = False,
+    accept_removals: bool = False,
 ) -> LiveSummary:
     """Every band's saved concerts, their sets and songs, each song joined to the recording
     the radio aired when it is one, else a song of its own; run after the radio's songs are
-    written, so they can be joined."""
+    written, so they can be joined. With by_hand_only, synced concerts are left out."""
+    read = read_concerts_by_hand if by_hand_only else read_band_concerts
     radio = RadioSongs(radio_songs(conn))
     summary = LiveSummary()
     for path in sorted(settings.bands_dir.glob("*.toml")):
         band = Band.load(path)
-        saved = read_band_concerts(JsonStore(settings.concerts_dir), band.slug)
+        saved = read(JsonStore(settings.concerts_dir), band.slug)
         if saved is None:
-            summary.unfetched.append(band.slug)
+            if not by_hand_only:
+                summary.unfetched.append(band.slug)
             continue
         summary.bands += 1
         _load_band(

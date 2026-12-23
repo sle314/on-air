@@ -11,7 +11,7 @@ moves to a plan in `docs/tasks/` and is crossed off here.
   - The site only reads today, as a login that can't write. Saving marks needs a writer:
     a separate table and login for user data only, or a small service, so the read-only
     guarantee still holds for everything else.
-  - Concerts are local only (setlist.fm's terms; see the series and events plan). Showing
+  - Synced concerts are local only (setlist.fm's terms; see the series and events plan). Showing
     them publicly first needs the switch to a short cache with their required links.
   - Accounts are personal data: a privacy notice, deleting an account and its marks, and as
     little kept as possible (an id and the marks, no profile).

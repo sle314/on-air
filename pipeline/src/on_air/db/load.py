@@ -58,10 +58,9 @@ class LoadSummary(Model):
     plays: int
     skipped: int
     changes: LoadChanges
+    live: LiveSummary
     # Songs whose artists stayed as loaded because their artist names are unknown this time.
     kept_credits: int = 0
-    # None when bands were left out.
-    live: LiveSummary | None = None
 
 
 def load_all(  # noqa: PLR0913 - the load's inputs and its switches, all keyword but two
@@ -71,12 +70,13 @@ def load_all(  # noqa: PLR0913 - the load's inputs and its switches, all keyword
     facts: KnownFacts | None = None,
     *,
     keep_facts: bool = False,
-    bands: bool = True,
+    by_hand_only: bool = False,
     accept_removals: bool = False,
 ) -> LoadSummary:
     """Load every show, its listed episodes and every finished run, then every band's saved
     concerts, in one transaction, so readers never see a load half done; safe to repeat. With
-    keep_facts, the facts already loaded stay as they are."""
+    keep_facts, the facts already loaded stay as they are; with by_hand_only, the only concerts
+    loaded are those written by hand."""
     tracks = TrackWriter(conn, catalog or Catalog())
     shows = [Show.load(path) for path in sorted(settings.shows_dir.glob("*.toml"))]
     listed: Listed = {}
@@ -101,8 +101,8 @@ def load_all(  # noqa: PLR0913 - the load's inputs and its switches, all keyword
             _load_or_skip(conn, JsonStore(run_dir), listed, tracks) for run_dir in finished_runs
         ]
         tracks.checkpoint()
-        live = (
-            load_bands(conn, settings, tracks, accept_removals=accept_removals) if bands else None
+        live = load_bands(
+            conn, settings, tracks, by_hand_only=by_hand_only, accept_removals=accept_removals
         )
         fill_missing_keys(conn)
         merge_duplicates(conn, credits_before)
@@ -112,8 +112,7 @@ def load_all(  # noqa: PLR0913 - the load's inputs and its switches, all keyword
         else:
             apply_facts(conn, facts or KnownFacts())
         set_slugs(conn, recordings_before)
-        if bands:
-            link_band_artists(conn)
+        link_band_artists(conn)
         after = snapshot(conn)
     return LoadSummary(
         shows=len(shows),

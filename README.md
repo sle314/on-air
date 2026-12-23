@@ -187,8 +187,7 @@ mbid = "00000000-0000-4000-8000-000000000001"
 ```
 
 `on-air setlists` syncs each band's concerts from a concert service into
-`pipeline/data/concerts/<band>.json`, the only file `load` reads for it. It is our own format and
-names no service: the band's name and id, when it was synced, and every concert newest first,
+`pipeline/data/concerts/<band>.json`. It is our own format and names no service: the band's name and id, when it was synced, and every concert newest first,
 each with its id, date, venue (with its city, state and country code), tour, note and sets; a
 set has its name, which encore it is if any, and its songs in order, each with its title, whose
 song it is when a cover, whether it played from tape, a guest and a note. Anything written in
@@ -221,8 +220,13 @@ by title without the parts naming a version, then by the artist's MusicBrainz id
 a song of its own. A cover is the song of the artist who wrote it, marked as a cover. Songs from
 tape and songs nobody named are kept for the concert page but never counted. A concert gone from
 its band's file is deleted, but a load deletes no more than 5% of a band's concerts unless given
-`--accept-removals`, in case a sync went wrong. Concerts keep no address of any listing. A load
-into a hosted database leaves bands out.
+`--accept-removals`, in case a sync went wrong. Concerts keep no address of any listing.
+
+A load into a hosted database takes only the concerts written by hand, in
+`<band>.local.json`, and leaves the synced ones out, since they may not be published. Never copy
+synced concerts into that file: everything in it reaches the public site. To take a band's
+concerts off the site, leave the file with an empty `concerts` list and load with
+`--accept-removals`; deleting the file leaves them as loaded.
 
 The site should connect as a login role that is a member of `audio_scraper_reader`, which can only
 read:
