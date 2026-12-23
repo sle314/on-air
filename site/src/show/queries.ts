@@ -27,7 +27,7 @@ select
         where e.series_id = s.id) as analysed,
     (select count(*)::int from radio_events e join analysis_runs r on r.episode_id = e.id
         where e.series_id = s.id and r.failed > 0) as incomplete
-from series s`;
+from radio_series s`;
 
 export async function listShows(): Promise<ShowSummary[]> {
   "use cache";

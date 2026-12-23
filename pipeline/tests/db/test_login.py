@@ -54,7 +54,7 @@ def test_the_pipeline_login_owns_the_schema_and_nothing_more(
     with psycopg.connect(login_url, autocommit=True) as login:
         assert rows(login, OWNERS) == [(login_name,)]
         login.execute("create table later (id int)")
-        for table in ("events", "radio_plays", "later"):
+        for table in ("events", "radio_plays", "radio_series", "plays", "event_songs", "later"):
             assert rows(
                 login, f"select has_table_privilege('{READER_GROUP}', '{table}', 'select')"
             ) == [(True,)]

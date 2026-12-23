@@ -79,6 +79,7 @@ def test_migrations_apply_once(conn: psycopg.Connection) -> None:
         "0014_first_released_in.sql",
         "0015_series_and_events.sql",
         "0016_rename_to_series_and_events.sql",
+        "0017_concerts.sql",
     ]
 
 
@@ -1348,6 +1349,7 @@ def test_tracks_saved_without_keys_get_them_played_or_not(
             "0014_first_released_in.sql",
             "0015_series_and_events.sql",
             "0016_rename_to_series_and_events.sql",
+            "0017_concerts.sql",
         ]
         with pytest.raises(psycopg.errors.CheckViolation):
             conn.execute("insert into tracks (key, title, artist) values ('new', 'T', 'A')")

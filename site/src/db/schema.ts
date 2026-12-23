@@ -82,6 +82,25 @@ export const artists = pgTable("artists", {
 	unique("artists_slug_key").on(table.slug),
 ]);
 
+export const cities = pgTable("cities", {
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	id: bigint({ mode: "number" }).primaryKey().generatedAlwaysAsIdentity({ name: "cities_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 9223372036854775807, cache: 1 }),
+	name: text().notNull(),
+	state: text(),
+	country: text(),
+	source: text().notNull(),
+	externalId: text("external_id").notNull(),
+}, (table) => [
+	unique("cities_source_external_id_key").on(table.source, table.externalId),
+]);
+
+export const countedEvents = pgView("counted_events", {	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	id: bigint({ mode: "number" }),
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	seriesId: bigint("series_id", { mode: "number" }),
+	kind: text(),
+}).as(sql`SELECT id, series_id, kind FROM events e WHERE kind = 'radio'::text AND (EXISTS ( SELECT FROM analysis_runs r WHERE r.episode_id = e.id)) OR kind = 'concert'::text AND (EXISTS ( SELECT FROM live_plays p WHERE p.event_id = e.id))`);
+
 export const detections = pgTable("detections", {
 	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
 	id: bigint({ mode: "number" }).primaryKey().generatedAlwaysAsIdentity({ name: "detections_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 9223372036854775807, cache: 1 }),
@@ -109,6 +128,58 @@ export const detections = pgTable("detections", {
 	check("detections_hits_check", sql`hits > 0`),
 ]);
 
+export const eventSets = pgTable("event_sets", {
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	eventId: bigint("event_id", { mode: "number" }).notNull(),
+	number: smallint().notNull(),
+	name: text(),
+	encore: smallint(),
+}, (table) => [
+	foreignKey({
+			columns: [table.eventId],
+			foreignColumns: [events.id],
+			name: "event_sets_event_id_fkey"
+		}).onDelete("cascade"),
+	primaryKey({ columns: [table.number, table.eventId], name: "event_sets_pkey"}),
+	check("event_sets_encore_check", sql`encore > 0`),
+]);
+
+export const eventSongs = pgTable("event_songs", {
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	eventId: bigint("event_id", { mode: "number" }).notNull(),
+	position: smallint().notNull(),
+	setNumber: smallint("set_number").notNull(),
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	trackId: bigint("track_id", { mode: "number" }),
+	title: text().notNull(),
+	artist: text(),
+	tape: boolean().default(false).notNull(),
+	guest: text(),
+	note: text(),
+}, (table) => [
+	index("event_songs_track").using("btree", table.trackId.asc().nullsLast().op("int8_ops")),
+	foreignKey({
+			columns: [table.trackId],
+			foreignColumns: [tracks.id],
+			name: "event_songs_track_id_fkey"
+		}),
+	foreignKey({
+			columns: [table.eventId, table.setNumber],
+			foreignColumns: [eventSets.eventId, eventSets.number],
+			name: "event_songs_event_id_set_number_fkey"
+		}).onDelete("cascade"),
+	primaryKey({ columns: [table.position, table.eventId], name: "event_songs_pkey"}),
+]);
+export const recordings = pgView("recordings", {	recording: text(),
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	trackId: bigint("track_id", { mode: "number" }),
+	title: text(),
+	artist: text(),
+	album: text(),
+	coverUrl: text("cover_url"),
+	previewUrl: text("preview_url"),
+}).as(sql`SELECT DISTINCT ON (recording) recording, id AS track_id, title, artist, album, cover_url, preview_url FROM tracks WHERE recording IS NOT NULL ORDER BY recording, (cover_url IS NULL), id`);
+
 export const events = pgTable("events", {
 	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
 	id: bigint({ mode: "number" }).primaryKey().generatedAlwaysAsIdentity({ name: "events_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 9223372036854775807, cache: 1 }),
@@ -118,11 +189,18 @@ export const events = pgTable("events", {
 	externalId: text("external_id").notNull(),
 	url: text().notNull(),
 	title: text().notNull(),
-	publishedAt: timestamp("published_at", { withTimezone: true, mode: 'string' }).notNull(),
+	publishedAt: timestamp("published_at", { withTimezone: true, mode: 'string' }),
 	airedOn: date("aired_on"),
-	durationS: doublePrecision("duration_s").notNull(),
+	durationS: doublePrecision("duration_s"),
 	tags: text().array().default([""]).notNull(),
 	imageUrl: text("image_url"),
+	kind: text().default('radio').notNull(),
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	venueId: bigint("venue_id", { mode: "number" }),
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	tourId: bigint("tour_id", { mode: "number" }),
+	dayOrder: smallint("day_order"),
+	note: text(),
 }, (table) => [
 	index("events_series_aired").using("btree", table.seriesId.asc().nullsLast().op("date_ops"), table.airedOn.asc().nullsLast().op("int8_ops")),
 	foreignKey({
@@ -130,8 +208,40 @@ export const events = pgTable("events", {
 			foreignColumns: [series.id],
 			name: "events_series_id_fkey"
 		}).onDelete("set null"),
+	foreignKey({
+			columns: [table.venueId],
+			foreignColumns: [venues.id],
+			name: "events_venue_id_fkey"
+		}),
+	foreignKey({
+			columns: [table.tourId],
+			foreignColumns: [tours.id],
+			name: "events_tour_id_fkey"
+		}).onDelete("set null"),
 	unique("events_source_external_id_key").on(table.source, table.externalId),
+	check("events_kind_check", sql`kind = ANY (ARRAY['radio'::text, 'concert'::text])`),
+	check("events_radio_check", sql`(kind <> 'radio'::text) OR ((published_at IS NOT NULL) AND (duration_s IS NOT NULL))`),
 ]);
+
+export const livePlays = pgView("live_plays", {	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	eventId: bigint("event_id", { mode: "number" }),
+	recording: text(),
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	trackId: bigint("track_id", { mode: "number" }),
+	position: smallint(),
+}).as(sql`SELECT s.event_id, t.recording, s.track_id, s."position" FROM event_songs s JOIN tracks t ON t.id = s.track_id WHERE NOT s.tape`);
+
+export const plays = pgView("plays", {	kind: text(),
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	eventId: bigint("event_id", { mode: "number" }),
+	recording: text(),
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	trackId: bigint("track_id", { mode: "number" }),
+	ord: doublePrecision(),
+	startS: doublePrecision("start_s"),
+	endS: doublePrecision("end_s"),
+	hits: integer(),
+}).as(sql`SELECT 'radio'::text AS kind, radio_plays.event_id, radio_plays.recording, radio_plays.track_id, radio_plays.start_s AS ord, radio_plays.start_s, radio_plays.end_s, radio_plays.hits FROM radio_plays UNION ALL SELECT 'live'::text AS kind, live_plays.event_id, live_plays.recording, live_plays.track_id, live_plays."position"::double precision AS ord, NULL::double precision AS start_s, NULL::double precision AS end_s, NULL::integer AS hits FROM live_plays`);
 
 export const radioEvents = pgView("radio_events", {	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
 	id: bigint({ mode: "number" }),
@@ -146,7 +256,7 @@ export const radioEvents = pgView("radio_events", {	// You can use { mode: "bigi
 	durationS: doublePrecision("duration_s"),
 	tags: text(),
 	imageUrl: text("image_url"),
-}).as(sql`SELECT id, series_id, source, external_id, url, title, published_at, aired_on, duration_s, tags, image_url FROM events`);
+}).as(sql`SELECT id, series_id, source, external_id, url, title, published_at, aired_on, duration_s, tags, image_url FROM events WHERE kind = 'radio'::text`);
 
 export const radioPlays = pgView("radio_plays", {	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
 	eventId: bigint("event_id", { mode: "number" }),
@@ -157,6 +267,17 @@ export const radioPlays = pgView("radio_plays", {	// You can use { mode: "bigint
 	endS: doublePrecision("end_s"),
 	hits: integer(),
 }).as(sql`WITH heard AS ( SELECT p.id, p.event_id, p.track_id, p.start_s, p.end_s, p.hits, t.recording, COALESCE((r.params ->> 'step_s'::text)::double precision, 60::double precision) AS step_s, COALESCE((r.params ->> 'clip_s'::text)::double precision, 12::double precision) AS clip_s, COALESCE(((r.params -> 'aggregation'::text) ->> 'max_gap'::text)::integer, 3) AS max_gap, COALESCE(((r.params -> 'aggregation'::text) ->> 'min_hits'::text)::integer, 2) AS min_hits FROM detections p JOIN tracks t ON t.id = p.track_id LEFT JOIN analysis_runs r ON r.episode_id = p.event_id ), reached AS ( SELECT heard.id, heard.event_id, heard.track_id, heard.start_s, heard.end_s, heard.hits, heard.recording, heard.step_s, heard.clip_s, heard.max_gap, heard.min_hits, max(heard.end_s) OVER (earlier ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING) AS reached_s, lag(heard.track_id) OVER earlier AS previous_copy, lag(heard.end_s) OVER earlier AS previous_end, heard.step_s * (heard.max_gap + 1)::double precision - heard.clip_s AS bridged_s, heard.step_s * (heard.min_hits - 1)::double precision + heard.clip_s AS shortest_play_s FROM heard WINDOW earlier AS (PARTITION BY heard.event_id, heard.recording ORDER BY heard.start_s, heard.id) ), flagged AS ( SELECT reached.id, reached.event_id, reached.track_id, reached.start_s, reached.end_s, reached.hits, reached.recording, reached.step_s, reached.clip_s, reached.max_gap, reached.min_hits, reached.reached_s, reached.previous_copy, reached.previous_end, reached.bridged_s, reached.shortest_play_s, reached.reached_s IS NULL OR reached.start_s > (reached.reached_s + reached.bridged_s) OR reached.previous_copy = reached.track_id AND reached.reached_s <= reached.previous_end OR (EXISTS ( SELECT FROM detections other JOIN tracks o ON o.id = other.track_id WHERE other.event_id = reached.event_id AND o.recording <> reached.recording AND (LEAST(other.end_s, reached.start_s - reached.step_s + reached.clip_s) - GREATEST(other.start_s, reached.reached_s + reached.step_s - reached.clip_s)) >= reached.shortest_play_s)) AS starts_airing FROM reached ), numbered AS ( SELECT flagged.id, flagged.event_id, flagged.track_id, flagged.start_s, flagged.end_s, flagged.hits, flagged.recording, flagged.step_s, flagged.clip_s, flagged.max_gap, flagged.min_hits, flagged.reached_s, flagged.previous_copy, flagged.previous_end, flagged.bridged_s, flagged.shortest_play_s, flagged.starts_airing, count(*) FILTER (WHERE flagged.starts_airing) OVER (PARTITION BY flagged.event_id, flagged.recording ORDER BY flagged.start_s, flagged.id) AS airing FROM flagged ) SELECT event_id, recording, (array_agg(track_id ORDER BY numbered.hits DESC, numbered.track_id))[1] AS track_id, min(start_s) AS start_s, max(end_s) AS end_s, sum(hits)::integer AS hits FROM numbered GROUP BY event_id, recording, airing`);
+
+export const radioSeries = pgView("radio_series", {	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	id: bigint({ mode: "number" }),
+	slug: text(),
+	name: text(),
+	source: text(),
+	account: text(),
+	weekday: smallint(),
+	description: text(),
+	imageUrl: text("image_url"),
+}).as(sql`SELECT id, slug, name, source, account, weekday, description, image_url FROM series WHERE kind = 'radio'::text`);
 
 export const recordingCountries = pgTable("recording_countries", {
 	recording: text().notNull(),
@@ -193,9 +314,33 @@ export const series = pgTable("series", {
 	weekday: smallint(),
 	description: text(),
 	imageUrl: text("image_url"),
+	kind: text().default('radio').notNull(),
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	artistId: bigint("artist_id", { mode: "number" }),
 }, (table) => [
+	foreignKey({
+			columns: [table.artistId],
+			foreignColumns: [artists.id],
+			name: "series_artist_id_fkey"
+		}).onDelete("set null"),
 	unique("series_slug_key").on(table.slug),
 	check("series_weekday_check", sql`(weekday >= 0) AND (weekday <= 6)`),
+	check("series_kind_check", sql`kind = ANY (ARRAY['radio'::text, 'live'::text])`),
+]);
+
+export const tours = pgTable("tours", {
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	id: bigint({ mode: "number" }).primaryKey().generatedAlwaysAsIdentity({ name: "tours_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 9223372036854775807, cache: 1 }),
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	seriesId: bigint("series_id", { mode: "number" }).notNull(),
+	name: text().notNull(),
+}, (table) => [
+	foreignKey({
+			columns: [table.seriesId],
+			foreignColumns: [series.id],
+			name: "tours_series_id_fkey"
+		}).onDelete("cascade"),
+	unique("tours_series_id_name_key").on(table.seriesId, table.name),
 ]);
 
 export const trackArtists = pgTable("track_artists", {
@@ -234,15 +379,6 @@ export const trackExternalIds = pgTable("track_external_ids", {
 		}).onDelete("cascade"),
 	primaryKey({ columns: [table.trackId, table.provider, table.kind], name: "track_external_ids_pkey"}),
 ]);
-export const recordings = pgView("recordings", {	recording: text(),
-	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
-	trackId: bigint("track_id", { mode: "number" }),
-	title: text(),
-	artist: text(),
-	album: text(),
-	coverUrl: text("cover_url"),
-	previewUrl: text("preview_url"),
-}).as(sql`SELECT DISTINCT ON (recording) recording, id AS track_id, title, artist, album, cover_url, preview_url FROM tracks WHERE recording IS NOT NULL ORDER BY recording, (cover_url IS NULL), id`);
 
 export const tracks = pgTable("tracks", {
 	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
@@ -268,4 +404,21 @@ export const tracks = pgTable("tracks", {
 	index("tracks_version_key").using("btree", table.versionKey.asc().nullsLast().op("text_ops")),
 	unique("tracks_key_key").on(table.key),
 	check("tracks_keys_set", sql`(recording IS NOT NULL) AND (song_key IS NOT NULL)`),
+]);
+
+export const venues = pgTable("venues", {
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	id: bigint({ mode: "number" }).primaryKey().generatedAlwaysAsIdentity({ name: "venues_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 9223372036854775807, cache: 1 }),
+	name: text().notNull(),
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	cityId: bigint("city_id", { mode: "number" }),
+	source: text().notNull(),
+	externalId: text("external_id").notNull(),
+}, (table) => [
+	foreignKey({
+			columns: [table.cityId],
+			foreignColumns: [cities.id],
+			name: "venues_city_id_fkey"
+		}),
+	unique("venues_source_external_id_key").on(table.source, table.externalId),
 ]);
