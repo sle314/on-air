@@ -46,9 +46,10 @@ class LoadChanges(Model):
 
 
 def snapshot(conn: Connection) -> Snapshot:
-    shows = conn.execute("select slug, name from series").fetchall()
+    shows = conn.execute("select slug, name from radio_series").fetchall()
     episodes = conn.execute(
-        "select source, external_id, title, coalesce(aired_on, published_at::date) from events"
+        "select source, external_id, title, coalesce(aired_on, published_at::date)"
+        " from radio_events"
     ).fetchall()
     analysed = conn.execute(ANALYSED_SONGS).fetchall()
     return Snapshot(

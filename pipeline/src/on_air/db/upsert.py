@@ -22,6 +22,9 @@ LISTED_EPISODES = Table("events", ("source", "external_id"), replace=True)
 # A run's own copy of an episode no listing names lacks the show and air date one gave it.
 EPISODES = Table("events", ("source", "external_id"))
 TRACKS = Table("tracks", ("key",))
+CITIES = Table("cities", ("source", "external_id"), replace=True)
+VENUES = Table("venues", ("source", "external_id"), replace=True)
+TOURS = Table("tours", ("series_id", "name"))
 ARTISTS = Table("artists", ("key",))
 ANALYSIS_RUNS = Table("analysis_runs", ("episode_id",), returning="episode_id", replace=True)
 
@@ -71,6 +74,9 @@ def _statement(table: Table, columns: Sequence[str], count: int) -> sql.Composed
     merge = "{c} = excluded.{c}" if table.replace else "{c} = coalesce(excluded.{c}, {t}.{c})"
     updates = [
         sql.SQL(merge).format(c=sql.Identifier(c), t=name) for c in columns if c not in table.key
+    ] or [
+        # A row that is only its key changes nothing, but must still return the id it has.
+        sql.SQL("{c} = excluded.{c}").format(c=sql.Identifier(table.key[0]))
     ]
     one_row = sql.SQL("({})").format(sql.SQL(", ").join(sql.Placeholder() * len(columns)))
     return sql.SQL(

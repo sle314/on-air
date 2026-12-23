@@ -1,0 +1,270 @@
+from collections import Counter
+from dataclasses import dataclass, field
+
+from psycopg import Connection
+
+from on_air.catalog.musicbrainz import SERVICE as MUSICBRAINZ
+from on_air.config import Settings
+from on_air.db.catalog import TrackWriter
+from on_air.db.radio_songs import radio_songs
+from on_air.db.upsert import CITIES, LISTED_EPISODES, SHOWS, TOURS, VENUES, upsert, upsert_many
+from on_air.domain.bands import Band
+from on_air.domain.models import Track
+from on_air.domain.text import name_key
+from on_air.setlists.answers import Setlist
+from on_air.setlists.client import SOURCE
+from on_air.setlists.fetch import read_setlists
+from on_air.setlists.matching import RadioSongs
+from on_air.setlists.songs import counted, credit_of
+from on_air.storage import JsonStore
+
+# The share of a band's concerts a load deletes, gone from its file, without being told to:
+# more is likelier a bad fetch than setlists taken down.
+MAX_REMOVED_SHARE = 0.05
+
+INSERT_SET = "insert into event_sets (event_id, number, name, encore) values (%s, %s, %s, %s)"
+INSERT_SONG = (
+    "insert into event_songs (event_id, position, set_number, track_id, title, artist, tape,"
+    " guest, note) values (%s, %s, %s, %s, %s, %s, %s, %s, %s)"
+)
+# Songs once known only from concerts that no concert plays any more, such as one that now
+# joins a recording the radio aired.
+DROP_UNPLAYED_LIVE_TRACKS = """
+delete from tracks t
+where t.key like 'live:%'
+    and not exists (select from event_songs s where s.track_id = t.id)
+    and not exists (select from detections d where d.track_id = t.id)
+"""
+LIVE_SERIES = "select id, name, account from series where kind = 'live'"
+# The band's artist: the one MusicBrainz knows by the band's id, else its one namesake.
+LINK_ARTIST = f"""
+update series s set artist_id = coalesce(
+    (select min(x.artist_id) from artist_external_ids x
+        where x.provider = '{MUSICBRAINZ}' and x.external_id = s.account),
+    (select min(a.id) from artists a where a.name_key = %s having count(*) = 1)
+)
+where s.id = %s
+"""  # noqa: S608 - only a constant is interpolated
+
+
+@dataclass
+class LiveSummary:
+    bands: int = 0
+    concerts: int = 0
+    # Songs played, as counted: neither from tape nor unnamed.
+    played: int = 0
+    # Bands in bands/ with no saved setlists yet.
+    unfetched: list[str] = field(default_factory=list)
+    # Concerts gone from a band's file but kept, being too many to delete unasked.
+    kept_removed: dict[str, int] = field(default_factory=dict)
+
+
+def load_bands(
+    conn: Connection, settings: Settings, tracks: TrackWriter, *, accept_removals: bool = False
+) -> LiveSummary:
+    """Every band's saved concerts, their sets and songs, each song joined to the recording
+    the radio aired when it is one, else a song of its own; run after the radio's songs are
+    written, so they can be joined."""
+    radio = RadioSongs(radio_songs(conn))
+    summary = LiveSummary()
+    for path in sorted(settings.bands_dir.glob("*.toml")):
+        band = Band.load(path)
+        setlists = read_setlists(JsonStore(settings.setlists_dir / band.slug))
+        if setlists is None:
+            summary.unfetched.append(band.slug)
+            continue
+        summary.bands += 1
+        _load_band(
+            conn,
+            band,
+            setlists,
+            radio,
+            tracks,
+            summary=summary,
+            accept_removals=accept_removals,
+        )
+    conn.execute(DROP_UNPLAYED_LIVE_TRACKS)
+    return summary
+
+
+def link_band_artists(conn: Connection) -> None:
+    """Run last, once artists are merged and named, since either can change their ids."""
+    with conn.cursor() as cursor:
+        cursor.executemany(
+            LINK_ARTIST,
+            [(name_key(name), series_id) for series_id, name, _ in conn.execute(LIVE_SERIES)],
+        )
+
+
+def _load_band(  # noqa: PLR0913 - the parts of one load, handed down
+    conn: Connection,
+    band: Band,
+    setlists: list[Setlist],
+    radio: RadioSongs,
+    tracks: TrackWriter,
+    *,
+    summary: LiveSummary,
+    accept_removals: bool,
+) -> None:
+    name = setlists[0].artist.name if setlists else band.slug
+    series_id = upsert(conn, SHOWS, _series_row(band, name))
+    _remove_gone(conn, band, series_id, setlists, summary, accept_removals=accept_removals)
+    if not setlists:
+        return
+    venue_ids = _places(conn, setlists)
+    tour_ids = upsert_many(
+        conn,
+        TOURS,
+        [{"series_id": series_id, "name": s.tour.name} for s in setlists if s.tour],
+    )
+    day_orders = _day_orders(setlists)
+    event_ids = upsert_many(
+        conn,
+        LISTED_EPISODES,
+        [_concert_row(s, series_id, venue_ids, tour_ids, day_orders[s.id]) for s in setlists],
+    )
+    ids = [event_ids[SOURCE, s.id] for s in setlists]
+    conn.execute("delete from event_sets where event_id = any(%s)", (ids,))
+    sets: list[tuple[object, ...]] = []
+    songs: list[list[object]] = []
+    pending: list[tuple[int, Track]] = []
+    for setlist, event_id in zip(setlists, ids, strict=True):
+        position = 0
+        for number, part in enumerate(setlist.sets.parts):
+            sets.append((event_id, number, part.name, part.encore))
+            for song in part.songs:
+                credit = credit_of(song, setlist, band)
+                track_id = None
+                if counted(song):
+                    summary.played += 1
+                    match = radio.match(credit.artist, credit.artist_mbid, credit.title)
+                    if match.song:
+                        track_id = match.song.track_id
+                    else:
+                        track = Track(
+                            key=credit.track_key, title=credit.title, artist=credit.artist
+                        )
+                        pending.append((len(songs), track))
+                guest = song.guest.name if song.guest else None
+                songs.append(
+                    [
+                        event_id,
+                        position,
+                        number,
+                        track_id,
+                        song.name,
+                        credit.artist,
+                        song.tape,
+                        guest,
+                        song.info,
+                    ]
+                )
+                position += 1
+    for (index, _), track_id in zip(
+        pending, tracks.ids_of([track for _, track in pending]), strict=True
+    ):
+        songs[index][3] = track_id
+    with conn.cursor() as cursor:
+        cursor.executemany(INSERT_SET, sets)
+        cursor.executemany(INSERT_SONG, songs)
+    summary.concerts += len(setlists)
+
+
+def _series_row(band: Band, name: str) -> dict[str, object]:
+    # A band's series is named by its id at the source, as a show is by its account there.
+    return {
+        "slug": band.slug,
+        "name": name,
+        "source": SOURCE,
+        "account": band.mbid,
+        "weekday": None,
+        "description": None,
+        "image_url": None,
+        "kind": "live",
+    }
+
+
+def _remove_gone(  # noqa: PLR0913 - the parts of one load, handed down
+    conn: Connection,
+    band: Band,
+    series_id: int,
+    setlists: list[Setlist],
+    summary: LiveSummary,
+    *,
+    accept_removals: bool,
+) -> None:
+    listed = {setlist.id for setlist in setlists}
+    loaded = conn.execute(
+        "select id, external_id from events where series_id = %s and kind = 'concert'",
+        (series_id,),
+    ).fetchall()
+    gone = [event_id for event_id, external_id in loaded if external_id not in listed]
+    if not gone:
+        return
+    if not accept_removals and len(gone) > MAX_REMOVED_SHARE * len(loaded):
+        summary.kept_removed[band.slug] = len(gone)
+        return
+    conn.execute("delete from events where id = any(%s)", (gone,))
+
+
+def _places(conn: Connection, setlists: list[Setlist]) -> dict[str, int]:
+    """Each venue's id by its id at the source, its city written first."""
+    cities: dict[str, dict[str, object]] = {}
+    venues: dict[str, tuple[dict[str, object], str | None]] = {}
+    for setlist in setlists:
+        venue = setlist.venue
+        if not (venue and venue.id):
+            continue
+        city = venue.city
+        if city and city.id:
+            cities[city.id] = {
+                "name": city.name,
+                "state": city.state,
+                "country": city.country.code if city.country else None,
+                "source": SOURCE,
+                "external_id": city.id,
+            }
+        row: dict[str, object] = {"name": venue.name, "source": SOURCE, "external_id": venue.id}
+        venues[venue.id] = (row, city.id if city and city.id else None)
+    city_ids = upsert_many(conn, CITIES, list(cities.values()))
+    rows = [
+        {**row, "city_id": city_ids[SOURCE, city] if city else None}
+        for row, city in venues.values()
+    ]
+    return {str(key): venue_id for (_, key), venue_id in upsert_many(conn, VENUES, rows).items()}
+
+
+def _day_orders(setlists: list[Setlist]) -> dict[str, int]:
+    """Which of a band's concerts on one date each is, from 0. The service lists the newest
+    first, so on one date the last listed was played first."""
+    seen: Counter[object] = Counter()
+    orders: dict[str, int] = {}
+    for setlist in reversed(setlists):
+        orders[setlist.id] = seen[setlist.event_date]
+        seen[setlist.event_date] += 1
+    return orders
+
+
+def _concert_row(
+    setlist: Setlist,
+    series_id: int,
+    venue_ids: dict[str, int],
+    tour_ids: dict[tuple[object, ...], int],
+    day_order: int,
+) -> dict[str, object]:
+    venue = setlist.venue
+    city = venue.city if venue else None
+    where = [part for part in (venue.name if venue else "", city.name if city else "") if part]
+    return {
+        "series_id": series_id,
+        "source": SOURCE,
+        "external_id": setlist.id,
+        "url": setlist.url,
+        "title": ", ".join(where) or setlist.artist.name,
+        "aired_on": setlist.event_date,
+        "kind": "concert",
+        "venue_id": venue_ids.get(venue.id) if venue and venue.id else None,
+        "tour_id": tour_ids.get((series_id, setlist.tour.name)) if setlist.tour else None,
+        "day_order": day_order,
+        "note": setlist.info,
+    }

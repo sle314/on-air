@@ -9,7 +9,7 @@ OTHER_MBID = "00000000-0000-4000-8000-000000000002"
 
 
 def aired(recording: str, artist: str, title: str, plays: int = 1, *mbids: str) -> RadioSong:
-    return RadioSong.of(recording, title, artist, frozenset(mbids), plays)
+    return RadioSong(0, recording, artist, title, frozenset(mbids), plays)
 
 
 def recording(match: LiveMatch) -> str | None:

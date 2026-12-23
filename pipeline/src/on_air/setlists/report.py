@@ -3,9 +3,10 @@ from collections import Counter
 from dataclasses import dataclass, field
 
 from on_air.domain.bands import Band
-from on_air.domain.text import artist_match_key, fold, name_key
-from on_air.setlists.answers import Setlist, Song
+from on_air.domain.text import fold
+from on_air.setlists.answers import Setlist
 from on_air.setlists.matching import LiveMatch, RadioSongs
+from on_air.setlists.songs import counted, credit_of
 
 # Titles that may name several songs played as one: "A / B", "Medley".
 _MEDLEY = re.compile(r"\s/\s|\bmedley\b")
@@ -56,30 +57,16 @@ def report(band: Band, setlists: list[Setlist], radio: RadioSongs) -> SetlistRep
         for song in played:
             if song.tape:
                 found.tapes += 1
-            elif not song.name.strip():
+            elif not counted(song):
                 found.nameless += 1
             else:
                 found.performances += 1
-                live = _song(song, setlist, band, songs, radio)
+                credit = credit_of(song, setlist, band)
+                if credit.key not in songs:
+                    match = radio.match(credit.artist, credit.artist_mbid, credit.title)
+                    songs[credit.key] = LiveSong(credit.artist, credit.title, credit.cover, match)
+                live = songs[credit.key]
                 live.performances += 1
                 live.concerts.add(setlist.id)
     found.songs = sorted(songs.values(), key=lambda song: (-song.performances, song.title))
     return found
-
-
-def _song(
-    song: Song,
-    setlist: Setlist,
-    band: Band,
-    songs: dict[tuple[str, str], LiveSong],
-    radio: RadioSongs,
-) -> LiveSong:
-    # A cover is the song of the artist who wrote it, as the radio credits it.
-    artist = song.cover or setlist.artist
-    artist_mbid = artist.mbid or (None if song.cover else band.mbid)
-    title = band.titles.get(song.name, song.name)
-    key = (artist_match_key(artist.name), name_key(title))
-    if key not in songs:
-        match = radio.match(artist.name, artist_mbid, title)
-        songs[key] = LiveSong(artist.name, title, song.cover is not None, match)
-    return songs[key]

@@ -8,6 +8,7 @@ from on_air.cli.migrate import newer_database_message
 from on_air.cli.runtime import configure_logging, console
 from on_air.config import Settings
 from on_air.db.changes import EpisodeChange, LoadChanges
+from on_air.db.live import LiveSummary
 from on_air.db.load import load_all
 from on_air.db.lock import load_connection
 from on_air.db.migrate import NewerDatabaseError, is_local, migrate, pending
@@ -29,6 +30,13 @@ def load_command(
     ] = False,
     every: Annotated[
         bool, typer.Option("--all", help=f"List every change, not only the first {SHOWN}.")
+    ] = False,
+    accept_removals: Annotated[
+        bool,
+        typer.Option(
+            help="Delete a band's concerts gone from its saved setlists even when they are"
+            " more than a few: a load keeps them otherwise, in case the fetch went wrong."
+        ),
     ] = False,
 ) -> None:
     """Load every show and finished analysis into the database; safe to run again. Song
@@ -57,7 +65,16 @@ def load_command(
     with file_lock(settings.catalog_dir / FETCH_LOCK, on_wait=_waiting_for_fetch):
         catalog, facts = asyncio.run(catalog_and_facts(settings, store, offline=offline))
     with load_connection(database_url) as conn:
-        summary = load_all(conn, settings, catalog, facts, keep_facts=facts is None)
+        # Concerts stay local: their data may not be published.
+        summary = load_all(
+            conn,
+            settings,
+            catalog,
+            facts,
+            keep_facts=facts is None,
+            bands=local,
+            accept_removals=accept_removals,
+        )
     if migrations:
         console.print(f"Applied migrations: {', '.join(migrations)}")
     console.print(
@@ -65,6 +82,7 @@ def load_command(
         f" {summary.analysed} analysed episodes and {summary.plays} plays."
     )
     _print_changes(summary.changes, every=every)
+    _print_live(summary.live)
     refreshed = refresh_site(settings)
     if refreshed:
         console.print("Refreshed the site.")
@@ -87,6 +105,26 @@ def load_command(
         )
     if summary.skipped or facts is None or refreshed is False:
         raise typer.Exit(1)
+
+
+def _print_live(live: LiveSummary | None) -> None:
+    if live is None:
+        console.print("Left out bands and their concerts: they are only loaded locally.")
+        return
+    if live.bands:
+        console.print(
+            f"Loaded {live.bands} bands, {live.concerts} concerts and {live.played} songs played."
+        )
+    if live.unfetched:
+        console.print(
+            f"No setlists saved yet for {', '.join(live.unfetched)}:"
+            " `on-air setlists` fetches them."
+        )
+    for slug, count in live.kept_removed.items():
+        console.print(
+            f"[red]Kept {count} concerts of {slug} gone from its setlists: too many to delete"
+            " unasked. Fetch again, or load with --accept-removals.[/red]"
+        )
 
 
 def _waiting_for_fetch() -> None:

@@ -18,6 +18,7 @@ from on_air.db.catalog import (
 )
 from on_air.db.changes import LoadChanges, changes, snapshot
 from on_air.db.facts import apply_facts
+from on_air.db.live import LiveSummary, link_band_artists, load_bands
 from on_air.db.namesakes import merge_namesakes_again
 from on_air.db.rows import episode_row, run_row, show_row
 from on_air.db.slugs import TRACK_RECORDINGS, set_slugs
@@ -59,19 +60,23 @@ class LoadSummary(Model):
     changes: LoadChanges
     # Songs whose artists stayed as loaded because their artist names are unknown this time.
     kept_credits: int = 0
+    # None when bands were left out.
+    live: LiveSummary | None = None
 
 
-def load_all(
+def load_all(  # noqa: PLR0913 - the load's inputs and its switches, all keyword but two
     conn: Connection,
     settings: Settings,
     catalog: Catalog | None = None,
     facts: KnownFacts | None = None,
     *,
     keep_facts: bool = False,
+    bands: bool = True,
+    accept_removals: bool = False,
 ) -> LoadSummary:
-    """Load every show, its listed episodes and every finished run in one transaction, so
-    readers never see a load half done; safe to repeat. With keep_facts, the facts already
-    loaded stay as they are."""
+    """Load every show, its listed episodes and every finished run, then every band's saved
+    concerts, in one transaction, so readers never see a load half done; safe to repeat. With
+    keep_facts, the facts already loaded stay as they are."""
     tracks = TrackWriter(conn, catalog or Catalog())
     shows = [Show.load(path) for path in sorted(settings.shows_dir.glob("*.toml"))]
     listed: Listed = {}
@@ -95,6 +100,10 @@ def load_all(
         loaded = [
             _load_or_skip(conn, JsonStore(run_dir), listed, tracks) for run_dir in finished_runs
         ]
+        tracks.checkpoint()
+        live = (
+            load_bands(conn, settings, tracks, accept_removals=accept_removals) if bands else None
+        )
         fill_missing_keys(conn)
         merge_duplicates(conn, credits_before)
         rekey_versions(conn)
@@ -103,6 +112,8 @@ def load_all(
         else:
             apply_facts(conn, facts or KnownFacts())
         set_slugs(conn, recordings_before)
+        if bands:
+            link_band_artists(conn)
         after = snapshot(conn)
     return LoadSummary(
         shows=len(shows),
@@ -112,6 +123,7 @@ def load_all(
         skipped=damaged_listings + loaded.count(None),
         changes=changes(before, after),
         kept_credits=len(tracks.kept_credits),
+        live=live,
     )
 
 

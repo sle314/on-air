@@ -1,6 +1,6 @@
 from collections import defaultdict
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import StrEnum
 
 from on_air.catalog.credits import plain_title
@@ -9,31 +9,22 @@ from on_air.domain.text import artist_match_key, name_key
 
 @dataclass(frozen=True, slots=True)
 class RadioSong:
-    """A recording that aired, under one of its titles."""
+    """A recording that aired, under one of its titles, and the song record holding it."""
 
+    track_id: int
     recording: str
     artist: str
     title: str
-    artist_key: str
-    title_key: str
-    plain: str
     artist_mbids: frozenset[str]
     plays: int
+    artist_key: str = field(init=False)
+    title_key: str = field(init=False)
+    plain: str = field(init=False)
 
-    @classmethod
-    def of(
-        cls, recording: str, title: str, artist: str, artist_mbids: frozenset[str], plays: int
-    ) -> RadioSong:
-        return cls(
-            recording,
-            artist,
-            title,
-            artist_match_key(artist),
-            name_key(title),
-            plain_title(title),
-            artist_mbids,
-            plays,
-        )
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "artist_key", artist_match_key(self.artist))
+        object.__setattr__(self, "title_key", name_key(self.title))
+        object.__setattr__(self, "plain", plain_title(self.title))
 
 
 class Joined(StrEnum):

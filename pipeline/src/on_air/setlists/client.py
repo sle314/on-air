@@ -6,6 +6,8 @@ from on_air.setlists.budget import DailyBudget
 from on_air.throttle import Throttle
 
 API = "https://api.setlist.fm/rest/1.0"
+# How rows loaded from its answers name where they came from.
+SOURCE = "setlistfm"
 
 
 def create_setlistfm_client(api_key: str, budget: DailyBudget) -> httpx.AsyncClient:

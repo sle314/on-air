@@ -97,7 +97,11 @@ def fake_source_audio(monkeypatch: pytest.MonkeyPatch, audio_file: Path) -> None
 
 @pytest.fixture
 def settings(tmp_path: Path) -> Settings:
-    return Settings(data_dir=tmp_path / "data", shows_dir=Path(__file__).parents[1] / "shows")
+    return Settings(
+        data_dir=tmp_path / "data",
+        shows_dir=Path(__file__).parents[1] / "shows",
+        bands_dir=tmp_path / "bands",
+    )
 
 
 def make_context(
