@@ -129,7 +129,7 @@ def test_the_gap_follows_the_run_params(conn: psycopg.Connection, settings: Sett
     plays = [heard("a1", 0, 60), heard("a2", 288, 348)]
     assert [key for key, *_ in airings(conn, settings, plays)] == ["a1"]
     conn.execute("update analysis_runs set params = jsonb_set(params, '{step_s}', '30')")
-    assert len(rows(conn, "select * from airings")) == 2
+    assert len(rows(conn, "select * from radio_plays")) == 2
 
 
 def test_a_cover_never_joins_the_original(conn: psycopg.Connection, settings: Settings) -> None:

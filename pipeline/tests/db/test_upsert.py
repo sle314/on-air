@@ -17,14 +17,14 @@ def test_rows_sharing_a_key_merge_as_upserted_one_after_another(
         MERGING,
         [{**SHOW, "name": None, "weekday": 1}, {**SHOW, "name": "Renamed", "weekday": None}],
     )
-    found = conn.execute("select id, name, weekday from shows").fetchall()
+    found = conn.execute("select id, name, weekday from series").fetchall()
     assert found == [(ids["s",], "Renamed", 1)]
 
 
 def test_a_replacing_table_takes_the_last_row_whole(conn: psycopg.Connection) -> None:
     replacing = Table("shows", ("slug",), replace=True)
     upsert_many(conn, replacing, [{**SHOW, "weekday": 1}, {**SHOW, "weekday": None}])
-    assert conn.execute("select weekday from shows").fetchall() == [(None,)]
+    assert conn.execute("select weekday from series").fetchall() == [(None,)]
 
 
 def test_rows_beyond_one_statement_are_split(

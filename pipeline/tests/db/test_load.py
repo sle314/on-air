@@ -94,9 +94,9 @@ def test_load_is_idempotent_and_keeps_listed_air_dates(
     assert first.model_copy(update={"changes": again.changes}) == again
     assert again.changes.nothing
     assert (first.shows, first.episodes, first.analysed, first.plays) == (1, 2, 1, 2)
-    assert rows(conn, "select count(*) from plays") == [(2,)]
-    played = "select e.aired_on, s.slug from plays p join episodes e on e.id = p.episode_id"
-    assert set(rows(conn, played + " join shows s on s.id = e.show_id")) == {
+    assert rows(conn, "select count(*) from detections") == [(2,)]
+    played = "select e.aired_on, s.slug from detections p join events e on e.id = p.event_id"
+    assert set(rows(conn, played + " join series s on s.id = e.series_id")) == {
         (date(2026, 12, 11), SLUG)
     }
 
@@ -162,7 +162,7 @@ def test_reloading_replaces_plays_and_keeps_track_metadata(
     load_all(conn, settings)
     write_run(settings, found, [play("a", 0)], failed_at=(540.0,))
     load_all(conn, settings)
-    assert rows(conn, "select count(*) from plays") == [(1,)]
+    assert rows(conn, "select count(*) from detections") == [(1,)]
     assert rows(conn, "select genre from tracks where key = 'a'") == [("Rock",)]
     assert rows(conn, "select failed, failed_at from analysis_runs") == [(1, [540.0])]
 
@@ -180,14 +180,14 @@ def test_a_show_file_and_a_listing_replace_what_they_no_longer_say(
     listing.write(EPISODES, [listed(11)])
     write_run(settings, listed(11), [play("a")])
     load_all(conn, edited)
-    assert rows(conn, "select weekday, description from shows") == [(4, "Weekly")]
-    assert rows(conn, "select aired_on from episodes") == [(date(2026, 12, 11),)]
+    assert rows(conn, "select weekday, description from series") == [(4, "Weekly")]
+    assert rows(conn, "select aired_on from events") == [(date(2026, 12, 11),)]
 
     (shows / f"{SLUG}.toml").write_text(show.replace('weekday = "friday"\n', ""))
     listing.write(EPISODES, [listed(11).model_copy(update={"aired_on": None})])
     load_all(conn, edited)
-    assert rows(conn, "select weekday, description from shows") == [(None, None)]
-    assert rows(conn, "select aired_on from episodes") == [(None,)]
+    assert rows(conn, "select weekday, description from series") == [(None, None)]
+    assert rows(conn, "select aired_on from events") == [(None,)]
 
 
 def test_a_run_no_listing_names_keeps_what_an_earlier_listing_gave_its_episode(
@@ -199,7 +199,7 @@ def test_a_run_no_listing_names_keeps_what_an_earlier_listing_gave_its_episode(
     load_all(conn, settings)
     listing.write(EPISODES, [])
     load_all(conn, settings)
-    listed_with = "select e.aired_on, s.slug from episodes e join shows s on s.id = e.show_id"
+    listed_with = "select e.aired_on, s.slug from events e join series s on s.id = e.series_id"
     assert rows(conn, listed_with) == [(date(2026, 12, 11), SLUG)]
 
 
@@ -211,7 +211,7 @@ def test_unfinished_runs_and_unlisted_episodes(
     write_run(settings, listed(18), [play("a", 0)])
     summary = load_all(conn, settings)
     assert (summary.analysed, summary.plays) == (1, 1)
-    assert rows(conn, "select show_id from episodes") == [(None,)]
+    assert rows(conn, "select series_id from events") == [(None,)]
 
 
 def test_a_run_without_its_episode_is_skipped_not_counted(
@@ -253,8 +253,8 @@ def test_damaged_files_are_skipped_and_keep_what_they_loaded_before(
     assert (summary.plays, summary.skipped) == (0, 2)
     warned = [r.message for r in caplog.records if r.levelname == "WARNING"]
     assert warned == ["cache_file_damaged", "run_unreadable"]
-    assert rows(conn, "select count(*) from plays") == [(2,)]
-    assert rows(conn, "select count(*) from episodes where show_id is null") == [(0,)]
+    assert rows(conn, "select count(*) from detections") == [(2,)]
+    assert rows(conn, "select count(*) from events where series_id is null") == [(0,)]
 
 
 def test_copies_of_one_recording_count_as_one_and_versions_stay_apart(
@@ -461,7 +461,7 @@ def test_artwork_and_read_only_access(conn: psycopg.Connection, settings: Settin
     pictured = listed(11).model_copy(update={"image_url": "https://img/ep.jpg"})
     JsonStore(settings.listings_dir / SLUG).write(EPISODES, [pictured])
     load_all(conn, settings)
-    assert rows(conn, "select image_url from episodes") == [("https://img/ep.jpg",)]
+    assert rows(conn, "select image_url from events") == [("https://img/ep.jpg",)]
     unreadable = rows(
         conn,
         "select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace"
@@ -1064,7 +1064,9 @@ def test_a_run_the_database_rejects_is_skipped_and_the_rest_lands(
     summary = load_all(conn, settings)
     assert (summary.plays, summary.skipped) == (1, 1)
     assert [r.message for r in caplog.records if r.levelname == "WARNING"] == ["run_load_failed"]
-    assert rows(conn, "select t.key from plays p join tracks t on t.id = p.track_id") == [("a",)]
+    assert rows(conn, "select t.key from detections p join tracks t on t.id = p.track_id") == [
+        ("a",)
+    ]
     assert rows(conn, "select count(*) from analysis_runs") == [(1,)]
 
 
@@ -1078,7 +1080,7 @@ def test_a_run_postgres_itself_rejects_keeps_the_plays_it_had(
     write_run(settings, found, [play("a"), play("c", 120).model_copy(update={"hits": 0})])
     summary = load_all(conn, settings)
     assert (summary.analysed, summary.skipped) == (0, 1)
-    played = "select t.key from plays p join tracks t on t.id = p.track_id order by p.start_s"
+    played = "select t.key from detections p join tracks t on t.id = p.track_id order by p.start_s"
     assert rows(conn, played) == [("a",), ("b",)]
 
 
@@ -1094,8 +1096,8 @@ def test_any_other_database_error_rolls_back_the_whole_load(
         other.execute("lock table track_artists in access exclusive mode")
         with pytest.raises(psycopg.errors.LockNotAvailable):
             load_all(conn, settings)
-    assert rows(conn, "select count(*) from shows") == [(0,)]
-    assert rows(conn, "select count(*) from episodes") == [(0,)]
+    assert rows(conn, "select count(*) from series") == [(0,)]
+    assert rows(conn, "select count(*) from events") == [(0,)]
     assert rows(conn, "select count(*) from tracks") == [(0,)]
 
 
@@ -1119,7 +1121,7 @@ def test_a_song_no_longer_played_keeps_its_track(
     write_run(settings, found, [play("a")])
     load_all(conn, settings)
     assert rows(conn, "select key from tracks order by key") == [("a",), ("b",)]
-    played = "select t.key from plays p join tracks t on t.id = p.track_id"
+    played = "select t.key from detections p join tracks t on t.id = p.track_id"
     assert rows(conn, played) == [("a",)]
 
 

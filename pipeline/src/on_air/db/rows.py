@@ -21,7 +21,7 @@ def show_row(show: Show) -> dict[str, object]:
 
 def episode_row(episode: Episode, show_id: int | None) -> dict[str, object]:
     row = episode.model_dump()
-    return {**row, "tags": list(episode.tags), "show_id": show_id}
+    return {**row, "tags": list(episode.tags), "series_id": show_id}
 
 
 def run_row(episode_id: int, record: RunRecord, evaluation: Evaluation | None) -> dict[str, object]:

@@ -46,7 +46,7 @@ LOG = logging.getLogger(__name__)
 type Listed = dict[tuple[str, str], tuple[Episode, int]]
 
 INSERT_PLAY = (
-    "insert into plays (episode_id, track_id, start_s, end_s, hits) values (%s, %s, %s, %s, %s)"
+    "insert into detections (event_id, track_id, start_s, end_s, hits) values (%s, %s, %s, %s, %s)"
 )
 
 
@@ -159,7 +159,7 @@ def load_run(conn: Connection, store: JsonStore, listed: Listed, tracks: TrackWr
     with conn.transaction():
         table = LISTED_EPISODES if found else EPISODES
         episode_id = upsert(conn, table, episode_row(episode, show_id))
-        conn.execute("delete from plays where episode_id = %s", (episode_id,))
+        conn.execute("delete from detections where event_id = %s", (episode_id,))
         track_ids = tracks.ids_of([play.track for play in plays])
         rows = [
             (episode_id, track_id, play.start_s, play.end_s, play.hits)

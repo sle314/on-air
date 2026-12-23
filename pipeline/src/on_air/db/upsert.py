@@ -17,10 +17,10 @@ class Table:
     replace: bool = False
 
 
-SHOWS = Table("shows", ("slug",), replace=True)
-LISTED_EPISODES = Table("episodes", ("source", "external_id"), replace=True)
+SHOWS = Table("series", ("slug",), replace=True)
+LISTED_EPISODES = Table("events", ("source", "external_id"), replace=True)
 # A run's own copy of an episode no listing names lacks the show and air date one gave it.
-EPISODES = Table("episodes", ("source", "external_id"))
+EPISODES = Table("events", ("source", "external_id"))
 TRACKS = Table("tracks", ("key",))
 ARTISTS = Table("artists", ("key",))
 ANALYSIS_RUNS = Table("analysis_runs", ("episode_id",), returning="episode_id", replace=True)

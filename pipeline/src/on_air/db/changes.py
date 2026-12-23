@@ -13,8 +13,8 @@ ANALYSED_SONGS: LiteralString = """
            coalesce(array_agg(array[p.start_s::text, t.recording] order by p.start_s, t.recording)
                     filter (where p.id is not null), '{}')
     from analysis_runs r
-    join episodes e on e.id = r.episode_id
-    left join plays p on p.episode_id = e.id
+    join events e on e.id = r.episode_id
+    left join detections p on p.event_id = e.id
     left join tracks t on t.id = p.track_id
     group by e.source, e.external_id
 """
@@ -46,9 +46,9 @@ class LoadChanges(Model):
 
 
 def snapshot(conn: Connection) -> Snapshot:
-    shows = conn.execute("select slug, name from shows").fetchall()
+    shows = conn.execute("select slug, name from series").fetchall()
     episodes = conn.execute(
-        "select source, external_id, title, coalesce(aired_on, published_at::date) from episodes"
+        "select source, external_id, title, coalesce(aired_on, published_at::date) from events"
     ).fetchall()
     analysed = conn.execute(ANALYSED_SONGS).fetchall()
     return Snapshot(
