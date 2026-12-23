@@ -17,28 +17,6 @@ export function ConcertFacts({ children }: { children: ReactNode }) {
   );
 }
 
-export function ConcertSourceLink({
-  href,
-  label,
-  children,
-}: {
-  href: string;
-  label: string;
-  children: string;
-}) {
-  return (
-    <a
-      href={href}
-      className="hover:underline"
-      rel="noopener noreferrer"
-      target="_blank"
-      aria-label={label}
-    >
-      {children}
-    </a>
-  );
-}
-
 export function ConcertNote({ children }: { children: string }) {
   return <p className="text-sm text-muted-foreground">{children}</p>;
 }

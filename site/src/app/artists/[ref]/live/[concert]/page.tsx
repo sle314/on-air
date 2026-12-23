@@ -9,7 +9,6 @@ import {
   ConcertFacts,
   ConcertNote,
   ConcertSets,
-  ConcertSourceLink,
   SetHeading,
 } from "@/live/concert-page.style";
 import { concertMetadata } from "@/live/live-seo";
@@ -69,11 +68,6 @@ export default async function ConcertPage({ params }: Props) {
           <span>{view.date}</span>
           <span>{view.place}</span>
           {view.tour && <span>{view.tour}</span>}
-          {view.source && (
-            <ConcertSourceLink href={view.source.href} label={view.source.label}>
-              {t("concert.source")}
-            </ConcertSourceLink>
-          )}
         </ConcertFacts>
         {view.note && <ConcertNote>{view.note}</ConcertNote>}
       </DetailHeader>

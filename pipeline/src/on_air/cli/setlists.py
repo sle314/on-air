@@ -15,7 +15,7 @@ from on_air.cli.runtime import configure_logging, console
 from on_air.config import Settings
 from on_air.db.radio_songs import radio_songs
 from on_air.domain.bands import Band
-from on_air.domain.concerts import concerts_file
+from on_air.domain.concerts import concerts_file, read_concerts
 from on_air.setlists.budget import BudgetSpentError, DailyBudget
 from on_air.setlists.client import SetlistFm, create_setlistfm_client
 from on_air.setlists.fetch import (
@@ -23,7 +23,6 @@ from on_air.setlists.fetch import (
     Stores,
     convert_answers,
     fetch_band,
-    read_concerts,
 )
 from on_air.setlists.matching import RadioSongs
 from on_air.setlists.report import LiveSong, SetlistReport, report

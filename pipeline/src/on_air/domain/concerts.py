@@ -5,7 +5,7 @@ from datetime import date, datetime
 from pydantic import TypeAdapter
 
 from on_air.domain.models import Model
-from on_air.storage import Artifact
+from on_air.storage import Artifact, JsonStore
 
 
 class City(Model):
@@ -74,3 +74,8 @@ class BandConcerts(Model):
 
 def concerts_file(slug: str) -> Artifact[BandConcerts]:
     return Artifact(f"{slug}.json", TypeAdapter(BandConcerts))
+
+
+def read_concerts(store: JsonStore, slug: str) -> BandConcerts | None:
+    """A band's saved concerts, or None when it was never synced."""
+    return store.read(concerts_file(slug))

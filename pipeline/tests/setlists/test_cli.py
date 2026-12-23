@@ -41,7 +41,7 @@ def test_setlists_saves_each_band_and_counts_requests(
     assert "The Invented" in result.output
     assert "requests in the last 24 hours: 1 of 1400" in result.output
     assert (bands / "data" / "concerts" / "the-invented.json").exists()
-    assert (bands / "data" / "setlists" / "the-invented" / "sources.json").exists()
+    assert (bands / "data" / "setlists" / "the-invented" / "versions.json").exists()
 
 
 @respx.mock

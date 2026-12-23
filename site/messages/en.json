@@ -394,8 +394,6 @@
     "cover": "Cover",
     "unnamed": "Unknown song",
     "with": "with {guest}",
-    "noSongs": "The songs played at this concert are not known.",
-    "source": "Setlist",
-    "sourceOn": "See this setlist on {host}"
+    "noSongs": "The songs played at this concert are not known."
   }
 }

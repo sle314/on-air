@@ -9,14 +9,15 @@ from on_air.db.catalog import TrackWriter
 from on_air.db.radio_songs import radio_songs
 from on_air.db.upsert import CITIES, LISTED_EPISODES, SHOWS, TOURS, VENUES, upsert, upsert_many
 from on_air.domain.bands import Band
-from on_air.domain.concerts import BandConcerts, Concert
+from on_air.domain.concerts import BandConcerts, Concert, read_concerts
 from on_air.domain.models import Track
 from on_air.domain.text import name_key
-from on_air.setlists.client import SOURCE
-from on_air.setlists.fetch import read_concerts, read_sources
 from on_air.setlists.matching import RadioSongs
 from on_air.setlists.songs import credit_of
 from on_air.storage import JsonStore
+
+# Concerts and their places are labelled by the files they load from, which name no service.
+SOURCE = "concerts"
 
 # The share of a band's concerts a load deletes, gone from its file, without being told to:
 # more is likelier a bad fetch than setlists taken down.
@@ -49,17 +50,15 @@ where s.id = %s
 
 @dataclass(frozen=True, slots=True)
 class Listing:
-    """A band's saved concerts, those whose source is known, with its address there."""
+    """A band's saved concerts, as its file names them."""
 
     band: Band
     name: str
     concerts: list[Concert]
-    urls: dict[str, str]
 
     @classmethod
-    def of(cls, band: Band, saved: BandConcerts, urls: dict[str, str]) -> Listing:
-        listed = [concert for concert in saved.concerts if concert.id in urls]
-        return cls(band, saved.band, listed, urls)
+    def of(cls, band: Band, saved: BandConcerts) -> Listing:
+        return cls(band, saved.band, list(saved.concerts))
 
 
 @dataclass
@@ -68,7 +67,7 @@ class LiveSummary:
     concerts: int = 0
     # Songs played, as counted: neither from tape nor unnamed.
     played: int = 0
-    # Bands in bands/ with no saved concerts yet, or none whose source is known.
+    # Bands in bands/ with no saved concerts yet.
     unfetched: list[str] = field(default_factory=list)
     # Concerts gone from a band's file but kept, being too many to delete unasked.
     kept_removed: dict[str, int] = field(default_factory=dict)
@@ -85,16 +84,13 @@ def load_bands(
     for path in sorted(settings.bands_dir.glob("*.toml")):
         band = Band.load(path)
         saved = read_concerts(JsonStore(settings.concerts_dir), band.slug)
-        # The database names where every concert came from, so one without is left out.
-        sources = read_sources(JsonStore(settings.setlists_dir / band.slug))
-        if saved is None or sources is None:
+        if saved is None:
             summary.unfetched.append(band.slug)
             continue
         summary.bands += 1
-        urls = {id_: source.url for id_, source in sources.concerts.items()}
         _load_band(
             conn,
-            Listing.of(band, saved, urls),
+            Listing.of(band, saved),
             radio,
             tracks,
             summary=summary,
@@ -286,7 +282,7 @@ def _concert_row(  # noqa: PLR0913 - one row from the parts the load worked out
         "series_id": series_id,
         "source": SOURCE,
         "external_id": concert.id,
-        "url": listing.urls[concert.id],
+        "url": None,
         "title": ", ".join(where) or listing.name,
         "aired_on": concert.date,
         "kind": "concert",

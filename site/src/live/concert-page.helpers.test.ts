@@ -41,7 +41,6 @@ const concert: Concert = {
   title: "Hall, Novi Sad",
   state: null,
   note: "Rain delay",
-  url: "https://example.test/setlist/7",
   bandName: "The Band",
   artistSlug: "the-band",
 };
@@ -150,7 +149,7 @@ describe("concertSongRows", () => {
 });
 
 describe("concertPageView", () => {
-  it("names the concert by its venue and links the band's concerts and the source", () => {
+  it("names the concert by its venue and links the band's concerts", () => {
     const view = concertPageView({
       concert,
       songs: [],
@@ -164,7 +163,6 @@ describe("concertPageView", () => {
       date: "Apr 12, 2025",
       place: "Hall, Novi Sad, Serbia",
       note: "Rain delay",
-      source: { href: "https://example.test/setlist/7" },
       noSongs: true,
       sets: [],
     });

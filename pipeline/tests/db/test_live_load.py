@@ -1,17 +1,19 @@
 from datetime import UTC, datetime
 
 import psycopg
+import pytest
 from pydantic import JsonValue
+from tests.db.test_load import apply_migrations_before
 from tests.factories import dump, listed, play, rows, write_run
 from tests.setlists.test_fetch import MBID, setlist
 
 from on_air.answers import Record
 from on_air.config import Settings
 from on_air.db.load import load_all
+from on_air.db.migrate import migrate
 from on_air.domain.concerts import BandConcerts, concerts_file
 from on_air.setlists.answers import Setlist
 from on_air.setlists.convert import concert_of
-from on_air.setlists.fetch import SOURCES, Source, SourceFile
 from on_air.storage import JsonStore
 
 SYNCED_AT = datetime(2026, 12, 23, tzinfo=UTC)
@@ -25,8 +27,8 @@ SONGS: list[JsonValue] = [
 ]
 
 
-def save(settings: Settings, *answers: Record, sourced: bool = True) -> None:
-    """The band's concerts and where they came from, as a sync leaves them."""
+def save(settings: Settings, *answers: Record) -> None:
+    """The band's concerts, as a sync leaves them."""
     settings.bands_dir.mkdir(parents=True, exist_ok=True)
     (settings.bands_dir / "the-invented.toml").write_text(
         f'slug = "the-invented"\nmbid = "{MBID}"\n'
@@ -41,11 +43,6 @@ def save(settings: Settings, *answers: Record, sourced: bool = True) -> None:
             concerts=tuple(concert_of(setlist) for setlist in setlists),
         ),
     )
-    if sourced:
-        sources = {setlist.id: Source(url=setlist.url) for setlist in setlists}
-        JsonStore(settings.setlists_dir / "the-invented").write(
-            SOURCES, SourceFile(fetched_at=SYNCED_AT, mbid=MBID, concerts=sources)
-        )
 
 
 def two_concerts() -> tuple[Record, Record]:
@@ -170,11 +167,52 @@ def test_a_band_never_fetched_is_named(conn: psycopg.Connection, settings: Setti
     assert summary.live.unfetched == ["later"]
 
 
-def test_concerts_without_their_sources_are_not_loaded(
+def test_concerts_load_from_the_band_file_alone_keeping_no_address(
     conn: psycopg.Connection, settings: Settings
 ) -> None:
-    save(settings, *two_concerts(), sourced=False)
-    summary = load_all(conn, settings)
-    assert summary.live is not None
-    assert summary.live.unfetched == ["the-invented"]
-    assert rows(conn, "select count(*) from events where kind = 'concert'") == [(0,)]
+    save(settings, *two_concerts())
+    load_all(conn, settings)
+    assert rows(conn, "select distinct source, url from events where kind = 'concert'") == [
+        ("concerts", None)
+    ]
+    assert rows(conn, "select distinct source from venues union select source from cities") == [
+        ("concerts",)
+    ]
+
+
+def test_loaded_concerts_lose_their_address_and_service_keeping_their_ids(
+    database_url: str,
+) -> None:
+    with psycopg.connect(database_url, autocommit=True) as conn:
+        apply_migrations_before(conn, "0018")
+        conn.execute(
+            "insert into series (slug, name, source, account, kind)"
+            " values ('band', 'Band', 'setlistfm', 'mbid', 'live')"
+        )
+        conn.execute(
+            "insert into cities (name, source, external_id) values ('Town', 'setlistfm', 'c1')"
+        )
+        conn.execute(
+            "insert into venues (name, source, external_id) values ('Hall', 'setlistfm', 'v1')"
+        )
+        conn.execute(
+            "insert into events (series_id, source, external_id, url, title, aired_on, kind)"
+            " select id, 'setlistfm', 'id-1', 'https://x.test/1', 'Hall', '2024-03-01', 'concert'"
+            " from series"
+        )
+        [(before,)] = rows(conn, "select id from events")
+        assert migrate(conn) == ["0018_concerts_from_band_files.sql"]
+        assert rows(conn, "select id, source, url from events") == [(before, "concerts", None)]
+        assert (
+            rows(
+                conn,
+                "select source from series union all select source from cities"
+                " union all select source from venues",
+            )
+            == [("concerts",)] * 3
+        )
+        with pytest.raises(psycopg.errors.CheckViolation):
+            conn.execute(
+                "insert into events (series_id, source, external_id, title, published_at,"
+                " duration_s) select id, 'mixcloud', '/e/', 'E', now(), 60 from series"
+            )

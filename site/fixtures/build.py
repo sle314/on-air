@@ -17,7 +17,6 @@ from on_air.domain.concerts import (
 from on_air.domain.models import Episode, Track, TrackPlay
 from on_air.params import AnalysisParams
 from on_air.runs import RunRecord
-from on_air.setlists.fetch import SOURCES, Source, SourceFile
 from on_air.storage import (
     ARTIST_NAMES,
     EPISODE,
@@ -358,13 +357,6 @@ def main() -> None:
     catalog.write(WIKIMEDIA_FILES, COMMONS_FILES)
     for slug, band in BANDS.items():
         JsonStore(DATA / "concerts").write(concerts_file(slug), band)
-        sources = {
-            concert.id: Source(url=f"https://example.test/setlists/{concert.id}")
-            for concert in band.concerts
-        }
-        JsonStore(DATA / "setlists" / slug).write(
-            SOURCES, SourceFile(fetched_at=SYNCED_AT, mbid=band.mbid, concerts=sources)
-        )
     for found, (plays, failed_at) in RUNS.items():
         store = JsonStore(episode_dir(DATA / "runs", found))
         store.write(EPISODE, found)

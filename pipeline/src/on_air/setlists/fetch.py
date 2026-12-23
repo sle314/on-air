@@ -15,22 +15,32 @@ from on_air.setlists.convert import concert_of
 from on_air.storage import Artifact, JsonStore
 
 
-class Source(Model):
-    """Where a concert was listed, and which edit of it was read."""
-
-    url: str
-    version: str | None = None
-
-
-class SourceFile(Model):
-    """Where each of a band's concerts came from, kept apart from the concerts themselves."""
+class VersionFile(Model):
+    """Which edit of each of a band's setlists was read, so a refresh can stop at the first
+    page with nothing new; the concerts themselves never need it."""
 
     fetched_at: datetime
     mbid: str
-    concerts: dict[str, Source]
+    # The setlist's version id, or None when the service gave none.
+    concerts: dict[str, str | None]
 
 
-SOURCES = Artifact("sources.json", TypeAdapter(SourceFile))
+VERSIONS = Artifact("versions.json", TypeAdapter(VersionFile))
+
+
+class _Source(Model):
+    version: str | None = None
+
+
+class _SourceFile(Model):
+    fetched_at: datetime
+    mbid: str
+    concerts: dict[str, _Source]
+
+
+# An earlier version's file, which also held each setlist's address: read once for its
+# versions, then replaced by VERSIONS.
+_SOURCES = Artifact("sources.json", TypeAdapter(_SourceFile))
 # Pages of a walk not finished yet, kept so the next run goes on from where it stopped.
 PAGES_DIR = "pages"
 _PAGE = TypeAdapter(SetlistPage)
@@ -72,7 +82,8 @@ class Fetched:
     changed: int
 
 
-type Listed = tuple[Concert, Source]
+# A concert, and the version of the setlist it was read from.
+type Listed = tuple[Concert, str | None]
 
 
 async def fetch_band(
@@ -124,18 +135,14 @@ async def fetch_band(
     return Fetched(written, number, changed)
 
 
-def read_concerts(store: JsonStore, slug: str) -> BandConcerts | None:
-    """A band's saved concerts, or None when it was never fetched."""
-    return store.read(concerts_file(slug))
-
-
-def read_sources(store: JsonStore) -> SourceFile | None:
-    return store.read(SOURCES)
+def read_versions(store: JsonStore) -> VersionFile | None:
+    return store.read(VERSIONS)
 
 
 def convert_answers(band: Band, stores: Stores) -> bool:
-    """Saves the answers an earlier version kept as concerts, when none are saved yet; asks the
-    service nothing. Whether it did."""
+    """Saves the answers an earlier version kept as concerts, when none are saved yet, then
+    deletes them: they hold the service's addresses, which nothing keeps. Asks the service
+    nothing. Whether it did."""
     if stores.concerts.read_cache(concerts_file(band.slug)) is not None:
         return False
     answers = stores.service.read_cache(ANSWERS)
@@ -145,11 +152,12 @@ def convert_answers(band: Band, stores: Stores) -> bool:
     name = setlists[0].artist.name if setlists else band.slug
     listed = {setlist.id: _listed(setlist) for setlist in setlists}
     _write(band, stores, name, listed, answers.fetched_at)
+    (stores.service.root / ANSWERS.filename).unlink()
     return True
 
 
 def _listed(setlist: Setlist) -> Listed:
-    return concert_of(setlist), Source(url=setlist.url, version=setlist.version_id)
+    return concert_of(setlist), setlist.version_id
 
 
 def _write(
@@ -161,14 +169,14 @@ def _write(
         synced_at=at,
         concerts=tuple(concert for concert, _ in listed.values()),
     )
-    sources = SourceFile(
+    versions = VersionFile(
         fetched_at=at,
         mbid=band.mbid,
-        concerts={concert.id: source for concert, source in listed.values()},
+        concerts={concert.id: version for concert, version in listed.values()},
     )
-    # The sources first: concerts without them would be loaded without their links.
-    stores.service.write(SOURCES, sources)
     stores.concerts.write(concerts_file(band.slug), concerts)
+    stores.service.write(VERSIONS, versions)
+    (stores.service.root / _SOURCES.filename).unlink(missing_ok=True)
     return concerts
 
 
@@ -191,20 +199,28 @@ async def _page(
 
 def _known(band: Band, stores: Stores, saved: BandConcerts | None) -> dict[str, Listed]:
     # A damaged file only costs reading every page; it is set aside, not overwritten.
-    sources = stores.service.read_cache(SOURCES)
-    if saved is None or sources is None or saved.mbid != band.mbid:
+    versions = stores.service.read_cache(VERSIONS) or _versions_of_sources(stores.service)
+    if saved is None or versions is None or saved.mbid != band.mbid:
         return {}
     return {
-        concert.id: (concert, sources.concerts[concert.id])
+        concert.id: (concert, versions.concerts[concert.id])
         for concert in saved.concerts
-        if concert.id in sources.concerts
+        if concert.id in versions.concerts
     }
+
+
+def _versions_of_sources(store: JsonStore) -> VersionFile | None:
+    old = store.read_cache(_SOURCES)
+    if old is None:
+        return None
+    concerts = {id_: source.version for id_, source in old.concerts.items()}
+    return VersionFile(fetched_at=old.fetched_at, mbid=old.mbid, concerts=concerts)
 
 
 def _same(known: dict[str, Listed], listed: Listed) -> bool:
     """Saved already, and not edited since."""
-    concert, source = listed
-    return concert.id in known and known[concert.id][1].version == source.version
+    concert, version = listed
+    return concert.id in known and known[concert.id][1] == version
 
 
 def _merged(found: dict[str, Listed], known: dict[str, Listed]) -> dict[str, Listed]:

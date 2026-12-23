@@ -72,7 +72,6 @@ export const eventSongsRelations = relations(eventSongs, ({one}) => ({
 }));
 
 export const eventsRelations = relations(events, ({one, many}) => ({
-	detections: many(detections),
 	series: one(series, {
 		fields: [events.seriesId],
 		references: [series.id]
@@ -85,16 +84,17 @@ export const eventsRelations = relations(events, ({one, many}) => ({
 		fields: [events.tourId],
 		references: [tours.id]
 	}),
+	detections: many(detections),
 	analysisRuns: many(analysisRuns),
 	eventSets: many(eventSets),
 }));
 
 export const seriesRelations = relations(series, ({one, many}) => ({
+	events: many(events),
 	artist: one(artists, {
 		fields: [series.artistId],
 		references: [artists.id]
 	}),
-	events: many(events),
 	tours: many(tours),
 }));
 

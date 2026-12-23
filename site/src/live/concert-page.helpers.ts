@@ -4,15 +4,7 @@ import type { Translate } from "@/i18n/index";
 import { joined, type ListRow } from "@/list/rows";
 import { placeOf } from "@/live/live-page.helpers";
 import type { Concert, ConcertSong } from "@/live/queries";
-import {
-  artistPath,
-  concertPath,
-  concertRef,
-  decoded,
-  hostName,
-  songPath,
-  webUrl,
-} from "@/shared/urls";
+import { artistPath, concertPath, concertRef, decoded, songPath } from "@/shared/urls";
 
 export type ConcertMessage =
   | "concert.set"
@@ -24,7 +16,7 @@ export type ConcertMessage =
 
 type SongText = Translate<ConcertMessage>;
 
-export type ConcertText = Translate<ConcertMessage | "concert.title" | "concert.sourceOn">;
+export type ConcertText = Translate<ConcertMessage | "concert.title">;
 
 /** The addresses that have a page, so a concert links only to those. */
 export interface Pages {
@@ -124,7 +116,6 @@ export function concertPageView({
   tc: FormerText;
 }) {
   const place = placeOf(concert, tc) ?? concert.title;
-  const source = webUrl(concert.url);
   return {
     title: t("concert.title", { band: concert.bandName, place: concert.venue ?? place }),
     band: { href: artistPath(concert.artistSlug), name: concert.bandName },
@@ -132,9 +123,6 @@ export function concertPageView({
     place,
     tour: concert.tour,
     note: concert.note,
-    source: source
-      ? { href: source, label: t("concert.sourceOn", { host: hostName(source) }) }
-      : null,
     noSongs: songs.length === 0,
     sets: concertSets(songs, { songs: new Set(pages.songs), artists: new Set(pages.artists) }, t),
   };

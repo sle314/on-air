@@ -33,7 +33,6 @@ export interface Concert extends ConcertSummary {
   title: string;
   state: string | null;
   note: string | null;
-  url: string;
   bandName: string;
   artistSlug: string;
 }
@@ -142,7 +141,7 @@ export async function getConcert(id: number): Promise<Concert | undefined> {
   "use cache";
   cacheLoadedData();
   const [found] = await rows<Concert>(sql`
-    select ${CONCERT_COLUMNS}, e.title, c.state, e.note, e.url,
+    select ${CONCERT_COLUMNS}, e.title, c.state, e.note,
         s.name as "bandName", ar.slug as "artistSlug"
     from events e
     join series s on s.id = e.series_id

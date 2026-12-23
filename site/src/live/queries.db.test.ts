@@ -81,7 +81,6 @@ describe.skipIf(skipWithoutDatabase)("live queries", () => {
       title: "Sample Hall, Sampletown",
       bandName: "The Sample Band",
       artistSlug: BAND,
-      url: "https://example.test/setlists/sample-2",
       note: null,
     });
     const songs = await concertSongs(id);

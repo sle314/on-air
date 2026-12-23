@@ -187,7 +187,7 @@ export const events = pgTable("events", {
 	seriesId: bigint("series_id", { mode: "number" }),
 	source: text().notNull(),
 	externalId: text("external_id").notNull(),
-	url: text().notNull(),
+	url: text(),
 	title: text().notNull(),
 	publishedAt: timestamp("published_at", { withTimezone: true, mode: 'string' }),
 	airedOn: date("aired_on"),
@@ -221,6 +221,7 @@ export const events = pgTable("events", {
 	unique("events_source_external_id_key").on(table.source, table.externalId),
 	check("events_kind_check", sql`kind = ANY (ARRAY['radio'::text, 'concert'::text])`),
 	check("events_radio_check", sql`(kind <> 'radio'::text) OR ((published_at IS NOT NULL) AND (duration_s IS NOT NULL))`),
+	check("events_radio_url_check", sql`(kind <> 'radio'::text) OR (url IS NOT NULL)`),
 ]);
 
 export const livePlays = pgView("live_plays", {	// You can use { mode: "bigint" } if numbers are exceeding js number limitations

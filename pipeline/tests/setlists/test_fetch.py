@@ -1,3 +1,4 @@
+import json
 from datetime import UTC, date, datetime
 from pathlib import Path
 
@@ -8,20 +9,19 @@ from pydantic import JsonValue
 
 from on_air.answers import Record
 from on_air.domain.bands import Band
-from on_air.domain.concerts import BandConcerts, concerts_file
+from on_air.domain.concerts import BandConcerts, concerts_file, read_concerts
 from on_air.setlists.budget import BudgetSpentError, DailyBudget
 from on_air.setlists.client import API, SetlistFm, create_setlistfm_client
 from on_air.setlists.fetch import (
     ANSWERS,
-    SOURCES,
+    VERSIONS,
     Fetched,
     IncompleteFetchError,
     SetlistFile,
     Stores,
     convert_answers,
     fetch_band,
-    read_concerts,
-    read_sources,
+    read_versions,
 )
 from on_air.storage import JsonStore
 from on_air.throttle import Throttle
@@ -248,9 +248,9 @@ async def test_a_refresh_reads_on_past_an_edited_setlist(fetched_once: Stores) -
     kept = saved(fetched_once)
     assert kept is not None
     assert [song.title for song in kept.concerts[0].songs] == ["Corrected"]
-    sources = read_sources(fetched_once.service)
-    assert sources is not None
-    assert sources.concerts["id-4"].version == "v2"
+    versions = read_versions(fetched_once.service)
+    assert versions is not None
+    assert versions.concerts["id-4"] == "v2"
     assert found.changed == 1
 
 
@@ -294,18 +294,37 @@ async def test_a_walk_cut_short_goes_on_from_its_last_page(tmp_path: Path) -> No
     assert not (stores.service.root / "pages").exists()
 
 
-def test_concerts_are_kept_apart_from_where_they_came_from(fetched_once: Stores) -> None:
-    """The concerts file names no service; the links and versions are in the service's own."""
+def test_no_file_kept_names_the_service_or_an_address(fetched_once: Stores) -> None:
+    """The concerts file names no service; the service's own keeps only versions, and the
+    answers converted from are gone."""
     text = (fetched_once.concerts.root / CONCERTS_FILE).read_text()
     assert "setlist" not in text
     assert "versionId" not in text
     found = saved(fetched_once)
     assert found is not None
     assert [song.title for song in found.concerts[0].songs] == ["First Song"]
-    sources = read_sources(fetched_once.service)
-    assert sources is not None
-    assert sources.concerts["id-4"].url.endswith("/2024/4.html")
-    assert (fetched_once.service.root / SOURCES.filename).exists()
+    assert "http" not in (fetched_once.service.root / VERSIONS.filename).read_text()
+    assert sorted(path.name for path in fetched_once.service.root.iterdir()) == [VERSIONS.filename]
+
+
+@respx.mock
+async def test_a_refresh_reads_the_versions_an_earlier_file_kept(fetched_once: Stores) -> None:
+    root = fetched_once.service.root
+    (root / VERSIONS.filename).unlink()
+    old = {
+        "fetched_at": FETCHED_AT.isoformat(),
+        "mbid": MBID,
+        "concerts": {f"id-{n}": {"url": "https://x.test", "version": "v1"} for n in range(1, 5)},
+    }
+    (root / "sources.json").write_text(json.dumps(old))
+    route = respx.get(ROUTE).mock(
+        side_effect=pages(5, [setlist(5), setlist(4)], [setlist(3), setlist(2)], [setlist(1)])
+    )
+    await fetch(fetched_once)
+    # As cheap as with its own file: it stops at the first page with nothing new.
+    assert asked(route) == ["1", "2"]
+    assert not (root / "sources.json").exists()
+    assert (root / VERSIONS.filename).exists()
 
 
 def test_answers_are_converted_once_and_only_for_their_band(tmp_path: Path) -> None:
