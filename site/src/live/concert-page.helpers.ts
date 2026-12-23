@@ -4,7 +4,7 @@ import type { Translate } from "@/i18n/index";
 import { joined, type ListRow } from "@/list/rows";
 import { placeOf } from "@/live/live-page.helpers";
 import type { Concert, ConcertSong } from "@/live/queries";
-import { artistPath, concertPath, concertRef, decoded, songPath } from "@/shared/urls";
+import { artistPath, bandSongPath, concertPath, concertRef, decoded } from "@/shared/urls";
 
 export type ConcertMessage =
   | "concert.set"
@@ -37,13 +37,20 @@ export interface ConcertSet {
   rows: ListRow[];
 }
 
-export function concertSongRow(song: ConcertSong, pages: PageSets, t: SongText): ListRow {
-  const songSlug = song.songSlug && pages.songs.has(song.songSlug) ? song.songSlug : null;
+/** A song as played at a concert, linking its page under the band when it counts. */
+export function concertSongRow(
+  song: ConcertSong,
+  bandSlug: string,
+  pages: PageSets,
+  t: SongText,
+): ListRow {
+  // A tape, or a song nobody named, has no recording and so no page.
+  const songSlug = song.tape ? null : song.songSlug;
   const artistSlug =
     song.cover && song.artistSlug && pages.artists.has(song.artistSlug) ? song.artistSlug : null;
   return {
     key: `song-${song.position}`,
-    href: songSlug ? songPath(songSlug) : undefined,
+    href: songSlug ? bandSongPath(bandSlug, songSlug) : undefined,
     title: song.title || t("concert.unnamed"),
     artists:
       artistSlug && song.artist ? [{ href: artistPath(artistSlug), name: song.artist }] : undefined,
@@ -62,7 +69,12 @@ export function concertSongRow(song: ConcertSong, pages: PageSets, t: SongText):
 
 /** The songs by set, numbered straight through: a set's own name, else "Set 2" or "Encore",
  * the number shown only when there is more than one of its kind. */
-export function concertSets(songs: ConcertSong[], pages: PageSets, t: SongText): ConcertSet[] {
+export function concertSets(
+  songs: ConcertSong[],
+  bandSlug: string,
+  pages: PageSets,
+  t: SongText,
+): ConcertSet[] {
   const parts = new Map<number, ConcertSong[]>();
   for (const song of songs) parts.set(song.setNumber, [...(parts.get(song.setNumber) ?? []), song]);
   const all = [...parts.values()];
@@ -82,7 +94,7 @@ export function concertSets(songs: ConcertSong[], pages: PageSets, t: SongText):
       key: `set-${first.setNumber}`,
       heading: mainSets > 1 || first.encore || first.setName ? heading : "",
       start,
-      rows: part.map((song) => concertSongRow(song, pages, t)),
+      rows: part.map((song) => concertSongRow(song, bandSlug, pages, t)),
     };
     start += part.length;
     return set;
@@ -91,8 +103,13 @@ export function concertSets(songs: ConcertSong[], pages: PageSets, t: SongText):
 
 /** A concert's songs as one list, as it opens in place: each song after the first set says
  * which set it is in. */
-export function concertSongRows(songs: ConcertSong[], pages: Pages, t: SongText): ListRow[] {
-  return concertSets(songs, pageSets(pages), t).flatMap((set, index) =>
+export function concertSongRows(
+  songs: ConcertSong[],
+  bandSlug: string,
+  pages: Pages,
+  t: SongText,
+): ListRow[] {
+  return concertSets(songs, bandSlug, pageSets(pages), t).flatMap((set, index) =>
     set.rows.map((row) => (index > 0 && set.heading ? { ...row, at: set.heading } : row)),
   );
 }
@@ -124,7 +141,7 @@ export function concertPageView({
     tour: concert.tour,
     note: concert.note,
     noSongs: songs.length === 0,
-    sets: concertSets(songs, { songs: new Set(pages.songs), artists: new Set(pages.artists) }, t),
+    sets: concertSets(songs, concert.artistSlug, pageSets(pages), t),
   };
 }
 

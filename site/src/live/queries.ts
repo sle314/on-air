@@ -2,7 +2,7 @@ import { sql } from "drizzle-orm";
 import { cacheLoadedData } from "@/db/cache";
 import { rows } from "@/db/client";
 import type { StatsScope } from "@/db/scope";
-import { inScope } from "@/db/sql";
+import { inScope, SONG_COLUMNS, type SongSummary } from "@/db/sql";
 
 /** A band's concerts, as the series of its artist. */
 export interface LiveSeries {
@@ -191,4 +191,84 @@ export async function concertsPlaying(
           where p.recording = (select t.recording from tracks t where t.id = ${trackId})
       ))
     order by e.aired_on desc, e.day_order desc, e.id desc`);
+}
+
+/** A song as one band played it live, and how. */
+export interface BandSong extends SongSummary {
+  recording: string;
+  plays: number;
+  concerts: number;
+  /** Concerts it was the first counted song of. */
+  opened: number;
+  /** Concerts it was the last counted song of. */
+  closed: number;
+  /** Times it was played in an encore. */
+  encores: number;
+  firstPlayed: string;
+  lastPlayed: string;
+}
+
+/** The song at this address as the band of this series played it; undefined when the band
+ * never did. Tapes and songs nobody named never count, nor open or close a concert. */
+export async function bandSong(seriesId: number, songSlug: string): Promise<BandSong | undefined> {
+  "use cache";
+  cacheLoadedData();
+  const [found] = await rows<BandSong>(sql`
+    with song as (
+        select slug.recording from recording_slugs slug where slug.slug = ${songSlug}
+    ), counted as (
+        select s.event_id, s.position, part.encore, t.recording, e.aired_on
+        from event_songs s
+        join tracks t on t.id = s.track_id
+        join events e on e.id = s.event_id
+        join event_sets part on part.event_id = s.event_id and part.number = s.set_number
+        where e.series_id = ${seriesId} and not s.tape
+          and s.event_id in (
+              select p.event_id from live_plays p where p.recording = (select recording from song)
+          )
+    ), ends as (
+        select event_id, min(position) as first, max(position) as last
+        from counted group by event_id
+    ), mine as (
+        select c.*, c.position = ends.first as opens, c.position = ends.last as closes
+        from counted c join ends using (event_id)
+        where c.recording = (select recording from song)
+    )
+    select
+        ${SONG_COLUMNS}, r.recording,
+        (select count(*)::int from mine) as plays,
+        (select count(distinct event_id)::int from mine) as concerts,
+        (select count(distinct event_id)::int from mine where opens) as opened,
+        (select count(distinct event_id)::int from mine where closes) as closed,
+        (select count(*)::int from mine where encore is not null) as encores,
+        (select min(aired_on)::text from mine) as "firstPlayed",
+        (select max(aired_on)::text from mine) as "lastPlayed"
+    from recordings r
+    join tracks display on display.id = r.track_id
+    where r.recording = (select recording from song) and exists (select from mine)`);
+  return found;
+}
+
+/** The addresses of each band's `limit` most played songs. */
+export async function bandSongAddresses(
+  limit: number,
+): Promise<{ artistSlug: string; songSlug: string }[]> {
+  "use cache";
+  cacheLoadedData();
+  return rows(sql`
+    select ar.slug as "artistSlug", slug.slug as "songSlug"
+    from (
+        select e.series_id, p.recording,
+            row_number() over (
+                partition by e.series_id order by count(*) desc, p.recording
+            ) as place
+        from live_plays p
+        join events e on e.id = p.event_id
+        group by e.series_id, p.recording
+    ) top
+    join series s on s.id = top.series_id
+    join artists ar on ar.id = s.artist_id
+    join recording_slugs slug on slug.recording = top.recording
+    where top.place <= ${limit}
+    order by ar.slug, top.place`);
 }

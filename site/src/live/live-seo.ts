@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { airDate } from "@/i18n/format";
-import type { Concert, LiveSeries } from "@/live/queries";
+import type { BandSong, Concert, LiveSeries } from "@/live/queries";
 import { pageMetadata } from "@/seo/metadata";
-import { artistPath, concertPath } from "@/shared/urls";
+import { artistPath, bandSongPath, concertPath } from "@/shared/urls";
 
 // Concerts are kept locally only, never for search engines.
 export const HIDDEN = { robots: { index: false, follow: false } } satisfies Metadata;
@@ -26,6 +26,20 @@ export async function concertMetadata(concert: Concert): Promise<Metadata> {
     title: t("concert.title", { band: concert.bandName, place }),
     description: t("seo.concert", { band: concert.bandName, place, date: airDate(concert.date) }),
     path: concertPath(concert.artistSlug, concert.id, concert.date, concert.city),
+  });
+  return { ...metadata, ...HIDDEN };
+}
+
+export async function bandSongMetadata(series: LiveSeries, song: BandSong): Promise<Metadata> {
+  const t = await getTranslations();
+  const metadata = await pageMetadata({
+    title: t("bandSong.title", { song: song.title, band: series.name }),
+    description: t("bandSong.description", {
+      song: song.title,
+      band: series.name,
+      plays: song.plays,
+    }),
+    path: bandSongPath(series.artistSlug, song.slug),
   });
   return { ...metadata, ...HIDDEN };
 }

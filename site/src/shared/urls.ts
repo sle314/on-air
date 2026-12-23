@@ -17,6 +17,9 @@ export const songPath = (slug: string) => `/songs/${encodeURIComponent(slug)}`;
 export const artistPath = (slug: string) => `/artists/${encodeURIComponent(slug)}`;
 export const artistRadioPath = (slug: string) => `${artistPath(slug)}/radio`;
 export const artistSongsPath = (slug: string) => `${artistPath(slug)}/songs`;
+/** A song as one band played it live. */
+export const bandSongPath = (artistSlug: string, songSlug: string) =>
+  `${artistSongsPath(artistSlug)}/${encodeURIComponent(songSlug)}`;
 export const livePath = (artistSlug: string) => `${artistPath(artistSlug)}/live`;
 /** A concert's segment: its id, date and city, so the address reads as the concert. */
 export const concertRef = (id: number, date: string, city: string | null) =>

@@ -4,6 +4,8 @@ import { artistShows } from "@/artist/queries";
 import { ANY_SONG, type ChildScope } from "@/db/scope";
 import { childrenOf } from "@/drill/children";
 import {
+  bandSong,
+  bandSongAddresses,
   concertList,
   concertSongs,
   getConcert,
@@ -170,5 +172,59 @@ describe.skipIf(skipWithoutDatabase)("live queries", () => {
     expect(
       await childrenOf({ kind: "artist", id: 1, scope: { series, ...ANY_SONG } }, t, tc),
     ).toBeNull();
+  });
+
+  it("give a song as the band played it: how often, and whether it opened, closed or was an encore", async () => {
+    const series = (await liveSeriesOf(BAND))?.id ?? 0;
+    const slugOf = async (title: string) =>
+      (await songStats({ series })).find((song) => song.title === title)?.slug ?? "";
+    const counts = async (title: string) => {
+      const song = await bandSong(series, await slugOf(title));
+      return (
+        song && {
+          title: song.title,
+          plays: song.plays,
+          concerts: song.concerts,
+          opened: song.opened,
+          closed: song.closed,
+          encores: song.encores,
+          dates: [song.firstPlayed, song.lastPlayed],
+        }
+      );
+    };
+    const day = ["2025-04-12", "2025-04-12"];
+    // The tape before it never opens a concert.
+    expect(await counts("Sample Original")).toEqual({
+      title: "Sample Original",
+      plays: 1,
+      concerts: 1,
+      opened: 1,
+      closed: 0,
+      encores: 0,
+      dates: day,
+    });
+    expect(await counts("Sample Closer")).toEqual({
+      title: "Sample Closer",
+      plays: 1,
+      concerts: 1,
+      opened: 0,
+      closed: 1,
+      encores: 1,
+      dates: day,
+    });
+    expect(await counts("Somebody To Love")).toMatchObject({ opened: 0, closed: 0 });
+    // A song this band never played has no page under it, nor one that does not exist.
+    const nickCave = (await liveSeriesOf("nick-cave-the-bad-seeds"))?.id ?? 0;
+    expect(await bandSong(nickCave, await slugOf("Sample Original"))).toBeUndefined();
+    expect(await bandSong(series, "no-such-song")).toBeUndefined();
+  });
+
+  it("list the addresses of each band's most played songs", async () => {
+    const addresses = await bandSongAddresses(5);
+    expect(addresses.filter((a) => a.artistSlug === BAND)).toHaveLength(3);
+    expect(new Set(addresses.map((a) => a.artistSlug))).toEqual(
+      new Set([BAND, "nick-cave-the-bad-seeds"]),
+    );
+    expect(await bandSongAddresses(1)).toHaveLength(2);
   });
 });

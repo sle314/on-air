@@ -70,14 +70,20 @@ export async function childrenOf(
       };
     }
     case "concert": {
-      if (!(await getConcert(id))) return null;
+      const concert = await getConcert(id);
+      if (!concert) return null;
       const [songs, songPages, artistPages] = await Promise.all([
         concertSongs(id),
         airedSongSlugs(),
         creditedArtistSlugs(),
       ]);
       return {
-        rows: concertSongRows(songs, { songs: songPages, artists: artistPages }, t),
+        rows: concertSongRows(
+          songs,
+          concert.artistSlug,
+          { songs: songPages, artists: artistPages },
+          t,
+        ),
         empty: songs.length === 0 ? t("concert.noSongs") : undefined,
       };
     }

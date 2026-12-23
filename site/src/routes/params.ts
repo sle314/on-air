@@ -1,6 +1,6 @@
 import { mostAiredArtistSlugs } from "@/artist/queries";
 import { newestEpisodeAddresses } from "@/episode/queries";
-import { liveArtistSlugs, newestConcerts } from "@/live/queries";
+import { bandSongAddresses, liveArtistSlugs, newestConcerts } from "@/live/queries";
 import { concertRef, episodeRef } from "@/shared/urls";
 import { listShows } from "@/show/queries";
 import { mostAiredSongSlugs } from "@/song/queries";
@@ -65,5 +65,13 @@ export async function concertParams(): Promise<(RefParams & { concert: string })
       concert: concertRef(concert.id, concert.date, concert.city),
     })),
     { ...NO_REF, concert: "0" },
+  );
+}
+
+export async function bandSongParams(): Promise<(RefParams & { song: string })[]> {
+  const songs = await bandSongAddresses(PRERENDERED);
+  return orPlaceholder(
+    songs.map((song) => ({ ref: song.artistSlug, song: song.songSlug })),
+    { ...NO_REF, song: "0" },
   );
 }

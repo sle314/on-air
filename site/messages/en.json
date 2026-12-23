@@ -395,5 +395,17 @@
     "unnamed": "Unknown song",
     "with": "with {guest}",
     "noSongs": "The songs played at this concert are not known."
+  },
+  "bandSong": {
+    "title": "{song} by {band}, live",
+    "share": "at {under, select, yes {<1%} other {{share, number, percent}}} of concerts with a known setlist",
+    "opened": "opened {count, plural, one {# concert} other {# concerts}}",
+    "closed": "closed {count, plural, one {# concert} other {# concerts}}",
+    "encores": "{count, plural, one {# time} other {# times}} in an encore",
+    "onRadio": "On the radio",
+    "noConcerts": "No concerts between these dates.",
+    "description": "How often and where {band} played {song} live: {plays, plural, one {# time} other {# times}}.",
+    "writtenBy": "A cover of a song by",
+    "concerts": "Played at"
   }
 }

@@ -339,7 +339,11 @@ Besides a page for each show, episode, song and artist, the site has:
   covers marked, each opening to the concerts it was played at) and, when the radio played it
   too, On the radio (`/artists/<slug>/radio`: each show it aired on, opening to its songs and
   their episodes). Each concert has a page at `/artists/<slug>/live/<id>-<date>-<city>`, its
-  songs by set and encore, tape songs and covers marked. Concert data is kept for personal use
+  songs by set and encore, tape songs and covers marked. Every song it played has a page under
+  it, `/artists/<slug>/songs/<song>`, opened from a setlist or the Songs tab: how often and
+  over which years it was played, at what share of the concerts with a known setlist, how many
+  concerts it opened or closed and how often it was an encore, whose song a cover is, a link to
+  the radio's page for the song, and the concerts it was played at. Concert data is kept for personal use
   only, so every page that lists concerts asks search engines not to index it, and none is in
   the sitemap.
 

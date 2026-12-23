@@ -64,11 +64,30 @@ test("a concert lists its songs by set, marking tape and covers, linking pages t
   await expect(songs.getByText("Tape")).toBeVisible();
   await expect(songs.getByText("Unknown song")).toBeVisible();
   await expect(songs.getByRole("heading", { name: "Encore" })).toBeVisible();
-  // The cover joined the radio's recording, which has a page; the band's own songs have none yet.
   await expect(songs.getByRole("link", { name: "Queen" })).toBeVisible();
-  await expect(songs.getByRole("link", { name: "Sample Original" })).toHaveCount(0);
-  await songs.getByRole("link", { name: "Somebody to Love" }).click();
+  // Every counted song opens its page under the band.
+  await songs.getByRole("link", { name: "Sample Original" }).click();
+  await expect(page).toHaveURL(new RegExp(`${BAND}/songs/[^/]+$`));
+  await expect(page.getByRole("heading", { level: 1, name: "Sample Original" })).toBeVisible();
+  await expect(page.getByText("opened 1 concert")).toBeVisible();
+  await expect(page.getByText("A cover of a song by")).toHaveCount(0);
+  await expect(
+    section(page, "Played at").getByRole("link", { name: "Apr 12, 2025" }),
+  ).toBeVisible();
+});
+
+test("a cover's page under the band names whose song it is and links the radio's", async ({
+  page,
+}) => {
+  await page.goto(BAND);
+  await page.getByRole("link", { name: "Apr 12, 2025" }).click();
+  await section(page, "Songs played").getByRole("link", { name: "Somebody to Love" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Somebody To Love" })).toBeVisible();
+  await expect(page.getByText("A cover of a song by")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Queen" })).toBeVisible();
+  await page.getByRole("link", { name: "On the radio" }).click();
+  // The radio's song page, not the band's.
+  await expect(page).toHaveURL(/:\d+\/songs\/[^/]+$/);
 });
 
 test("a band the radio aired too has a tab of its shows, each song opening to its episodes", async ({

@@ -54,6 +54,7 @@ describe("concertSets", () => {
         song(2, { setNumber: 1, encore: 1 }),
         song(3, { setNumber: 2, encore: 2 }),
       ],
+      "the-band",
       NO_PAGES,
       t,
     );
@@ -67,6 +68,7 @@ describe("concertSets", () => {
   it("names numbered sets, a set's own name first", () => {
     const sets = concertSets(
       [song(0), song(1, { setNumber: 1, setName: "Acoustic" }), song(2, { setNumber: 2 })],
+      "the-band",
       NO_PAGES,
       t,
     );
@@ -77,20 +79,21 @@ describe("concertSets", () => {
     ]);
   });
 
-  it("links a song and a cover's artist only to pages that exist", () => {
+  it("links every song to its page under the band, and a cover's artist only when it has a page", () => {
     const [set] = concertSets(
       [
         song(0, { cover: true, artist: "Queen", artistSlug: "queen", songSlug: "somebody" }),
         song(1, { cover: true, artist: "Nobody", artistSlug: "nobody" }),
         song(2),
       ],
+      "the-band",
       { songs: new Set(["somebody"]), artists: new Set(["queen", "the-band"]) },
       t,
     );
     expect(set?.rows).toEqual([
       {
         key: "song-0",
-        href: "/songs/somebody",
+        href: "/artists/the-band/songs/somebody",
         title: "Song 0",
         artists: [{ href: "/artists/queen", name: "Queen" }],
         detail: undefined,
@@ -98,7 +101,7 @@ describe("concertSets", () => {
       },
       {
         key: "song-1",
-        href: undefined,
+        href: "/artists/the-band/songs/song-1",
         title: "Song 1",
         artists: undefined,
         detail: "Nobody",
@@ -107,7 +110,7 @@ describe("concertSets", () => {
       // The band's own song names no artist: the page is the band's.
       {
         key: "song-2",
-        href: undefined,
+        href: "/artists/the-band/songs/song-2",
         title: "Song 2",
         artists: undefined,
         detail: undefined,
@@ -123,9 +126,12 @@ describe("concertSets", () => {
         song(1, { title: "", songSlug: null }),
         song(2, { guest: "Someone", note: "acoustic" }),
       ],
+      "the-band",
       NO_PAGES,
       t,
     );
+    // A tape is never counted, so it has no page.
+    expect(set?.rows[0]?.href).toBeUndefined();
     expect(set?.rows.map((row) => [row.title, row.badge?.text, row.detail])).toEqual([
       ["Intro", "concert.tape", undefined],
       ["concert.unnamed", undefined, undefined],
@@ -138,6 +144,7 @@ describe("concertSongRows", () => {
   it("lists the songs in one go, each after the first set saying which it is in", () => {
     const rows = concertSongRows(
       [song(0), song(1, { setNumber: 1, encore: 1 })],
+      "the-band",
       { songs: [], artists: [] },
       t,
     );

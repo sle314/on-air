@@ -1,11 +1,12 @@
 import { ANY_SONG, type ChildScope } from "@/db/scope";
+import type { SongSummary } from "@/db/sql";
 import { airDate } from "@/i18n/format";
 import type { Translate } from "@/i18n/index";
 import { joined, type ListRow } from "@/list/rows";
 import { type PageSets, type Pages, pageSets } from "@/live/concert-page.helpers";
 import type { LiveSeries } from "@/live/queries";
 import type { DateRange } from "@/shared/date-range";
-import { artistPath, artistSongsPath, songPath } from "@/shared/urls";
+import { artistPath, artistSongsPath, bandSongPath } from "@/shared/urls";
 import type { SongStat } from "@/stats/queries";
 
 export type LiveSongText = Translate<
@@ -25,6 +26,21 @@ export const liveScope = (series: number, range: DateRange): ChildScope => ({
   ...ANY_SONG,
 });
 
+/** Whether a song is the band's own: a song credited to no linked artist is when its credit
+ * is the band's name. */
+export function isOwnSong(song: SongSummary, band: LiveSeries): boolean {
+  return song.artists.length > 0
+    ? song.artists.some((artist) => artist.slug === band.artistSlug)
+    : song.artist === band.name;
+}
+
+/** A song's credited artists that have a page, linked. */
+export function linkedArtists(song: SongSummary, pages: PageSets) {
+  return song.artists
+    .filter((artist) => pages.artists.has(artist.slug))
+    .map((artist) => ({ href: artistPath(artist.slug), name: artist.name }));
+}
+
 /** A song the band played, opening to the concerts it was played at. Its own songs name no
  * artist; a cover names whose song it is. Links go only to pages that exist. */
 export function liveSongRow(
@@ -34,19 +50,11 @@ export function liveSongRow(
   t: LiveSongText,
   scope: ChildScope,
 ): ListRow {
-  // A song credited to no linked artist is the band's own when its credit is the band's name.
-  const own =
-    song.artists.length > 0
-      ? song.artists.some((artist) => artist.slug === band.artistSlug)
-      : song.artist === band.name;
-  const linked = own
-    ? []
-    : song.artists
-        .filter((artist) => pages.artists.has(artist.slug))
-        .map((artist) => ({ href: artistPath(artist.slug), name: artist.name }));
+  const own = isOwnSong(song, band);
+  const linked = own ? [] : linkedArtists(song, pages);
   return {
     key: `song-${song.trackId}`,
-    href: pages.songs.has(song.slug) ? songPath(song.slug) : undefined,
+    href: bandSongPath(band.artistSlug, song.slug),
     title: song.title,
     artists: linked.length > 0 ? linked : undefined,
     detail: joined(
