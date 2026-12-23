@@ -52,3 +52,17 @@ def test_setlists_fails_when_a_fetch_comes_up_short(monkeypatch: pytest.MonkeyPa
     result = runner.invoke(app, ["setlists", "the-invented"], terminal_width=200)
     assert result.exit_code == 1
     assert "said 5 setlists, the pages held 1" in result.output
+
+
+@respx.mock
+def test_setlists_leaves_out_a_band_written_by_hand(
+    bands: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("AUDIO_SCRAPER_SETLISTFM_API_KEY", "key")
+    (bands / "bands" / "the-invented.toml").write_text(
+        f'slug = "the-invented"\nmbid = "{MBID}"\nsync = false\n'
+    )
+    route = respx.get(ROUTE).respond(json=page(1, 1, [setlist(1)]))
+    result = runner.invoke(app, ["setlists"], terminal_width=200)
+    assert result.exit_code == 0, result.output
+    assert not route.called

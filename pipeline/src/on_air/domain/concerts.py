@@ -67,15 +67,41 @@ class BandConcerts(Model):
     """Every concert of a band, newest first."""
 
     band: str
-    mbid: str
-    synced_at: datetime
+    # Set by a sync; a file written by hand may leave them out.
+    mbid: str | None = None
+    synced_at: datetime | None = None
     concerts: tuple[Concert, ...] = ()
 
 
+_BAND_CONCERTS = TypeAdapter(BandConcerts)
+
+
 def concerts_file(slug: str) -> Artifact[BandConcerts]:
-    return Artifact(f"{slug}.json", TypeAdapter(BandConcerts))
+    """A band's synced concerts, which each sync writes over."""
+    return Artifact(f"{slug}.json", _BAND_CONCERTS)
+
+
+def local_concerts_file(slug: str) -> Artifact[BandConcerts]:
+    """A band's concerts written by hand, which no sync touches."""
+    return Artifact(f"{slug}.local.json", _BAND_CONCERTS)
 
 
 def read_concerts(store: JsonStore, slug: str) -> BandConcerts | None:
-    """A band's saved concerts, or None when it was never synced."""
+    """A band's synced concerts, or None when it was never synced."""
     return store.read(concerts_file(slug))
+
+
+def read_band_concerts(store: JsonStore, slug: str) -> BandConcerts | None:
+    """A band's concerts as they load: the synced ones, with those written by hand added and
+    put in place of synced ones of the same id; None when the band has neither."""
+    return with_local(read_concerts(store, slug), store.read(local_concerts_file(slug)))
+
+
+def with_local(synced: BandConcerts | None, local: BandConcerts | None) -> BandConcerts | None:
+    if local is None or synced is None:
+        return synced or local
+    own = {concert.id: concert for concert in local.concerts}
+    kept = [own.pop(concert.id, concert) for concert in synced.concerts]
+    # Stable, so concerts on one date keep their order, those written by hand after.
+    concerts = sorted([*kept, *own.values()], key=lambda concert: concert.date, reverse=True)
+    return synced.model_copy(update={"concerts": tuple(concerts)})

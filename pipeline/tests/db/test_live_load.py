@@ -1,4 +1,4 @@
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 
 import psycopg
 import pytest
@@ -11,7 +11,14 @@ from on_air.answers import Record
 from on_air.config import Settings
 from on_air.db.load import load_all
 from on_air.db.migrate import migrate
-from on_air.domain.concerts import BandConcerts, concerts_file
+from on_air.domain.concerts import (
+    BandConcerts,
+    Concert,
+    ConcertSet,
+    ConcertSong,
+    concerts_file,
+    local_concerts_file,
+)
 from on_air.setlists.answers import Setlist
 from on_air.setlists.convert import concert_of
 from on_air.storage import JsonStore
@@ -216,3 +223,30 @@ def test_loaded_concerts_lose_their_address_and_service_keeping_their_ids(
                 "insert into events (series_id, source, external_id, title, published_at,"
                 " duration_s) select id, 'mixcloud', '/e/', 'E', now(), 60 from series"
             )
+
+
+def test_concerts_written_by_hand_are_added_and_win_over_synced_ones(
+    conn: psycopg.Connection, settings: Settings
+) -> None:
+    save(settings, *two_concerts())
+    corrected = Concert(
+        id="id-1",
+        date=date(2024, 3, 1),
+        sets=(ConcertSet(songs=(ConcertSong(title="Corrected Song"),)),),
+    )
+    added = Concert(
+        id="the-invented-2024-05-01",
+        date=date(2024, 5, 1),
+        sets=(ConcertSet(songs=(ConcertSong(title="First Song"),)),),
+    )
+    JsonStore(settings.concerts_dir).write(
+        local_concerts_file("the-invented"),
+        BandConcerts(band="The Invented", concerts=(corrected, added)),
+    )
+    load_all(conn, settings)
+    assert rows(
+        conn,
+        "select e.external_id, s.title from events e join event_songs s on s.event_id = e.id"
+        " where e.external_id in ('id-1', 'the-invented-2024-05-01') order by 1",
+    ) == [("id-1", "Corrected Song"), ("the-invented-2024-05-01", "First Song")]
+    assert rows(conn, "select count(*) from events where kind = 'concert'") == [(3,)]

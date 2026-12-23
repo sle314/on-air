@@ -9,7 +9,7 @@ from on_air.db.catalog import TrackWriter
 from on_air.db.radio_songs import radio_songs
 from on_air.db.upsert import CITIES, LISTED_EPISODES, SHOWS, TOURS, VENUES, upsert, upsert_many
 from on_air.domain.bands import Band
-from on_air.domain.concerts import BandConcerts, Concert, read_concerts
+from on_air.domain.concerts import BandConcerts, Concert, read_band_concerts
 from on_air.domain.models import Track
 from on_air.domain.text import name_key
 from on_air.setlists.matching import RadioSongs
@@ -83,7 +83,7 @@ def load_bands(
     summary = LiveSummary()
     for path in sorted(settings.bands_dir.glob("*.toml")):
         band = Band.load(path)
-        saved = read_concerts(JsonStore(settings.concerts_dir), band.slug)
+        saved = read_band_concerts(JsonStore(settings.concerts_dir), band.slug)
         if saved is None:
             summary.unfetched.append(band.slug)
             continue

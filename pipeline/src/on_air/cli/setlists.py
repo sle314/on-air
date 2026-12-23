@@ -15,7 +15,7 @@ from on_air.cli.runtime import configure_logging, console
 from on_air.config import Settings
 from on_air.db.radio_songs import radio_songs
 from on_air.domain.bands import Band
-from on_air.domain.concerts import concerts_file, read_concerts
+from on_air.domain.concerts import concerts_file, read_band_concerts
 from on_air.setlists.budget import BudgetSpentError, DailyBudget
 from on_air.setlists.client import SetlistFm, create_setlistfm_client
 from on_air.setlists.fetch import (
@@ -54,8 +54,9 @@ def setlists_command(
     ] = False,
 ) -> None:
     """Sync the concerts of the bands in bands/ from setlist.fm into data/concerts, one plain
-    file per band. Needs a setlist.fm API key in .env; never sends more than
-    SETLISTFM_DAILY_BUDGET requests in any 24 hours."""
+    file per band; bands with `sync = false`, and concerts written by hand in
+    data/concerts/<band>.local.json, are left as they are. Needs a setlist.fm API key in .env;
+    never sends more than SETLISTFM_DAILY_BUDGET requests in any 24 hours."""
     settings = Settings()
     paths = [settings.band_file(slug)] if slug else sorted(settings.bands_dir.glob("*.toml"))
     bands = [Band.load(path) for path in paths]
@@ -72,7 +73,8 @@ def setlists_command(
     budget = DailyBudget(JsonStore(settings.setlists_dir), settings.setlistfm_daily_budget)
     configure_logging()
 
-    done = asyncio.run(_sync(settings, bands, api_key.get_secret_value(), budget, full=full))
+    synced = [band for band in bands if band.sync]
+    done = asyncio.run(_sync(settings, synced, api_key.get_secret_value(), budget, full=full))
     console.print(done.table)
     console.print(f"setlist.fm requests in the last 24 hours: {budget.used} of {budget.limit}.")
     for message in done.failed:
@@ -144,7 +146,7 @@ def _report(settings: Settings, bands: list[Band]) -> None:
         radio = RadioSongs(radio_songs(conn))
     missing = []
     for band in bands:
-        saved = read_concerts(JsonStore(settings.concerts_dir), band.slug)
+        saved = read_band_concerts(JsonStore(settings.concerts_dir), band.slug)
         if saved is None:
             missing.append(band.slug)
             continue

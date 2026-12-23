@@ -194,6 +194,12 @@ set has its name, which encore it is if any, and its songs in order, each with i
 song it is when a cover, whether it played from tape, a guest and a note. Anything written in
 this format loads the same way, wherever it came from.
 
+Concerts written by hand go in `pipeline/data/concerts/<band>.local.json`, in the same format
+(`mbid` and `synced_at` may be left out), which no sync touches. A load adds its concerts to the
+synced ones, and one with the id of a synced concert takes its place, so a correction outlives
+every sync. Concert ids must differ across all bands (say `<band>-<date>`). A band whose concerts
+are all written by hand sets `sync = false` in its band file, and the sync leaves it out.
+
 The sync needs the service's API key in `pipeline/.env` (see `.env.example`) and never sends more
 than `AUDIO_SCRAPER_SETLISTFM_DAILY_BUDGET` requests (1,400) in any 24 hours, counted in
 `pipeline/data/setlists/`. Besides the concerts it keeps only each listing's version, in
