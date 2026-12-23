@@ -1264,6 +1264,17 @@ def test_a_load_never_migrates_a_hosted_database(
     assert loaded.exit_code == 0, loaded.output
 
 
+@pytest.mark.usefixtures("load_env")
+def test_code_older_than_the_database_neither_migrates_nor_loads(database_url: str) -> None:
+    assert CliRunner().invoke(app, ["migrate"]).exit_code == 0
+    with psycopg.connect(database_url, autocommit=True) as conn:
+        conn.execute("insert into schema_migrations (name) values ('9999_from_newer_code.sql')")
+    for command in (["migrate"], ["load", "--offline"]):
+        refused = CliRunner().invoke(app, command)
+        assert refused.exit_code == 1, refused.output
+        assert "migrated by newer code (9999_from_newer_code.sql)" in refused.output
+
+
 @pytest.mark.parametrize(
     ("host", "address", "local"),
     [

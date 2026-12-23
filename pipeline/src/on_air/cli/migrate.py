@@ -5,7 +5,7 @@ import typer
 from on_air.cli.runtime import configure_logging, console
 from on_air.config import Settings
 from on_air.db.lock import LoadLockBusyError, load_connection
-from on_air.db.migrate import migrate
+from on_air.db.migrate import NewerDatabaseError, migrate
 
 # Run before a deploy: better to fail and say why than to wait out a long load unseen.
 LOAD_WAIT = timedelta(minutes=5)
@@ -23,7 +23,17 @@ def migrate_command() -> None:
             " it has finished.[/red]"
         )
         raise typer.Exit(1) from None
+    except NewerDatabaseError as error:
+        console.print(newer_database_message(error))
+        raise typer.Exit(1) from None
     if applied:
         console.print(f"Applied migrations: {', '.join(applied)}")
     else:
         console.print("No migrations to apply.")
+
+
+def newer_database_message(error: NewerDatabaseError) -> str:
+    return (
+        f"[red]This database was migrated by newer code ({', '.join(error.names)}). Update"
+        " this checkout before using it.[/red]"
+    )

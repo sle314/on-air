@@ -4,12 +4,13 @@ from typing import Annotated
 import typer
 from rich.table import Table
 
+from on_air.cli.migrate import newer_database_message
 from on_air.cli.runtime import configure_logging, console
 from on_air.config import Settings
 from on_air.db.changes import EpisodeChange, LoadChanges
 from on_air.db.load import load_all
 from on_air.db.lock import load_connection
-from on_air.db.migrate import is_local, migrate, pending
+from on_air.db.migrate import NewerDatabaseError, is_local, migrate, pending
 from on_air.locks import file_lock
 from on_air.services.catalog import catalog_and_facts
 from on_air.services.site import refresh_site
@@ -38,9 +39,13 @@ def load_command(
     database_url = settings.database_url.get_secret_value()
     # Migrated before the fetching, which can take many minutes, so a site already expecting
     # the new schema never meets the old one meanwhile.
-    with load_connection(database_url) as conn:
-        local = is_local(conn)
-        migrations = migrate(conn) if local else pending(conn)
+    try:
+        with load_connection(database_url) as conn:
+            local = is_local(conn)
+            migrations = migrate(conn) if local else pending(conn)
+    except NewerDatabaseError as error:
+        console.print(newer_database_message(error))
+        raise typer.Exit(1) from None
     # A hosted database is migrated only by the deploy, once the migration has passed its checks.
     if migrations and not local:
         console.print(

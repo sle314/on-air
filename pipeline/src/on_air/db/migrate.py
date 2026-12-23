@@ -19,17 +19,27 @@ def is_local_address(host: str, address: str) -> bool:
     return (host.startswith("/") or host in LOCAL_HOSTS) and address in LOCAL_ADDRESSES
 
 
+class NewerDatabaseError(Exception):
+    """The database holds migrations this code doesn't have: it was migrated by newer code."""
+
+    def __init__(self, names: list[str]) -> None:
+        super().__init__(", ".join(names))
+        self.names = names
+
+
 def pending(conn: Connection) -> list[str]:
-    """The numbered SQL files not applied yet, in the order they apply."""
-    applied = conn.execute("select to_regclass('schema_migrations') is not null").fetchone()
+    """The numbered SQL files not applied yet, in the order they apply. Refuses a database
+    migrated past this code, which would otherwise look up to date to it."""
+    exists = conn.execute("select to_regclass('schema_migrations') is not null").fetchone()
     done = (
         {name for (name,) in conn.execute("select name from schema_migrations")}
-        if applied and applied[0]
+        if exists and exists[0]
         else set()
     )
-    return sorted(
-        s.name for s in MIGRATIONS.iterdir() if s.name.endswith(".sql") and s.name not in done
-    )
+    ours = {s.name for s in MIGRATIONS.iterdir() if s.name.endswith(".sql")}
+    if newer := sorted(done - ours):
+        raise NewerDatabaseError(newer)
+    return sorted(ours - done)
 
 
 def migrate(conn: Connection) -> list[str]:
