@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import type { Children } from "@/drill/children";
-import { FIRST_CHILDREN, openedView } from "@/drill/drill-list.helpers";
+import { childLimit, openedView } from "@/drill/drill-list.helpers";
 import {
   DisclosureButton,
   DisclosureChevron,
@@ -135,7 +135,14 @@ function DrillRow({
         <DrillPanel id={panelId} busy={loading} nested={nested}>
           {loading && <SkeletonGrid rows={3} variant="line" paddedY />}
           {failed && <LoadFailed onRetry={retry} takeFocus={retryTakesFocus} />}
-          {opened && <Opened result={opened} above={openedAbove} under={row.title} />}
+          {opened && (
+            <Opened
+              result={opened}
+              above={openedAbove}
+              under={row.title}
+              limit={childLimit(node.kind)}
+            />
+          )}
         </DrillPanel>
       )}
     </li>
@@ -146,24 +153,19 @@ function Opened({
   result,
   above,
   under,
+  limit,
 }: {
   result: Children;
   above: readonly NodeKind[];
   under: string;
+  limit: number | undefined;
 }) {
   const { note, rows, empty } = openedView(result);
   return (
     <>
       {note && <OpenedNote>{note}</OpenedNote>}
       {rows ? (
-        <DrillList
-          rows={rows}
-          numbered={false}
-          above={above}
-          nested
-          limit={FIRST_CHILDREN}
-          under={under}
-        />
+        <DrillList rows={rows} numbered={false} above={above} nested limit={limit} under={under} />
       ) : (
         empty && <OpenedNote>{empty}</OpenedNote>
       )}

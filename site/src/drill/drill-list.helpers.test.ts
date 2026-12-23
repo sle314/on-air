@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  childLimit,
   drillListView,
+  FIRST_CHILDREN,
   openableNode,
   openedView,
   rowControlSelector,
@@ -74,5 +76,14 @@ describe("openedView", () => {
       rows: null,
       empty: "No songs",
     });
+  });
+});
+
+describe("childLimit", () => {
+  it("shows a playlist whole and cuts other lists short", () => {
+    expect(childLimit("episode")).toBeUndefined();
+    expect(childLimit("concert")).toBeUndefined();
+    expect(childLimit("artist")).toBe(FIRST_CHILDREN);
+    expect(childLimit("song")).toBe(FIRST_CHILDREN);
   });
 });

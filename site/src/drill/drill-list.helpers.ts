@@ -4,6 +4,10 @@ import { type ListRow, type NodeKind, opensUnder } from "@/list/rows";
 /** How many rows an opened row shows before offering the rest. */
 export const FIRST_CHILDREN = 20;
 
+/** An episode's or concert's songs are a playlist, read whole; other lists can run long. */
+export const childLimit = (kind: NodeKind): number | undefined =>
+  kind === "episode" || kind === "concert" ? undefined : FIRST_CHILDREN;
+
 /** What a row opens to, unless that would open back to a kind already shown above it. */
 export const openableNode = (row: ListRow, above: readonly NodeKind[]) =>
   row.node && opensUnder(row.node.kind, above) ? row.node : undefined;
