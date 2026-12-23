@@ -55,7 +55,7 @@ export default async function ArtistRadioPage({ params }: Props) {
   const parts = await Promise.all(
     shows.map(async (show) => ({
       show,
-      songs: await artistSongs(hub.radio.id, { show: show.id }),
+      songs: await artistSongs(hub.radio.id, { series: show.id }),
     })),
   );
   const view = artistRadioPageView(parts, t);

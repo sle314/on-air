@@ -11,6 +11,7 @@ import {
   liveSeriesOf,
   newestConcerts,
 } from "@/live/queries";
+import { artistStats, songStats } from "@/stats/queries";
 import { skipWithoutDatabase } from "@/testing/db";
 import { sampleArtistIds, sampleShowId } from "@/testing/sample";
 import messages from "../../messages/en.json";
@@ -122,6 +123,27 @@ describe.skipIf(skipWithoutDatabase)("live queries", () => {
     const queen = (await sampleArtistIds())("queen");
     expect(await artistShows(queen)).toEqual([
       expect.objectContaining({ id: await sampleShowId(), slug: "sample-show" }),
+    ]);
+  });
+
+  it("count a band's concerts in a scope of its series, a cover as the radio's song", async () => {
+    const series = (await liveSeriesOf(BAND))?.id ?? 0;
+    const songs = await songStats({ series });
+    expect(
+      songs.map(({ title, artist, plays, episodes }) => ({ title, artist, plays, episodes })),
+    ).toEqual(
+      expect.arrayContaining([
+        { title: "Sample Original", artist: "The Sample Band", plays: 1, episodes: 1 },
+        { title: "Somebody To Love", artist: "Queen", plays: 1, episodes: 1 },
+        { title: "Sample Closer", artist: "The Sample Band", plays: 1, episodes: 1 },
+      ]),
+    );
+    // Tapes and songs nobody named are never counted.
+    expect(songs).toHaveLength(3);
+    expect(songs.every((song) => song.lastAired === "2025-04-12")).toBe(true);
+    expect((await artistStats({ series })).map((artist) => artist.name).sort()).toEqual([
+      "Queen",
+      "The Sample Band",
     ]);
   });
 });

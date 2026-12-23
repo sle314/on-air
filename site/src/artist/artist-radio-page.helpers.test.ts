@@ -53,7 +53,7 @@ describe("artistRadioPageView", () => {
     expect(view.shows[0]?.rows[0]?.node).toEqual({
       kind: "song",
       id: 9,
-      scope: expect.objectContaining({ show: 1 }),
+      scope: expect.objectContaining({ series: 1 }),
     });
   });
 

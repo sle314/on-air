@@ -31,12 +31,12 @@ export async function childrenOf(
   t: Translate<ChildMessage>,
 ): Promise<Children | null> {
   const { id } = request;
-  const { show } = request.scope;
+  const { series: show } = request.scope;
   if (show !== undefined && !(await getShowById(show))) return null;
   const scope = await countedChildScope(request.scope);
   // Only these reach the SQL; the song filters apply afterwards, so they stay out of its cache.
   const episodeScope = {
-    show: scope.show,
+    series: scope.series,
     from: scope.from,
     to: scope.to,
     episodes: scope.episodes,
@@ -89,10 +89,10 @@ const isPicked = (song: ArtistSong, { creditedWith, track }: PickedSongs) =>
 /** The scope as the stats page counts it, so picked ids that aren't the show's episodes, and
  * ranges holding the same episodes, can't each make a cache entry of their own. */
 async function countedChildScope(scope: ChildScope): Promise<ChildScope> {
-  const { show, from, to, episodes } = scope;
-  if (show === undefined || (from === undefined && to === undefined && episodes === undefined)) {
+  const { series, from, to, episodes } = scope;
+  if (series === undefined || (from === undefined && to === undefined && episodes === undefined)) {
     return scope;
   }
-  const { counted } = await countedScope(show, from, to, episodes);
+  const { counted } = await countedScope(series, from, to, episodes);
   return { ...scope, from: counted.from, to: counted.to, episodes: counted.episodes };
 }

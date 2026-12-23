@@ -22,7 +22,7 @@ describe.skipIf(skipWithoutDatabase)("artists", () => {
   it("gives an artist credited only on a recording's other copy its plays, as the show page does", async () => {
     const leon = await getArtist(artistId("leon-bridges"));
     expect(leon).toMatchObject({ plays: 2, songs: 1, episodes: 1, firstAired: "2025-12-05" });
-    const onShowPage = (await artistStats({ show })).find((a) => a.name === "Leon Bridges");
+    const onShowPage = (await artistStats({ series: show })).find((a) => a.name === "Leon Bridges");
     expect(onShowPage?.plays).toBe(leon?.plays);
   });
 

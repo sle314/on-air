@@ -30,10 +30,10 @@ describe.skipIf(skipWithoutDatabase)("children of a row", () => {
   });
 
   const open = (kind: "artist" | "song" | "episode", id: number, show?: number) =>
-    childrenOf({ kind, id, scope: { show, ...ANY_SONG } }, t);
+    childrenOf({ kind, id, scope: { series: show, ...ANY_SONG } }, t);
   const queenIn = (scope: Partial<ChildScope>) =>
     childrenOf(
-      { kind: "artist", id: artistId("queen"), scope: { show: showId, ...ANY_SONG, ...scope } },
+      { kind: "artist", id: artistId("queen"), scope: { series: showId, ...ANY_SONG, ...scope } },
       t,
     );
 
@@ -55,7 +55,7 @@ describe.skipIf(skipWithoutDatabase)("children of a row", () => {
     expect(onShow?.rows[0]?.node).toEqual({
       kind: "song",
       id: expect.any(Number),
-      scope: { show: showId, ...ANY_SONG },
+      scope: { series: showId, ...ANY_SONG },
     });
     expect(onShow?.rows[0]?.image).toMatch(/^https:/);
     expect(onShow?.rows[0]?.artists).toEqual([
@@ -78,7 +78,7 @@ describe.skipIf(skipWithoutDatabase)("children of a row", () => {
     expect(onShow?.rows[0]?.node).toEqual({
       kind: "episode",
       id: expect.any(Number),
-      scope: { show: showId, ...ANY_SONG },
+      scope: { series: showId, ...ANY_SONG },
     });
   });
 
@@ -92,7 +92,7 @@ describe.skipIf(skipWithoutDatabase)("children of a row", () => {
     expect(incomplete?.rows[1]?.node).toEqual({
       kind: "song",
       id: expect.any(Number),
-      scope: { show: showId, ...ANY_SONG },
+      scope: { series: showId, ...ANY_SONG },
     });
     expect(incomplete?.rows[1]).toMatchObject({
       image: expect.stringMatching(/^https:/),
@@ -121,7 +121,7 @@ describe.skipIf(skipWithoutDatabase)("children of a row", () => {
     expect(titles(all)).toEqual(["Somebody To Love", "Somebody To Love (Live)"]);
     const rock = await queenIn({ genres: ["Rock"] });
     expect(titles(rock)).toEqual(titles(all));
-    expect(rock?.rows[0]?.node?.scope).toEqual({ show: showId, ...ANY_SONG, genres: ["Rock"] });
+    expect(rock?.rows[0]?.node?.scope).toEqual({ series: showId, ...ANY_SONG, genres: ["Rock"] });
     expect((await queenIn({ genres: ["Jazz"] }))?.rows).toEqual([]);
     expect((await queenIn({ from: "2099-01-01" }))?.rows).toEqual([]);
     // The live take has no known release year, so any year range leaves it out.

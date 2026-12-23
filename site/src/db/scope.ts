@@ -1,6 +1,7 @@
-/** Which episodes stats count: any mix of one show, an air date range and picked episodes. */
+/** Which events stats count: any mix of one series (a radio show's episodes, or a band's
+ * concerts), an air date range and picked events. Without a series, every radio episode. */
 export interface StatsScope {
-  show?: number;
+  series?: number;
   /** First and last air day counted, as "2026-01-31". */
   from?: string;
   to?: string;

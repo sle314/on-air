@@ -20,11 +20,11 @@ export async function countedScope(
   to: string | undefined,
   picked: readonly number[] | null | undefined,
 ): Promise<CountedScope> {
-  const inRange = await scopeEpisodes({ show, from, to });
+  const inRange = await scopeEpisodes({ series: show, from, to });
   const inRangeIds = new Set(inRange.map((episode) => episode.id));
   const stillPicked = picked?.filter((id) => inRangeIds.has(id)) ?? [];
   const episodes = stillPicked.length > 0 ? stillPicked : null;
-  const range = { show, ...snapped(inRange, from, to) };
+  const range = { series: show, ...snapped(inRange, from, to) };
   return { inRange, episodes, counted: episodes ? { ...range, episodes } : range };
 }
 

@@ -43,7 +43,7 @@ describe("songRow", () => {
       detail: "last Jan 9, 2026",
       count: "2 plays",
       image: song.coverUrl,
-      node: { kind: "song", id: 7, scope: { show: 3 } },
+      node: { kind: "song", id: 7, scope: { series: 3 } },
     });
   });
 

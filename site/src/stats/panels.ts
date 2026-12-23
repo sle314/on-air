@@ -123,7 +123,7 @@ export async function panelRows(
     }
     case "month": {
       if (focus) return null;
-      const firstEver = firstAirings(await songStats({ show: show.id }));
+      const firstEver = firstAirings(await songStats({ series: show.id }));
       return input.songs
         .filter(
           (song) =>

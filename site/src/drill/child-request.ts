@@ -32,13 +32,16 @@ export function parseChildRequest(
 
 /** The address `parseChildRequest` reads a row's children request from. */
 export function childrenUrl({ kind, id, scope }: NonNullable<ListRow["node"]>): string {
-  return withQuery(`/api/children/${kind}/${id}`, scope ? scopeParams(scope) : "");
+  return withQuery(`/api/children/${kind}/${id}`, scope ? scopeParams(addressed(scope)) : "");
 }
 
-function scopeOf(search: URLSearchParams, show: number | undefined): ChildScope {
+/** Addresses name the series `show`, as the stats page's do. */
+const addressed = ({ series, ...scope }: ChildScope) => ({ ...scope, show: series });
+
+function scopeOf(search: URLSearchParams, series: number | undefined): ChildScope {
   const query = parseStatsQuery(searchParamsOf(search));
   return {
-    show,
+    series,
     from: query.from ?? undefined,
     to: query.to ?? undefined,
     episodes: query.episodes ?? undefined,

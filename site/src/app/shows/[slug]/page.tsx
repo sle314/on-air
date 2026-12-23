@@ -39,8 +39,8 @@ export default async function ShowPage({ params, searchParams }: Props) {
   if (!show) notFound();
   const t = await getTranslations();
   const [songs, artists, episodes] = await Promise.all([
-    songStats({ show: show.id }),
-    artistStats({ show: show.id }),
+    songStats({ series: show.id }),
+    artistStats({ series: show.id }),
     showEpisodeList(show.id),
   ]);
   const view = showPageView({ show, songs, artists, episodes, t });

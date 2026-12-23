@@ -25,7 +25,7 @@ describe.skipIf(skipWithoutDatabase)("highlights panels", () => {
   let artistId = notLoaded<number>();
 
   beforeAll(async () => {
-    const songs = await songStats({ show: await sampleShowId() });
+    const songs = await songStats({ series: await sampleShowId() });
     rec = (song) => {
       const found = songs.find((each) => `${each.artist} / ${each.title}` === song);
       if (!found) throw new Error(`no song "${song}" on the sample show`);
@@ -112,7 +112,7 @@ describe.skipIf(skipWithoutDatabase)("highlights panels", () => {
       "Somebody To Love · Queen · 50 yrs",
       "Ne lomite mi bagrenje · Đorđe Balašević · 41 yrs",
     ]);
-    const latest = (await scopeEpisodes({ show: await sampleShowId() }))[0]?.id ?? 0;
+    const latest = (await scopeEpisodes({ series: await sampleShowId() }))[0]?.id ?? 0;
     expect(texts(await rows({ panel: "spread", id: latest, of: "years" }))).toEqual([
       "Somebody To Love · Queen · 1976",
       "Кукавица · Цеца · 2006",

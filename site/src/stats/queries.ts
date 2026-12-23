@@ -39,14 +39,22 @@ export interface ArtistStat extends ArtistSummary {
   lastAired: string;
 }
 
+/** The events a scope counts: its series' radio episodes once analysed, or its concerts
+ * with a known song; without a series, every counted radio episode. */
+const countedIn = (scope: StatsScope) => sql`
+    select e.id from events e
+    where e.id in (
+        select c.id from counted_events c
+        where ${scope.series === undefined ? sql`c.kind = 'radio'` : sql`true`}
+    ) and ${inScope(scope)}`;
+
 /** Keeps the plays `a`, radio and live, to a scope's events; `a.ord` orders an event's plays
  * either way. A join on the event can't reach inside the view, which would then be built for
  * every play in the database; this filter can. */
-const airingsIn = (scope: StatsScope) =>
-  sql`a.event_id = any(array(select e.id from radio_events e where ${inScope(scope)}))`;
+const airingsIn = (scope: StatsScope) => sql`a.event_id = any(array(${countedIn(scope)}))`;
 
 /** Each play `a` with its event `e`, for the event's columns. */
-const WITH_EPISODE = sql`from plays a join radio_events e on e.id = a.event_id`;
+const WITH_EPISODE = sql`from plays a join events e on e.id = a.event_id`;
 
 /** Each song once per episode of the scope it aired in. */
 const airedOnce = (scope: StatsScope) => sql`aired as (
@@ -275,8 +283,7 @@ export async function neighbours(
             lead(a.recording) over running as after
         from plays a
         where a.event_id = any(array(
-            select e.id from radio_events e
-            where ${inScope(scope)}
+            ${countedIn(scope)}
               and e.id in (select event_id from plays where recording = ${recording})
         ))
         window running as (partition by a.event_id order by a.ord, a.recording)

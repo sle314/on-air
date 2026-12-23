@@ -57,7 +57,7 @@ export async function Highlights({
     getTranslations("countries"),
     episodeLinks(scope),
     episodeEnds(scope),
-    songStats({ show: scope.show }),
+    songStats({ series: scope.series }),
   ]);
   const view = highlightsView({
     songs,

@@ -23,7 +23,9 @@ describe.skipIf(skipWithoutDatabase)("stats for a scope", () => {
     Object.fromEntries((await songStats(scope)).map((song) => [song.title, song.plays]));
   /** The recording of the song with this "Artist / Title". */
   const recordingOf = async (song: string) => {
-    const found = (await songStats({ show })).find((s) => `${s.artist} / ${s.title}` === song);
+    const found = (await songStats({ series: show })).find(
+      (s) => `${s.artist} / ${s.title}` === song,
+    );
     if (!found) throw new Error(`no song "${song}" on the sample show`);
     return found.recording;
   };
@@ -34,7 +36,7 @@ describe.skipIf(skipWithoutDatabase)("stats for a scope", () => {
   });
 
   it("counts only the analysed episodes aired in a range, newest first", async () => {
-    const range = { show, from: "2026-01-01", to: "2026-12-31" };
+    const range = { series: show, from: "2026-01-01", to: "2026-12-31" };
     expect((await scopeEpisodes(range)).map((episode) => episode.airDate)).toEqual([
       "2026-02-13",
       "2026-02-06",
@@ -53,12 +55,12 @@ describe.skipIf(skipWithoutDatabase)("stats for a scope", () => {
   it("counts every show, and guest mixes, when no show is given", async () => {
     const aretha = async (scope: Parameters<typeof songStats>[0]) =>
       (await songStats(scope)).find((song) => song.artist === "Aretha Franklin")?.plays;
-    expect(await aretha({ show })).toBe(1);
+    expect(await aretha({ series: show })).toBe(1);
     expect(await aretha({})).toBe(2);
   });
 
   it("gives song and artist rows their countries and images, and songs their dates", async () => {
-    const songs = await songStats({ show });
+    const songs = await songStats({ series: show });
     expect(songs.find((song) => song.title === "Red Right Hand")).toMatchObject({
       firstAired: "2025-11-07",
       lastAired: "2026-02-13",
@@ -71,7 +73,7 @@ describe.skipIf(skipWithoutDatabase)("stats for a scope", () => {
     expect(countries("Ne lomite mi bagrenje")).toEqual(["RS", "YU"]);
     expect(countries("Texas Sun")).toEqual(["US"]);
     expect(countries("Red Right Hand")).toEqual([]);
-    const artists = await artistStats({ show });
+    const artists = await artistStats({ series: show });
     const country = (name: string) => artists.find((artist) => artist.name === name)?.countries;
     expect(country("Đorđe Balašević")).toEqual(["RS", "YU"]);
     expect(country("Queen")).toEqual(["GB"]);
@@ -87,8 +89,8 @@ describe.skipIf(skipWithoutDatabase)("stats for a scope", () => {
   });
 
   it("counts only picked episodes, and nothing when none is picked", async () => {
-    const [january] = await scopeEpisodes({ show, from: "2026-01-09", to: "2026-01-09" });
-    const picked = { show, episodes: [january?.id ?? 0] };
+    const [january] = await scopeEpisodes({ series: show, from: "2026-01-09", to: "2026-01-09" });
+    const picked = { series: show, episodes: [january?.id ?? 0] };
     expect(Object.keys(await plays(picked)).sort()).toEqual([
       "Somebody To Love (Live)",
       "Кукавица",
@@ -98,9 +100,9 @@ describe.skipIf(skipWithoutDatabase)("stats for a scope", () => {
 
   it("counts nothing for picks the rest of the scope leaves out", async () => {
     for (const leftOut of [
-      { show, from: "2026-01-01", episodes: [episodeId("2025-11-07")] },
-      { show, episodes: [await sampleGuestMixId()] },
-      { show, episodes: [episodeId("2026-01-16")] },
+      { series: show, from: "2026-01-01", episodes: [episodeId("2025-11-07")] },
+      { series: show, episodes: [await sampleGuestMixId()] },
+      { series: show, episodes: [episodeId("2026-01-16")] },
     ]) {
       expect(await songStats(leftOut)).toEqual([]);
       expect(await scopeEpisodes(leftOut)).toEqual([]);
@@ -112,48 +114,48 @@ describe.skipIf(skipWithoutDatabase)("stats for a scope", () => {
     const queen = await recordingOf("Queen / Somebody To Love");
     const cave = await recordingOf("Nick Cave & The Bad Seeds / Red Right Hand");
     const pair = { first: queen, second: cave, episodes: 2 };
-    expect(await playedTogether({ show }, null, 10)).toEqual([pair]);
-    expect(await playedTogether({ show }, null, 0)).toEqual([]);
-    expect(await playedTogether({ show, episodes: [] }, null, 10)).toEqual([]);
+    expect(await playedTogether({ series: show }, null, 10)).toEqual([pair]);
+    expect(await playedTogether({ series: show }, null, 0)).toEqual([]);
+    expect(await playedTogether({ series: show, episodes: [] }, null, 10)).toEqual([]);
     // Pairs are kept to the given songs before the limit, not after it.
-    expect(await playedTogether({ show }, [queen, cave], 1)).toEqual([pair]);
-    expect(await playedTogether({ show }, [queen], 10)).toEqual([]);
-    expect(await playedTogether({ show }, [], 10)).toEqual([]);
+    expect(await playedTogether({ series: show }, [queen, cave], 1)).toEqual([pair]);
+    expect(await playedTogether({ series: show }, [queen], 10)).toEqual([]);
+    expect(await playedTogether({ series: show }, [], 10)).toEqual([]);
   });
 
   it("pairs songs aired one straight after the other in more than one episode, in that order", async () => {
     const queen = await recordingOf("Queen / Somebody To Love");
     const cave = await recordingOf("Nick Cave & The Bad Seeds / Red Right Hand");
     const turn = { first: queen, second: cave, episodes: 2 };
-    expect(await airedInTurn({ show }, null, 10)).toEqual([turn]);
-    expect(await airedInTurn({ show }, null, 0)).toEqual([]);
-    expect(await airedInTurn({ show, episodes: [] }, null, 10)).toEqual([]);
-    expect(await airedInTurn({ show }, [queen, cave], 10)).toEqual([turn]);
-    expect(await airedInTurn({ show }, [cave], 10)).toEqual([]);
-    expect(await airedInTurn({ show }, [], 10)).toEqual([]);
+    expect(await airedInTurn({ series: show }, null, 10)).toEqual([turn]);
+    expect(await airedInTurn({ series: show }, null, 0)).toEqual([]);
+    expect(await airedInTurn({ series: show, episodes: [] }, null, 10)).toEqual([]);
+    expect(await airedInTurn({ series: show }, [queen, cave], 10)).toEqual([turn]);
+    expect(await airedInTurn({ series: show }, [cave], 10)).toEqual([]);
+    expect(await airedInTurn({ series: show }, [], 10)).toEqual([]);
     const both = [
       { episode: episodeId("2025-11-07"), count: 1 },
       { episode: episodeId("2026-02-13"), count: 1 },
     ].toSorted((a, b) => a.episode - b.episode);
-    expect(await turnEpisodes({ show }, queen, cave)).toEqual(both);
-    expect(await turnEpisodes({ show }, cave, queen)).toEqual([]);
-    expect(await turnEpisodes({ show, from: "2026-01-01" }, queen, cave)).toEqual([
+    expect(await turnEpisodes({ series: show }, queen, cave)).toEqual(both);
+    expect(await turnEpisodes({ series: show }, cave, queen)).toEqual([]);
+    expect(await turnEpisodes({ series: show, from: "2026-01-01" }, queen, cave)).toEqual([
       { episode: episodeId("2026-02-13"), count: 1 },
     ]);
   });
 
   it("tells what aired with one song: by year, right before and after, and alongside", async () => {
-    const songs = await songStats({ show });
+    const songs = await songStats({ series: show });
     const named = new Map(songs.map((song) => [song.recording, `${song.title} – ${song.artist}`]));
     const name = (found: { recording: string; count: number }[]) =>
       found.map(({ recording, count }) => [named.get(recording), count]);
     const hand = songs.find((song) => song.title === "Red Right Hand")?.recording ?? "";
 
-    expect(await airingsByYear({ show }, [hand])).toEqual([
+    expect(await airingsByYear({ series: show }, [hand])).toEqual([
       { year: 2025, count: 2 },
       { year: 2026, count: 1 },
     ]);
-    const around = await neighbours({ show }, hand, null, 10);
+    const around = await neighbours({ series: show }, hand, null, 10);
     expect(name(around.before)).toEqual([
       ["Somebody To Love – Queen", 2],
       ["Texas Sun – Khruangbin & Leon Bridges", 1],
@@ -162,20 +164,20 @@ describe.skipIf(skipWithoutDatabase)("stats for a scope", () => {
       ["Texas Sun – Khruangbin & Leon Bridges", 1],
       ["Кукавица – Цеца", 1],
     ]);
-    expect(name(await airedAlongside({ show }, [hand], null, 10))).toEqual([
+    expect(name(await airedAlongside({ series: show }, [hand], null, 10))).toEqual([
       ["Somebody To Love – Queen", 2],
     ]);
-    expect(await airedAlongside({ show }, [hand], [hand], 10)).toEqual([]);
-    expect(await airedAlongside({ show }, [], null, 10)).toEqual([]);
-    const limited = await neighbours({ show }, hand, null, 1);
+    expect(await airedAlongside({ series: show }, [hand], [hand], 10)).toEqual([]);
+    expect(await airedAlongside({ series: show }, [], null, 10)).toEqual([]);
+    const limited = await neighbours({ series: show }, hand, null, 1);
     expect(name(limited.before)).toEqual([["Somebody To Love – Queen", 2]]);
     expect(name(limited.after)).toHaveLength(1);
     // Kept to one song, a list of one still finds it below the top.
     const texas = songs.find((song) => song.title === "Texas Sun")?.recording ?? "";
-    const filtered = await neighbours({ show }, hand, [texas], 1);
+    const filtered = await neighbours({ series: show }, hand, [texas], 1);
     expect(name(filtered.before)).toEqual([["Texas Sun – Khruangbin & Leon Bridges", 1]]);
     expect(name(filtered.after)).toEqual([["Texas Sun – Khruangbin & Leon Bridges", 1]]);
-    const links = (await episodeLinks({ show }))
+    const links = (await episodeLinks({ series: show }))
       .filter((link) => link.recording === hand)
       .toSorted((a, b) => a.episode - b.episode);
     expect(links).toEqual(
@@ -186,20 +188,20 @@ describe.skipIf(skipWithoutDatabase)("stats for a scope", () => {
       })),
     );
     const texasSun = await recordingOf("Khruangbin & Leon Bridges / Texas Sun");
-    expect((await episodeLinks({ show })).filter((link) => link.recording === texasSun)).toEqual([
-      { recording: texasSun, episode: episodeId("2025-12-05"), plays: 2 },
-    ]);
-    expect(await airingsByYear({ show }, [])).toEqual([]);
+    expect(
+      (await episodeLinks({ series: show })).filter((link) => link.recording === texasSun),
+    ).toEqual([{ recording: texasSun, episode: episodeId("2025-12-05"), plays: 2 }]);
+    expect(await airingsByYear({ series: show }, [])).toEqual([]);
   });
 
   it("counts the episodes each song opened and closed, by when its airing started", async () => {
-    const songs = await songStats({ show });
+    const songs = await songStats({ series: show });
     const named = new Map(songs.map((song) => [song.recording, `${song.artist} / ${song.title}`]));
     const endsIn = async (scope: Parameters<typeof episodeEnds>[0]) =>
       (await episodeEnds(scope))
         .map(({ recording, opened, closed }) => [named.get(recording), opened, closed])
         .toSorted();
-    const ends = await endsIn({ show });
+    const ends = await endsIn({ series: show });
     expect(ends.toSorted()).toEqual(
       [
         ["!!! / Me and Giuliani Down by the School Yard", 1, 0],
@@ -212,15 +214,15 @@ describe.skipIf(skipWithoutDatabase)("stats for a scope", () => {
         ["Цеца / Кукавица", 0, 2],
       ].toSorted(),
     );
-    expect(await endsIn({ show, from: "2026-02-13" })).toEqual([
+    expect(await endsIn({ series: show, from: "2026-02-13" })).toEqual([
       ["Queen / Somebody To Love", 1, 0],
       ["Цеца / Кукавица", 0, 1],
     ]);
-    expect(await episodeEnds({ show, episodes: [] })).toEqual([]);
+    expect(await episodeEnds({ series: show, episodes: [] })).toEqual([]);
     const cukavica = await recordingOf("Цеца / Кукавица");
-    expect(await endedEpisodes({ show }, cukavica, "closed")).toHaveLength(2);
-    expect(await endedEpisodes({ show }, cukavica, "opened")).toEqual([]);
-    expect(await endedEpisodes({ show, from: "2026-02-13" }, cukavica, "closed")).toEqual([
+    expect(await endedEpisodes({ series: show }, cukavica, "closed")).toHaveLength(2);
+    expect(await endedEpisodes({ series: show }, cukavica, "opened")).toEqual([]);
+    expect(await endedEpisodes({ series: show, from: "2026-02-13" }, cukavica, "closed")).toEqual([
       episodeId("2026-02-13"),
     ]);
   });

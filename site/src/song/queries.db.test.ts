@@ -62,17 +62,17 @@ describe.skipIf(skipWithoutDatabase)("songs", () => {
     expect(aretha?.artist).toBe("Aretha Franklin");
     const everywhere = await songEpisodes(aretha?.recording ?? "");
     expect(everywhere.map((e) => e.showSlug)).toEqual([null, "sample-show"]);
-    const onShow = await songEpisodes(aretha?.recording ?? "", { show });
+    const onShow = await songEpisodes(aretha?.recording ?? "", { series: show });
     expect(onShow.map((e) => e.showSlug)).toEqual(["sample-show"]);
   });
 
   it("gives song rows their cover and credited artists, linking both artists of a duet once, and no cover when no copy has one", async () => {
-    const texasSun = (await songStats({ show })).find((s) => s.title === "Texas Sun");
+    const texasSun = (await songStats({ series: show })).find((s) => s.title === "Texas Sun");
     expect(texasSun?.artists.map((a) => a.name)).toEqual(["Khruangbin", "Leon Bridges"]);
     expect(texasSun).toMatchObject({ plays: 2, coverUrl: expect.stringMatching(/^https:/) });
     const [giuliani] = tracks("Me and Giuliani Down by the School Yard");
     expect((await getSong(giuliani ?? 0))?.coverUrl).toBeNull();
-    const row = (await songStats({ show })).find((s) => s.artist === "!!!");
+    const row = (await songStats({ series: show })).find((s) => s.artist === "!!!");
     expect(row?.coverUrl).toBeNull();
   });
 

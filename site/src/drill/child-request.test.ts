@@ -25,7 +25,7 @@ describe("parseChildRequest", () => {
     expect(parseChildRequest("episode", "7", search("show=3"))).toEqual({
       kind: "episode",
       id: 7,
-      scope: { show: 3, ...ANY_SONG },
+      scope: { series: 3, ...ANY_SONG },
     });
     expect(
       parseChildRequest(
@@ -37,7 +37,7 @@ describe("parseChildRequest", () => {
       kind: "artist",
       id: 12,
       scope: {
-        show: 3,
+        series: 3,
         from: "2026-01-01",
         episodes: [4, 9],
         search: "azra",
@@ -50,7 +50,7 @@ describe("parseChildRequest", () => {
 
   it("writes a scope back as the address it is read from", () => {
     const scope = {
-      show: 3,
+      series: 3,
       to: "2026-06-30",
       episodes: [4],
       search: "love song",
@@ -64,7 +64,7 @@ describe("parseChildRequest", () => {
     );
     expect(parseChildRequest("song", "1", url.searchParams)?.scope).toEqual(scope);
     expect(childrenUrl({ kind: "song", id: 1 })).toBe("/api/children/song/1");
-    const picked = { ...ANY_SONG, show: 3, creditedWith: 5, track: 8 };
+    const picked = { ...ANY_SONG, series: 3, creditedWith: 5, track: 8 };
     const pickedUrl = childrenUrl({ kind: "artist", id: 2, scope: picked });
     expect(pickedUrl).toBe("/api/children/artist/2?show=3&with=5&track=8");
     expect(
@@ -103,7 +103,7 @@ describe("GET /api/children", () => {
     expect(response.headers.get("cache-control")).toBe("public, max-age=60");
     expect(await response.json()).toEqual({ rows: [], empty: "episode.noSongs" });
     expect(childrenOf).toHaveBeenCalledWith(
-      { kind: "episode", id: 7, scope: { show: 3, ...ANY_SONG } },
+      { kind: "episode", id: 7, scope: { series: 3, ...ANY_SONG } },
       expect.any(Function),
     );
   });

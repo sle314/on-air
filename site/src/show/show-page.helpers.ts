@@ -33,7 +33,7 @@ const nothingPlayed = (
 
 /** The scope a show's opened rows keep to: its episodes aired within the range. */
 const showScope = (show: number, range: DateRange): StatsScope => ({
-  show,
+  series: show,
   ...(range.from ? { from: range.from } : {}),
   ...(range.to ? { to: range.to } : {}),
 });

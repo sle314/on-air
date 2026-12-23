@@ -45,13 +45,13 @@ describe.skipIf(skipWithoutDatabase)("shows and their statistics", () => {
       incomplete: 0,
     });
     const emptyId = await sampleShowId("empty-show");
-    expect(await songStats({ show: emptyId })).toEqual([]);
-    expect(await artistStats({ show: emptyId })).toEqual([]);
+    expect(await songStats({ series: emptyId })).toEqual([]);
+    expect(await artistStats({ series: emptyId })).toEqual([]);
     expect(await showEpisodeList(emptyId)).toEqual([]);
   });
 
   it("counts plays per recording, merging copies and keeping versions apart", async () => {
-    const songs = firstRows(await songStats({ show: showId }), SONG_TABLE, 10);
+    const songs = firstRows(await songStats({ series: showId }), SONG_TABLE, 10);
     const airings = Object.fromEntries(songs.map((s) => [`${s.artist} / ${s.title}`, s.plays]));
     expect(songs[0]).toMatchObject({ title: "Red Right Hand", plays: 3, episodes: 3 });
     expect(airings).toEqual({
@@ -70,7 +70,7 @@ describe.skipIf(skipWithoutDatabase)("shows and their statistics", () => {
   });
 
   it("lists every song of the show once, dating an undated episode by when it was published", async () => {
-    const songs = await songStats({ show: showId });
+    const songs = await songStats({ series: showId });
     expect(songs.find((song) => song.title === "Ne lomite mi bagrenje")?.lastAired).toBe(
       "2026-02-06",
     );
@@ -81,7 +81,7 @@ describe.skipIf(skipWithoutDatabase)("shows and their statistics", () => {
   });
 
   it("credits every artist of an airing, without inventing combined ones", async () => {
-    const stats = await artistStats({ show: showId });
+    const stats = await artistStats({ series: showId });
     expect(stats.find((artist) => artist.slug === "queen")).toMatchObject({
       songs: 2,
       lastAired: "2026-02-13",

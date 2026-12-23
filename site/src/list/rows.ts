@@ -236,4 +236,4 @@ export function joined(...parts: (string | undefined)[]): string | undefined {
 }
 
 const scopeOf = ({ scope, show }: RowOptions): ChildScope | undefined =>
-  scope ?? (show === undefined ? undefined : { show, ...ANY_SONG });
+  scope ?? (show === undefined ? undefined : { series: show, ...ANY_SONG });

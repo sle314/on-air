@@ -43,7 +43,7 @@ function data(address: Record<string, string | string[]>, fields: Partial<StatsD
   return {
     query,
     inRange: [episode(1), episode(2)],
-    counted: { show: 7 },
+    counted: { series: 7 },
     countedEpisodes: query.episodes?.length ?? 2,
     scopeSongs: songs,
     scopeArtists: artists,
@@ -195,10 +195,10 @@ describe("statsView", () => {
     const played = view({ genre: ["Rock"], rfrom: "1980" }, "played");
     const song = played.songRow(songs[0] ?? songStat("x"));
     expect(song.title).toBe("Balkan");
-    expect(song.node?.scope).toMatchObject({ show: 7, genres: ["Rock"], releasedFrom: 1980 });
+    expect(song.node?.scope).toMatchObject({ series: 7, genres: ["Rock"], releasedFrom: 1980 });
     const artist = played.artistRow(artists[0] ?? artistStat("x"));
     expect(artist.title).toBe("Azra");
-    expect(artist.node?.scope).toMatchObject({ show: 7 });
+    expect(artist.node?.scope).toMatchObject({ series: 7 });
   });
 });
 
