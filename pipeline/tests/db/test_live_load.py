@@ -8,8 +8,13 @@ from tests.setlists.test_fetch import MBID, setlist
 from on_air.answers import Record
 from on_air.config import Settings
 from on_air.db.load import load_all
-from on_air.setlists.fetch import SETLISTS, SetlistFile
+from on_air.domain.concerts import BandConcerts, concerts_file
+from on_air.setlists.answers import Setlist
+from on_air.setlists.convert import concert_of
+from on_air.setlists.fetch import SOURCES, Source, SourceFile
 from on_air.storage import JsonStore
+
+SYNCED_AT = datetime(2026, 12, 23, tzinfo=UTC)
 
 # Invented: no real band, venue or concert.
 SONGS: list[JsonValue] = [
@@ -20,15 +25,27 @@ SONGS: list[JsonValue] = [
 ]
 
 
-def save(settings: Settings, *setlists: Record) -> None:
+def save(settings: Settings, *answers: Record, sourced: bool = True) -> None:
+    """The band's concerts and where they came from, as a sync leaves them."""
     settings.bands_dir.mkdir(parents=True, exist_ok=True)
     (settings.bands_dir / "the-invented.toml").write_text(
         f'slug = "the-invented"\nmbid = "{MBID}"\n'
     )
-    JsonStore(settings.setlists_dir / "the-invented").write(
-        SETLISTS,
-        SetlistFile(fetched_at=datetime(2026, 12, 23, tzinfo=UTC), mbid=MBID, setlists=setlists),
+    setlists = [Setlist.model_validate(raw) for raw in answers]
+    JsonStore(settings.concerts_dir).write(
+        concerts_file("the-invented"),
+        BandConcerts(
+            band="The Invented",
+            mbid=MBID,
+            synced_at=SYNCED_AT,
+            concerts=tuple(concert_of(setlist) for setlist in setlists),
+        ),
     )
+    if sourced:
+        sources = {setlist.id: Source(url=setlist.url) for setlist in setlists}
+        JsonStore(settings.setlists_dir / "the-invented").write(
+            SOURCES, SourceFile(fetched_at=SYNCED_AT, mbid=MBID, concerts=sources)
+        )
 
 
 def two_concerts() -> tuple[Record, Record]:
@@ -151,3 +168,13 @@ def test_a_band_never_fetched_is_named(conn: psycopg.Connection, settings: Setti
     summary = load_all(conn, settings)
     assert summary.live is not None
     assert summary.live.unfetched == ["later"]
+
+
+def test_concerts_without_their_sources_are_not_loaded(
+    conn: psycopg.Connection, settings: Settings
+) -> None:
+    save(settings, *two_concerts(), sourced=False)
+    summary = load_all(conn, settings)
+    assert summary.live is not None
+    assert summary.live.unfetched == ["the-invented"]
+    assert rows(conn, "select count(*) from events where kind = 'concert'") == [(0,)]

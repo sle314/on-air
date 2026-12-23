@@ -1,9 +1,11 @@
 from on_air.answers import Record
 from on_air.domain.bands import Band
+from on_air.domain.concerts import BandConcerts
 from on_air.setlists.answers import Setlist
+from on_air.setlists.convert import concert_of
 from on_air.setlists.matching import Joined, LiveMatch, RadioSong, RadioSongs
 from on_air.setlists.report import report
-from tests.setlists.test_fetch import BAND, MBID, setlist
+from tests.setlists.test_fetch import BAND, FETCHED_AT, MBID, setlist
 
 OTHER_MBID = "00000000-0000-4000-8000-000000000002"
 
@@ -73,7 +75,13 @@ def test_the_report_counts_songs_once_each_and_leaves_out_tapes_and_nameless() -
         concert(3, {"name": "Brand New"}, {"name": "First Song / Twin"}),
         concert(4),
     ]
-    found = report(band, setlists, RADIO)
+    saved = BandConcerts(
+        band="The Invented",
+        mbid=MBID,
+        synced_at=FETCHED_AT,
+        concerts=tuple(concert_of(each) for each in setlists),
+    )
+    found = report(band, saved, RADIO)
     assert (found.band, found.concerts, found.empty) == ("The Invented", 4, 1)
     assert (found.performances, found.tapes, found.nameless) == (5, 1, 1)
     first, *rest = found.songs

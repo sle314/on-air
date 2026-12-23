@@ -75,7 +75,13 @@ class Settings(BaseSettings):
 
     @property
     def setlists_dir(self) -> Path:
+        """setlist.fm's own files: where each concert came from, and a walk's pages."""
         return self.data_dir / "setlists"
+
+    @property
+    def concerts_dir(self) -> Path:
+        """Every band's concerts, one plain file each, whichever service listed them."""
+        return self.data_dir / "concerts"
 
     def band_file(self, slug: str) -> Path:
         return self.bands_dir / f"{slug}.toml"

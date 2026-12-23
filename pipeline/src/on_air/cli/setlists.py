@@ -15,10 +15,16 @@ from on_air.cli.runtime import configure_logging, console
 from on_air.config import Settings
 from on_air.db.radio_songs import radio_songs
 from on_air.domain.bands import Band
-from on_air.setlists.answers import Setlist
+from on_air.domain.concerts import concerts_file
 from on_air.setlists.budget import BudgetSpentError, DailyBudget
 from on_air.setlists.client import SetlistFm, create_setlistfm_client
-from on_air.setlists.fetch import SETLISTS, IncompleteFetchError, fetch_band, read_setlists
+from on_air.setlists.fetch import (
+    IncompleteFetchError,
+    Stores,
+    convert_answers,
+    fetch_band,
+    read_concerts,
+)
 from on_air.setlists.matching import RadioSongs
 from on_air.setlists.report import LiveSong, SetlistReport, report
 from on_air.storage import JsonStore
@@ -48,11 +54,15 @@ def setlists_command(
         ),
     ] = False,
 ) -> None:
-    """Fetch every setlist of the bands in bands/ from setlist.fm. Needs a setlist.fm API key
-    in .env; never sends more than SETLISTFM_DAILY_BUDGET requests in any 24 hours."""
+    """Sync the concerts of the bands in bands/ from setlist.fm into data/concerts, one plain
+    file per band. Needs a setlist.fm API key in .env; never sends more than
+    SETLISTFM_DAILY_BUDGET requests in any 24 hours."""
     settings = Settings()
     paths = [settings.band_file(slug)] if slug else sorted(settings.bands_dir.glob("*.toml"))
     bands = [Band.load(path) for path in paths]
+    for band in bands:
+        if convert_answers(band, _stores(settings, band)):
+            console.print(f"Converted the saved setlists of {band.slug} to concerts.")
     if show_report:
         _report(settings, bands)
         return
@@ -63,41 +73,7 @@ def setlists_command(
     budget = DailyBudget(JsonStore(settings.setlists_dir), settings.setlistfm_daily_budget)
     configure_logging()
 
-    async def work() -> _Fetched:
-        throttle = Throttle(
-            settings.setlistfm_interval_s, shared=SharedPace(settings.pace_dir / "setlistfm")
-        )
-        done = _Fetched()
-        async with create_setlistfm_client(api_key.get_secret_value(), budget) as http:
-            service = SetlistFm(http, throttle)
-            for band in bands:
-                store = JsonStore(settings.setlists_dir / band.slug)
-                try:
-                    fetched = await fetch_band(service, band, store, full=full)
-                except BudgetSpentError as error:
-                    done.failed.append(f"Stopped at {band.slug}: {error}; run again tomorrow.")
-                    break
-                except (IncompleteFetchError, httpx.HTTPError, ValidationError) as error:
-                    LOG.warning("band_setlists_failed", extra={"band": band.slug}, exc_info=True)
-                    done.failed.append(
-                        escape(
-                            f"{band.slug}: {error or type(error).__name__}; kept what was saved."
-                        )
-                    )
-                    continue
-                setlists = fetched.saved.setlists
-                artist = Setlist.model_validate(setlists[0]).artist.name if setlists else ""
-                done.table.add_row(
-                    band.slug,
-                    artist,
-                    str(len(setlists)),
-                    str(fetched.changed),
-                    str(fetched.pages),
-                    str(store.root / SETLISTS.filename),
-                )
-        return done
-
-    done = asyncio.run(work())
+    done = asyncio.run(_sync(settings, bands, api_key.get_secret_value(), budget, full=full))
     console.print(done.table)
     console.print(f"setlist.fm requests in the last 24 hours: {budget.used} of {budget.limit}.")
     for message in done.failed:
@@ -106,14 +82,55 @@ def setlists_command(
         raise typer.Exit(1)
 
 
+async def _sync(
+    settings: Settings, bands: list[Band], api_key: str, budget: DailyBudget, *, full: bool
+) -> _Fetched:
+    throttle = Throttle(
+        settings.setlistfm_interval_s, shared=SharedPace(settings.pace_dir / "setlistfm")
+    )
+    done = _Fetched()
+    async with create_setlistfm_client(api_key, budget) as http:
+        service = SetlistFm(http, throttle)
+        for band in bands:
+            stores = _stores(settings, band)
+            try:
+                fetched = await fetch_band(service, band, stores, full=full)
+            except BudgetSpentError as error:
+                done.failed.append(f"Stopped at {band.slug}: {error}; run again tomorrow.")
+                break
+            except (IncompleteFetchError, httpx.HTTPError, ValidationError) as error:
+                LOG.warning("band_setlists_failed", extra={"band": band.slug}, exc_info=True)
+                done.failed.append(
+                    escape(f"{band.slug}: {error or type(error).__name__}; kept what was saved.")
+                )
+                continue
+            saved = fetched.saved
+            done.table.add_row(
+                band.slug,
+                saved.band,
+                str(len(saved.concerts)),
+                str(fetched.changed),
+                str(fetched.pages),
+                str(stores.concerts.root / concerts_file(band.slug).filename),
+            )
+    return done
+
+
 @dataclass
 class _Fetched:
     table: Table = field(
         default_factory=lambda: _table(
-            "Band", "setlist.fm name", "Setlists", "New or edited", "Pages read", "Saved to"
+            "Band", "Name", "Concerts", "New or edited", "Pages read", "Saved to"
         )
     )
     failed: list[str] = field(default_factory=list)
+
+
+def _stores(settings: Settings, band: Band) -> Stores:
+    return Stores(
+        concerts=JsonStore(settings.concerts_dir),
+        service=JsonStore(settings.setlists_dir / band.slug),
+    )
 
 
 def _table(*columns: str) -> Table:
@@ -128,15 +145,15 @@ def _report(settings: Settings, bands: list[Band]) -> None:
         radio = RadioSongs(radio_songs(conn))
     missing = []
     for band in bands:
-        setlists = read_setlists(JsonStore(settings.setlists_dir / band.slug))
-        if setlists is None:
+        saved = read_concerts(JsonStore(settings.concerts_dir), band.slug)
+        if saved is None:
             missing.append(band.slug)
             continue
-        found = report(band, setlists, radio)
+        found = report(band, saved, radio)
         console.print(_summary(found))
         console.print(_songs(found))
     for slug in missing:
-        console.print(f"[red]{slug} has no saved setlists; run `on-air setlists {slug}`.[/red]")
+        console.print(f"[red]{slug} has no saved concerts; run `on-air setlists {slug}`.[/red]")
     if missing:
         raise typer.Exit(1)
 

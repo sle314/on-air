@@ -5,10 +5,19 @@ import shutil
 from datetime import UTC, date, datetime
 from pathlib import Path
 
+from on_air.domain.concerts import (
+    BandConcerts,
+    City,
+    Concert,
+    ConcertSet,
+    ConcertSong,
+    Venue,
+    concerts_file,
+)
 from on_air.domain.models import Episode, Track, TrackPlay
 from on_air.params import AnalysisParams
 from on_air.runs import RunRecord
-from on_air.setlists.fetch import SETLISTS, SetlistFile
+from on_air.setlists.fetch import SOURCES, Source, SourceFile
 from on_air.storage import (
     ARTIST_NAMES,
     EPISODE,
@@ -279,66 +288,61 @@ MB_AREAS_BY_ID = {
 }
 
 
-BAND = "the-sample-band"
-BAND_MBID = "00000000-0000-4000-8000-000000000001"
-BAND_ARTIST = {"mbid": BAND_MBID, "name": "The Sample Band"}
-VENUE = {
-    "id": "sv1",
-    "name": "Sample Hall",
-    "city": {
-        "id": "sc1",
-        "name": "Sampletown",
-        "country": {"code": "HR", "name": "Croatia"},
-    },
-}
+SYNCED_AT = datetime(2025, 10, 2, tzinfo=UTC)
+VENUE = Venue(
+    id="sv1",
+    name="Sample Hall",
+    city=City(id="sc1", name="Sampletown", country="HR"),
+)
 # A band seen only live, playing the show's Queen song as a cover: the radio's pages and
 # counts must stay as they are with it loaded.
-CONCERTS: tuple[dict[str, object], ...] = (
-    {
-        "id": "sample-2",
-        "eventDate": "12-04-2025",
-        "artist": BAND_ARTIST,
-        "venue": VENUE,
-        "tour": {"name": "Sample Tour"},
-        "sets": {
-            "set": [
-                {
-                    "song": [
-                        {"name": "Sample Intro", "tape": True},
-                        {"name": "Sample Original"},
-                        {"name": "Somebody to Love", "cover": {"name": "Queen"}},
-                        {"name": ""},
-                    ]
-                },
-                {"encore": 1, "song": [{"name": "Sample Closer"}]},
-            ]
-        },
-        "url": "https://example.test/setlists/sample-2",
-    },
-    {
-        "id": "sample-1",
-        "eventDate": "11-04-2025",
-        "artist": BAND_ARTIST,
-        "venue": VENUE,
-        "sets": {"set": []},
-        "url": "https://example.test/setlists/sample-1",
-    },
+SAMPLE_BAND = BandConcerts(
+    band="The Sample Band",
+    mbid="00000000-0000-4000-8000-000000000001",
+    synced_at=SYNCED_AT,
+    concerts=(
+        Concert(
+            id="sample-2",
+            date=date(2025, 4, 12),
+            venue=VENUE,
+            tour="Sample Tour",
+            sets=(
+                ConcertSet(
+                    songs=(
+                        ConcertSong(title="Sample Intro", tape=True),
+                        ConcertSong(title="Sample Original"),
+                        ConcertSong(title="Somebody to Love", artist="Queen"),
+                        ConcertSong(title=""),
+                    )
+                ),
+                ConcertSet(encore=1, songs=(ConcertSong(title="Sample Closer"),)),
+            ),
+        ),
+        Concert(id="sample-1", date=date(2025, 4, 11), venue=VENUE),
+    ),
 )
-
-
 # A band the radio aired too, so its page has both concerts and shows.
-NICK_CAVE = "nick-cave-the-bad-seeds"
-NICK_CAVE_MBID = "00000000-0000-4000-8000-000000000002"
-NICK_CAVE_CONCERTS: tuple[dict[str, object], ...] = (
-    {
-        "id": "sample-nc-1",
-        "eventDate": "01-10-2025",
-        "artist": {"mbid": NICK_CAVE_MBID, "name": "Nick Cave & The Bad Seeds"},
-        "venue": VENUE,
-        "sets": {"set": [{"song": [{"name": "Red Right Hand"}, {"name": "Sample Ballad"}]}]},
-        "url": "https://example.test/setlists/sample-nc-1",
-    },
+NICK_CAVE = BandConcerts(
+    band="Nick Cave & The Bad Seeds",
+    mbid="00000000-0000-4000-8000-000000000002",
+    synced_at=SYNCED_AT,
+    concerts=(
+        Concert(
+            id="sample-nc-1",
+            date=date(2025, 10, 1),
+            venue=VENUE,
+            sets=(
+                ConcertSet(
+                    songs=(
+                        ConcertSong(title="Red Right Hand"),
+                        ConcertSong(title="Sample Ballad"),
+                    )
+                ),
+            ),
+        ),
+    ),
 )
+BANDS = {"the-sample-band": SAMPLE_BAND, "nick-cave-the-bad-seeds": NICK_CAVE}
 
 
 def main() -> None:
@@ -352,17 +356,14 @@ def main() -> None:
     catalog.write(MB_AREAS, MB_AREAS_BY_ID)
     catalog.write(WIKIDATA_PORTRAITS, PORTRAITS)
     catalog.write(WIKIMEDIA_FILES, COMMONS_FILES)
-    for slug, mbid, concerts in (
-        (BAND, BAND_MBID, CONCERTS),
-        (NICK_CAVE, NICK_CAVE_MBID, NICK_CAVE_CONCERTS),
-    ):
+    for slug, band in BANDS.items():
+        JsonStore(DATA / "concerts").write(concerts_file(slug), band)
+        sources = {
+            concert.id: Source(url=f"https://example.test/setlists/{concert.id}")
+            for concert in band.concerts
+        }
         JsonStore(DATA / "setlists" / slug).write(
-            SETLISTS,
-            SetlistFile(
-                fetched_at=datetime(2025, 10, 2, tzinfo=UTC),
-                mbid=mbid,
-                setlists=concerts,
-            ),
+            SOURCES, SourceFile(fetched_at=SYNCED_AT, mbid=band.mbid, concerts=sources)
         )
     for found, (plays, failed_at) in RUNS.items():
         store = JsonStore(episode_dir(DATA / "runs", found))

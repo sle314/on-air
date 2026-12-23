@@ -1,8 +1,8 @@
 from dataclasses import dataclass
 
 from on_air.domain.bands import Band
+from on_air.domain.concerts import ConcertSong
 from on_air.domain.text import artist_match_key, name_key
-from on_air.setlists.answers import Setlist, Song
 
 
 @dataclass(frozen=True, slots=True)
@@ -25,14 +25,9 @@ class LiveCredit:
         return f"live:{artist}|{title}"
 
 
-def counted(song: Song) -> bool:
-    """Played by the band and named: a tape or a song nobody named is shown, never counted."""
-    return not song.tape and bool(song.name.strip())
-
-
-def credit_of(song: Song, setlist: Setlist, band: Band) -> LiveCredit:
+def credit_of(song: ConcertSong, band_name: str, band: Band) -> LiveCredit:
     # A cover is the song of the artist who wrote it, as the radio credits it.
-    artist = song.cover or setlist.artist
-    artist_mbid = artist.mbid or (None if song.cover else band.mbid)
-    title = band.titles.get(song.name, song.name)
-    return LiveCredit(artist.name, artist_mbid, title, cover=song.cover is not None)
+    title = band.titles.get(song.title, song.title)
+    if song.artist is not None:
+        return LiveCredit(song.artist, song.artist_mbid, title, cover=True)
+    return LiveCredit(band_name, band.mbid, title, cover=False)

@@ -1,0 +1,94 @@
+{
+  "band": "The Sample Band",
+  "mbid": "00000000-0000-4000-8000-000000000001",
+  "synced_at": "2025-10-02T00:00:00Z",
+  "concerts": [
+    {
+      "id": "sample-2",
+      "date": "2025-04-12",
+      "venue": {
+        "id": "sv1",
+        "name": "Sample Hall",
+        "city": {
+          "id": "sc1",
+          "name": "Sampletown",
+          "state": null,
+          "country": "HR"
+        }
+      },
+      "tour": "Sample Tour",
+      "note": null,
+      "sets": [
+        {
+          "name": null,
+          "encore": null,
+          "songs": [
+            {
+              "title": "Sample Intro",
+              "artist": null,
+              "artist_mbid": null,
+              "tape": true,
+              "guest": null,
+              "note": null
+            },
+            {
+              "title": "Sample Original",
+              "artist": null,
+              "artist_mbid": null,
+              "tape": false,
+              "guest": null,
+              "note": null
+            },
+            {
+              "title": "Somebody to Love",
+              "artist": "Queen",
+              "artist_mbid": null,
+              "tape": false,
+              "guest": null,
+              "note": null
+            },
+            {
+              "title": "",
+              "artist": null,
+              "artist_mbid": null,
+              "tape": false,
+              "guest": null,
+              "note": null
+            }
+          ]
+        },
+        {
+          "name": null,
+          "encore": 1,
+          "songs": [
+            {
+              "title": "Sample Closer",
+              "artist": null,
+              "artist_mbid": null,
+              "tape": false,
+              "guest": null,
+              "note": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sample-1",
+      "date": "2025-04-11",
+      "venue": {
+        "id": "sv1",
+        "name": "Sample Hall",
+        "city": {
+          "id": "sc1",
+          "name": "Sampletown",
+          "state": null,
+          "country": "HR"
+        }
+      },
+      "tour": null,
+      "note": null,
+      "sets": []
+    }
+  ]
+}
