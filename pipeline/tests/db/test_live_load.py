@@ -307,17 +307,22 @@ def test_concerts_written_by_hand_are_added_and_win_over_synced_ones(
     assert rows(conn, "select count(*) from events where kind = 'concert'") == [(3,)]
 
 
-def test_only_notes_written_by_hand_are_loaded(
+def test_concert_notes_load_only_when_written_by_hand(
     conn: psycopg.Connection, settings: Settings
 ) -> None:
-    save(settings, *two_concerts())
+    save(settings, two_concerts()[0], setlist(1, [{"name": "First Song", "info": "Tour debut"}]))
     store = JsonStore(settings.concerts_dir)
     synced = read_concerts(store, "the-invented")
     assert synced
     store.write(
         concerts_file("the-invented"),
         synced.model_copy(
-            update={"concerts": tuple(c.model_copy(update={"note": "x"}) for c in synced.concerts)}
+            update={
+                "concerts": tuple(
+                    c.model_copy(update={"note": "x"}) if c.id == "id-1" else c
+                    for c in synced.concerts
+                )
+            }
         ),
     )
     own = Concert(
@@ -335,4 +340,7 @@ def test_only_notes_written_by_hand_are_loaded(
         ("id-2", None),
         ("the-invented-2024-05-01", "My first one"),
     ]
-    assert rows(conn, "select note from event_songs where note is not null") == [("Sang along",)]
+    assert rows(conn, "select note from event_songs where note is not null order by 1") == [
+        ("Sang along",),
+        ("Tour debut",),
+    ]

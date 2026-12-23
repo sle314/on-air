@@ -191,9 +191,9 @@ mbid = "00000000-0000-4000-8000-000000000001"
 each with its id, date, venue (with its city, state and country code), tour, note and sets; a
 set has its name, which encore it is if any, and its songs in order, each with its title, whose
 song it is when a cover, whether it played from tape, a guest and a note. Anything written in
-this format loads the same way, wherever it came from. The notes are for concerts written by
-hand: the sync keeps none of the notes the service's users wrote, a sync over an older file
-drops the ones it held, and a load reads none from a synced file.
+this format loads the same way, wherever it came from. The sync keeps the notes on songs
+("Tour debut", "Acoustic") but not the notes on a whole concert, which are for concerts written
+by hand: a sync over an older file drops those it held, and a load reads none from a synced file.
 
 Concerts written by hand go in `pipeline/data/concerts/<band>.local.json`, in the same format
 (`mbid` and `synced_at` may be left out), which no sync touches. A load adds its concerts to the

@@ -345,16 +345,20 @@ def noted(number: int) -> Record:
     }
 
 
-def notes_of(stores: Stores) -> list[str | None]:
+def concert_notes(stores: Stores) -> list[str | None]:
     found = saved(stores)
-    concerts = found.concerts if found else ()
-    return [c.note for c in concerts] + [s.note for c in concerts for s in c.songs]
+    return [c.note for c in found.concerts] if found else []
+
+
+def song_notes(stores: Stores) -> list[str | None]:
+    found = saved(stores)
+    return [s.note for c in found.concerts for s in c.songs] if found else []
 
 
 @respx.mock
-async def test_notes_written_on_the_service_are_not_kept(fetched_once: Stores) -> None:
+async def test_notes_on_songs_are_kept_and_on_whole_concerts_not(fetched_once: Stores) -> None:
     respx.get(ROUTE).mock(side_effect=pages(5, [noted(5), setlist(4)], [setlist(3), setlist(2)]))
-    # As a file from before notes were left out held them.
+    # As a file from before concert notes were left out held them.
     earlier = saved(fetched_once)
     assert earlier
     fetched_once.concerts.write(
@@ -365,4 +369,5 @@ async def test_notes_written_on_the_service_are_not_kept(fetched_once: Stores) -
     )
     await fetch(fetched_once)
     assert saved_ids(fetched_once) == ["id-5", "id-4", "id-3", "id-2", "id-1"]
-    assert set(notes_of(fetched_once)) == {None}
+    assert set(concert_notes(fetched_once)) == {None}
+    assert song_notes(fetched_once) == ["Tour debut", None, None, None, None]

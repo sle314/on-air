@@ -92,11 +92,11 @@ def read_concerts(store: JsonStore, slug: str) -> BandConcerts | None:
 
 
 def read_band_concerts(store: JsonStore, slug: str) -> BandConcerts | None:
-    """A band's concerts as they load: the synced ones, without notes, with those written by
-    hand added and put in place of synced ones of the same id; None when the band has
-    neither."""
+    """A band's concerts as they load: the synced ones, without concert notes, with those
+    written by hand added and put in place of synced ones of the same id; None when the band
+    has neither."""
     synced = read_concerts(store, slug)
-    return with_local(synced and without_notes(synced), read_concerts_by_hand(store, slug))
+    return with_local(synced and without_concert_notes(synced), read_concerts_by_hand(store, slug))
 
 
 def read_concerts_by_hand(store: JsonStore, slug: str) -> BandConcerts | None:
@@ -104,22 +104,12 @@ def read_concerts_by_hand(store: JsonStore, slug: str) -> BandConcerts | None:
     return store.read(local_concerts_file(slug))
 
 
-def without_notes(concerts: BandConcerts) -> BandConcerts:
-    """The concerts with no note on them or their songs: notes in a synced file were written
-    by the service's users, and none of what they write is kept."""
+def without_concert_notes(concerts: BandConcerts) -> BandConcerts:
+    """The concerts with no note on the whole concert: in a synced file those were written by
+    the service's users, and none is kept. Notes on songs stay."""
     return concerts.model_copy(
-        update={"concerts": tuple(_concert_without_notes(c) for c in concerts.concerts)}
+        update={"concerts": tuple(c.model_copy(update={"note": None}) for c in concerts.concerts)}
     )
-
-
-def _concert_without_notes(concert: Concert) -> Concert:
-    sets = tuple(
-        part.model_copy(
-            update={"songs": tuple(song.model_copy(update={"note": None}) for song in part.songs)}
-        )
-        for part in concert.sets
-    )
-    return concert.model_copy(update={"note": None, "sets": sets})
 
 
 def with_local(synced: BandConcerts | None, local: BandConcerts | None) -> BandConcerts | None:
