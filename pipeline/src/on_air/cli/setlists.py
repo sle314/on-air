@@ -4,18 +4,23 @@ from dataclasses import dataclass, field
 from typing import Annotated
 
 import httpx
+import psycopg
 import typer
 from pydantic import ValidationError
 from rich.markup import escape
 from rich.table import Table
+from rich.text import Text
 
 from on_air.cli.runtime import configure_logging, console
 from on_air.config import Settings
+from on_air.db.radio_songs import radio_songs
 from on_air.domain.bands import Band
 from on_air.setlists.answers import Setlist
 from on_air.setlists.budget import BudgetSpentError, DailyBudget
 from on_air.setlists.client import SetlistFm, create_setlistfm_client
-from on_air.setlists.fetch import SETLISTS, IncompleteFetchError, fetch_band
+from on_air.setlists.fetch import SETLISTS, IncompleteFetchError, fetch_band, read_setlists
+from on_air.setlists.matching import RadioSongs
+from on_air.setlists.report import LiveSong, SetlistReport, report
 from on_air.storage import JsonStore
 from on_air.throttle import SharedPace, Throttle
 
@@ -26,16 +31,28 @@ def setlists_command(
     slug: Annotated[
         str | None, typer.Argument(help="Band file name in bands/; every band when left out")
     ] = None,
+    *,
+    show_report: Annotated[
+        bool,
+        typer.Option(
+            "--report",
+            help="Fetch nothing: show what the saved setlists hold and how their songs would"
+            " join the radio's, read from the database.",
+        ),
+    ] = False,
 ) -> None:
     """Fetch every setlist of the bands in bands/ from setlist.fm. Needs a setlist.fm API key
     in .env; never sends more than SETLISTFM_DAILY_BUDGET requests in any 24 hours."""
     settings = Settings()
+    paths = [settings.band_file(slug)] if slug else sorted(settings.bands_dir.glob("*.toml"))
+    bands = [Band.load(path) for path in paths]
+    if show_report:
+        _report(settings, bands)
+        return
     api_key = settings.setlistfm_api_key
     if api_key is None:
         console.print("Set AUDIO_SCRAPER_SETLISTFM_API_KEY in .env.")
         raise typer.Exit(1)
-    paths = [settings.band_file(slug)] if slug else sorted(settings.bands_dir.glob("*.toml"))
-    bands = [Band.load(path) for path in paths]
     budget = DailyBudget(JsonStore(settings.setlists_dir), settings.setlistfm_daily_budget)
     configure_logging()
 
@@ -96,3 +113,59 @@ def _table(*columns: str) -> Table:
     for column in columns:
         table.add_column(column)
     return table
+
+
+def _report(settings: Settings, bands: list[Band]) -> None:
+    with psycopg.connect(settings.database_url.get_secret_value()) as conn:
+        radio = RadioSongs(radio_songs(conn))
+    missing = []
+    for band in bands:
+        setlists = read_setlists(JsonStore(settings.setlists_dir / band.slug))
+        if setlists is None:
+            missing.append(band.slug)
+            continue
+        found = report(band, setlists, radio)
+        console.print(_summary(found))
+        console.print(_songs(found))
+    for slug in missing:
+        console.print(f"[red]{slug} has no saved setlists; run `on-air setlists {slug}`.[/red]")
+    if missing:
+        raise typer.Exit(1)
+
+
+def _summary(found: SetlistReport) -> Table:
+    table = Table(title=found.band, show_header=False)
+    table.add_row("Concerts", str(found.concerts))
+    table.add_row("With no songs listed", str(found.empty))
+    table.add_row("Songs played, counted", str(found.performances))
+    table.add_row("Played from tape, not counted", str(found.tapes))
+    table.add_row("With no name, not counted", str(found.nameless))
+    table.add_row("Different songs", str(len(found.songs)))
+    table.add_row("Covers", str(sum(song.cover for song in found.songs)))
+    for joined, count in sorted(found.by_join().items()):
+        table.add_row(f"Joined: {joined}", str(count))
+    table.add_row("Joined, but more than one recording matched", str(len(found.ambiguous)))
+    table.add_row("Maybe several songs in one", ", ".join(s.title for s in found.medleys) or "none")
+    return table
+
+
+def _songs(found: SetlistReport) -> Table:
+    table = _table("Song", "Artist", "Played", "Concerts", "Joined", "Radio recording")
+    for song in found.songs:
+        table.add_row(
+            Text(song.title),
+            Text(song.artist if song.cover else ""),
+            str(song.performances),
+            str(len(song.concerts)),
+            song.match.joined.value,
+            Text(_radio(song)),
+        )
+    return table
+
+
+def _radio(song: LiveSong) -> str:
+    match = song.match
+    if match.song is None:
+        return ""
+    aired = f"{match.song.artist} - {match.song.title}, {match.song.plays} plays"
+    return f"{aired} (+{match.passed_over} more)" if match.ambiguous else aired
