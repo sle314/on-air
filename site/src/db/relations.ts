@@ -30,11 +30,11 @@ export const artistImagesRelations = relations(artistImages, ({one}) => ({
 }));
 
 export const artistsRelations = relations(artists, ({many}) => ({
-	series: many(series),
-	artistImages: many(artistImages),
-	trackArtists: many(trackArtists),
-	artistExternalIds: many(artistExternalIds),
 	artistCountries: many(artistCountries),
+	artistExternalIds: many(artistExternalIds),
+	artistImages: many(artistImages),
+	series: many(series),
+	trackArtists: many(trackArtists),
 }));
 
 export const citiesRelations = relations(cities, ({many}) => ({
@@ -61,40 +61,40 @@ export const eventSetsRelations = relations(eventSets, ({one, many}) => ({
 }));
 
 export const eventSongsRelations = relations(eventSongs, ({one}) => ({
-	track: one(tracks, {
-		fields: [eventSongs.trackId],
-		references: [tracks.id]
-	}),
 	eventSet: one(eventSets, {
 		fields: [eventSongs.eventId],
 		references: [eventSets.eventId]
 	}),
+	track: one(tracks, {
+		fields: [eventSongs.trackId],
+		references: [tracks.id]
+	}),
 }));
 
 export const eventsRelations = relations(events, ({one, many}) => ({
+	analysisRuns: many(analysisRuns),
+	detections: many(detections),
+	eventSets: many(eventSets),
 	series: one(series, {
 		fields: [events.seriesId],
 		references: [series.id]
-	}),
-	venue: one(venues, {
-		fields: [events.venueId],
-		references: [venues.id]
 	}),
 	tour: one(tours, {
 		fields: [events.tourId],
 		references: [tours.id]
 	}),
-	detections: many(detections),
-	analysisRuns: many(analysisRuns),
-	eventSets: many(eventSets),
+	venue: one(venues, {
+		fields: [events.venueId],
+		references: [venues.id]
+	}),
 }));
 
 export const seriesRelations = relations(series, ({one, many}) => ({
-	events: many(events),
 	artist: one(artists, {
 		fields: [series.artistId],
 		references: [artists.id]
 	}),
+	events: many(events),
 	tours: many(tours),
 }));
 
@@ -107,13 +107,13 @@ export const toursRelations = relations(tours, ({one, many}) => ({
 }));
 
 export const trackArtistsRelations = relations(trackArtists, ({one}) => ({
-	track: one(tracks, {
-		fields: [trackArtists.trackId],
-		references: [tracks.id]
-	}),
 	artist: one(artists, {
 		fields: [trackArtists.artistId],
 		references: [artists.id]
+	}),
+	track: one(tracks, {
+		fields: [trackArtists.trackId],
+		references: [tracks.id]
 	}),
 }));
 
@@ -126,15 +126,15 @@ export const trackExternalIdsRelations = relations(trackExternalIds, ({one}) => 
 
 export const tracksRelations = relations(tracks, ({many}) => ({
 	detections: many(detections),
+	eventSongs: many(eventSongs),
 	trackArtists: many(trackArtists),
 	trackExternalIds: many(trackExternalIds),
-	eventSongs: many(eventSongs),
 }));
 
 export const venuesRelations = relations(venues, ({one, many}) => ({
-	events: many(events),
 	city: one(cities, {
 		fields: [venues.cityId],
 		references: [cities.id]
 	}),
+	events: many(events),
 }));

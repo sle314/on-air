@@ -42,8 +42,21 @@ function inOneOrder(pulled: string): string {
     .slice(first)
     .trimEnd()
     .split(/\n\n(?=export const )/)
+    .map(withSortedRelations)
     .toSorted();
   return `${header}${blocks.join("\n\n")}\n`;
+}
+
+/** A relations block with its entries by name: drizzle-kit lists them, too, in the order the
+ * database hands over the foreign keys. */
+function withSortedRelations(block: string): string {
+  const opened = block.match(/^.*=> \(\{\n/);
+  const closing = "\n}));";
+  if (!opened || !block.endsWith(closing)) return block;
+  const body = block.slice(opened[0].length, -closing.length);
+  // One level in, by tab or spaces: deeper lines continue the entry above them.
+  const entries = body.split(/\n(?=(?:\t| {4})\w+: )/).toSorted();
+  return `${opened[0]}${entries.join("\n")}${closing}`;
 }
 
 if (process.argv.includes("--check")) {
