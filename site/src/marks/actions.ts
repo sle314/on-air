@@ -4,15 +4,15 @@ import { headers } from "next/headers";
 import { siteAuth } from "@/account/auth";
 import { currentPerson } from "@/account/session";
 import { signInSettings } from "@/account/sign-in-settings";
-import { deleteMarks, isMarked, markConcert, unmarkConcert } from "@/marks/marks";
+import { deleteMarks, markConcert, markedEventIds, unmarkConcert } from "@/marks/marks";
 import { marksDatabase } from "@/marks/marks-database";
 
-/** Whether the signed-in visitor marked this concert; null when no one is signed in. The
- * visitor is always the session's, never anything the page sends. */
-export async function concertMark(eventId: number): Promise<boolean | null> {
-  const signedIn = isEventId(eventId) && (await signedInVisitor());
+/** The concerts the signed-in visitor marked; null when no one is signed in. The visitor is
+ * always the session's, never anything the page sends. */
+export async function markedConcerts(): Promise<number[] | null> {
+  const signedIn = await signedInVisitor();
   if (!signedIn) return null;
-  return isMarked(signedIn.db, signedIn.person, eventId);
+  return markedEventIds(signedIn.db, signedIn.person);
 }
 
 /** Marks or unmarks the concert; returns whether it is marked now, or null when signed out. */

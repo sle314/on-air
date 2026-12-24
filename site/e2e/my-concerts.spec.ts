@@ -65,6 +65,27 @@ test("a signed-in visitor marks a concert, sees it on My concerts, and unmarks i
   await expect(page.getByText("You haven't marked a concert yet.", { exact: false })).toBeVisible();
 });
 
+test("a concert says so when the visitor's marks can't be loaded, and still marks", async ({
+  page,
+  context,
+}) => {
+  await signInAs(context);
+  let refuse = true;
+  await page.route("**/*", (route) =>
+    refuse && isServerAction(route.request()) ? route.abort() : route.fallback(),
+  );
+  await openConcert(page);
+  await expect(page.locator("main").getByRole("alert")).toHaveText(
+    "Something went wrong. Try again.",
+  );
+  const mark = page.getByRole("button", { name: "I was there", exact: true });
+  await expect(mark).toBeEnabled();
+  refuse = false;
+  await clickAndSave(page, mark);
+  await expect(mark).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("main").getByRole("alert")).toHaveCount(0);
+});
+
 test("signing out leaves a page that offers sign-in again", async ({ page, context }) => {
   await signInAs(context);
   await page.goto("/");

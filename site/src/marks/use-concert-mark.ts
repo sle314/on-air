@@ -1,59 +1,36 @@
-import { useEffect, useState } from "react";
-import { signInHere, useSignedIn } from "@/account/use-signed-in";
-import { concertMark, setConcertMark } from "@/marks/actions";
+import { useState, useSyncExternalStore } from "react";
+import { signInHere } from "@/account/use-signed-in";
+import { markedConcerts } from "@/marks/marked-concerts";
 
-type MarkState = "checking" | "marked" | "unmarked" | "signed-out";
+// Prerendered for everyone, so the server draws the signed-out page.
+const onServer = () => "signed-out" as const;
+const hidden = () => "hidden" as const;
 
 export function useConcertMark(eventId: number) {
-  const signedIn = useSignedIn();
-  const [state, setState] = useState<MarkState>("checking");
+  const phase = useSyncExternalStore(markedConcerts.subscribe, markedConcerts.phase, onServer);
+  const state = useSyncExternalStore(
+    markedConcerts.subscribe,
+    () => markedConcerts.stateOf(eventId),
+    hidden,
+  );
   const [failed, setFailed] = useState(false);
+  // A failed load is told until the visitor tries again; marking repeats safely.
+  const [tried, setTried] = useState(false);
 
-  useEffect(() => {
-    if (!signedIn) return;
-    let current = true;
-    concertMark(eventId).then(
-      (marked) => current && setState(stateOf(marked)),
-      () => {
-        if (!current) return;
-        // Marking is safe to repeat, so the button stays usable and answers with the truth.
-        setState("unmarked");
-        setFailed(true);
-      },
-    );
-    return () => {
-      current = false;
-    };
-  }, [signedIn, eventId]);
-
-  const shown: MarkState = signedIn ? state : "signed-out";
   return {
-    signedOut: shown === "signed-out",
-    marked: shown === "marked",
-    checking: shown === "checking",
-    failed,
+    signedOut: phase === "signed-out",
+    marked: state === "marked",
+    checking: state === "checking",
+    failed: failed || (phase === "failed" && !tried),
     signIn: async () => {
       setFailed(false);
       await signInHere().catch(() => setFailed(true));
     },
     toggle: async () => {
-      const before = shown;
+      setTried(true);
       setFailed(false);
-      setState(before === "marked" ? "unmarked" : "marked");
-      try {
-        const now = await setConcertMark(eventId, before !== "marked");
-        setState(stateOf(now));
-        // Refused, as when a visitor has marked as many concerts as one may.
-        if (before !== "marked" && now === false) setFailed(true);
-      } catch {
-        setState(before);
-        setFailed(true);
-      }
+      const outcome = await markedConcerts.toggle(eventId);
+      setFailed(outcome === "failed" || outcome === "refused");
     },
   };
-}
-
-function stateOf(marked: boolean | null): MarkState {
-  if (marked === null) return "signed-out";
-  return marked ? "marked" : "unmarked";
 }
