@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { BandConcert, LiveSeries, SetlistPlay } from "@/live/queries";
-import { myConcertsView } from "@/marks/my-concerts.helpers";
+import {
+  markedBands,
+  myConcertsView,
+  pickedBand,
+  pickFromMarks,
+} from "@/marks/my-concerts.helpers";
 import type { SongStat } from "@/stats/queries";
 
 const t = (key: string, values?: Record<string, string | number>) =>
@@ -39,7 +44,7 @@ const song = (recording: string, episodes: number, lastAired: string): SongStat 
   label: null,
 });
 
-const concert = (id: number, date: string, city: string): BandConcert => ({
+const concert = (id: number, date: string, city: string, songCount = 2): BandConcert => ({
   id,
   date,
   dayOrder: 0,
@@ -47,7 +52,7 @@ const concert = (id: number, date: string, city: string): BandConcert => ({
   city,
   country: "HR",
   tour: null,
-  songs: 2,
+  songs: songCount,
   seriesId: 4,
   cityId: city === "Split" ? 1 : 2,
   bandName: "The Band",
@@ -76,20 +81,136 @@ const songs = [
   song("New", 1, "2025-01-01"),
   song("Once", 1, "2025-06-01"),
 ];
+const other: LiveSeries = { ...band, id: 5, name: "Another", artistSlug: "another" };
+const ofOther = (marked: BandConcert): BandConcert => ({
+  ...marked,
+  seriesId: 5,
+  bandName: "Another",
+  artistSlug: "another",
+});
+
+const marked = [concert(3, "2025-06-01", "Split"), concert(2, "2025-01-01", "Zagreb")];
 const mine = {
-  concerts: [concert(3, "2025-06-01", "Split"), concert(2, "2025-01-01", "Zagreb")],
-  bands: [{ band, plays, songs }],
+  pickedConcerts: marked,
+  bands: [{ band, count: 2 }],
+  picked: { band, plays, songs },
 };
 
+function bandOf(view: ReturnType<typeof myConcertsView>) {
+  if (!view.band) throw new Error("no band shown");
+  return view.band;
+}
+
 const entries = (view: ReturnType<typeof myConcertsView>, key: string) =>
-  view.lists.find((list) => list.key === key)?.entries.map((entry) => [entry.name, entry.value]);
+  bandOf(view)
+    .lists.find((list) => list.key === key)
+    ?.entries.map((entry) => [entry.name, entry.value]);
+
+describe("markedBands", () => {
+  it("lists the bands marked, the most marked first, then by name", () => {
+    const third: LiveSeries = { ...band, id: 6, name: "A Band" };
+    const concerts = [
+      ofOther(concert(9, "2025-02-01", "Pula")),
+      ...marked,
+      { ...concert(10, "2025-03-01", "Pula"), seriesId: 6 },
+    ];
+    expect(
+      markedBands([band, other, third], concerts).map((found) => [found.band.name, found.count]),
+    ).toEqual([
+      ["The Band", 2],
+      ["A Band", 1],
+      ["Another", 1],
+    ]);
+  });
+});
+
+describe("pickedBand", () => {
+  const bands = [
+    { band, count: 2 },
+    { band: other, count: 1 },
+  ];
+
+  it("takes the band the address names, else the most marked", () => {
+    expect(pickedBand(bands, "5")?.band.id).toBe(5);
+    expect(pickedBand(bands, null)?.band.id).toBe(4);
+  });
+
+  it.each(["abc", "0", "-1", "05", "5-foo", "5-", "99", ""])("refuses %j", (requested) => {
+    expect(pickedBand(bands, requested)?.band.id).toBe(4);
+  });
+
+  it("is null with no band marked", () => {
+    expect(pickedBand([], "4")).toBeNull();
+  });
+});
+
+describe("pickFromMarks", () => {
+  const theirs = ofOther(concert(9, "2025-02-01", "Pula"));
+
+  it("keeps the concerts to the picked band, counting every band's", () => {
+    const picked = pickFromMarks([band, other], [...marked, theirs], "5");
+    expect(picked.picked?.id).toBe(5);
+    expect(picked.pickedConcerts.map((found) => found.id)).toEqual([9]);
+    expect(picked.bands.map((found) => [found.band.id, found.count])).toEqual([
+      [4, 2],
+      [5, 1],
+    ]);
+  });
+
+  it("falls back to the most marked band for an unknown one", () => {
+    const picked = pickFromMarks([band, other], [...marked, theirs], "77");
+    expect(picked.picked?.id).toBe(4);
+    expect(picked.pickedConcerts.map((found) => found.id)).toEqual([3, 2]);
+  });
+
+  it("picks nothing with no marks", () => {
+    expect(pickFromMarks([band, other], [], null)).toEqual({
+      pickedConcerts: [],
+      bands: [],
+      picked: null,
+    });
+  });
+});
 
 describe("myConcertsView", () => {
   const view = myConcertsView({ mine, t, tc });
 
-  it("counts the visitor's concerts, bands, songs and places", () => {
-    expect(view.empty).toBe(false);
-    expect(view.figures.map((figure) => figure.value)).toEqual(["2", "1", "3", "1", "2"]);
+  it("counts the visitor's concerts, songs and places of the band", () => {
+    expect(bandOf(view).figures.map((figure) => figure.value)).toEqual(["2", "3", "1", "2"]);
+  });
+
+  it("names the band and links its page, with no picker for one band", () => {
+    expect(bandOf(view)).toMatchObject({
+      name: "The Band",
+      href: "/artists/the-band",
+      picker: null,
+    });
+    expect(bandOf(view).yours.title).toBe('myConcerts.yours {"band":"The Band"}');
+  });
+
+  it("offers every marked band, with its count, showing the one picked", () => {
+    const two = myConcertsView({
+      mine: {
+        pickedConcerts: [ofOther(concert(9, "2025-02-01", "Pula"))],
+        picked: { band: other, plays: [], songs: [] },
+        bands: [
+          { band, count: 2 },
+          { band: other, count: 1 },
+        ],
+      },
+      t,
+      tc,
+    });
+    expect(bandOf(two).name).toBe("Another");
+    expect(bandOf(two).picker).toEqual({
+      param: "band",
+      label: "myConcerts.bandLabel",
+      picked: "5",
+      options: [
+        { value: "4", text: 'myConcerts.bandOption {"band":"The Band","count":2}' },
+        { value: "5", text: 'myConcerts.bandOption {"band":"Another","count":1}' },
+      ],
+    });
   });
 
   it("ranks songs by how many of the visitor's concerts they were heard at, once a concert", () => {
@@ -100,7 +221,7 @@ describe("myConcertsView", () => {
     ]);
   });
 
-  it("finds the debuts and rarities caught, leaving out what came before", () => {
+  it("finds the debuts and rarities caught, newest first, leaving out what came before", () => {
     expect(entries(view, "debuts")).toEqual([
       ["Once", "Jun 1, 2025"],
       ["New", "Jan 1, 2025"],
@@ -111,59 +232,58 @@ describe("myConcertsView", () => {
     ]);
   });
 
-  it("mixes bands' debuts and rarities newest first, a band's first known setlist included", () => {
-    const other: LiveSeries = { ...band, id: 5, name: "Other", artistSlug: "other" };
-    const otherPlays = [play(7, "2024-03-01", "Start"), play(8, "2025-03-01", "Later")];
-    const view = myConcertsView({
+  it("counts a song first played at the band's first known setlist as a debut", () => {
+    const first = myConcertsView({
       mine: {
-        concerts: [
-          ...mine.concerts,
-          concert(8, "2025-03-01", "Pula"),
-          concert(7, "2024-03-01", "Pula"),
-        ],
-        bands: [
-          { band, plays, songs },
-          {
-            band: other,
-            plays: otherPlays,
-            songs: [song("Start", 1, "2024-03-01"), song("Later", 1, "2025-03-01")],
-          },
-        ],
+        pickedConcerts: [concert(7, "2024-03-01", "Pula")],
+        bands: [{ band, count: 1 }],
+        picked: {
+          band,
+          plays: [play(7, "2024-03-01", "Start"), play(8, "2025-03-01", "Later")],
+          songs: [song("Start", 1, "2024-03-01"), song("Later", 1, "2025-03-01")],
+        },
       },
       t,
       tc,
     });
-    expect(entries(view, "debuts")?.map(([name]) => name)).toEqual([
-      "Once",
-      "Later",
-      "New",
-      "Start",
-    ]);
-    expect(entries(view, "rarities")?.map(([name]) => name)).toEqual([
-      "Once",
-      "Later",
-      "New",
-      "Start",
-    ]);
+    expect(entries(first, "debuts")).toEqual([["Start", "Mar 1, 2024"]]);
   });
 
-  it("lists every concert as a row to unmark, the latest first", () => {
-    expect(view.yours.rows.map((row) => [row.href, row.concert])).toEqual([
+  it("lists every concert as a row to unmark, the latest first, without the band's name", () => {
+    expect(bandOf(view).yours.rows.map((row) => [row.href, row.concert])).toEqual([
       [
         "/artists/the-band/live/3-2025-06-01-split",
-        { id: 3, name: "The Band, Jun 1, 2025, Hall, Split, Croatia", unmark: true },
+        { id: 3, name: "Jun 1, 2025, Hall, Split, Croatia", unmark: true },
       ],
       [
         "/artists/the-band/live/2-2025-01-01-zagreb",
-        { id: 2, name: "The Band, Jan 1, 2025, Hall, Zagreb, Croatia", unmark: true },
+        { id: 2, name: "Jan 1, 2025, Hall, Zagreb, Croatia", unmark: true },
       ],
     ]);
-    expect(view.lists.map((list) => list.key)).not.toContain("yours");
   });
 
-  it("is empty with no concerts marked", () => {
-    const none = myConcertsView({ mine: { concerts: [], bands: [] }, t, tc });
-    expect(none.empty).toBe(true);
-    expect(none.lists.map((list) => list.key)).toEqual([]);
+  it("says no setlist is known, instead of counting songs, when none of the concerts has one", () => {
+    const unknown = myConcertsView({
+      mine: {
+        pickedConcerts: [concert(4, "2025-04-11", "Split", 0)],
+        bands: [{ band, count: 1 }],
+        picked: { band, plays: [], songs },
+      },
+      t,
+      tc,
+    });
+    expect(bandOf(unknown).noSetlists).toBe('myConcerts.noSetlists {"band":"The Band"}');
+    expect(bandOf(unknown).figures.map((figure) => figure.label)).toEqual([
+      "myConcerts.concerts",
+      "myConcerts.countries",
+      "myConcerts.cities",
+    ]);
+    expect(bandOf(view).noSetlists).toBeNull();
+  });
+
+  it("shows no band with no concerts marked", () => {
+    expect(
+      myConcertsView({ mine: { pickedConcerts: [], bands: [], picked: null }, t, tc }).band,
+    ).toBeNull();
   });
 });

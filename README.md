@@ -370,8 +370,10 @@ Besides a page for each show, episode, song and artist, the site has:
 
 - Signing in, with Google, once its keys are set (see `.env.example`; without them the site
   shows no sign-in at all). A signed-in visitor marks the concerts they went to ("I was there"
-  on a concert page) and sees them at `/me`, My concerts: figures, the songs heard most and
-  the debuts and rarities caught, and a way to delete the account and every mark.
+  on a concert page) and sees them at `/me`, My concerts, one marked band at a time (`band` in
+  the address, the most marked by default, so songs of different bands never mix): figures, the
+  songs heard most and the debuts and rarities caught, and a way to delete the account and every
+  mark.
   `/privacy` says what is kept. Better Auth runs without a database (`src/account/`): the
   session is an encrypted cookie, and the visitor is known only by `PERSON_ID_SECRET`'s hash
   of their Google account's id, which must never change. Only the routes a Google sign-in

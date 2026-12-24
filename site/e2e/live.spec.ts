@@ -1,4 +1,4 @@
-import { section } from "./sections";
+import { hydrated, section } from "./sections";
 import { expect, test } from "./test";
 
 const BAND = "/artists/the-sample-band";
@@ -211,7 +211,9 @@ test("the Live page lists the bands and every concert, kept to a band and openin
   await expect(concerts.getByRole("link", { name: "The Sample Band" })).toHaveCount(3);
   await expect(concerts.getByRole("link", { name: "Nick Cave & The Bad Seeds" })).toHaveCount(1);
 
-  await page.getByLabel("Band").selectOption({ label: "The Sample Band" });
+  await (await hydrated(page.getByLabel("Band", { exact: true }))).selectOption({
+    label: "The Sample Band",
+  });
   await expect(page).toHaveURL(/band=\d+/);
   await expect(concerts.getByRole("link", { name: "Nick Cave & The Bad Seeds" })).toHaveCount(0);
   await concerts.getByRole("button", { name: "What’s under Apr 12, 2025" }).click();
@@ -223,6 +225,26 @@ test("the Live page lists the bands and every concert, kept to a band and openin
 
   await bands.getByRole("link", { name: "The Sample Band" }).click();
   await expect(page).toHaveURL(new RegExp(`${BAND}$`));
+});
+
+test("a picked band shows at once and stays while its concerts load", async ({ page }) => {
+  await page.goto("/live");
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/live?**", async (route) => {
+    if (route.request().headers().rsc === "1") await held;
+    await route.continue();
+  });
+  const picker = await hydrated(page.getByLabel("Band", { exact: true }));
+  await picker.selectOption({ label: "The Sample Band" });
+  await expect(picker.locator("option:checked")).toHaveText("The Sample Band");
+  await expect(page).toHaveURL(/\/live$/);
+  release();
+  await expect(page).toHaveURL(/band=\d+/);
+  await page.unroute("**/live?**");
+  await expect(picker.locator("option:checked")).toHaveText("The Sample Band");
 });
 
 test("search finds what bands played once asked for concerts, each song under its band", async ({

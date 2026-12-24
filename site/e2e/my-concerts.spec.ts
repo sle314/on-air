@@ -1,4 +1,5 @@
 import type { Locator, Page, Request } from "@playwright/test";
+import { hydrated } from "./sections";
 import { signInAs } from "./sign-in";
 import { expect, test } from "./test";
 
@@ -55,8 +56,12 @@ test("a signed-in visitor marks a concert, sees it on My concerts, and unmarks i
 
   await page.getByRole("link", { name: "My concerts" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "My concerts" })).toBeVisible();
-  const yours = page.getByRole("region", { name: "Your concerts" });
-  await expect(yours.getByRole("link", { name: "The Sample Band" })).toBeVisible();
+  const yours = page.getByRole("region", { name: "Your concerts of The Sample Band" });
+  await expect(yours).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "The Sample Band", exact: true }).getByRole("link"),
+  ).toBeVisible();
+  await expect(yours.getByRole("link", { name: "The Sample Band" })).toHaveCount(0);
   await expect(page.getByRole("region", { name: "Heard most" })).toContainText("Sample Closer");
 
   await openConcert(page);
@@ -98,7 +103,7 @@ test("a visitor unmarks a concert from My concerts, the page redrawing without i
   await page.goto("/me");
   const yours = page.getByRole("region", { name: "Your concerts" });
   const unmark = yours.getByRole("button", {
-    name: "Unmark: The Sample Band, Apr 12, 2025, Sample Hall, Sampletown, Croatia",
+    name: "Unmark: Apr 12, 2025, Sample Hall, Sampletown, Croatia",
   });
   await clickAndSave(page, unmark);
   await expect(page.getByText("You haven't marked a concert yet.")).toBeVisible();
@@ -106,6 +111,92 @@ test("a visitor unmarks a concert from My concerts, the page redrawing without i
   await expect(page.getByRole("heading", { level: 1, name: "My concerts" })).toBeFocused();
   await page.getByRole("link", { name: "Add concerts you went to" }).click();
   await expect(page).toHaveURL(/\/live$/);
+});
+
+test("My concerts keeps to one marked band at a time, picked from those marked", async ({
+  page,
+  context,
+}) => {
+  await signInAs(context);
+  await page.goto("/live");
+  for (const concert of [
+    "The Sample Band, Apr 12, 2025, Sample Hall, Sampletown, Croatia",
+    "The Sample Band, Apr 11, 2025, Sample Hall, Sampletown, Croatia",
+    "Nick Cave & The Bad Seeds, Oct 1, 2025, Sample Hall, Sampletown, Croatia",
+  ]) {
+    await clickAndSave(page, page.getByRole("button", { name: `I was there: ${concert}` }));
+  }
+
+  await page.goto("/me");
+  const picker = page.getByLabel("Band", { exact: true });
+  await hydrated(picker);
+  await expect(picker.getByRole("option")).toHaveText([
+    "The Sample Band (2)",
+    "Nick Cave & The Bad Seeds (1)",
+  ]);
+  const yours = page.getByRole("region", { name: "Your concerts of" });
+  await expect(yours).toHaveAccessibleName("Your concerts of The Sample Band");
+  await expect(page.getByRole("region", { name: "Heard most" })).toContainText("Sample Closer");
+
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/me?**", async (route) => {
+    const request = route.request();
+    if (request.method() === "GET" && request.headers().rsc === "1") await held;
+    await route.continue();
+  });
+  const results = page.locator("[aria-busy]", { has: yours });
+  const nickCave =
+    (await picker.locator("option", { hasText: "Nick Cave" }).getAttribute("value")) ?? "";
+  await picker.selectOption({ label: "Nick Cave & The Bad Seeds (1)" });
+  await expect(results).toHaveAttribute("aria-busy", "true");
+  await expect(picker).toHaveValue(nickCave);
+  await expect(page).toHaveURL(/\/me$/);
+  release();
+  await expect(page).toHaveURL(new RegExp(`/me\\?band=${nickCave}$`));
+  await page.unroute("**/me?**");
+  await expect(yours).toHaveAccessibleName("Your concerts of Nick Cave & The Bad Seeds");
+  await expect(yours.getByRole("link")).toHaveText([/^Oct 1, 2025/]);
+  await expect(page.getByRole("region", { name: "Heard most" })).toContainText("Red Right Hand");
+  await expect(page.getByRole("region", { name: "Heard most" })).not.toContainText("Sample Closer");
+
+  await page.goBack();
+  await expect(yours).toHaveAccessibleName("Your concerts of The Sample Band");
+  await page.goto("/me?band=abc");
+  await expect(yours).toHaveAccessibleName("Your concerts of The Sample Band");
+
+  await page.goto("/me");
+  await hydrated(picker);
+  await picker.selectOption({ label: "Nick Cave & The Bad Seeds (1)" });
+  await expect(yours).toHaveAccessibleName("Your concerts of Nick Cave & The Bad Seeds");
+  await clickAndSave(
+    page,
+    yours.getByRole("button", { name: "Unmark: Oct 1, 2025, Sample Hall, Sampletown, Croatia" }),
+  );
+  await expect(yours).toHaveAccessibleName("Your concerts of The Sample Band");
+  await expect(picker).toHaveCount(0);
+  await expect(
+    page.getByRole("heading", { name: "Your concerts of The Sample Band" }),
+  ).toBeFocused();
+});
+
+test("a band whose marked concerts have no known setlist says so", async ({ page, context }) => {
+  await signInAs(context);
+  await page.goto("/live");
+  await clickAndSave(
+    page,
+    page.getByRole("button", {
+      name: "I was there: The Sample Band, Apr 11, 2025, Sample Hall, Sampletown, Croatia",
+    }),
+  );
+  await page.goto("/me");
+  await expect(
+    page.getByText("No setlist is known for your concerts of The Sample Band."),
+  ).toBeVisible();
+  await expect(page.getByText("Songs heard")).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Heard most" })).toHaveCount(0);
 });
 
 test("signing out leaves a page that offers sign-in again", async ({ page, context }) => {

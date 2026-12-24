@@ -1,5 +1,6 @@
 import { ChevronDown } from "lucide-react";
 import type { ChangeEvent, ReactNode } from "react";
+import { cn } from "@/shared/utils";
 
 export function PickerLine({ children }: { children: ReactNode }) {
   return <div className="flex flex-wrap items-center gap-2 text-sm">{children}</div>;
@@ -46,5 +47,13 @@ export function PickerSelectArrow() {
       aria-hidden
       className="pointer-events-none absolute top-1/2 right-2.5 size-4 -translate-y-1/2 text-muted-foreground"
     />
+  );
+}
+
+export function PickerResults({ busy, children }: { busy: boolean; children: ReactNode }) {
+  return (
+    <div aria-busy={busy} className={cn("space-y-4 transition-opacity", busy && "opacity-60")}>
+      {children}
+    </div>
   );
 }

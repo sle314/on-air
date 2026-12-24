@@ -5,18 +5,17 @@ import { locale } from "@/i18n/index";
 import type { ListRow } from "@/list/rows";
 import { BAND_LISTED, debuts, setlistsOf } from "@/live/band-highlights";
 import type { BandEntry, BandList } from "@/live/band-highlights.helpers";
-import { bandConcertRow } from "@/live/live-index-page.helpers";
-import type { LiveText } from "@/live/live-page.helpers";
-import type { BandConcert } from "@/live/queries";
+import { BAND_PARAM } from "@/live/live-index-page.helpers";
+import { concertRow, type LiveText } from "@/live/live-page.helpers";
+import type { BandConcert, LiveSeries } from "@/live/queries";
 import type { MyConcerts, SeenBand } from "@/marks/my-concerts";
-import { bandSongPath } from "@/shared/urls";
+import { artistPath, bandSongPath } from "@/shared/urls";
 import type { Figure } from "@/stats/highlight-layout.helpers";
 import type { SongStat } from "@/stats/queries";
 
 type Key =
   | "glance"
   | "concerts"
-  | "bands"
   | "songs"
   | "countries"
   | "cities"
@@ -34,7 +33,10 @@ type Key =
   | "deleteWarning"
   | "deleteConfirm"
   | "deleteCancel"
-  | "deleteFailed";
+  | "deleteFailed"
+  | "bandLabel"
+  | "bandOption"
+  | "noSetlists";
 
 export type MyConcertsText = Translate<`myConcerts.${Key}`> & LiveText;
 
@@ -67,21 +69,54 @@ export function deleteAccountLabels(t: MyConcertsText): DeleteAccountLabels {
   };
 }
 
-/** One band's song: two bands may play the same recording. */
-const heardKey = (band: SeenBand, song: SongStat) => `${band.band.id}|${song.recording}`;
+export interface MarkedBand {
+  band: LiveSeries;
+  count: number;
+}
 
-/** Entries from every band, newest first; stable, so one concert's keep their order. */
-const newestFirst = (dated: { date: string; entry: BandEntry }[]): BandEntry[] =>
-  dated.toSorted((a, b) => b.date.localeCompare(a.date)).map((found) => found.entry);
+/** The bands the visitor marked a concert of, the most marked first. */
+export function markedBands(series: LiveSeries[], concerts: BandConcert[]): MarkedBand[] {
+  const counts = new Map<number, number>();
+  for (const concert of concerts) {
+    counts.set(concert.seriesId, (counts.get(concert.seriesId) ?? 0) + 1);
+  }
+  return series
+    .flatMap((band) => {
+      const count = counts.get(band.id);
+      return count ? [{ band, count }] : [];
+    })
+    .toSorted((a, b) => b.count - a.count || a.band.name.localeCompare(b.band.name, locale));
+}
+
+/** The band the address names exactly as its option value does, else the most marked. */
+export function pickedBand(bands: MarkedBand[], requested: string | null): MarkedBand | null {
+  return bands.find((marked) => String(marked.band.id) === requested) ?? bands[0] ?? null;
+}
+
+export type PickedMarks = Omit<MyConcerts, "picked"> & { picked: LiveSeries | null };
+
+/** The visitor's marked concerts kept to one band, with every marked band to pick from. */
+export function pickFromMarks(
+  series: LiveSeries[],
+  concerts: BandConcert[],
+  requested: string | null,
+): PickedMarks {
+  const bands = markedBands(series, concerts);
+  const picked = pickedBand(bands, requested)?.band ?? null;
+  return {
+    pickedConcerts: concerts.filter((concert) => concert.seriesId === picked?.id),
+    bands,
+    picked,
+  };
+}
 
 interface Heard {
   song: SongStat;
-  band: SeenBand;
   concerts: number;
 }
 
-/** The visitor's concerts and what they heard there: figures, then ranked lists, each only
- * when it has something to say. */
+/** My concerts: the picked band's part (figures, then ranked lists, each only when it has
+ * something to say), null with no marks, and the add and delete links below it. */
 export function myConcertsView({
   mine,
   t,
@@ -91,38 +126,38 @@ export function myConcertsView({
   t: MyConcertsText;
   tc: FormerText;
 }) {
-  const { concerts, bands } = mine;
+  const { picked } = mine;
+  const common = {
+    deleteLabels: deleteAccountLabels(t),
+    add: { href: ADD_CONCERTS, text: t("myConcerts.add") },
+    emptyText: t("myConcerts.empty"),
+  };
+  if (!picked) return { ...common, band: null };
+  return { ...common, band: bandView(mine, picked, t, tc) };
+}
+
+export type MarkedBandView = ReturnType<typeof bandView>;
+
+function bandView(mine: MyConcerts, seen: SeenBand, t: MyConcertsText, tc: FormerText) {
+  const { pickedConcerts: concerts, bands } = mine;
+  const { band } = seen;
   const marked = new Set(concerts.map((concert) => concert.id));
-  const heard = heardSongs(bands, marked);
-  const entry = (found: { song: SongStat; band: SeenBand }, value: string): BandEntry => ({
-    key: heardKey(found.band, found.song),
-    href: bandSongPath(found.band.band.artistSlug, found.song.slug),
-    name: found.song.title,
-    detail: found.band.band.name,
+  const heard = heardSongs(seen, marked);
+  const heardRecordings = new Set(heard.map((found) => found.song.recording));
+  const entry = (song: SongStat, value: string): BandEntry => ({
+    key: song.recording,
+    href: bandSongPath(band.artistSlug, song.slug),
+    name: song.title,
     value,
   });
-  const caughtDebuts = newestFirst(
-    bands.flatMap((band) =>
-      debuts(setlistsOf(band.plays), band.songs)
-        .filter((debut) => marked.has(debut.concert))
-        .map((debut) => ({
-          date: debut.date,
-          entry: entry({ song: debut.song, band }, airDate(debut.date)),
-        })),
-    ),
-  );
-  const heardKeys = new Set(heard.map((found) => heardKey(found.band, found.song)));
+  const caughtDebuts = debuts(setlistsOf(seen.plays), seen.songs)
+    .filter((debut) => marked.has(debut.concert))
+    .map((debut) => entry(debut.song, airDate(debut.date)));
   // Played at one concert in all, and that one is the visitor's.
-  const caughtRarities = newestFirst(
-    bands.flatMap((band) =>
-      band.songs
-        .filter((song) => song.episodes === 1 && heardKeys.has(heardKey(band, song)))
-        .map((song) => ({
-          date: song.lastAired,
-          entry: entry({ song, band }, airDate(song.lastAired)),
-        })),
-    ),
-  );
+  const caughtRarities = seen.songs
+    .filter((song) => song.episodes === 1 && heardRecordings.has(song.recording))
+    .toSorted((a, b) => b.lastAired.localeCompare(a.lastAired))
+    .map((song) => entry(song, airDate(song.lastAired)));
   const lists: BandList[] = [
     {
       key: "heard",
@@ -130,7 +165,7 @@ export function myConcertsView({
       note: t("myConcerts.heardNote"),
       entries: heard
         .slice(0, BAND_LISTED)
-        .map((found) => entry(found, t("myConcerts.concertCount", { count: found.concerts }))),
+        .map((found) => entry(found.song, t("myConcerts.concertCount", { count: found.concerts }))),
     },
     {
       key: "debuts",
@@ -145,40 +180,51 @@ export function myConcertsView({
       entries: caughtRarities.slice(0, BAND_LISTED),
     },
   ];
+  const noSetlists = concerts.every((concert) => concert.songs === 0);
   return {
-    deleteLabels: deleteAccountLabels(t),
-    add: { href: ADD_CONCERTS, text: t("myConcerts.add") },
+    picker:
+      bands.length > 1
+        ? {
+            param: BAND_PARAM,
+            label: t("myConcerts.bandLabel"),
+            picked: String(band.id),
+            options: bands.map((marked) => ({
+              value: String(marked.band.id),
+              text: t("myConcerts.bandOption", { band: marked.band.name, count: marked.count }),
+            })),
+          }
+        : null,
+    id: band.id,
+    name: band.name,
+    href: artistPath(band.artistSlug),
     yours: {
-      title: t("myConcerts.yours"),
+      title: t("myConcerts.yours", { band: band.name }),
       headingId: YOURS_HEADING,
       rows: concerts.map((concert) => yourConcert(concert, t, tc)),
       shown: YOURS_SHOWN,
     },
-    empty: concerts.length === 0,
-    emptyText: t("myConcerts.empty"),
     glanceTitle: t("myConcerts.glance"),
-    figures: figuresOf(concerts, bands, heard, t),
+    figures: figuresOf(concerts, heard, noSetlists, t),
+    noSetlists: noSetlists ? t("myConcerts.noSetlists", { band: band.name }) : null,
     lists: lists.filter((list) => list.entries.length > 0),
   };
 }
 
 /** Each song heard at the visitor's concerts, with how many of them it was played at; the
  * most first. A song counts once per concert, however often it was played there. */
-function heardSongs(bands: SeenBand[], marked: Set<number>): Heard[] {
-  return bands
-    .flatMap((band) => {
-      const songs = new Map(band.songs.map((song) => [song.recording, song]));
-      const counts = new Map<string, Set<number>>();
-      for (const play of band.plays) {
-        if (!marked.has(play.concert) || !songs.has(play.recording)) continue;
-        const at = counts.get(play.recording) ?? new Set<number>();
-        at.add(play.concert);
-        counts.set(play.recording, at);
-      }
-      return [...counts].flatMap(([recording, at]) => {
-        const song = songs.get(recording);
-        return song ? [{ song, band, concerts: at.size }] : [];
-      });
+function heardSongs(seen: SeenBand, marked: Set<number>): Heard[] {
+  const songs = new Map(seen.songs.map((song) => [song.recording, song]));
+  const counts = new Map<string, Set<number>>();
+  for (const play of seen.plays) {
+    if (!marked.has(play.concert) || !songs.has(play.recording)) continue;
+    const at = counts.get(play.recording) ?? new Set<number>();
+    at.add(play.concert);
+    counts.set(play.recording, at);
+  }
+  return [...counts]
+    .flatMap(([recording, at]) => {
+      const song = songs.get(recording);
+      return song ? [{ song, concerts: at.size }] : [];
     })
     .toSorted(
       (a, b) =>
@@ -190,22 +236,21 @@ function heardSongs(bands: SeenBand[], marked: Set<number>): Heard[] {
 
 /** A concert on the visitor's own list: its row, unmarked from there. */
 function yourConcert(concert: BandConcert, t: LiveText, tc: FormerText): ListRow {
-  const row = bandConcertRow(concert, t, tc);
+  const row = concertRow(concert, concert.artistSlug, t, tc);
   return { ...row, concert: row.concert && { ...row.concert, unmark: true } };
 }
 
 function figuresOf(
   concerts: BandConcert[],
-  bands: SeenBand[],
   heard: Heard[],
+  noSetlists: boolean,
   t: MyConcertsText,
 ): Figure[] {
   const countries = new Set(concerts.flatMap((concert) => concert.country ?? []));
   const cities = new Set(concerts.flatMap((concert) => concert.cityId ?? []));
   return [
     { label: t("myConcerts.concerts"), value: String(concerts.length) },
-    { label: t("myConcerts.bands"), value: String(bands.length) },
-    { label: t("myConcerts.songs"), value: String(heard.length) },
+    ...(noSetlists ? [] : [{ label: t("myConcerts.songs"), value: String(heard.length) }]),
     { label: t("myConcerts.countries"), value: String(countries.size) },
     { label: t("myConcerts.cities"), value: String(cities.size) },
   ];

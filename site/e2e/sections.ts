@@ -36,10 +36,9 @@ export async function serveImages(page: Page, url: string) {
 export const servePixel = (route: Route) =>
   route.fulfill({ contentType: "image/png", body: Buffer.from(PIXEL, "base64") });
 
-/** The "From" date field once React has hydrated it: typed into earlier, on a slow machine, the
- * date is dropped and nothing loads. */
-export async function fromField(page: Page): Promise<Locator> {
-  const field = page.getByLabel("From", { exact: true });
+/** A field once React has hydrated it: used earlier, on a slow machine, the change is dropped
+ * and nothing loads. */
+export async function hydrated(field: Locator): Promise<Locator> {
   await expect
     .poll(() =>
       field.evaluate((input) => Object.keys(input).some((key) => key.startsWith("__reactProps$"))),
@@ -47,3 +46,5 @@ export async function fromField(page: Page): Promise<Locator> {
     .toBe(true);
   return field;
 }
+
+export const fromField = (page: Page) => hydrated(page.getByLabel("From", { exact: true }));
