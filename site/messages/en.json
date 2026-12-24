@@ -370,6 +370,15 @@
       "times": "×{count, number}"
     }
   },
+  "preview": {
+    "song": "Song",
+    "artist": "Artist",
+    "band": "Live",
+    "episode": "Episode",
+    "show": "Radio show",
+    "stats": "Stats",
+    "released": "Released {year}"
+  },
   "seo": {
     "artist": "{name} on the radio: {plays, plural, one {# play} other {# plays}} of {songs, plural, one {# song} other {# songs}} in {episodes, plural, one {# episode} other {# episodes}}, last on {last}.",
     "artistTop": "Most played: {songs}.",

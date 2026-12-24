@@ -15,6 +15,7 @@ export async function liveMetadata(series: LiveSeries): Promise<Metadata> {
     title: series.name,
     description: t("seo.concerts", { band: series.name, count: series.concerts }),
     path: artistPath(series.artistSlug),
+    drawn: true,
   });
   return { ...metadata, ...HIDDEN };
 }

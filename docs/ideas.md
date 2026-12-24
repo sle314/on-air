@@ -38,13 +38,15 @@ moves to a plan in `docs/tasks/` and is crossed off here.
 - Done: `icon.svg` (dark tile on light systems, light on dark), a generated `apple-icon`, and
   `favicon.ico` redrawn with the mark for browsers without SVG icons.
 
-## Link previews (WhatsApp, Slack, social) — 2026-12-23
+## ~~Link previews (WhatsApp, Slack, social)~~ — done 2026-12-24
 
 - Shared links show a small card at best: `seo/metadata.ts` sets Open Graph and a
   `summary` Twitter card, with an image only when the page has artwork.
 - Make `opengraph-image` routes that draw a preview for every page (show, episode, song,
   artist, stats): title, a figure or two, the artwork when there is one, the site's look.
   Then a `summary_large_image` card. Check how WhatsApp and Slack crop and cache them.
+- Done: `opengraph-image` routes for song, artist (and band), episode, show and stats pages,
+  with `summary_large_image` cards. Not yet checked in WhatsApp and Slack themselves.
 
 ## Artists sharing one name — 2026-12-23
 

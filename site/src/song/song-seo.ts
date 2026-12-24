@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 import type { CreditedArtist } from "@/db/sql";
 import { airDate } from "@/i18n/format";
 import { absolute, pageMetadata } from "@/seo/metadata";
+import type { PreviewFacts } from "@/seo/preview.helpers";
 import { artistPath, imageUrl, songPath } from "@/shared/urls";
 import type { Song, SongEpisode } from "./queries";
 
@@ -25,7 +26,25 @@ export async function songMetadata(song: Song, episodes: SongEpisode[]): Promise
     description,
     path: songPath(song.slug),
     image: song.coverUrl,
+    drawn: true,
   });
+}
+
+export async function songPreview(song: Song, episodes: SongEpisode[]): Promise<PreviewFacts> {
+  const t = await getTranslations();
+  const plays = episodes.reduce((sum, episode) => sum + episode.plays, 0);
+  const year = song.firstReleased?.slice(0, 4);
+  return {
+    kicker: t("preview.song"),
+    title: song.title,
+    line: song.artist,
+    figures: [
+      t("units.plays", { count: plays }),
+      t("units.episodes", { count: episodes.length }),
+      ...(year ? [t("preview.released", { year })] : []),
+    ],
+    image: song.coverUrl,
+  };
 }
 
 export function songJsonLd(song: Song, artists: CreditedArtist[]) {

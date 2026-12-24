@@ -18,7 +18,7 @@ const shared = async (request: APIRequestContext, path: string, key: string) => 
 const structuredData = async (page: Page) =>
   JSON.parse((await page.locator('script[type="application/ld+json"]').textContent()) ?? "{}");
 
-test("an artist page describes the artist, with its photo, for search and sharing", async ({
+test("an artist page describes the artist, with a drawn preview, for search and sharing", async ({
   page,
   request,
 }) => {
@@ -29,7 +29,7 @@ test("an artist page describes the artist, with its photo, for search and sharin
     /^Đorđe Balašević on the radio: 1 play of 1 song in 1 episode, last on .+\. Most played: Ne lomite mi bagrenje\.$/,
   );
   expect(await shared(request, page.url(), "og:image")).toEqual([
-    "https://upload.wikimedia.org/sample/400px-balasevic.jpg",
+    expect.stringMatching(/\/artists\/[^/]+\/opengraph-image/),
   ]);
   expect(await meta(page, "property", "og:title")).toBe("Đorđe Balašević");
   expect(await structuredData(page)).toMatchObject({
@@ -39,7 +39,7 @@ test("an artist page describes the artist, with its photo, for search and sharin
   });
 });
 
-test("a song page describes the song, with its cover, for search and sharing", async ({
+test("a song page describes the song, with a drawn preview, for search and sharing", async ({
   page,
   request,
 }) => {
@@ -49,8 +49,10 @@ test("a song page describes the song, with its cover, for search and sharing", a
   expect(await meta(page, "name", "description")).toMatch(
     /^Texas Sun by Khruangbin & Leon Bridges: played 2 times in 1 episode, last on .+\. First released in 2019\.$/,
   );
-  expect(await shared(request, page.url(), "og:image")).toEqual([expect.stringMatching(/^https:/)]);
-  expect(await shared(request, page.url(), "twitter:card")).toEqual(["summary"]);
+  expect(await shared(request, page.url(), "og:image")).toEqual([
+    expect.stringMatching(/\/songs\/[^/]+\/opengraph-image/),
+  ]);
+  expect(await shared(request, page.url(), "twitter:card")).toEqual(["summary_large_image"]);
   expect(await structuredData(page)).toMatchObject({
     "@type": "MusicRecording",
     name: "Texas Sun",
@@ -59,18 +61,24 @@ test("a song page describes the song, with its cover, for search and sharing", a
   });
 });
 
-test("pages without a cover of their own share the site's picture, not a show's", async ({
+test("the home page shares the site's picture, and shows and stats a drawn preview", async ({
   request,
 }) => {
+  const pictures = ["/share-image"];
+  expect(await shared(request, "/", "og:image")).toEqual([expect.stringMatching(/\/share-image$/)]);
+  for (const path of ["/stats", "/shows/sample-show"]) {
+    const [image] = await shared(request, path, "og:image");
+    expect(image).toMatch(/\/opengraph-image/);
+    pictures.push(new URL(image ?? "", "http://site.test").pathname);
+  }
   for (const path of ["/", "/stats", "/shows/sample-show"]) {
-    expect(await shared(request, path, "og:image")).toEqual([
-      expect.stringMatching(/\/share-image$/),
-    ]);
     expect(await shared(request, path, "twitter:card")).toEqual(["summary_large_image"]);
   }
-  const picture = await request.get("/share-image");
-  expect(picture.status()).toBe(200);
-  expect(picture.headers()["content-type"]).toBe("image/png");
+  for (const path of pictures) {
+    const picture = await request.get(path);
+    expect(picture.status()).toBe(200);
+    expect(picture.headers()["content-type"]).toBe("image/png");
+  }
 });
 
 test("robots and sitemaps guide crawlers, and headers keep browsers from guessing or framing", async ({

@@ -31,6 +31,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: show.name,
     description: show.description ?? t("seo.show", { name: show.name, count: show.analysed }),
     path: showPath(show.slug),
+    drawn: true,
   });
 }
 

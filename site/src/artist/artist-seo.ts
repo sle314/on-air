@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { airDate, allOfList } from "@/i18n/format";
+import type { LiveSeries } from "@/live/queries";
 import { absolute, pageMetadata } from "@/seo/metadata";
+import type { PreviewFacts } from "@/seo/preview.helpers";
 import { artistPath, imageUrl, songPath } from "@/shared/urls";
 import type { Artist, ArtistSong } from "./queries";
 
@@ -26,7 +28,33 @@ export async function artistMetadata(artist: Artist, songs: ArtistSong[]): Promi
     description,
     path: artistPath(artist.slug),
     image: artist.photo?.url ?? artist.songCover,
+    drawn: true,
   });
+}
+
+/** An artist's preview: what the radio played, and how many concerts when a band's are kept. */
+export async function artistPreview(
+  radio: Artist | undefined,
+  live: LiveSeries | undefined,
+): Promise<PreviewFacts | undefined> {
+  const t = await getTranslations();
+  const name = radio?.name ?? live?.name;
+  if (name === undefined) return undefined;
+  return {
+    kicker: t(radio ? "preview.artist" : "preview.band"),
+    title: name,
+    figures: [
+      ...(radio
+        ? [
+            t("units.plays", { count: radio.plays }),
+            t("units.songs", { count: radio.songs }),
+            t("units.episodes", { count: radio.episodes }),
+          ]
+        : []),
+      ...(live ? [t("units.concerts", { count: live.concerts })] : []),
+    ],
+    image: radio?.photo?.url ?? live?.imageUrl ?? radio?.songCover,
+  };
 }
 
 export function artistJsonLd(artist: Artist, songs: ArtistSong[]) {

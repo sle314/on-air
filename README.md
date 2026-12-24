@@ -452,8 +452,12 @@ finds "Đorđe Balašević". JavaScript has no `casefold` and other word charact
 in `pipeline/tests/fixtures/fold_cases.json`.
 
 Pages describe themselves for search engines and for links shared in chat and social apps:
-a title, a description built from their stats, the cover or photo as the image, and on artist
-and song pages schema.org structured data. `robots.txt` keeps crawlers out of `/search` and
+a title, a description built from their stats, a preview picture, and on artist and song pages
+schema.org structured data. Song, artist, episode, show and stats pages draw their own preview
+(an `opengraph-image` route beside the page, `src/seo/preview-image.tsx`): the kind of page, its
+title, a few figures and its artwork, shown as a large card; other pages use the cover or photo,
+or the site's own picture (`/share-image`). The artwork is fetched only when `SITE_URL` is set,
+so test and local builds draw without it. `robots.txt` keeps crawlers out of `/search` and
 `/api/`. The sitemap is split by kind (pages, episodes, songs, artists) and by 50,000
 addresses, as `/sitemap/<kind>-<n>.xml` (`src/seo/sitemaps.ts`), and `robots.txt` lists each
 part. Canonical links, full addresses in the cards and the sitemaps need the site's public
