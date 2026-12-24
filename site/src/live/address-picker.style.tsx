@@ -2,6 +2,10 @@ import { ChevronDown } from "lucide-react";
 import type { ChangeEvent, ReactNode } from "react";
 import { cn } from "@/shared/utils";
 
+export function PickerBar({ children }: { children: ReactNode }) {
+  return <div className="flex flex-wrap gap-x-6 gap-y-2">{children}</div>;
+}
+
 export function PickerLine({ children }: { children: ReactNode }) {
   return <div className="flex flex-wrap items-center gap-2 text-sm">{children}</div>;
 }

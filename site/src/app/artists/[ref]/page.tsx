@@ -8,10 +8,10 @@ import { artistPageView } from "@/artist/artist-page.helpers";
 import { artistMetadata } from "@/artist/artist-seo";
 import { artistSongs } from "@/artist/queries";
 import { DrillList } from "@/drill/drill-list";
-import { AddressPicker } from "@/live/address-picker";
+import { AddressFilters } from "@/live/address-picker";
 import { CONCERT_TABLE } from "@/live/live-page.helpers";
 import { HIDDEN, liveMetadata } from "@/live/live-seo";
-import { bandTours, concertList, liveCoversOf } from "@/live/queries";
+import { bandCities, bandTours, concertList, liveCoversOf } from "@/live/queries";
 import { artistParams } from "@/routes/params";
 import { JsonLd } from "@/seo/json-ld";
 import { DetailPage } from "@/shared/detail-page";
@@ -41,34 +41,25 @@ export default async function ArtistPage({ params, searchParams }: Props) {
   const hub = await artistHubOf(params);
   if (!hub) notFound();
   const [t, tc] = await Promise.all([getTranslations(), getTranslations("countries")]);
-  const [songs, tours, covers] = await Promise.all([
+  const [songs, tours, cities, covers] = await Promise.all([
     hub.radio ? artistSongs(hub.radio.id) : [],
     hub.live ? bandTours(hub.live.id) : [],
+    hub.live ? bandCities(hub.live.id) : [],
     hub.radio ? liveCoversOf(hub.radio.id) : [],
   ]);
-  const view = artistPageView({ hub, songs, tours, covers, t, tc });
+  const view = artistPageView({ hub, songs, tours, cities, covers, t, tc });
   const concerts = view.concerts;
   return (
     <DetailPage>
       {view.jsonLd && <JsonLd data={view.jsonLd} />}
       <ArtistHeader hub={hub} tab={view.tab} />
       {concerts ? (
-        <>
-          {concerts.tours.picker && (
-            <Suspense fallback={null}>
-              <AddressPicker
-                param={concerts.tours.picker.param}
-                label={concerts.tours.picker.label}
-                allText={concerts.tours.picker.allText}
-                options={concerts.tours.picker.options}
-              />
-            </Suspense>
-          )}
-          <Suspense fallback={<ShowTableLoading />}>
+        <Suspense fallback={<ShowTableLoading />}>
+          <AddressFilters pickers={concerts.pickers}>
             <ShowTable
               searchParams={searchParams}
-              rows={(_range, carried) => concertList(concerts.id, concerts.tours.tourOf(carried))}
-              carry={concerts.tours.carry}
+              rows={(_range, carried) => concertList(concerts.id, concerts.tourOf(carried))}
+              carry={concerts.carry}
               spec={CONCERT_TABLE}
               sortLabels={concerts.sortLabels}
               base={concerts.base}
@@ -76,8 +67,8 @@ export default async function ArtistPage({ params, searchParams }: Props) {
               emptyText={concerts.emptyText}
               narrow={concerts.narrow}
             />
-          </Suspense>
-        </>
+          </AddressFilters>
+        </Suspense>
       ) : (
         <section>
           <SectionHeading>{t("artist.songs")}</SectionHeading>

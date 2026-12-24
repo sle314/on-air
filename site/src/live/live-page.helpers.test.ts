@@ -20,6 +20,7 @@ const concert: ConcertSummary = {
   venue: "Hall",
   city: "Novi Sad",
   country: "RS",
+  cityId: 1,
   tour: "Tour",
   songs: 12,
 };

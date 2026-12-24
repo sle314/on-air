@@ -36,6 +36,7 @@ const concert: Concert = {
   venue: "Hall",
   city: "Novi Sad",
   country: "RS",
+  cityId: 1,
   tour: null,
   songs: 2,
   title: "Hall, Novi Sad",

@@ -27,6 +27,8 @@ export interface ConcertSummary {
   venue: string | null;
   city: string | null;
   country: string | null;
+  /** Tells apart towns of one name in a country, as the name alone can't. */
+  cityId: number | null;
   tour: string | null;
   /** Songs played, as counted: neither from tape nor unnamed. */
   songs: number;
@@ -103,7 +105,7 @@ export async function liveArtistSlugs(): Promise<string[]> {
 
 const CONCERT_COLUMNS = sql`
     e.id::int, e.aired_on::text as date, coalesce(e.day_order, 0)::int as "dayOrder",
-    v.name as venue, c.name as city, c.country, tour.name as tour,
+    v.name as venue, c.name as city, c.country, v.city_id::int as "cityId", tour.name as tour,
     (select count(*)::int from live_plays p where p.event_id = e.id) as songs`;
 
 const CONCERT_PLACES = sql`
@@ -144,6 +146,28 @@ export async function bandTours(seriesId: number): Promise<Tour[]> {
     where e.series_id = ${seriesId} and e.kind = 'concert'
     group by tour.id
     order by max(e.aired_on) desc, min(e.aired_on) desc, tour.id`);
+}
+
+export interface BandCity {
+  id: number;
+  name: string;
+  state: string | null;
+  country: string | null;
+  concerts: number;
+}
+
+/** The towns a band played, with its concerts in each. */
+export async function bandCities(seriesId: number): Promise<BandCity[]> {
+  "use cache";
+  cacheLoadedData();
+  return rows<BandCity>(sql`
+    select c.id::int, c.name, c.state, c.country, count(*)::int as concerts
+    from events e
+    join venues v on v.id = e.venue_id
+    join cities c on c.id = v.city_id
+    where e.series_id = ${seriesId} and e.kind = 'concert'
+    group by c.id
+    order by c.name, c.state nulls first, c.id`);
 }
 
 /** The addresses of the `limit` newest concerts. */
@@ -337,8 +361,6 @@ export async function liveSeriesList(): Promise<LiveSeries[]> {
 export interface BandConcert extends ConcertSummary {
   /** The band's series: the band itself, where two may share an artist. */
   seriesId: number;
-  /** Tells apart towns of one name in a country, as the name alone can't. */
-  cityId: number | null;
   bandName: string;
   artistSlug: string;
   imageUrl: string | null;
@@ -354,7 +376,7 @@ export async function everyConcert(seriesId?: number): Promise<BandConcert[]> {
         from series s join artists ar on ar.id = s.artist_id
         where s.kind = 'live' ${seriesId === undefined ? sql`` : sql`and s.id = ${seriesId}`}
     )
-    select ${CONCERT_COLUMNS}, b.id::int as "seriesId", v.city_id::int as "cityId",
+    select ${CONCERT_COLUMNS}, b.id::int as "seriesId",
         b.name as "bandName",
         b.slug as "artistSlug",
         b."imageUrl"

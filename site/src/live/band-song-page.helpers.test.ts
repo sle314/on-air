@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { bandSongPageView } from "@/live/band-song-page.helpers";
-import { keptConcerts } from "@/live/concert-filters.helpers";
 import { liveScope } from "@/live/live-songs-page.helpers";
 import type { BandSong, LiveSeries } from "@/live/queries";
 import { EVERY_DATE } from "@/live/tours.helpers";
@@ -60,7 +59,19 @@ describe("bandSongPageView", () => {
     expect(view.base).toBe("/artists/the-band/songs/own-song");
     expect(view.radioHref).toBeNull();
     expect(view.scope).toEqual(liveScope(4, EVERY_DATE));
-    expect(view.narrow).toBe(keptConcerts);
+    const concert = (id: number, date: string) => ({
+      id,
+      date,
+      dayOrder: 0,
+      venue: null,
+      city: null,
+      country: null,
+      cityId: id,
+      tour: null,
+      songs: 1,
+    });
+    const rows = [concert(1, "2024-06-01"), concert(2, "2025-04-12")];
+    expect(view.narrow(rows, { from: "2025-01-01", to: null }).map((kept) => kept.id)).toEqual([2]);
   });
 
   it("names whose song a cover is, linked when they have a page, and links the radio's song", () => {

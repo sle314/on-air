@@ -4,6 +4,7 @@ import { artistShows } from "@/artist/queries";
 import { ANY_SONG, type ChildScope } from "@/db/scope";
 import { childrenOf } from "@/drill/children";
 import {
+  bandCities,
   bandSetlists,
   bandSong,
   bandSongAddresses,
@@ -58,7 +59,8 @@ describe.skipIf(skipWithoutDatabase)("live queries", () => {
 
   it("list its concerts newest first, an empty one with no songs", async () => {
     const series = await liveSeriesOf(BAND);
-    expect(await concertList(series?.id ?? 0)).toEqual([
+    const concerts = await concertList(series?.id ?? 0);
+    expect(concerts).toEqual([
       {
         id: expect.any(Number),
         date: "2025-04-12",
@@ -66,6 +68,7 @@ describe.skipIf(skipWithoutDatabase)("live queries", () => {
         venue: "Sample Hall",
         city: "Sampletown",
         country: "HR",
+        cityId: expect.any(Number),
         tour: "Sample Tour",
         songs: 3,
       },
@@ -76,6 +79,7 @@ describe.skipIf(skipWithoutDatabase)("live queries", () => {
         venue: "Sample Hall",
         city: "Sampletown",
         country: "HR",
+        cityId: expect.any(Number),
         tour: null,
         songs: 0,
       },
@@ -86,10 +90,14 @@ describe.skipIf(skipWithoutDatabase)("live queries", () => {
         venue: "Old Club",
         city: "Elsewhere",
         country: "SI",
+        cityId: expect.any(Number),
         tour: "Early Tour",
         songs: 2,
       },
     ]);
+    const [apr12, apr11, jun1] = concerts.map((concert) => concert.cityId);
+    expect(apr11).toBe(apr12);
+    expect(jun1).not.toBe(apr12);
     expect((await newestConcerts(2)).map((concert) => concert.artistSlug)).toEqual([
       "nick-cave-the-bad-seeds",
       BAND,
@@ -104,7 +112,10 @@ describe.skipIf(skipWithoutDatabase)("live queries", () => {
       bandName: "The Sample Band",
       artistSlug: BAND,
       note: null,
+      cityId: expect.any(Number),
     });
+    const [apr12] = await concertList((await liveSeriesOf(BAND))?.id ?? 0);
+    expect((await getConcert(id))?.cityId).toBe(apr12?.cityId);
     const songs = await concertSongs(id);
     expect(
       songs.map((s) => [
@@ -268,6 +279,10 @@ describe.skipIf(skipWithoutDatabase)("live queries", () => {
         firstDate: "2024-06-01",
         lastDate: "2024-06-01",
       },
+    ]);
+    expect(await bandCities(series)).toEqual([
+      { id: expect.any(Number), name: "Elsewhere", state: null, country: "SI", concerts: 1 },
+      { id: expect.any(Number), name: "Sampletown", state: null, country: "HR", concerts: 2 },
     ]);
     const early = tours[1]?.id ?? 0;
     expect((await concertList(series, early)).map((concert) => concert.date)).toEqual([

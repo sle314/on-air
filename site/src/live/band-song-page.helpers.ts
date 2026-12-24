@@ -8,6 +8,7 @@ import { concertRow, type LiveMessage } from "@/live/live-page.helpers";
 import { isOwnSong, linkedArtists, liveScope } from "@/live/live-songs-page.helpers";
 import type { BandSong, ConcertSummary, LiveSeries } from "@/live/queries";
 import { EVERY_DATE } from "@/live/tours.helpers";
+import type { DateRange } from "@/shared/date-range";
 import { artistPath, bandSongPath, songPath } from "@/shared/urls";
 import { percentOf } from "@/stats/percent";
 
@@ -63,7 +64,7 @@ export function bandSongPageView({
     radioHref: pages.songs.includes(song.slug) ? songPath(song.slug) : null,
     // Every date, so the cached list is one per song; the table keeps to the range asked for.
     scope: liveScope(band.id, EVERY_DATE),
-    narrow: keptConcerts,
+    narrow: (rows: ConcertSummary[], range: DateRange) => keptConcerts(rows, range),
     base: bandSongPath(band.artistSlug, song.slug),
     toRow: (concert: ConcertSummary) => concertRow(concert, band.artistSlug, t, tc),
     sortLabels: { newest: t("table.sorts.newest"), oldest: t("table.sorts.oldest") },

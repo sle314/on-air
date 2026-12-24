@@ -147,6 +147,7 @@ describe("band highlights", () => {
       venue: "Hall",
       city: "Town",
       country: "HR",
+      cityId: 1,
       tour: null,
       songs: 0,
       ...overrides,

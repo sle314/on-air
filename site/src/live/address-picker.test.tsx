@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { AddressPicker } from "@/live/address-picker";
+import { AddressFilters, AddressPicker } from "@/live/address-picker";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({}),
@@ -41,5 +41,32 @@ describe("AddressPicker", () => {
       </AddressPicker>,
     );
     expect(html).toMatch(/aria-busy="false"[^>]*><p>what the choice shows<\/p>/);
+  });
+});
+
+describe("AddressFilters", () => {
+  it("shows each picker's choice from the address, around results not busy at first", () => {
+    const html = renderToStaticMarkup(
+      <AddressFilters
+        pickers={[
+          { param: "band", label: "Band", options },
+          { param: "city", label: "Town", allText: "Every town", options },
+        ]}
+      >
+        {SHOWN}
+      </AddressFilters>,
+    );
+    expect(html).toContain('id="pick-band"');
+    expect(html).toContain('<option value="" selected="">Every town</option>');
+    expect(html.match(/selected=""/g)).toHaveLength(2);
+    expect(html).toContain(
+      `<div aria-busy="false" class="space-y-4 transition-opacity">${SHOWN}</div>`,
+    );
+  });
+
+  it("leaves out the picker line when there is nothing to pick", () => {
+    const html = renderToStaticMarkup(<AddressFilters pickers={[]}>{SHOWN}</AddressFilters>);
+    expect(html).not.toContain("<select");
+    expect(html).toContain(SHOWN);
   });
 });

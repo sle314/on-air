@@ -512,6 +512,11 @@
     "all": "Every tour",
     "option": "{name} · {count, plural, one {# concert} other {# concerts}}, {years}"
   },
+  "cities": {
+    "label": "Town",
+    "all": "Every town",
+    "option": "{place} · {count, plural, one {# concert} other {# concerts}}"
+  },
   "bandHighlights": {
     "glance": "At a glance",
     "concerts": "Concerts",

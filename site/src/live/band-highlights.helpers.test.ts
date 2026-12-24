@@ -46,6 +46,7 @@ const concert = (overrides: Partial<ConcertSummary>): ConcertSummary => ({
   venue: "Hall",
   city: "Town",
   country: "HR",
+  cityId: 1,
   tour: null,
   songs: 2,
   ...overrides,

@@ -359,8 +359,10 @@ Besides a page for each show, episode, song and artist, the site has:
   main set closers and encores, debuts, rarities, the songs back after the longest wait,
   covers, longest setlists, cities and the venues it returned to. The Concerts and Songs tabs, and Highlights below, keep to one tour when
   one is picked (`tour` in the address, kept through sorting, paging and the rows opened).
-  The Concerts tab also keeps to concert dates (`from`, `to`) and countries (`country`), narrowing
-  one cached list of the band's concerts rather than asking the database again.
+  The Concerts tab also keeps to concert dates (`from`, `to`), countries (`country`) and one
+  town (`city`, picked beside the tour once the band played more than one), narrowing one
+  cached list of the band's concerts rather than asking the database again. Its pickers share
+  one pending address, so a second pick made while the first loads keeps both.
   Each concert has a page at `/artists/<slug>/live/<id>-<date>-<city>`, its
   songs by set and encore, tape songs and covers marked. Every song it played has a page under
   it, `/artists/<slug>/songs/<song>`, opened from a setlist or the Songs tab: how often and

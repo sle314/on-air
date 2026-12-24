@@ -4,6 +4,7 @@ import type { ListRow } from "@/list/rows";
 import { keptConcerts } from "@/live/concert-filters.helpers";
 import { concertRow, type LiveText, liveFacts, spoken } from "@/live/live-page.helpers";
 import type { BandConcert, LiveSeries } from "@/live/queries";
+import type { DateRange } from "@/shared/date-range";
 import { artistPath, plainId } from "@/shared/urls";
 import type { Carried } from "@/show/show-table.helpers";
 
@@ -66,7 +67,7 @@ export function liveIndexPageView({
       base: "/live",
       carry: [BAND_PARAM],
       bandOf: (carried: Carried) => pickedBand(carried, bands),
-      narrow: keptConcerts,
+      narrow: (rows: BandConcert[], range: DateRange) => keptConcerts(rows, range),
       toRow: (concert: BandConcert) => bandConcertRow(concert, t, tc),
       sortLabels: { newest: t("table.sorts.newest"), oldest: t("table.sorts.oldest") },
       emptyText: t("live.empty"),

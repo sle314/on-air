@@ -56,6 +56,53 @@ test("a band's concerts keep to the dates and countries asked for, with the tour
   await expect(page.getByLabel("From", { exact: true })).toHaveValue("2025-01-01");
 });
 
+test("a band's concerts keep to the town picked, through dates and countries", async ({ page }) => {
+  await page.goto(BAND);
+  const main = page.locator("main");
+  const dates = main.getByRole("link", { name: /^\w{3} \d{1,2}, \d{4}$/ });
+  await (await hydrated(page.getByLabel("Town", { exact: true }))).selectOption({
+    label: "Sampletown, Croatia · 2 concerts",
+  });
+  await expect(page).toHaveURL(/\?city=\d+$/);
+  await expect(dates).toHaveText(["Apr 12, 2025", "Apr 11, 2025"]);
+  await page.getByLabel("From", { exact: true }).fill("2025-04-12");
+  await page.getByRole("button", { name: "Show these dates" }).click();
+  await expect(page).toHaveURL(/from=2025-04-12/);
+  await expect(page).toHaveURL(/city=\d+/);
+  await expect(dates).toHaveText(["Apr 12, 2025"]);
+  await filterCountries(page, ["Croatia"]);
+  await expect(page).toHaveURL(/country=HR/);
+  await expect(page).toHaveURL(/city=\d+/);
+  await expect(dates).toHaveText(["Apr 12, 2025"]);
+});
+
+test("a second pick made while the first loads keeps both", async ({ page }) => {
+  await page.goto(BAND);
+  const tour = await hydrated(page.getByLabel("Tour", { exact: true }));
+  const town = page.getByLabel("Town", { exact: true });
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(`**${BAND}?**`, async (route) => {
+    if (route.request().headers().rsc === "1") await held;
+    await route.continue();
+  });
+  await tour.selectOption({ label: "Early Tour · 1 concert, 2024" });
+  await town.selectOption({ label: "Sampletown, Croatia · 2 concerts" });
+  const results = page.locator("main [aria-busy]", {
+    has: page.getByRole("button", { name: "Show these dates" }),
+  });
+  await expect(results).toHaveAttribute("aria-busy", "true");
+  await expect(tour.locator("option:checked")).toHaveText("Early Tour · 1 concert, 2024");
+  release();
+  await expect(page).toHaveURL(/\?tour=\d+&city=\d+$/);
+  await page.unroute(`**${BAND}?**`);
+  await expect(page.getByText("Nothing matches these filters.")).toBeVisible();
+  await expect(town.locator("option:checked")).toHaveText("Sampletown, Croatia · 2 concerts");
+  await expect(results).toHaveAttribute("aria-busy", "false");
+});
+
 test("every concert keeps to the dates asked for", async ({ page }) => {
   await page.goto("/live?from=2025-06-01");
   const concerts = section(page, "Concerts");
