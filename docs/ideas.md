@@ -3,7 +3,7 @@
 Work I'd like to do some day, not yet planned. Newest at the top. When one is picked up, it
 moves to a plan in `docs/tasks/` and is crossed off here.
 
-## Sign in and mark the concerts you went to — 2026-12-23
+## ~~Sign in and mark the concerts you went to~~ — done 2026-12-24
 
 - Visitors sign in (Google first) and mark concerts they went to; the live stats then also
   work over "my concerts": songs heard most, debuts and rarities caught, cities, and so on.
@@ -16,6 +16,10 @@ moves to a plan in `docs/tasks/` and is crossed off here.
   - Accounts are personal data: a privacy notice, deleting an account and its marks, and as
     little kept as possible (an id and the marks, no profile).
 - Ask before adding the auth library (Auth.js or similar).
+- Done: Google sign-in through Better Auth with no database, marks in `concert_marks`
+  written by a login of their own, `/me` with the visitor's stats, `/privacy`, and deleting
+  an account. Only the concerts on the public site (those written by hand) can be marked;
+  making synced concerts public is still its own project.
 
 ## ~~A home button in the header~~ — done 2026-12-24
 

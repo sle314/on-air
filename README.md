@@ -319,7 +319,8 @@ Settings can be overridden with `AUDIO_SCRAPER_*` environment variables or a `.e
 
 ## Site
 
-A Next.js app in `site/` that reads the database the pipeline loads; it never writes to it.
+A Next.js app in `site/` that reads the database the pipeline loads; the one thing it writes is
+visitors' marks of the concerts they went to.
 Requires Node 26, as `.node-version` at the root says (CI reads it too).
 
 ```sh
@@ -366,6 +367,17 @@ Besides a page for each show, episode, song and artist, the site has:
   the radio's page for the song, and the concerts it was played at. Concert data is kept for personal use
   only, so every page that lists concerts asks search engines not to index it, and none is in
   the sitemap.
+
+- Signing in, with Google, once its keys are set (see `.env.example`; without them the site
+  shows no sign-in at all). A signed-in visitor marks the concerts they went to ("I was there"
+  on a concert page) and sees them at `/me`, My concerts: figures, the songs heard most and
+  the debuts and rarities caught, and a way to delete the account and every mark.
+  `/privacy` says what is kept. Better Auth runs without a database (`src/account/`): the
+  session is an encrypted cookie, and the visitor is known only by `PERSON_ID_SECRET`'s hash
+  of their Google account's id, which must never change. Only the routes a Google sign-in
+  needs are served. A second cookie, readable by the page, says someone is signed in, so a
+  signed-out visit costs no request. The browser tests run with sign-in on, using the test
+  keys in `e2e/sign-in.env`, and sign in by making the cookie themselves; none asks Google.
 
 - `/stats`, with two tabs: highlights (`/stats`, where it opens; the old `/stats/highlights`
   redirects there) and most played (`/stats/played`). Filters
@@ -415,6 +427,7 @@ database and login of their own; `pnpm db:fixtures` keeps one, `audio_scraper_fi
 builds and end-to-end tests:
 
 ```sh
+set -a; source e2e/sign-in.env; set +a    # the browser tests' sign-in keys, test values
 pnpm db:fixtures
 export DATABASE_URL=postgres://audio_scraper_site:<password>@localhost:5440/audio_scraper_fixtures
 pnpm build && pnpm e2e                    # Playwright, against the production build
@@ -507,7 +520,16 @@ connects, neither of which survives the pooled address.
 4. **Vercel:** import the repository with `site` as its root directory and these environment
    variables: `DATABASE_URL` (the site's login from step 3), `SITE_URL` (its public address),
    `REFRESH_TOKEN` (the value in `pipeline/.env.hosted`). The build reads the database, so it
-   needs them too. `site/vercel.json` installs and builds through a pinned corepack run with
+   needs them too. For sign-in, also `MARKS_DATABASE_URL` (the marks login from step 3),
+   `BETTER_AUTH_SECRET` and `PERSON_ID_SECRET` (two long random values; never change the
+   second, or every mark loses its visitor) and `GOOGLE_CLIENT_ID` and
+   `GOOGLE_CLIENT_SECRET`, from an OAuth client of type Web application in the Google Cloud
+   console (APIs & Services → Credentials), with `<SITE_URL>/api/auth/callback/google` as its
+   redirect address and the consent screen published (its home page `<SITE_URL>`, privacy
+   policy `<SITE_URL>/privacy`, and the site's domain as an authorized domain), and
+   `PRIVACY_CONTACT_URL`, where `/privacy` sends questions (the GitHub project's issues
+   page). `/privacy` is served even before sign-in is on. Leave any of the sign-in keys out and the site
+   offers no sign-in. Sign-in posts to `/api/auth/`, under the rate limit of step 8. `site/vercel.json` installs and builds through a pinned corepack run with
    npx (Node 26 no longer bundles it), which uses the pnpm that `package.json` names; Vercel's
    own detection fell back to an old pnpm that can't read the lockfile.
 5. **Refreshing:** set `AUDIO_SCRAPER_SITE_URL` in `pipeline/.env.hosted` to the site's address;
@@ -554,7 +576,8 @@ connects, neither of which survives the pooled address.
 8. **Rate limit:** the lists that open in place (`/api/children`, `/api/highlights`) answer
    any address, so a script trying many could keep the database busy. In Vercel, the
    project's **Firewall → Configure → New Rule**: if **Request Path** starts with `/api/`,
-   then **Rate Limit**, fixed window, 60 seconds, 120 requests, keyed by IP, answering
+   or (a second condition, joined by OR) **Request Header** `next-action` exists, which
+   catches the server actions that mark concerts on the pages themselves, then **Rate Limit**, fixed window, 60 seconds, 120 requests, keyed by IP, answering
    **Too Many Requests**; then **Publish**. Someone clicking can't come near that. Hobby
    includes one such rule and a million allowed requests a month.
 

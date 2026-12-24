@@ -25,7 +25,8 @@ uv run ruff format . && uv run ruff check . && uv run ty check && uv run pytest
 # site/
 pnpm check                      # Biome, TypeScript, Vitest (unit and database tests)
 pnpm db:fixtures && pnpm build && pnpm e2e   # Playwright, against a production build
-                                # with DATABASE_URL pointing at audio_scraper_fixtures
+                                # with DATABASE_URL pointing at audio_scraper_fixtures and
+                                # e2e/sign-in.env loaded (scripts/check.sh does both)
 ```
 
 Commit hooks (prek: ruff format, ruff check --fix, ty, Biome, tsc) only format and lint; the
@@ -49,8 +50,9 @@ most training data: read `site/node_modules/next/dist/docs/` before using a Next
 
 ## How data flows
 
-- **One writer.** Only the pipeline writes to Postgres. The site reads, as a login that can
-  only read; never add a write to the site.
+- **One writer of the data.** Only the pipeline writes the shows, concerts and songs. The site
+  reads them as a login that can only read. Its one write is visitors' concert marks, through
+  a login that can write only `concert_marks`, from `site/src/marks/` alone; never add another.
 - **Files are the source of truth.** `analyze` writes JSON under `pipeline/data/runs/`; `load`
   upserts it into Postgres and is safe to repeat. Fix data by fixing the pipeline and
   reloading, never by editing rows by hand.
