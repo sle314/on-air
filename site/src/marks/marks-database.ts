@@ -2,6 +2,8 @@ import "server-only";
 import { attachDatabasePool } from "@vercel/functions";
 import pg from "pg";
 
+export type Queryable = Pick<pg.Pool, "query">;
+
 // Hot reloads in development re-run this module; one pool per process, not per reload.
 const cached = globalThis as typeof globalThis & { marksPool?: pg.Pool };
 

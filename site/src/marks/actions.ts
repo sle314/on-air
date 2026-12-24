@@ -2,45 +2,35 @@
 
 import { headers } from "next/headers";
 import { siteAuth } from "@/account/auth";
-import { currentPerson } from "@/account/session";
-import { signInSettings } from "@/account/sign-in-settings";
-import { deleteMarks, markConcert, markedEventIds, unmarkConcert } from "@/marks/marks";
-import { marksDatabase } from "@/marks/marks-database";
+import { isEventId } from "@/marks/action-input";
+import { deleteVisitorData, markConcert, markedEventIds, unmarkConcert } from "@/marks/marks";
+import { signedInVisitor } from "@/marks/signed-in-visitor";
 
-/** The concerts the signed-in visitor marked; null when no one is signed in. The visitor is
- * always the session's, never anything the page sends. */
+/** The concerts the signed-in visitor marked; null when no one is signed in. */
 export async function markedConcerts(): Promise<number[] | null> {
   const signedIn = await signedInVisitor();
   if (!signedIn) return null;
   return markedEventIds(signedIn.db, signedIn.person);
 }
 
-/** Marks or unmarks the concert; returns whether it is marked now, or null when signed out. */
+/** Marks or unmarks the concert; returns whether it is marked now, or null when signed out.
+ * Throws on what no page of the site sends, so a caller says it failed, not that it signed out. */
 export async function setConcertMark(eventId: number, marked: boolean): Promise<boolean | null> {
-  const signedIn = isEventId(eventId) && (await signedInVisitor());
+  if (!isEventId(eventId) || typeof marked !== "boolean") throw new Error("invalid_concert_mark");
+  const signedIn = await signedInVisitor();
   if (!signedIn) return null;
-  if (marked === true) return markConcert(signedIn.db, signedIn.person, eventId);
+  if (marked) return markConcert(signedIn.db, signedIn.person, eventId);
   await unmarkConcert(signedIn.db, signedIn.person, eventId);
   return false;
 }
 
-/** Deletes every mark the signed-in visitor made, all the site keeps of them, and signs them
- * out; "signed-out" when the session had already gone, so nothing could be deleted. */
+/** Deletes every mark and favorite the signed-in visitor made, all the site keeps of them, and
+ * signs them out; "signed-out" when the session had already gone, so nothing could be deleted. */
 export async function deleteMyAccount(): Promise<"deleted" | "signed-out"> {
   const signedIn = await signedInVisitor();
   const auth = siteAuth();
   if (!signedIn || !auth) return "signed-out";
-  await deleteMarks(signedIn.db, signedIn.person);
+  await deleteVisitorData(signedIn.db, signedIn.person);
   await auth.api.signOut({ headers: await headers() });
   return "deleted";
-}
-
-// Server actions take whatever a request sends, whatever their types say.
-const isEventId = (eventId: unknown): eventId is number =>
-  Number.isSafeInteger(eventId) && (eventId as number) > 0;
-
-async function signedInVisitor() {
-  const settings = signInSettings();
-  const person = settings && (await currentPerson());
-  return settings && person ? { person, db: marksDatabase(settings.marksUrl) } : null;
 }

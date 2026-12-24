@@ -1,7 +1,7 @@
 import pg from "pg";
 import { afterAll, afterEach, describe, expect, it } from "vitest";
 import {
-  deleteMarks,
+  deleteVisitorData,
   isMarked,
   MOST_MARKS,
   markConcert,
@@ -73,7 +73,7 @@ describe.skipIf(skipWithoutDatabase)("concert marks", () => {
     await markConcert(db, "someone", first);
     await markConcert(db, "someone", second);
     await markConcert(db, "someone else", first);
-    await deleteMarks(db, "someone");
+    await deleteVisitorData(db, "someone");
     expect(await isMarked(db, "someone", first)).toBe(false);
     expect(await isMarked(db, "someone", second)).toBe(false);
     expect(await isMarked(db, "someone else", first)).toBe(true);

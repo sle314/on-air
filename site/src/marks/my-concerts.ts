@@ -1,6 +1,4 @@
 import "server-only";
-import { currentPerson } from "@/account/session";
-import { signInSettings } from "@/account/sign-in-settings";
 import { BAND_PARAM } from "@/live/live-index-page.helpers";
 import { liveScope } from "@/live/live-songs-page.helpers";
 import {
@@ -13,8 +11,8 @@ import {
 } from "@/live/queries";
 import { EVERY_DATE } from "@/live/tours.helpers";
 import { markedEventIds } from "@/marks/marks";
-import { marksDatabase } from "@/marks/marks-database";
 import { type MarkedBand, pickFromMarks } from "@/marks/my-concerts.helpers";
+import { signedInVisitor } from "@/marks/signed-in-visitor";
 import { firstParam, type SearchParams } from "@/shared/urls";
 import { type SongStat, songStats } from "@/stats/queries";
 
@@ -35,11 +33,10 @@ export interface MyConcerts {
  * marked, with its setlists; or null when no one is signed in. Only the marks are the
  * visitor's; the rest is the site's cached data. */
 export async function myConcerts(raw: SearchParams): Promise<MyConcerts | null> {
-  const settings = signInSettings();
-  const person = settings && (await currentPerson());
-  if (!settings || !person) return null;
+  const signedIn = await signedInVisitor();
+  if (!signedIn) return null;
   const [ids, concerts, series] = await Promise.all([
-    markedEventIds(marksDatabase(settings.marksUrl), person),
+    markedEventIds(signedIn.db, signedIn.person),
     everyConcert(),
     liveSeriesList(),
   ]);
