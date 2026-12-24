@@ -64,9 +64,44 @@ describe("AddressFilters", () => {
     );
   });
 
+  it("links the filter a link turns on, and off once the address has it", () => {
+    const toggle = {
+      param: "setlist",
+      value: "known",
+      askText: "Ask",
+      clearText: "Clear",
+      offered: true,
+    };
+    const off = renderToStaticMarkup(<AddressFilters pickers={[]} toggle={toggle} />);
+    expect(off).toContain('href="/me?band=1&amp;setlist=known"');
+    expect(off).toContain(">Ask</a>");
+    const on = renderToStaticMarkup(
+      <AddressFilters pickers={[]} toggle={{ ...toggle, param: "band", value: "1" }} />,
+    );
+    expect(on).toContain('href="/me"');
+    expect(on).toContain(">Clear</a>");
+  });
+
   it("leaves out the picker line when there is nothing to pick", () => {
     const html = renderToStaticMarkup(<AddressFilters pickers={[]}>{SHOWN}</AddressFilters>);
     expect(html).not.toContain("<select");
+    expect(html).not.toContain('class="space-y-2"');
     expect(html).toContain(SHOWN);
+    const idle = renderToStaticMarkup(
+      <AddressFilters
+        pickers={[]}
+        toggle={{
+          param: "setlist",
+          value: "known",
+          askText: "Ask",
+          clearText: "Clear",
+          offered: false,
+        }}
+      >
+        {SHOWN}
+      </AddressFilters>,
+    );
+    expect(idle).not.toContain('class="space-y-2"');
+    expect(idle).not.toContain("Ask");
   });
 });

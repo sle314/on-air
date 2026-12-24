@@ -59,16 +59,42 @@ describe("liveIndexPageView", () => {
   });
 
   it("offers a band picker only with several bands, and keeps to a band it knows", () => {
-    expect(liveIndexPageView({ bands: [band], t, tc }).bandPicker).toBeNull();
+    expect(liveIndexPageView({ bands: [band], t, tc }).concerts.pickers).toEqual([]);
     const other = { ...band, id: 5, name: "Other Band", artistSlug: "other-band" };
     const view = liveIndexPageView({ bands: [band, other], t, tc });
-    expect(view.bandPicker?.options).toEqual([
+    expect(view.concerts.pickers[0]?.options).toEqual([
       { value: "4", text: "The Band" },
       { value: "5", text: "Other Band" },
     ]);
     expect(view.concerts.bandOf({ band: "5" })).toBe(5);
     expect(view.concerts.bandOf({ band: "99" })).toBeUndefined();
     expect(view.concerts.bandOf({})).toBeUndefined();
+  });
+
+  it("keeps every concert to those with a known setlist when asked, carrying it with the band", () => {
+    const concerts = liveIndexPageView({ bands: [band], t, tc }).concerts;
+    expect(concerts.carry).toEqual(["band", "setlist"]);
+    expect(concerts.toggle).toEqual({
+      offered: true,
+      param: "setlist",
+      value: "known",
+      askText: "live.knownOnly",
+      clearText: "live.everyConcert",
+    });
+    const unknown = { ...concert, id: 10, songs: 0 };
+    const ids = (carried: Record<string, string>) =>
+      concerts.narrow([concert, unknown], { from: null, to: null }, carried).map((row) => row.id);
+    expect(ids({ setlist: "known" })).toEqual([9]);
+    expect(ids({ setlist: "yes" })).toEqual([9, 10]);
+  });
+
+  it("offers the setlist link only when it would leave out some concerts but not all", () => {
+    const allKnown = { ...band, known: 2 };
+    const offered = (bands: LiveSeries[]) =>
+      liveIndexPageView({ bands, t, tc }).concerts.toggle.offered;
+    expect(offered([allKnown])).toBe(false);
+    expect(offered([{ ...band, known: 0 }])).toBe(false);
+    expect(offered([band, { ...allKnown, id: 5 }])).toBe(true);
   });
 
   it("says so when no band is loaded", () => {

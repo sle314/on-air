@@ -55,7 +55,7 @@ export default async function ArtistPage({ params, searchParams }: Props) {
       <ArtistHeader hub={hub} tab={view.tab} />
       {concerts ? (
         <Suspense fallback={<ShowTableLoading />}>
-          <AddressFilters pickers={concerts.pickers}>
+          <AddressFilters pickers={concerts.pickers} toggle={concerts.toggle}>
             <ShowTable
               searchParams={searchParams}
               rows={(_range, carried) => concertList(concerts.id, concerts.tourOf(carried))}

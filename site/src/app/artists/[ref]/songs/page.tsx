@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import { ArtistHeader } from "@/artist/artist-header";
 import { artistHubOf } from "@/artist/artist-hub";
 import { creditedArtistSlugs } from "@/artist/queries";
-import { AddressPicker } from "@/live/address-picker";
+import { AddressFilters } from "@/live/address-picker";
 import { HIDDEN } from "@/live/live-seo";
 import { liveSongsPageView } from "@/live/live-songs-page.helpers";
 import { bandTours } from "@/live/queries";
@@ -57,28 +57,20 @@ export default async function ArtistSongsPage({ params, searchParams }: Props) {
   return (
     <DetailPage>
       <ArtistHeader hub={hub} tab="songs" />
-      {view.tours.picker && (
-        <Suspense fallback={null}>
-          <AddressPicker
-            param={view.tours.picker.param}
-            label={view.tours.picker.label}
-            allText={view.tours.picker.allText}
-            options={view.tours.picker.options}
-          />
-        </Suspense>
-      )}
       <Suspense fallback={<ShowTableLoading />}>
-        <ShowTable
-          searchParams={searchParams}
-          rows={(range, carried) => songStats(view.scope(range, carried))}
-          carry={view.tours.carry}
-          spec={SONG_TABLE}
-          sortLabels={view.sortLabels}
-          letterLabel={view.letterLabel}
-          base={view.base}
-          toRow={view.toRow}
-          emptyText={view.emptyText}
-        />
+        <AddressFilters pickers={view.tours.pickers}>
+          <ShowTable
+            searchParams={searchParams}
+            rows={(range, carried) => songStats(view.scope(range, carried))}
+            carry={view.tours.carry}
+            spec={SONG_TABLE}
+            sortLabels={view.sortLabels}
+            letterLabel={view.letterLabel}
+            base={view.base}
+            toRow={view.toRow}
+            emptyText={view.emptyText}
+          />
+        </AddressFilters>
       </Suspense>
     </DetailPage>
   );

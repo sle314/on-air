@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { DrillList } from "@/drill/drill-list";
-import { AddressPicker } from "@/live/address-picker";
+import { AddressFilters } from "@/live/address-picker";
 import { liveIndexPageView } from "@/live/live-index-page.helpers";
 import { CONCERT_TABLE } from "@/live/live-page.helpers";
 import { HIDDEN } from "@/live/live-seo";
@@ -44,28 +44,20 @@ export default async function LivePage({ searchParams }: Props) {
           </section>
           <section>
             <SectionHeading>{t("liveIndex.concerts")}</SectionHeading>
-            {view.bandPicker && (
-              <Suspense fallback={null}>
-                <AddressPicker
-                  param={view.bandPicker.param}
-                  label={view.bandPicker.label}
-                  allText={view.bandPicker.allText}
-                  options={view.bandPicker.options}
-                />
-              </Suspense>
-            )}
             <Suspense fallback={<ShowTableLoading />}>
-              <ShowTable
-                searchParams={searchParams}
-                rows={(_range, carried) => everyConcert(concerts.bandOf(carried))}
-                carry={concerts.carry}
-                spec={CONCERT_TABLE}
-                sortLabels={concerts.sortLabels}
-                base={concerts.base}
-                toRow={concerts.toRow}
-                emptyText={concerts.emptyText}
-                narrow={concerts.narrow}
-              />
+              <AddressFilters pickers={concerts.pickers} toggle={concerts.toggle}>
+                <ShowTable
+                  searchParams={searchParams}
+                  rows={(_range, carried) => everyConcert(concerts.bandOf(carried))}
+                  carry={concerts.carry}
+                  spec={CONCERT_TABLE}
+                  sortLabels={concerts.sortLabels}
+                  base={concerts.base}
+                  toRow={concerts.toRow}
+                  emptyText={concerts.emptyText}
+                  narrow={concerts.narrow}
+                />
+              </AddressFilters>
             </Suspense>
           </section>
         </>

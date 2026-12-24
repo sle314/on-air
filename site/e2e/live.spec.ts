@@ -103,6 +103,65 @@ test("a second pick made while the first loads keeps both", async ({ page }) => 
   await expect(results).toHaveAttribute("aria-busy", "false");
 });
 
+test("a band's concerts keep to those with a known setlist, through the town and dates", async ({
+  page,
+}) => {
+  await page.goto(BAND);
+  const main = page.locator("main");
+  const dates = main.getByRole("link", { name: /^\w{3} \d{1,2}, \d{4}$/ });
+  const town = await hydrated(page.getByLabel("Town", { exact: true }));
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(`**${BAND}?**`, async (route) => {
+    if (route.request().headers().rsc === "1") await held;
+    await route.continue();
+  });
+  await town.selectOption({ label: "Sampletown, Croatia · 2 concerts" });
+  await page.getByRole("link", { name: "Only concerts with a known setlist" }).click();
+  await expect(
+    page.getByRole("link", { name: "Concerts without a known setlist too" }),
+  ).toBeVisible();
+  release();
+  await expect(page).toHaveURL(/\?city=\d+&setlist=known$/);
+  await page.unroute(`**${BAND}?**`);
+  await expect(dates).toHaveText(["Apr 12, 2025"]);
+  await page.getByLabel("From", { exact: true }).fill("2025-01-01");
+  await page.getByRole("button", { name: "Show these dates" }).click();
+  await expect(page).toHaveURL(/from=2025-01-01/);
+  await expect(page).toHaveURL(/city=\d+/);
+  await expect(page).toHaveURL(/setlist=known/);
+  await expect(dates).toHaveText(["Apr 12, 2025"]);
+  await filterCountries(page, ["Croatia"]);
+  await expect(page).toHaveURL(/country=HR/);
+  await expect(page).toHaveURL(/setlist=known/);
+  await expect(dates).toHaveText(["Apr 12, 2025"]);
+  await page.getByRole("link", { name: "Concerts without a known setlist too" }).click();
+  await expect(page).not.toHaveURL(/setlist=/);
+  await expect(dates).toHaveText(["Apr 12, 2025", "Apr 11, 2025"]);
+});
+
+test("every concert keeps to those with a known setlist, with the band picked", async ({
+  page,
+}) => {
+  await page.goto("/live");
+  const concerts = section(page, "Concerts");
+  await (await hydrated(page.getByLabel("Band", { exact: true }))).selectOption({
+    label: "The Sample Band",
+  });
+  await expect(page).toHaveURL(/\?band=\d+$/);
+  await page.getByRole("link", { name: "Only concerts with a known setlist" }).click();
+  await expect(page).toHaveURL(/\?band=\d+&setlist=known$/);
+  await expect(concerts.getByText("Setlist unknown")).toHaveCount(0);
+  await expect(concerts.getByRole("link", { name: "Apr 11, 2025" })).toHaveCount(0);
+  await expect(concerts.getByRole("link", { name: "Apr 12, 2025" })).toBeVisible();
+  await page.getByLabel("Band", { exact: true }).selectOption({ label: "Every band" });
+  await expect(page).toHaveURL(/\?setlist=known$/);
+  await expect(concerts.getByRole("link", { name: "Nick Cave & The Bad Seeds" })).toHaveCount(1);
+  await expect(concerts.getByRole("link", { name: "The Sample Band" })).toHaveCount(2);
+});
+
 test("every concert keeps to the dates asked for", async ({ page }) => {
   await page.goto("/live?from=2025-06-01");
   const concerts = section(page, "Concerts");

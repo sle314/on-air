@@ -36,11 +36,12 @@ export function pickedTour(carried: Carried, tours: Tour[]): number | undefined 
   return tours.some((tour) => tour.id === id) ? (id ?? undefined) : undefined;
 }
 
-/** A band tab's tour filter: the picker, when the band has tours, the parameter its table
- * carries, and the tour the table's address picks. */
+/** A band tab's tour filter: its picker, none when the band has no tours, the parameter its
+ * table carries, and the tour the table's address picks. */
 export function tourFilterView(tours: Tour[], t: TourText) {
+  const picker = tourPickerView(tours, t);
   return {
-    picker: tourPickerView(tours, t),
+    pickers: picker ? [picker] : [],
     carry: [TOUR_PARAM],
     tourOf: (carried: Carried) => pickedTour(carried, tours),
   };

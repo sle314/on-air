@@ -1,7 +1,13 @@
 import type { FormerText } from "@/countries/names";
 import type { Translate } from "@/i18n/index";
 import type { ListRow } from "@/list/rows";
-import { keptConcerts } from "@/live/concert-filters.helpers";
+import {
+  keptConcerts,
+  knownOnly,
+  SETLIST_PARAM,
+  type SetlistText,
+  setlistToggle,
+} from "@/live/concert-filters.helpers";
 import { concertRow, type LiveText, liveFacts, spoken } from "@/live/live-page.helpers";
 import type { BandConcert, LiveSeries } from "@/live/queries";
 import type { DateRange } from "@/shared/date-range";
@@ -12,6 +18,7 @@ import type { Carried } from "@/show/show-table.helpers";
 export const BAND_PARAM = "band";
 
 export type LiveIndexText = LiveText &
+  SetlistText &
   Translate<"liveIndex.empty" | "liveIndex.bandLabel" | "liveIndex.allBands">;
 
 /** A band, with its photo, linking its page, with its concerts' facts. */
@@ -54,24 +61,35 @@ export function liveIndexPageView({
     empty: bands.length === 0,
     emptyText: t("liveIndex.empty"),
     bandRows: bands.map((band) => bandRow(band, t)),
-    bandPicker:
-      bands.length > 1
-        ? {
-            param: BAND_PARAM,
-            label: t("liveIndex.bandLabel"),
-            allText: t("liveIndex.allBands"),
-            options: bands.map((band) => ({ value: String(band.id), text: band.name })),
-          }
-        : null,
     concerts: {
+      pickers:
+        bands.length > 1
+          ? [
+              {
+                param: BAND_PARAM,
+                label: t("liveIndex.bandLabel"),
+                allText: t("liveIndex.allBands"),
+                options: bands.map((band) => ({ value: String(band.id), text: band.name })),
+              },
+            ]
+          : [],
+      toggle: setlistToggle(totals(bands), t),
       base: "/live",
-      carry: [BAND_PARAM],
+      carry: [BAND_PARAM, SETLIST_PARAM],
       bandOf: (carried: Carried) => pickedBand(carried, bands),
-      narrow: (rows: BandConcert[], range: DateRange) => keptConcerts(rows, range),
+      narrow: (rows: BandConcert[], range: DateRange, carried: Carried) =>
+        keptConcerts(rows, range, { known: knownOnly(carried) }),
       toRow: (concert: BandConcert) => bandConcertRow(concert, t, tc),
       sortLabels: { newest: t("table.sorts.newest"), oldest: t("table.sorts.oldest") },
       emptyText: t("live.empty"),
     },
+  };
+}
+
+function totals(bands: LiveSeries[]) {
+  return {
+    known: bands.reduce((sum, band) => sum + band.known, 0),
+    concerts: bands.reduce((sum, band) => sum + band.concerts, 0),
   };
 }
 

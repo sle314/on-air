@@ -360,9 +360,12 @@ Besides a page for each show, episode, song and artist, the site has:
   covers, longest setlists, cities and the venues it returned to. The Concerts and Songs tabs, and Highlights below, keep to one tour when
   one is picked (`tour` in the address, kept through sorting, paging and the rows opened).
   The Concerts tab also keeps to concert dates (`from`, `to`), countries (`country`) and one
-  town (`city`, picked beside the tour once the band played more than one), narrowing one
-  cached list of the band's concerts rather than asking the database again. Its pickers share
-  one pending address, so a second pick made while the first loads keeps both.
+  town (`city`, picked beside the tour once the band played more than one), and with
+  `setlist=known` (a link below the pickers, offered when some setlists are known but not all)
+  to the concerts whose setlist is known, narrowing one
+  cached list of the band's concerts rather than asking the database again. Its pickers and the
+  setlist link share one pending address, so a second choice made while the first loads keeps
+  both.
   Each concert has a page at `/artists/<slug>/live/<id>-<date>-<city>`, its
   songs by set and encore, tape songs and covers marked. Every song it played has a page under
   it, `/artists/<slug>/songs/<song>`, opened from a setlist or the Songs tab: how often and
@@ -396,8 +399,8 @@ Besides a page for each show, episode, song and artist, the site has:
 - `/incomplete`: episodes with clips that could not be checked, and where those clips start.
 - `/live`: every band whose concerts are loaded, with its photo, then every concert of them
   all in one paged table, newest or oldest first, kept to one band by a picker once there are
-  several (`?band=`) and to dates and countries; each concert names its band and opens to its
-  setlist.
+  several (`?band=`), to dates and countries, and to those with a known setlist
+  (`setlist=known`); each concert names its band and opens to its setlist.
 - `/search?q=`: songs and artists by name, folded as described below, with the same country
   filter. While concerts are loaded it offers to search them instead (`in=live`): songs as
   each band played them, and bands by name.

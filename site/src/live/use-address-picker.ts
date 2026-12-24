@@ -1,9 +1,10 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { type ChangeEvent, useOptimistic, useTransition } from "react";
-import { nextAddress, shownChoice } from "@/live/address.helpers";
+import { nextAddress, shownChoice, type ToggleChoice, toggleLink } from "@/live/address.helpers";
 import { withQuery } from "@/shared/urls";
 
-/** The query as the visitor last asked for it, and a way to change one filter in it.
+/** The query as the visitor last asked for it, with the address one filter's change leads to
+ * and a way to make that change.
  * Next writes the address only once a page has loaded, so a second change made meanwhile
  * builds on this query rather than the address, which would undo the first. */
 export function useAddressQuery() {
@@ -17,6 +18,8 @@ export function useAddressQuery() {
     /** The address of the page as loaded. */
     loaded: search,
     pending,
+    hrefOf: (param: string, value: string | null) =>
+      withQuery(pathname, nextAddress(query, param, value)),
     go: (param: string, value: string | null) => {
       const next = nextAddress(query, param, value);
       startTransition(() => {
@@ -37,12 +40,15 @@ export interface PickerChoice {
 }
 
 /** Each picker with the choice it shows, which stays while the next page loads, as a
- * controlled select would otherwise undo it until the address changes. */
-export function useAddressFilters(pickers: PickerChoice[]) {
-  const { query, loaded, pending, go } = useAddressQuery();
+ * controlled select would otherwise undo it until the address changes; and the toggle's link. */
+export function useAddressFilters(pickers: PickerChoice[], toggle: ToggleChoice | null = null) {
+  const { query, loaded, pending, hrefOf, go } = useAddressQuery();
   const asked = new URLSearchParams(query);
+  const link = toggle && toggleLink(toggle, asked, hrefOf, go);
   return {
+    link,
     pending,
+    hasControls: pickers.length > 0 || link !== null,
     hasPickers: pickers.length > 0,
     choices: pickers.map((picker) => ({
       ...picker,

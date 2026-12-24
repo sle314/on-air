@@ -47,9 +47,9 @@ const rows = [
 const ANY: DateRange = { from: null, to: null };
 
 describe("artistPageView", () => {
-  it("keeps a band's concerts to the tour and town picked, carrying both", () => {
+  it("keeps a band's concerts to the tour and town picked, carrying them and the setlist", () => {
     const concerts = artistPageView({ hub, songs: [], tours, cities, t, tc }).concerts;
-    expect(concerts?.carry).toEqual(["tour", "city"]);
+    expect(concerts?.carry).toEqual(["tour", "city", "setlist"]);
     expect(concerts?.pickers.map((picker) => picker.param)).toEqual(["tour", "city"]);
     expect(concerts?.tourOf({ tour: "7" })).toBe(7);
     expect(concerts?.tourOf({ tour: "8" })).toBeUndefined();
@@ -58,6 +58,20 @@ describe("artistPageView", () => {
     expect(ids({ city: "2" })).toEqual([3]);
     expect(ids({ city: "1" }, { from: "2025-04-12", to: null })).toEqual([1]);
     expect(ids({ city: "9" })).toEqual([1, 2, 3]);
+  });
+
+  it("keeps to concerts with a known setlist when asked, offering it only when it narrows", () => {
+    const concerts = artistPageView({ hub, songs: [], tours, cities, t, tc }).concerts;
+    expect(concerts?.toggle.askText).toBe("Only concerts with a known setlist");
+    const unknown = { ...concert(4, "2025-04-10", 1), songs: 0 };
+    expect(
+      concerts?.narrow([...rows, unknown], ANY, { setlist: "known" }).map((row) => row.id),
+    ).toEqual([1, 2, 3]);
+    const view = (known: number) =>
+      artistPageView({ hub: { ...hub, live: { ...band, known } }, songs: [], tours, t, tc });
+    expect(view(3).concerts?.toggle.offered).toBe(false);
+    expect(view(0).concerts?.toggle.offered).toBe(false);
+    expect(view(2).concerts?.toggle.offered).toBe(true);
   });
 
   it("offers no town picker for a band seen in one town, nor a tour picker without tours", () => {

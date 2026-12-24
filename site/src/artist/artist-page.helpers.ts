@@ -5,10 +5,16 @@ import type { FormerText } from "@/countries/names";
 import type { Translate } from "@/i18n/index";
 import { type RowMessage, songRow } from "@/list/rows";
 import { CITY_PARAM, type CityText, cityPickerView, pickedCity } from "@/live/cities.helpers";
-import { keptConcerts } from "@/live/concert-filters.helpers";
+import {
+  keptConcerts,
+  knownOnly,
+  SETLIST_PARAM,
+  type SetlistText,
+  setlistToggle,
+} from "@/live/concert-filters.helpers";
 import { concertTableView, type LiveText } from "@/live/live-page.helpers";
 import { type PlayedLiveText, playedLiveRows } from "@/live/played-live.helpers";
-import type { BandCity, ConcertSummary, LivePerformance, Tour } from "@/live/queries";
+import type { BandCity, ConcertSummary, LivePerformance, LiveSeries, Tour } from "@/live/queries";
 import { pickedTour, TOUR_PARAM, type TourText, tourPickerView } from "@/live/tours.helpers";
 import type { DateRange } from "@/shared/date-range";
 import type { Carried } from "@/show/show-table.helpers";
@@ -30,7 +36,7 @@ export function artistPageView({
   cities?: BandCity[];
   /** Its songs other bands played live. */
   covers?: LivePerformance[];
-  t: Translate<RowMessage> & LiveText & TourText & CityText & PlayedLiveText;
+  t: Translate<RowMessage> & LiveText & TourText & CityText & SetlistText & PlayedLiveText;
   tc: FormerText;
 }) {
   return {
@@ -40,7 +46,7 @@ export function artistPageView({
       ? {
           id: hub.live.id,
           ...concertTableView(hub.live, t, tc),
-          ...concertFilters(tours, cities, t, tc),
+          ...concertFilters(hub.live, tours, cities, t, tc),
         }
       : null,
     songRows: songs.map((song) => songRow(song, t)),
@@ -48,15 +54,22 @@ export function artistPageView({
   };
 }
 
-/** The tour picks which cached list loads; the town and dates narrow it in memory. */
-function concertFilters(tours: Tour[], cities: BandCity[], t: TourText & CityText, tc: FormerText) {
+/** The tour picks which cached list loads; the town, setlist and dates narrow it in memory. */
+function concertFilters(
+  band: LiveSeries,
+  tours: Tour[],
+  cities: BandCity[],
+  t: TourText & CityText & SetlistText,
+  tc: FormerText,
+) {
   return {
     pickers: [tourPickerView(tours, t), cityPickerView(cities, t, tc)].filter(
       (picker) => picker !== null,
     ),
-    carry: [TOUR_PARAM, CITY_PARAM],
+    toggle: setlistToggle(band, t),
+    carry: [TOUR_PARAM, CITY_PARAM, SETLIST_PARAM],
     tourOf: (carried: Carried) => pickedTour(carried, tours),
     narrow: (rows: ConcertSummary[], range: DateRange, carried: Carried) =>
-      keptConcerts(rows, range, { cityId: pickedCity(carried, cities) }),
+      keptConcerts(rows, range, { cityId: pickedCity(carried, cities), known: knownOnly(carried) }),
   };
 }

@@ -100,7 +100,7 @@ describe("liveSongsPageView", () => {
     const view = liveSongsPageView(band, { songs: [], artists: [] }, [], t);
     expect(view.base).toBe("/artists/the-band/songs");
     expect(view.emptyText).toBe("live.noSongs");
-    expect(view.tours.picker).toBeNull();
+    expect(view.tours.pickers).toEqual([]);
     expect(view.toRow(song({}), { from: null, to: "2024-12-31" }, {}).node?.scope).toEqual({
       series: 4,
       to: "2024-12-31",
@@ -111,7 +111,7 @@ describe("liveSongsPageView", () => {
   it("keeps to the tour the address picks, when it is one of the band's", () => {
     const view = liveSongsPageView(band, { songs: [], artists: [] }, tours, t);
     expect(view.tours.carry).toEqual(["tour"]);
-    expect(view.tours.picker?.options).toEqual([
+    expect(view.tours.pickers[0]?.options).toEqual([
       { value: "7", text: 'tours.option {"name":"Big Tour","count":12,"years":"2023–2024"}' },
       { value: "8", text: 'tours.option {"name":"Short Tour","count":1,"years":"2022"}' },
     ]);

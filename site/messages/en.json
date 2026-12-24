@@ -479,6 +479,8 @@
     "playedFrom": "played from {first} to {last}",
     "empty": "No concerts loaded yet.",
     "setlistUnknown": "Setlist unknown",
+    "knownOnly": "Only concerts with a known setlist",
+    "everyConcert": "Concerts without a known setlist too",
     "lastPlayed": "last played {date}",
     "noSongs": "No songs known yet: none of their setlists is known.",
     "playedLive": "Played live",

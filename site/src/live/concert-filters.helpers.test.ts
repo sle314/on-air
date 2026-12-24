@@ -34,6 +34,12 @@ describe("keptConcerts", () => {
     expect(ids(keptConcerts(concerts, { from: null, to: "2024-06-01" }))).toEqual([1]);
   });
 
+  it("keeps the concerts with a known setlist when asked", () => {
+    const unknown = { ...concert(5, "2025-06-01"), songs: 0 };
+    expect(ids(keptConcerts([...concerts, unknown], ANY, { known: true }))).toEqual([1, 2, 3, 4]);
+    expect(ids(keptConcerts([...concerts, unknown], ANY))).toEqual([1, 2, 3, 4, 5]);
+  });
+
   it("keeps the concerts in the town picked, leaving out those in no known town", () => {
     expect(ids(keptConcerts(concerts, ANY, { cityId: 1 }))).toEqual([2, 3]);
     expect(ids(keptConcerts(concerts, { from: "2025-04-12", to: null }, { cityId: 1 }))).toEqual([

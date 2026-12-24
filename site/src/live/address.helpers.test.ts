@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { nextAddress, shownChoice } from "@/live/address.helpers";
+import { describe, expect, it, vi } from "vitest";
+import { nextAddress, shownChoice, toggleLink } from "@/live/address.helpers";
 
 describe("nextAddress", () => {
   it("sets a filter, back on the first page, keeping the others", () => {
@@ -32,5 +32,71 @@ describe("shownChoice", () => {
   it("shows the address's value, or nothing, without a server's choice", () => {
     expect(shownChoice({ param: "city" }, address("city=3"), address("city=3"))).toBe("3");
     expect(shownChoice({ param: "city" }, address(""), address(""))).toBe("");
+  });
+});
+
+describe("toggleLink", () => {
+  const toggle = {
+    param: "setlist",
+    value: "known",
+    askText: "Ask",
+    clearText: "Clear",
+    offered: true,
+  };
+  const hrefOf = (param: string, value: string | null) => `/x?${param}=${value ?? ""}`;
+  const click = (
+    changes: Partial<{
+      button: number;
+      metaKey: boolean;
+      ctrlKey: boolean;
+      shiftKey: boolean;
+      altKey: boolean;
+    }> = {},
+  ) => ({
+    button: 0,
+    metaKey: false,
+    ctrlKey: false,
+    shiftKey: false,
+    altKey: false,
+    preventDefault: vi.fn(),
+    ...changes,
+  });
+
+  it("follows a plain click through the shared query, turning the filter on or off", () => {
+    const go = vi.fn();
+    const off = toggleLink(toggle, new URLSearchParams(""), hrefOf, go);
+    expect(off).toMatchObject({ href: "/x?setlist=known", text: "Ask" });
+    const plain = click();
+    off?.follow(plain);
+    expect(plain.preventDefault).toHaveBeenCalled();
+    expect(go).toHaveBeenCalledWith("setlist", "known");
+    const on = toggleLink(toggle, new URLSearchParams("setlist=known"), hrefOf, go);
+    expect(on).toMatchObject({ href: "/x?setlist=", text: "Clear" });
+    on?.follow(click());
+    expect(go).toHaveBeenLastCalledWith("setlist", null);
+  });
+
+  it("leaves a click opening a tab or a menu to the browser", () => {
+    const go = vi.fn();
+    const link = toggleLink(toggle, new URLSearchParams(""), hrefOf, go);
+    const openings = [
+      click({ metaKey: true }),
+      click({ ctrlKey: true }),
+      click({ shiftKey: true }),
+      click({ altKey: true }),
+      click({ button: 1 }),
+    ];
+    for (const opening of openings) {
+      link?.follow(opening);
+      expect(opening.preventDefault).not.toHaveBeenCalled();
+    }
+    expect(go).not.toHaveBeenCalled();
+  });
+
+  it("offers a filter that wouldn't narrow anything only once it is on, to undo it", () => {
+    const go = vi.fn();
+    const idle = { ...toggle, offered: false };
+    expect(toggleLink(idle, new URLSearchParams(""), hrefOf, go)).toBeNull();
+    expect(toggleLink(idle, new URLSearchParams("setlist=known"), hrefOf, go)?.text).toBe("Clear");
   });
 });
