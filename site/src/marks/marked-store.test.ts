@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { createMarkedConcerts, type MarkSource } from "@/marks/marked-concerts-store";
+import { createMarkedSet, type MarkSource } from "@/marks/marked-store";
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -11,8 +11,8 @@ function deferred<T>() {
   return { promise, resolve, reject };
 }
 
-function sourceWith(overrides: Partial<MarkSource> = {}) {
-  const source: MarkSource = {
+function sourceWith(overrides: Partial<MarkSource<number>> = {}) {
+  const source: MarkSource<number> = {
     load: vi.fn(async () => [1]),
     set: vi.fn(async (_id: number, marked: boolean) => marked),
     hasHint: vi.fn(() => true),
@@ -24,10 +24,10 @@ function sourceWith(overrides: Partial<MarkSource> = {}) {
 
 const settle = () => new Promise((resolve) => setTimeout(resolve));
 
-describe("the page's marks", () => {
-  it("loads once, for every subscriber, and tells each concert's state", async () => {
+describe("a store keyed by id", () => {
+  it("loads once, for every subscriber, and tells each key's state", async () => {
     const source = sourceWith();
-    const marks = createMarkedConcerts(source);
+    const marks = createMarkedSet(source);
     expect(marks.stateOf(1)).toBe("checking");
     marks.subscribe(() => {});
     marks.subscribe(() => {});
@@ -42,7 +42,7 @@ describe("the page's marks", () => {
 
   it("asks nothing and shows nothing without the signed-in cookie", async () => {
     const source = sourceWith({ hasHint: () => false });
-    const marks = createMarkedConcerts(source);
+    const marks = createMarkedSet(source);
     marks.subscribe(() => {});
     await settle();
     expect(source.load).not.toHaveBeenCalled();
@@ -50,14 +50,14 @@ describe("the page's marks", () => {
   });
 
   it("gives the same answer until something changes, as useSyncExternalStore needs", () => {
-    const marks = createMarkedConcerts(sourceWith());
+    const marks = createMarkedSet(sourceWith());
     expect(marks.stateOf(1)).toBe(marks.stateOf(1));
     expect(marks.phase()).toBe(marks.phase());
   });
 
   it("marks at once, keeps what the server says, and counts it", async () => {
     const pending = deferred<boolean | null>();
-    const marks = createMarkedConcerts(sourceWith({ set: () => pending.promise }));
+    const marks = createMarkedSet(sourceWith({ set: () => pending.promise }));
     marks.subscribe(() => {});
     await settle();
     const outcome = marks.toggle(2);
@@ -68,7 +68,7 @@ describe("the page's marks", () => {
   });
 
   it("goes back when saving fails, and counts nothing", async () => {
-    const marks = createMarkedConcerts(sourceWith({ set: () => Promise.reject(new Error("x")) }));
+    const marks = createMarkedSet(sourceWith({ set: () => Promise.reject(new Error("x")) }));
     marks.subscribe(() => {});
     await settle();
     expect(await marks.toggle(1)).toBe("failed");
@@ -76,15 +76,15 @@ describe("the page's marks", () => {
   });
 
   it("says when the server refused a mark, as at the most one may keep", async () => {
-    const marks = createMarkedConcerts(sourceWith({ set: async () => false }));
+    const marks = createMarkedSet(sourceWith({ set: async () => false }));
     marks.subscribe(() => {});
     await settle();
     expect(await marks.toggle(2)).toBe("refused");
     expect([marks.stateOf(2), marks.saved()]).toEqual(["unmarked", 0]);
   });
 
-  it("leaves concerts usable as unmarked when the load fails", async () => {
-    const marks = createMarkedConcerts(sourceWith({ load: () => Promise.reject(new Error("x")) }));
+  it("leaves every key usable as unmarked when the load fails", async () => {
+    const marks = createMarkedSet(sourceWith({ load: () => Promise.reject(new Error("x")) }));
     marks.subscribe(() => {});
     await settle();
     expect([marks.phase(), marks.stateOf(1)]).toEqual(["failed", "unmarked"]);
@@ -92,7 +92,7 @@ describe("the page's marks", () => {
 
   it("tries the load again on the next page once it failed", async () => {
     let calls = 0;
-    const marks = createMarkedConcerts(
+    const marks = createMarkedSet(
       sourceWith({ load: async () => (calls++ === 0 ? Promise.reject(new Error("x")) : [1]) }),
     );
     marks.subscribe(() => {})();
@@ -105,7 +105,7 @@ describe("the page's marks", () => {
   it("loads again on the next page, for marks changed elsewhere, but not within one page", async () => {
     const answers = [[1], [2]];
     const source = sourceWith({ load: vi.fn(async () => answers.shift() ?? []) });
-    const marks = createMarkedConcerts(source);
+    const marks = createMarkedSet(source);
     const leave = marks.subscribe(() => {});
     marks.subscribe(() => {});
     await settle();
@@ -119,7 +119,7 @@ describe("the page's marks", () => {
   it("reloads on demand, as for a page brought back from the back-forward cache", async () => {
     const answers: (number[] | null)[] = [[1], null];
     const load = vi.fn(async () => answers.shift() ?? null);
-    const marks = createMarkedConcerts(sourceWith({ load }));
+    const marks = createMarkedSet(sourceWith({ load }));
     marks.subscribe(() => {});
     await settle();
     marks.reload();
@@ -135,7 +135,7 @@ describe("the page's marks", () => {
   it("shows the newest click while an older one's answer comes back", async () => {
     const answers: ((value: boolean) => void)[] = [];
     const set = () => new Promise<boolean | null>((resolve) => answers.push(resolve));
-    const marks = createMarkedConcerts(sourceWith({ load: async () => [], set }));
+    const marks = createMarkedSet(sourceWith({ load: async () => [], set }));
     marks.subscribe(() => {});
     await settle();
     const first = marks.toggle(2);
@@ -151,7 +151,7 @@ describe("the page's marks", () => {
   it("asks again on the next page once the visitor signed in elsewhere", async () => {
     let hint = false;
     const load = vi.fn(async () => [1]);
-    const marks = createMarkedConcerts(sourceWith({ load, hasHint: () => hint }));
+    const marks = createMarkedSet(sourceWith({ load, hasHint: () => hint }));
     marks.subscribe(() => {})();
     hint = true;
     marks.subscribe(() => {});
@@ -161,7 +161,7 @@ describe("the page's marks", () => {
 
   it("forgets on the next page a mark taken away elsewhere", async () => {
     const answers = [[1], [2]];
-    const marks = createMarkedConcerts(sourceWith({ load: async () => answers.shift() ?? [] }));
+    const marks = createMarkedSet(sourceWith({ load: async () => answers.shift() ?? [] }));
     marks.subscribe(() => {})();
     await settle();
     marks.subscribe(() => {});
@@ -171,7 +171,7 @@ describe("the page's marks", () => {
 
   it("takes a null answer as signed out, and forgets the cookie so later pages ask nothing", async () => {
     const source = sourceWith({ load: async () => null });
-    const marks = createMarkedConcerts(source);
+    const marks = createMarkedSet(source);
     marks.subscribe(() => {});
     await settle();
     expect([marks.phase(), marks.stateOf(1)]).toEqual(["signed-out", "hidden"]);
@@ -180,7 +180,7 @@ describe("the page's marks", () => {
 
   it("keeps a change made while the load was out over the load's older answer", async () => {
     const loading = deferred<number[] | null>();
-    const marks = createMarkedConcerts(sourceWith({ load: () => loading.promise }));
+    const marks = createMarkedSet(sourceWith({ load: () => loading.promise }));
     marks.subscribe(() => {});
     await marks.unmark(1);
     loading.resolve([1]);
@@ -190,12 +190,31 @@ describe("the page's marks", () => {
 
   it("unmarks without loading, for a page that already knows what is marked", async () => {
     const source = sourceWith();
-    const marks = createMarkedConcerts(source);
+    const marks = createMarkedSet(source);
     const heard = vi.fn();
     marks.watch(heard);
     expect(await marks.unmark(1)).toBe("saved");
     expect(source.load).not.toHaveBeenCalled();
     expect(source.set).toHaveBeenCalledWith(1, false);
     expect([marks.saved(), heard.mock.calls.length > 0]).toEqual([1, true]);
+  });
+});
+
+describe("a store keyed by text", () => {
+  it("marks by key just as by id", async () => {
+    const marks = createMarkedSet<string>({
+      load: async () => ["song:a"],
+      set: async (_key, marked) => marked,
+      hasHint: () => true,
+      clearHint: () => {},
+    });
+    marks.subscribe(() => {});
+    await settle();
+    expect(await marks.toggle("artist:b")).toBe("saved");
+    expect([marks.stateOf("song:a"), marks.stateOf("artist:b"), marks.stateOf("x")]).toEqual([
+      "marked",
+      "marked",
+      "unmarked",
+    ]);
   });
 });

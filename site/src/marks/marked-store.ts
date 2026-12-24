@@ -1,13 +1,13 @@
-/** How a page shows one concert's mark: nothing (signed out, or not yet known on the server),
+/** How a page shows one thing's mark: nothing (signed out, or not yet known on the server),
  * waiting for the visitor's marks, or marked or not. */
 export type MarkState = "hidden" | "checking" | "marked" | "unmarked";
 
 /** Where the visitor's marks come from, so tests can stand in for the server. */
-export interface MarkSource {
-  /** The visitor's marked concerts; null when no one is signed in. */
-  load(): Promise<number[] | null>;
+export interface MarkSource<K extends string | number> {
+  /** What the visitor marked; null when no one is signed in. */
+  load(): Promise<K[] | null>;
   /** Marks or unmarks; whether it is marked now, or null when no one is signed in. */
-  set(eventId: number, marked: boolean): Promise<boolean | null>;
+  set(key: K, marked: boolean): Promise<boolean | null>;
   /** Whether the page's own cookie says someone is signed in. */
   hasHint(): boolean;
   clearHint(): void;
@@ -19,15 +19,19 @@ export type MarkOutcome = "saved" | "failed" | "refused" | "signed-out";
 
 type Phase = "idle" | "loading" | "loaded" | "failed" | "signed-out";
 
-/** One visitor's marks for the whole page, loaded once and shared by every mark on it. */
-export function createMarkedConcerts(source: MarkSource) {
+/** Where a page stands with the visitor's marks; before the first load, the cookie alone decides. */
+export type MarkPhase = Exclude<Phase, "idle">;
+
+/** One visitor's marks of one kind for the whole page, loaded once and shared by every mark
+ * on it. */
+export function createMarkedSet<K extends string | number>(source: MarkSource<K>) {
   let phase: Phase = "idle";
-  const marked = new Set<number>();
+  const marked = new Set<K>();
   // Changed while the load was out: its answer is older than these.
-  const changedSinceLoad = new Set<number>();
+  const changedSinceLoad = new Set<K>();
   let saved = 0;
-  // Each concert's newest change: an older one's answer must not redraw over it.
-  const newest = new Map<number, number>();
+  // Each key's newest change: an older one's answer must not redraw over it.
+  const newest = new Map<K, number>();
   let changes = 0;
   const listeners = new Set<() => void>();
   let subscribers = 0;
@@ -51,10 +55,10 @@ export function createMarkedConcerts(source: MarkSource) {
     phase = "loading";
     changedSinceLoad.clear();
     source.load().then(
-      (ids) => {
-        if (ids === null) return signedOut();
-        for (const id of marked) if (!changedSinceLoad.has(id)) marked.delete(id);
-        for (const id of ids) if (!changedSinceLoad.has(id)) marked.add(id);
+      (keys) => {
+        if (keys === null) return signedOut();
+        for (const key of marked) if (!changedSinceLoad.has(key)) marked.delete(key);
+        for (const key of keys) if (!changedSinceLoad.has(key)) marked.add(key);
         phase = "loaded";
         emit();
       },
@@ -65,24 +69,24 @@ export function createMarkedConcerts(source: MarkSource) {
     );
   };
 
-  const show = (eventId: number, isMarked: boolean) => {
-    changedSinceLoad.add(eventId);
-    if (isMarked) marked.add(eventId);
-    else marked.delete(eventId);
+  const show = (key: K, isMarked: boolean) => {
+    changedSinceLoad.add(key);
+    if (isMarked) marked.add(key);
+    else marked.delete(key);
     emit();
   };
 
-  const change = async (eventId: number, wanted: boolean): Promise<MarkOutcome> => {
-    const before = marked.has(eventId);
+  const change = async (key: K, wanted: boolean): Promise<MarkOutcome> => {
+    const before = marked.has(key);
     changes += 1;
     const mine = changes;
-    newest.set(eventId, mine);
+    newest.set(key, mine);
     const showIfNewest = (isMarked: boolean) => {
-      if (newest.get(eventId) === mine) show(eventId, isMarked);
+      if (newest.get(key) === mine) show(key, isMarked);
     };
-    show(eventId, wanted);
+    show(key, wanted);
     try {
-      const now = await source.set(eventId, wanted);
+      const now = await source.set(key, wanted);
       if (now === null) {
         signedOut();
         return "signed-out";
@@ -104,7 +108,7 @@ export function createMarkedConcerts(source: MarkSource) {
 
   /** Where the page stands: signed out, still waiting, or with the marks (or without, having
    * failed to get them). Before the first load, the cookie alone decides. */
-  const phaseNow = (): Exclude<Phase, "idle"> => {
+  const phaseNow = (): MarkPhase => {
     if (phase !== "idle") return phase;
     return source.hasHint() ? "loading" : "signed-out";
   };
@@ -129,11 +133,11 @@ export function createMarkedConcerts(source: MarkSource) {
       return () => listeners.delete(listener);
     },
     phase: phaseNow,
-    stateOf(eventId: number): MarkState {
+    stateOf(key: K): MarkState {
       const now = phaseNow();
       if (now === "signed-out") return "hidden";
-      if (now === "loading" && !changedSinceLoad.has(eventId)) return "checking";
-      return marked.has(eventId) ? "marked" : "unmarked";
+      if (now === "loading" && !changedSinceLoad.has(key)) return "checking";
+      return marked.has(key) ? "marked" : "unmarked";
     },
     /** How many changes the server has confirmed; a page worked out on the server redraws on
      * a new count. The load never counts. */
@@ -147,9 +151,16 @@ export function createMarkedConcerts(source: MarkSource) {
       if (subscribers > 0) load();
       emit();
     },
-    toggle: (eventId: number) => change(eventId, !marked.has(eventId)),
-    unmark: (eventId: number) => change(eventId, false),
+    toggle: (key: K) => change(key, !marked.has(key)),
+    unmark: (key: K) => change(key, false),
   };
 }
 
-export type MarkedConcerts = ReturnType<typeof createMarkedConcerts>;
+/** Reloads the store when the browser restores the page from its back-forward cache, whose
+ * marks may be stale or another visitor's. */
+export function reloadOnRestore(store: { reload(): void }): void {
+  if (typeof window === "undefined") return;
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted) store.reload();
+  });
+}
