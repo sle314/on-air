@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
+import { MARK_BAR_WIDTH, MARK_BARS, MARK_SIZE } from "@/layout/site-mark";
 
 export function SiteHeaderBar({ children }: { children: ReactNode }) {
   return <header className="border-b">{children}</header>;
@@ -13,11 +14,33 @@ export function SiteHeaderRow({ children }: { children: ReactNode }) {
   );
 }
 
-export function SiteNameLink(props: Omit<ComponentProps<typeof Link>, "className">) {
+/** Home: the mark and the site's name, with room around them to hit on a phone. */
+export function HomeLink(props: Omit<ComponentProps<typeof Link>, "className">) {
   return (
     <Link
       {...props}
-      className="mr-auto shrink-0 font-heading text-lg font-semibold tracking-tight"
+      className="-mx-2 mr-auto inline-flex min-h-11 shrink-0 items-center gap-2 rounded-md px-2 font-heading text-lg font-semibold tracking-tight outline-none transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
     />
+  );
+}
+
+export function SiteMark() {
+  return (
+    <svg
+      viewBox={`0 0 ${MARK_SIZE} ${MARK_SIZE}`}
+      className="size-7 shrink-0 fill-current"
+      aria-hidden="true"
+    >
+      {MARK_BARS.map((bar) => (
+        <rect
+          key={bar.x}
+          x={bar.x}
+          y={bar.y}
+          width={MARK_BAR_WIDTH}
+          height={bar.height}
+          rx={MARK_BAR_WIDTH / 2}
+        />
+      ))}
+    </svg>
   );
 }

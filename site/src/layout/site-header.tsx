@@ -1,6 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import { siteHeaderView } from "@/layout/site-header.helpers";
-import { SiteHeaderBar, SiteHeaderRow, SiteNameLink } from "@/layout/site-header.style";
+import { HomeLink, SiteHeaderBar, SiteHeaderRow, SiteMark } from "@/layout/site-header.style";
 import { SiteNav } from "@/layout/site-nav";
 import { ThemeToggle } from "@/layout/theme-toggle";
 import { SearchBox } from "@/search/search-box";
@@ -11,7 +11,10 @@ export async function SiteHeader() {
   return (
     <SiteHeaderBar>
       <SiteHeaderRow>
-        <SiteNameLink href="/">{t("site.name")}</SiteNameLink>
+        <HomeLink href="/">
+          <SiteMark />
+          {t("site.name")}
+        </HomeLink>
         <SiteNav label={t("nav.label")} labels={view.navLabels} />
         <SearchBox label={t("search.label")} searching={t("search.searching")} />
         <ThemeToggle labels={view.themeLabels} toggleLabels={view.toggleLabels} />

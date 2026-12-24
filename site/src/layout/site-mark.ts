@@ -1,0 +1,10 @@
+/** The site's mark, bars of a level meter on a 32-unit square, as `app/icon.svg` draws them. */
+export const MARK_SIZE = 32;
+export const MARK_BAR_WIDTH = 3;
+export const MARK_BARS = [
+  { x: 4, y: 16, height: 9 },
+  { x: 9.25, y: 11, height: 14 },
+  { x: 14.5, y: 14, height: 11 },
+  { x: 19.75, y: 7, height: 18 },
+  { x: 25, y: 12, height: 13 },
+] as const;

@@ -17,10 +17,12 @@ moves to a plan in `docs/tasks/` and is crossed off here.
     little kept as possible (an id and the marks, no profile).
 - Ask before adding the auth library (Auth.js or similar).
 
-## A home button in the header — 2026-12-23
+## ~~A home button in the header~~ — done 2026-12-24
 
 - The top left is a plain text link home; make it a proper home button (an icon, or the
   site's mark with the name), easy to hit on a phone.
+- Done: the site's mark (level-meter bars, as on the share picture) beside the name, as one
+  link with a phone-sized hit area.
 
 ## ~~Open the stats on Highlights~~ — done 2026-12-24
 
