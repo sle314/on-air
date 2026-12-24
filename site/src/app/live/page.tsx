@@ -64,6 +64,7 @@ export default async function LivePage({ searchParams }: Props) {
                 base={concerts.base}
                 toRow={concerts.toRow}
                 emptyText={concerts.emptyText}
+                narrow={concerts.narrow}
               />
             </Suspense>
           </section>

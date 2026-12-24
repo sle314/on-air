@@ -133,6 +133,29 @@ describe("ShowTable", () => {
     expect(html).not.toContain("Nothing yet");
   });
 
+  it("leaves out the rows a page's filters narrow away, keeping the dates and countries", async () => {
+    const html = renderToStaticMarkup(
+      <NextIntlClientProvider locale="en" messages={messages}>
+        {
+          await ShowTable({
+            searchParams: Promise.resolve({}),
+            rows: () => Promise.resolve(artists),
+            spec: { ...ARTIST_TABLE, dated: true },
+            sortLabels: { plays: "", recent: "", name: "" },
+            base: "/x",
+            toRow: (artist) => artistRow(artist, t),
+            emptyText: "Nothing yet",
+            narrow: (rows) => rows.filter((artist) => artist.id === 2),
+          })
+        }
+      </NextIntlClientProvider>,
+    );
+    expect(html).toContain("Artist 2<");
+    expect(html).not.toContain("Artist 1<");
+    expect(html).toContain('name="from"');
+    expect(html).toContain('name="country"');
+  });
+
   it("says when no row comes from the chosen countries, or the table has nothing at all", async () => {
     expect(await render({ country: "RS" })).toContain("Nothing from these countries.");
     const html = renderToStaticMarkup(

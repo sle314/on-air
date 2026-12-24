@@ -17,6 +17,10 @@ import { firstParam, type SearchParams } from "@/shared/urls";
 /** Filters a page keeps beside the table's own state, named in its address, e.g. a tour. */
 export type Carried = Record<string, string>;
 
+/** Filters in memory what the cached rows weren't asked to filter: the table's range, or values
+ * it carries. */
+export type Narrow<Row> = (rows: Row[], range: DateRange, carried: Carried) => Row[];
+
 /** The values the address gives the parameters a table carries along. */
 export function carriedOf(raw: SearchParams, names: readonly string[]): Carried {
   return Object.fromEntries(
@@ -52,6 +56,7 @@ export function showTableView<Row, Sort extends string>(
     base,
     toRow,
     carried = {},
+    narrow,
   }: {
     raw: SearchParams;
     all: Row[];
@@ -60,29 +65,31 @@ export function showTableView<Row, Sort extends string>(
     base: string;
     toRow: (row: Row, range: DateRange, carried: Carried) => ListRow;
     carried?: Carried;
+    narrow?: Narrow<Row>;
   },
   tc: CountryText & Translate<"nothing">,
-  t: Translate<"emptyDates" | "emptyLetter">,
+  t: Translate<"emptyDates" | "emptyLetter" | "noMatch">,
 ) {
   const state = parseTable(raw, spec);
-  const page = tablePage(all, state, spec);
+  const kept = narrow ? narrow(all, state, carried) : all;
+  const page = tablePage(kept, state, spec);
   const href = (change: Partial<TableState<Sort>>) =>
     withCarried(tableHref(base, state, change, spec), carried);
   const carriedFields = Object.entries(carried).map(([name, value]) => ({ name, value }));
   const dated = state.from !== null || state.to !== null;
-  const kept = {
+  const shown = {
     ...(state.sort === spec.sorts[0] ? {} : { sort: state.sort }),
     ...(state.size === PAGE_SIZES[0] ? {} : { size: String(state.size) }),
   };
   return {
-    // Within a range the controls stay, so the range can be changed or cleared.
-    empty: page.empty && !dated,
+    // Within a range, or with rows its filters left out, the controls stay to change them.
+    empty: narrow ? all.length === 0 : page.empty && !dated,
     range: spec.dated
       ? {
           from: state.from,
           to: state.to,
           keep: [
-            ...Object.entries(kept).map(([name, value]) => ({ name, value })),
+            ...Object.entries(shown).map(([name, value]) => ({ name, value })),
             ...state.countries.map((code) => ({ name: "country", value: code })),
             ...(state.except && state.countries.length > 0 ? [{ name: "except", value: "1" }] : []),
             ...(state.letter ? [{ name: "letter", value: state.letter }] : []),
@@ -100,7 +107,7 @@ export function showTableView<Row, Sort extends string>(
       })),
     },
     sizes:
-      all.length > PAGE_SIZES[0]
+      kept.length > PAGE_SIZES[0]
         ? {
             current: String(state.size),
             choices: PAGE_SIZES.map((size) => ({
@@ -114,7 +121,7 @@ export function showTableView<Row, Sort extends string>(
       page.countries.length > 0 || state.countries.length > 0
         ? {
             keep: {
-              ...kept,
+              ...shown,
               ...(state.from ? { from: state.from } : {}),
               ...(state.to ? { to: state.to } : {}),
               ...carried,
@@ -136,11 +143,13 @@ export function showTableView<Row, Sort extends string>(
     emptyNote:
       page.total > 0
         ? null
-        : page.empty
-          ? t("emptyDates")
-          : page.matched === 0
-            ? tc("nothing")
-            : t("emptyLetter"),
+        : narrow && page.empty
+          ? t("noMatch")
+          : page.empty
+            ? t("emptyDates")
+            : page.matched === 0
+              ? tc("nothing")
+              : t("emptyLetter"),
     rows: page.rows.map((row) => toRow(row, state, carried)),
     // Opened rows hold children counted over the range and filters they opened in.
     rangeKey: withCarried(`${state.from ?? ""}~${state.to ?? ""}`, carried),

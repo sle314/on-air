@@ -75,12 +75,13 @@ export default async function BandSongPage({ params, searchParams }: Props) {
         <Suspense fallback={<ShowTableLoading />}>
           <ShowTable
             searchParams={searchParams}
-            rows={(range) => concertsPlaying(found.song.trackId, view.scope(range))}
+            rows={() => concertsPlaying(found.song.trackId, view.scope)}
             spec={CONCERT_TABLE}
             sortLabels={view.sortLabels}
             base={view.base}
             toRow={view.toRow}
             emptyText={view.emptyText}
+            narrow={view.narrow}
           />
         </Suspense>
       </section>

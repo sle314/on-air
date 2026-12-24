@@ -2,11 +2,12 @@ import type { FormerText } from "@/countries/names";
 import { airDate } from "@/i18n/format";
 import type { Translate } from "@/i18n/index";
 import { joined } from "@/list/rows";
+import { keptConcerts } from "@/live/concert-filters.helpers";
 import { type Pages, pageSets } from "@/live/concert-page.helpers";
 import { concertRow, type LiveMessage } from "@/live/live-page.helpers";
 import { isOwnSong, linkedArtists, liveScope } from "@/live/live-songs-page.helpers";
 import type { BandSong, ConcertSummary, LiveSeries } from "@/live/queries";
-import type { DateRange } from "@/shared/date-range";
+import { EVERY_DATE } from "@/live/tours.helpers";
 import { artistPath, bandSongPath, songPath } from "@/shared/urls";
 import { percentOf } from "@/stats/percent";
 
@@ -60,7 +61,9 @@ export function bandSongPageView({
     ),
     image: song.coverUrl,
     radioHref: pages.songs.includes(song.slug) ? songPath(song.slug) : null,
-    scope: (range: DateRange) => liveScope(band.id, range),
+    // Every date, so the cached list is one per song; the table keeps to the range asked for.
+    scope: liveScope(band.id, EVERY_DATE),
+    narrow: keptConcerts,
     base: bandSongPath(band.artistSlug, song.slug),
     toRow: (concert: ConcertSummary) => concertRow(concert, band.artistSlug, t, tc),
     sortLabels: { newest: t("table.sorts.newest"), oldest: t("table.sorts.oldest") },

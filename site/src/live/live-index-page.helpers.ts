@@ -1,6 +1,7 @@
 import type { FormerText } from "@/countries/names";
 import type { Translate } from "@/i18n/index";
 import type { ListRow } from "@/list/rows";
+import { keptConcerts } from "@/live/concert-filters.helpers";
 import { concertRow, type LiveText, liveFacts, spoken } from "@/live/live-page.helpers";
 import type { BandConcert, LiveSeries } from "@/live/queries";
 import { artistPath, plainId } from "@/shared/urls";
@@ -65,6 +66,7 @@ export function liveIndexPageView({
       base: "/live",
       carry: [BAND_PARAM],
       bandOf: (carried: Carried) => pickedBand(carried, bands),
+      narrow: keptConcerts,
       toRow: (concert: BandConcert) => bandConcertRow(concert, t, tc),
       sortLabels: { newest: t("table.sorts.newest"), oldest: t("table.sorts.oldest") },
       emptyText: t("live.empty"),

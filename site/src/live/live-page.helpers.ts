@@ -35,6 +35,8 @@ export const CONCERT_TABLE: TableSpec<ConcertSummary, "newest" | "oldest"> = {
     ),
   },
   ranks: false,
+  countriesOf: (concert) => (concert.country ? [concert.country] : []),
+  dated: true,
 };
 
 /** "Venue, City, Country": the parts known. */

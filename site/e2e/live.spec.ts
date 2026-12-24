@@ -1,4 +1,4 @@
-import { hydrated, section } from "./sections";
+import { filterCountries, hydrated, section } from "./sections";
 import { expect, test } from "./test";
 
 const BAND = "/artists/the-sample-band";
@@ -25,6 +25,43 @@ test("a band seen only live has a page of its concerts, each opening to its song
   await expect(page.getByText("Sample Closer")).toBeVisible();
   await expect(page.getByText("Encore")).toBeVisible();
   await expect(page.getByText("Tape")).toBeVisible();
+});
+
+test("a band's concerts keep to the dates and countries asked for, with the tour", async ({
+  page,
+}) => {
+  await page.goto(BAND);
+  const main = page.locator("main");
+  await page.getByLabel("From", { exact: true }).fill("2025-01-01");
+  await page.getByRole("button", { name: "Show these dates" }).click();
+  await expect(page).toHaveURL(/from=2025-01-01/);
+  await expect(main.getByRole("link", { name: /^\w{3} \d{1,2}, \d{4}$/ })).toHaveText([
+    "Apr 12, 2025",
+    "Apr 11, 2025",
+  ]);
+
+  await page.goto(BAND);
+  await filterCountries(page, ["Slovenia"]);
+  await expect(page).toHaveURL(/country=SI/);
+  await expect(main.getByRole("link", { name: "Jun 1, 2024" })).toBeVisible();
+  await expect(main.getByRole("link", { name: /^Apr 1[12], 2025$/ })).toHaveCount(0);
+
+  await page.goto(`${BAND}?from=2025-01-01`);
+  await (await hydrated(page.getByLabel("Tour", { exact: true }))).selectOption({
+    label: "Early Tour · 1 concert, 2024",
+  });
+  await expect(page).toHaveURL(/tour=\d+/);
+  await expect(page).toHaveURL(/from=2025-01-01/);
+  await expect(page.getByText("Nothing matches these filters.")).toBeVisible();
+  await expect(page.getByLabel("From", { exact: true })).toHaveValue("2025-01-01");
+});
+
+test("every concert keeps to the dates asked for", async ({ page }) => {
+  await page.goto("/live?from=2025-06-01");
+  const concerts = section(page, "Concerts");
+  await expect(concerts.getByRole("link", { name: "Nick Cave & The Bad Seeds" })).toHaveCount(1);
+  await expect(concerts.getByRole("link", { name: "The Sample Band" })).toHaveCount(0);
+  await expect(page.getByLabel("From", { exact: true })).toHaveValue("2025-06-01");
 });
 
 test("a band's concerts and songs keep to the tour picked, through sorting and opening", async ({

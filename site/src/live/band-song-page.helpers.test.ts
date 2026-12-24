@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { bandSongPageView } from "@/live/band-song-page.helpers";
+import { keptConcerts } from "@/live/concert-filters.helpers";
+import { liveScope } from "@/live/live-songs-page.helpers";
 import type { BandSong, LiveSeries } from "@/live/queries";
+import { EVERY_DATE } from "@/live/tours.helpers";
 
 const t = (key: string, values?: Record<string, string | number>) =>
   values ? `${key} ${JSON.stringify(values)}` : key;
@@ -56,6 +59,8 @@ describe("bandSongPageView", () => {
     expect(view.roles).toBe('bandSong.opened {"count":1} · bandSong.encores {"count":2}');
     expect(view.base).toBe("/artists/the-band/songs/own-song");
     expect(view.radioHref).toBeNull();
+    expect(view.scope).toEqual(liveScope(4, EVERY_DATE));
+    expect(view.narrow).toBe(keptConcerts);
   });
 
   it("names whose song a cover is, linked when they have a page, and links the radio's song", () => {

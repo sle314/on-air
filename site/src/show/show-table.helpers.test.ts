@@ -94,4 +94,61 @@ describe("showTableView", () => {
     expect(showTableView({ ...table, raw: {} }, tc, tt).emptyNote).toBeNull();
     expect(showTableView({ ...table, raw: {}, all: [] }, tc, tt).empty).toBe(true);
   });
+
+  it("keeps the controls and says nothing matches when a page's filters leave no row", () => {
+    const narrowed = showTableView(
+      { ...table, raw: {}, narrow: (rows) => rows.slice(0, 3) },
+      tc,
+      tt,
+    );
+    expect(narrowed.rows).toHaveLength(3);
+    expect(narrowed.sizes).toBeNull();
+    const none = showTableView(
+      {
+        ...table,
+        spec: { ...ARTIST_TABLE, dated: true },
+        raw: { country: "GB" },
+        narrow: () => [],
+      },
+      tc,
+      tt,
+    );
+    expect(none).toMatchObject({ empty: false, emptyNote: tt("noMatch") });
+    expect(none.range).not.toBeNull();
+    expect(none.countries?.offered.map((country) => country.code)).toEqual(["GB"]);
+    const fromNowhere = showTableView(
+      {
+        ...table,
+        spec: { ...ARTIST_TABLE, dated: true },
+        raw: { country: "RS" },
+        narrow: (rows) => rows.slice(0, 3),
+      },
+      tc,
+      tt,
+    );
+    expect(fromNowhere.emptyNote).toBe(tc("nothing"));
+    expect(fromNowhere.countries?.offered.map((country) => country.code)).toContain("RS");
+    const nothingAtAll = showTableView({ ...table, raw: {}, all: [], narrow: () => [] }, tc, tt);
+    expect(nothingAtAll.empty).toBe(true);
+  });
+
+  it("narrows over the range the address asks for, with the values it carries", () => {
+    const asked: unknown[] = [];
+    showTableView(
+      {
+        ...table,
+        spec: { ...ARTIST_TABLE, dated: true },
+        raw: { from: "2026-02-01", to: "2026-01-01" },
+        carried: { tour: "3" },
+        narrow: (rows, range, carried) => {
+          asked.push(range, carried);
+          return rows;
+        },
+      },
+      tc,
+      tt,
+    );
+    expect(asked[0]).toMatchObject({ from: "2026-01-01", to: "2026-02-01" });
+    expect(asked[1]).toEqual({ tour: "3" });
+  });
 });

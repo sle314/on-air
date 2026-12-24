@@ -146,7 +146,8 @@
     "to": "To",
     "applyDates": "Show these dates",
     "allDates": "All dates",
-    "emptyDates": "Nothing played between these dates."
+    "emptyDates": "Nothing played between these dates.",
+    "noMatch": "Nothing matches these filters."
   },
   "drill": {
     "toggle": "What’s under {title}",

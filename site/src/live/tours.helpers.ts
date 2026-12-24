@@ -50,5 +50,4 @@ export function tourFilterView(tours: Tour[], t: TourText) {
 export const tourInAddress = (raw: SearchParams, tours: Tour[]) =>
   pickedTour(carriedOf(raw, [TOUR_PARAM]), tours);
 
-/** No date range: a band tab without date fields counts every concert. */
 export const EVERY_DATE: DateRange = { from: null, to: null };

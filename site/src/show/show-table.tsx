@@ -10,14 +10,20 @@ import { SkeletonGrid } from "@/loading/skeleton-grid";
 import type { DateRange } from "@/shared/date-range";
 import { ListNote } from "@/shared/list-page";
 import type { SearchParams } from "@/shared/urls";
-import { type Carried, carriedOf, showTableView, tableRange } from "@/show/show-table.helpers";
+import {
+  type Carried,
+  carriedOf,
+  type Narrow,
+  showTableView,
+  tableRange,
+} from "@/show/show-table.helpers";
 import { TableChoicesRow, TableStack } from "@/show/show-table.style";
 
 interface Props<Row, Sort extends string> {
   /** Awaited here, so only the table waits for the request and the page around it is built ahead. */
   searchParams: Promise<SearchParams>;
-  /** The rows aired within a range; a table that isn't dated is always asked for every date.
-   * Also given the values of the parameters it carries. */
+  /** The rows aired within a range, or every row when `narrow` keeps to it; a table that isn't
+   * dated is always asked for every date. Also given the values of the parameters it carries. */
   rows: (range: DateRange, carried: Carried) => Promise<Row[]>;
   /** Parameters of the page's own the table keeps in its links and forms. */
   carry?: readonly string[];
@@ -28,6 +34,7 @@ interface Props<Row, Sort extends string> {
   base: string;
   toRow: (row: Row, range: DateRange, carried: Carried) => ListRow;
   emptyText: string;
+  narrow?: Narrow<Row>;
 }
 
 /** A sortable table of a show's rows, filtered by letter and paged, its state in the address. */
@@ -41,6 +48,7 @@ export async function ShowTable<Row, Sort extends string>({
   toRow,
   emptyText,
   carry = [],
+  narrow,
 }: Props<Row, Sort>) {
   const [raw, t, tc] = await Promise.all([
     searchParams,
@@ -49,7 +57,7 @@ export async function ShowTable<Row, Sort extends string>({
   ]);
   const carried = carriedOf(raw, carry);
   const all = await rows(tableRange(raw, spec), carried);
-  const view = showTableView({ raw, all, spec, sortLabels, base, toRow, carried }, tc, t);
+  const view = showTableView({ raw, all, spec, sortLabels, base, toRow, carried, narrow }, tc, t);
   if (view.empty) return <ListNote>{emptyText}</ListNote>;
   return (
     <TableStack>
