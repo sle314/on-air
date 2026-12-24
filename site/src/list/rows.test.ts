@@ -141,6 +141,41 @@ describe("episodeRow", () => {
   });
 });
 
+describe("a row's favorite", () => {
+  it("names a song by its slug, and by title and artist", () => {
+    expect(songRow(song, t).favorite).toEqual({
+      kind: "song",
+      ref: "khruangbin-leon-bridges-texas-sun",
+      name: "Texas Sun – Khruangbin & Leon Bridges",
+    });
+  });
+
+  it("names an artist by its slug", () => {
+    const row = artistRow(
+      {
+        id: 2,
+        name: "Leon Bridges",
+        nameKey: "leon bridges",
+        slug: "leon-bridges",
+        imageUrl: null,
+        songs: 1,
+        plays: 2,
+      },
+      t,
+    );
+    expect(row.favorite).toEqual({ kind: "artist", ref: "leon-bridges", name: "Leon Bridges" });
+  });
+
+  it("names an episode by its id, and by show and date or else its title", () => {
+    expect(episodeRow(episode, t, { showName: "Sample Show" }).favorite).toEqual({
+      kind: "episode",
+      ref: 12,
+      name: "Sample Show, Jan 9, 2026",
+    });
+    expect(episodeRow(episode, t).favorite?.name).toBe("Glazbeni kurikulum #41");
+  });
+});
+
 describe("opensUnder", () => {
   it("opens a row only to something not already shown above it", () => {
     expect(opensUnder("artist", [])).toBe(true);

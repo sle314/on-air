@@ -13,6 +13,8 @@ const isServerAction = (request: Request) =>
 async function pressAndSave(page: Page, name: string): Promise<void> {
   // Disabled while the visitor's marks load, which is a server action too.
   await expect(page.getByRole("button", { name, exact: true })).toBeEnabled();
+  // The page's favorites may still be loading too: wait, so the save's answer is the one heard.
+  await page.waitForLoadState("networkidle");
   await Promise.all([
     page.waitForResponse((response) => isServerAction(response.request())),
     page.getByRole("button", { name, exact: true }).click(),
@@ -116,8 +118,11 @@ test("a concert list says so when the visitor's marks can't be loaded", async ({
     isServerAction(route.request()) ? route.abort() : route.fallback(),
   );
   await page.goto("/live");
-  await expect(page.locator("main").getByRole("alert")).toHaveText(
+  await expect(section(page, "Concerts").getByRole("alert")).toHaveText(
     "Your marks couldn't be loaded, so no concert here shows one. Reload the page to try again.",
+  );
+  await expect(section(page, "Bands").getByRole("alert")).toHaveText(
+    "Your favorites couldn't be loaded, so no row here shows a star. Reload the page to try again.",
   );
   await expect(page.locator("[data-concert-mark]")).toHaveCount(0);
 });

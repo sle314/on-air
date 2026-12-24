@@ -4,6 +4,7 @@ import type { EpisodeShow, EpisodeSummary } from "@/episode/queries";
 import { airDate, approximateTime } from "@/i18n/format";
 import type { Translate } from "@/i18n/index";
 import { locale } from "@/i18n/index";
+import type { FavoriteTarget } from "@/marks/action-input";
 import { artistPath, episodePath, hostName, showPath, songPath, webUrl } from "@/shared/urls";
 
 export type NodeKind = "artist" | "song" | "episode" | "concert";
@@ -44,6 +45,8 @@ export interface ListRow {
   /** A concert a signed-in visitor can mark: its event id and how a screen reader names it.
    * `unmark` only on the visitor's own list, which is never cached. */
   concert?: { id: number; name: string; unmark?: true };
+  /** What a signed-in visitor can star, and how a screen reader names it. */
+  favorite?: FavoriteTarget & { name: string };
 }
 
 export type RowMessage =
@@ -55,7 +58,9 @@ export type RowMessage =
   | "episode.notAnalysed"
   | "episode.incomplete"
   | "episode.listen"
-  | "episode.listenTo";
+  | "episode.listenTo"
+  | "favorites.songName"
+  | "favorites.episodeName";
 
 type RowText = Translate<RowMessage>;
 
@@ -92,6 +97,11 @@ export function songRow(
     count: song.plays === undefined ? undefined : t("units.plays", { count: song.plays }),
     image: song.coverUrl,
     node: { kind: "song", id: song.trackId, scope: scopeOf(options) },
+    favorite: {
+      kind: "song",
+      ref: song.slug,
+      name: t("favorites.songName", { title: song.title, artist: song.artist }),
+    },
   };
 }
 
@@ -128,6 +138,7 @@ export function artistRow(
     ),
     count: t("units.plays", { count: artist.plays }),
     node: { kind: "artist", id: artist.id, scope: scopeOf(options) },
+    favorite: { kind: "artist", ref: artist.slug, name: artist.name },
   };
 }
 
@@ -144,6 +155,7 @@ export function episodeRow(
   const date = airDate(episode.airDate);
   const listen = webUrl(episode.url);
   const { showSlug, showName } = episode;
+  const show = options.showName ?? showName ?? undefined;
   return {
     key: `episode-${episode.id}`,
     href: episodePath(episode.id, episode.airDate),
@@ -155,7 +167,7 @@ export function episodeRow(
         : undefined,
     detail: joined(
       showSlug === null ? t("song.guestMix") : undefined,
-      subtitle(episode.title, episode.airDate, options.showName ?? showName ?? undefined),
+      subtitle(episode.title, episode.airDate, show),
     ),
     at: options.at,
     count: episode.plays === undefined ? undefined : t("units.plays", { count: episode.plays }),
@@ -175,6 +187,11 @@ export function episodeRow(
     node: episode.analysed
       ? { kind: "episode", id: episode.id, scope: scopeOf(options) }
       : undefined,
+    favorite: {
+      kind: "episode",
+      ref: episode.id,
+      name: show ? t("favorites.episodeName", { show, date }) : episode.title,
+    },
   };
 }
 

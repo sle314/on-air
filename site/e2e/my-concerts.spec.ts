@@ -12,6 +12,8 @@ const isServerAction = (request: Request) =>
 async function clickAndSave(page: Page, button: Locator): Promise<void> {
   // Disabled while the visitor's marks load, which is a server action too.
   await expect(button).toBeEnabled();
+  // The page's favorites may still be loading too: wait, so the save's answer is the one heard.
+  await page.waitForLoadState("networkidle");
   await Promise.all([
     page.waitForResponse((response) => isServerAction(response.request())),
     button.click(),

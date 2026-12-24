@@ -30,6 +30,7 @@ export function bandRow(band: LiveSeries, t: LiveText): ListRow {
     detail: liveFacts(band, t),
     image: band.imageUrl,
     portrait: true,
+    favorite: { kind: "artist", ref: band.artistSlug, name: band.name },
   };
 }
 

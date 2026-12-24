@@ -15,7 +15,7 @@ import {
 export function episodePageView(
   episode: Episode,
   songs: TracklistEntry[],
-  t: Translate<RowMessage | "favorites.episodeName">,
+  t: Translate<RowMessage>,
 ) {
   const source = webUrl(episode.url);
   const aired = airDate(episode.airDate);

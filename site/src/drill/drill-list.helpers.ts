@@ -35,8 +35,9 @@ export function drillListView({
     gutter: rows.some((row) => openableNode(row, above)),
     truncated: shown.length < rows.length,
     total: rows.length,
-    // Only these rows load the visitor's marks, so only they can fail to.
-    marksConcerts: rows.some((row) => row.concert && !row.concert.unmark),
+    // Only these rows load the visitor's marks or favorites, so only they can fail to.
+    loadsMarks: rows.some((row) => row.concert && !row.concert.unmark),
+    loadsFavorites: rows.some((row) => row.favorite),
   };
 }
 

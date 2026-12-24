@@ -69,10 +69,20 @@ export function ListenLink({
       target="_blank"
       rel="noopener noreferrer"
       aria-label={label}
-      className="flex shrink-0 items-center gap-1 text-sm text-muted-foreground hover:text-foreground hover:underline"
+      className="relative flex shrink-0 items-center gap-1 text-sm text-muted-foreground after:absolute after:-inset-[5px] hover:text-foreground hover:underline"
     >
       {children}
     </a>
+  );
+}
+
+/** The link's word, from wider screens up, so a phone's row keeps room for its title; its name
+ * comes from its label everywhere. */
+export function ListenText({ children }: { children: string }) {
+  return (
+    <span aria-hidden="true" className="max-sm:hidden">
+      {children}
+    </span>
   );
 }
 

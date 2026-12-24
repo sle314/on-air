@@ -43,6 +43,7 @@ describe("liveIndexPageView", () => {
       title: "The Band",
       image: "https://images.example/band.jpg",
       portrait: true,
+      favorite: { kind: "artist", ref: "the-band", name: "The Band" },
     });
     expect(view.bandRows[0]?.detail).toContain('units.concerts {"count":2}');
   });

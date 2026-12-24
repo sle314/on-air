@@ -88,14 +88,24 @@ describe("childLimit", () => {
   });
 });
 
+describe("drillListView's favorites", () => {
+  it("watches the visitor's favorites only when a row can be starred", () => {
+    const starred: ListRow = { ...row("s"), favorite: { kind: "song", ref: "s", name: "s" } };
+    expect([[row("a")], [row("a"), starred]].map((rows) => view(rows).loadsFavorites)).toEqual([
+      false,
+      true,
+    ]);
+  });
+});
+
 describe("drillListView's marks", () => {
   it("watches the visitor's marks only for concerts to mark, not on their own list", () => {
     const concert = (unmark?: true): ListRow => ({
       ...row("c"),
       concert: { id: 1, name: "c", ...(unmark ? { unmark } : {}) },
     });
-    expect(
-      [[row("a")], [concert()], [concert(true)]].map((rows) => view(rows).marksConcerts),
-    ).toEqual([false, true, false]);
+    expect([[row("a")], [concert()], [concert(true)]].map((rows) => view(rows).loadsMarks)).toEqual(
+      [false, true, false],
+    );
   });
 });

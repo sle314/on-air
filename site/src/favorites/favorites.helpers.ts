@@ -22,15 +22,20 @@ export function starError(outcome: MarkOutcome): StarFailure | null {
   return outcome === "signed-out" ? "signedOut" : outcome;
 }
 
-/** A page's star from the visitor's favorites: shown once they are known to be signed in and
- * their favorites came, disabled while they load. Had they failed to come, the star would
- * look unpressed, so it is hidden and a line says why. */
-export function favoriteStarView(state: MarkState, phase: MarkPhase, error: StarFailure | null) {
+/** A star from the visitor's favorites: shown once they are known to be signed in and their
+ * favorites came, disabled while they load. Had they failed to come, the star would look
+ * unpressed, so it is hidden, and only a star told to (`tellsLoadError`) says why. */
+export function favoriteStarView(
+  state: MarkState,
+  phase: MarkPhase,
+  error: StarFailure | null,
+  tellsLoadError: boolean,
+) {
   const loadFailed = phase === "failed";
   return {
     shown: state !== "hidden" && !loadFailed,
     pressed: state === "marked",
     busy: state === "checking",
-    error: loadFailed ? ("loadFailed" as const) : error,
+    error: loadFailed && tellsLoadError ? ("loadFailed" as const) : error,
   };
 }

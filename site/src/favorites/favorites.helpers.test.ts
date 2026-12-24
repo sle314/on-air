@@ -28,27 +28,28 @@ describe("favorite keys", () => {
   });
 });
 
-describe("a page's star", () => {
+describe("a star", () => {
   it("shows once the favorites came, pressed for a favorite, disabled while they load", () => {
-    expect(favoriteStarView("marked", "loaded", null)).toEqual({
+    expect(favoriteStarView("marked", "loaded", null, true)).toEqual({
       shown: true,
       pressed: true,
       busy: false,
       error: null,
     });
-    expect(favoriteStarView("checking", "loading", null)).toMatchObject({
+    expect(favoriteStarView("checking", "loading", null, true)).toMatchObject({
       shown: true,
       busy: true,
     });
-    expect(favoriteStarView("hidden", "signed-out", null).shown).toBe(false);
+    expect(favoriteStarView("hidden", "signed-out", null, true).shown).toBe(false);
   });
 
   it("hides and says why when the favorites couldn't be loaded, and tells a failed change", () => {
-    expect(favoriteStarView("unmarked", "failed", null)).toMatchObject({
+    expect(favoriteStarView("unmarked", "failed", null, true)).toMatchObject({
       shown: false,
       error: "loadFailed",
     });
-    expect(favoriteStarView("unmarked", "loaded", "signedOut").error).toBe("signedOut");
+    expect(favoriteStarView("unmarked", "failed", null, false).error).toBeNull();
+    expect(favoriteStarView("unmarked", "loaded", "signedOut", true).error).toBe("signedOut");
   });
 });
 

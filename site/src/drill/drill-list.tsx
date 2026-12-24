@@ -16,6 +16,7 @@ import {
   SpinnerGutter,
 } from "@/drill/drill-list.style";
 import { useDrillList, useDrillRow } from "@/drill/use-drill-list";
+import { FavoritesLoadError } from "@/favorites/favorites-load-error";
 import { RowView } from "@/list/row-view";
 import type { ListRow, NodeKind } from "@/list/rows";
 import { LoadFailed } from "@/loading/load-failed";
@@ -46,17 +47,27 @@ export function DrillList({
   under?: string;
 }) {
   const t = useTranslations("drill");
-  const { listRef, items, rankDigits, gutter, truncated, total, marksConcerts, showAll } =
-    useDrillList({
-      rows,
-      start,
-      numbered,
-      above,
-      limit,
-    });
+  const {
+    listRef,
+    items,
+    rankDigits,
+    gutter,
+    truncated,
+    total,
+    loadsMarks,
+    loadsFavorites,
+    showAll,
+  } = useDrillList({
+    rows,
+    start,
+    numbered,
+    above,
+    limit,
+  });
   return (
     <div ref={listRef}>
-      {marksConcerts && <MarksLoadError />}
+      {loadsMarks && <MarksLoadError />}
+      {loadsFavorites && <FavoritesLoadError />}
       <DrillRows numbered={numbered} start={start}>
         {items.map(({ row, rank }) => (
           <DrillRow

@@ -17,7 +17,6 @@ type SongPageText = Translate<
   | "song.firstReleased"
   | "song.firstReleasedIn"
   | "song.firstReleasedYearIn"
-  | "favorites.songName"
 >;
 
 /** The show whose episodes played the song most, for opening its highlights there. */

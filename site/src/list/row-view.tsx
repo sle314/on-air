@@ -1,9 +1,11 @@
 import { Fragment } from "react";
 import { Artwork } from "@/artwork/artwork";
+import { RowFavorite } from "@/favorites/row-favorite";
 import { rowDetailView } from "@/list/row-view.helpers";
 import {
   ListenIcon,
   ListenLink,
+  ListenText,
   RowAt,
   RowBody,
   RowCount,
@@ -19,7 +21,8 @@ import type { ListRow } from "@/list/rows";
 import { RowConcertMark } from "@/marks/row-concert-mark";
 import { Badge } from "@/shared/ui/badge";
 
-/** One row's content, drawn inside the client drill-down; a concert's row adds its mark. */
+/** One row's content, drawn inside the client drill-down; a concert's row adds its mark, and
+ * anything a visitor can keep as a favorite, its star. */
 export function RowView({
   row,
   rank,
@@ -57,11 +60,12 @@ export function RowView({
       {row.count && <RowCount>{row.count}</RowCount>}
       {row.listen && (
         <ListenLink href={row.listen.href} label={row.listen.label}>
-          {row.listen.text}
+          <ListenText>{row.listen.text}</ListenText>
           <ListenIcon />
         </ListenLink>
       )}
       {row.concert && <RowConcertMark concert={row.concert} />}
+      {row.favorite && <RowFavorite favorite={row.favorite} />}
     </RowLine>
   );
 }
