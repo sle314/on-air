@@ -38,6 +38,7 @@ the same as below.
 | `setlists [band]` | Syncs the concerts of the bands in `bands/` (or one) into `data/concerts/`, one file per band. `--full` (read every page, finding setlists edited or deleted further back), `--report` (fetch nothing: what the saved concerts hold and how their songs join the radio's). |
 | `compare <link>...` | Asks a second recognition service about episodes already analysed and shows what each found; nothing goes into the database. `--gaps` (only the clips no song was found for). |
 | `no-country` | Lists the artists with no country since the last load, most songs first, to set by hand in `artists.toml`. |
+| `namesakes` | Lists the artists that share a name but were kept apart, as MusicBrainz knows them by different ids, to check each one's songs. |
 
 `compare` tries a paid recognition service (with a short trial) on episodes already analysed:
 every clip the way the analysis asked, or with `--gaps` only the clips no found song covers. It

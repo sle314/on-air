@@ -48,7 +48,7 @@ moves to a plan in `docs/tasks/` and is crossed off here.
 - Done: `opengraph-image` routes for song, artist (and band), episode, show and stats pages,
   with `summary_large_image` cards. Not yet checked in WhatsApp and Slack themselves.
 
-## Artists sharing one name — 2026-12-23
+## ~~Artists sharing one name~~ — done 2026-12-24
 
 - Two artists with the same name (several bands are called Jungle) could have their songs
   mixed on one page: namesakes merge by folded name when nothing tells them apart
@@ -57,6 +57,9 @@ moves to a plan in `docs/tasks/` and is crossed off here.
   mixed today. Worth a guard anyway: keep namesakes apart when their MusicBrainz ids
   differ, and list same-named artists for a look. Related: the series and events plan merges
   artists that share one MusicBrainz id (`docs/tasks/series-events.md`), the opposite case.
+- Done: the guard was already there (`musicbrainz_tells_apart` in `namesakes.py`, tested in
+  `test_namesakes_become_one_artist_unless_musicbrainz_tells_them_apart`); `on-air namesakes`
+  now lists the artists kept apart under one name, with their addresses and ids.
 
 ## ~~A wider MusicBrainz search for songs it knows no ISRC of~~ — done 2026-12-19
 

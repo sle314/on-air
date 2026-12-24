@@ -1,5 +1,6 @@
 from collections import Counter, defaultdict
 from collections.abc import Callable, Mapping
+from typing import NamedTuple
 
 from psycopg import Connection
 
@@ -26,6 +27,35 @@ MOVE_CREDITS_TO_SURVIVOR = """
     on conflict (track_id, artist_id) do update
     set position = least(track_artists.position, excluded.position)
 """
+
+# Credited artists sharing a folded name with another, as the loads kept them apart.
+SAME_NAMED = """
+    select a.name, a.slug, x.external_id, count(distinct t.recording)::int as songs
+    from artists a
+    join track_artists ta on ta.artist_id = a.id
+    join tracks t on t.id = ta.track_id
+    left join artist_external_ids x on x.artist_id = a.id and x.provider = %s
+    where a.name_key in (
+        select a2.name_key from artists a2
+        where exists (select from track_artists c where c.artist_id = a2.id)
+        group by a2.name_key having count(*) > 1
+    )
+    group by a.id, a.name, a.name_key, a.slug, x.external_id
+    order by a.name_key, songs desc, a.slug
+"""
+
+
+class SameNamed(NamedTuple):
+    name: str
+    slug: str
+    # The artist's id at the service that told it apart from its namesakes.
+    external_id: str | None
+    songs: int
+
+
+def same_named_artists(conn: Connection, service: str) -> list[SameNamed]:
+    """Artists kept apart from a namesake, grouped by name, the most songs first in each."""
+    return [SameNamed(*row) for row in conn.execute(SAME_NAMED, (service,)).fetchall()]
 
 
 def merge_namesakes(conn: Connection, artists: Mapping[int, ArtistFacts]) -> dict[int, ArtistFacts]:

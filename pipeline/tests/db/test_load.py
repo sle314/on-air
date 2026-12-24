@@ -28,6 +28,7 @@ from on_air.catalog.facts import (
     KnownFacts,
     SongFacts,
 )
+from on_air.catalog.musicbrainz import SERVICE as MUSICBRAINZ
 from on_air.catalog.store import Catalog
 from on_air.cli import app
 from on_air.config import Settings
@@ -35,6 +36,7 @@ from on_air.db.catalog import TrackWriter
 from on_air.db.load import load_all
 from on_air.db.lock import LOAD_LOCK, exclusive_load
 from on_air.db.migrate import MIGRATIONS, is_local, is_local_address, migrate
+from on_air.db.namesakes import same_named_artists
 from on_air.evaluation.score import evaluate
 from on_air.services import catalog as catalog_service
 from on_air.storage import (
@@ -322,6 +324,7 @@ def test_artists_are_credited_and_names_join_their_apple_artist(
     ]
 
 
+@pytest.mark.usefixtures("load_env")
 def test_namesakes_become_one_artist_unless_musicbrainz_tells_them_apart(
     conn: psycopg.Connection, settings: Settings
 ) -> None:
@@ -364,6 +367,14 @@ def test_namesakes_become_one_artist_unless_musicbrainz_tells_them_apart(
         ]
     known = "select external_id from artist_external_ids where provider = 'musicbrainz' order by 1"
     assert rows(conn, known) == [("comedian",), ("ekv",), ("reggae",)]
+    assert same_named_artists(conn, MUSICBRAINZ) == [
+        ("Bob Marley", "bob-marley", "reggae", 1),
+        ("Bob Marley", "bob-marley-2", "comedian", 1),
+    ]
+    listing = CliRunner().invoke(app, ["namesakes"], terminal_width=200)
+    assert listing.exit_code == 0, listing.output
+    assert "Artists sharing a name: 2" in listing.output
+    assert "bob-marley-2" in listing.output
     loaded = dump(conn)
     load_all(conn, settings, Catalog(artist_names=names), keep_facts=True)
     assert dump(conn) == loaded
