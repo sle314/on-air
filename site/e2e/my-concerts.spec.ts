@@ -1,9 +1,21 @@
+import type { Locator, Page, Request } from "@playwright/test";
 import { signInAs } from "./sign-in";
 import { expect, test } from "./test";
 
 const BAND = "/artists/the-sample-band";
 
-async function openConcert(page: import("@playwright/test").Page) {
+const isServerAction = (request: Request) =>
+  request.method() === "POST" && request.headers()["next-action"] !== undefined;
+
+/** Clicks and waits for the server to answer, as the button shows the change before it does. */
+async function clickAndSave(page: Page, button: Locator): Promise<void> {
+  await Promise.all([
+    page.waitForResponse((response) => isServerAction(response.request())),
+    button.click(),
+  ]);
+}
+
+async function openConcert(page: Page) {
   await page.goto(BAND);
   await page.getByRole("link", { name: "Apr 12, 2025" }).click();
   await expect(page).toHaveURL(/\/live\/\d+-2025-04-12-sampletown$/);
@@ -12,6 +24,12 @@ async function openConcert(page: import("@playwright/test").Page) {
 test("a visitor not signed in is offered sign-in, on the header and the concert", async ({
   page,
 }) => {
+  const asked: string[] = [];
+  page.on("request", (request) => {
+    if (isServerAction(request) || new URL(request.url()).pathname.startsWith("/api/auth")) {
+      asked.push(request.url());
+    }
+  });
   await openConcert(page);
   await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
   await expect(
@@ -19,6 +37,7 @@ test("a visitor not signed in is offered sign-in, on the header and the concert"
   ).toBeVisible();
   await page.goto("/me");
   await expect(page.getByText("Sign in to see the concerts you marked.")).toBeVisible();
+  expect(asked).toEqual([]);
 });
 
 test("a signed-in visitor marks a concert, sees it on My concerts, and unmarks it", async ({
@@ -29,7 +48,7 @@ test("a signed-in visitor marks a concert, sees it on My concerts, and unmarks i
   await openConcert(page);
   const mark = page.getByRole("button", { name: "I was there" });
   await expect(mark).toHaveAttribute("aria-pressed", "false");
-  await mark.click();
+  await clickAndSave(page, mark);
   await expect(mark).toHaveAttribute("aria-pressed", "true");
 
   await page.getByRole("link", { name: "My concerts" }).click();
@@ -40,7 +59,7 @@ test("a signed-in visitor marks a concert, sees it on My concerts, and unmarks i
 
   await openConcert(page);
   await expect(mark).toHaveAttribute("aria-pressed", "true");
-  await mark.click();
+  await clickAndSave(page, mark);
   await expect(mark).toHaveAttribute("aria-pressed", "false");
   await page.goto("/me");
   await expect(page.getByText("You haven't marked a concert yet.", { exact: false })).toBeVisible();
@@ -51,4 +70,36 @@ test("signing out leaves a page that offers sign-in again", async ({ page, conte
   await page.goto("/");
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
+});
+
+test("a visitor deletes their account, every mark going with it, and is signed out", async ({
+  page,
+  context,
+}) => {
+  const visitor = await signInAs(context);
+  await openConcert(page);
+  await clickAndSave(page, page.getByRole("button", { name: "I was there" }));
+  await expect(page.getByRole("button", { name: "I was there" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await page.goto("/me");
+  await page.getByRole("button", { name: "Delete my account" }).click();
+  await page.getByRole("button", { name: "Keep it" }).click();
+  await page.getByRole("button", { name: "Delete my account" }).click();
+  await page.getByRole("button", { name: "Delete everything" }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
+  await page.goto("/me");
+  await expect(page.getByText("Sign in to see the concerts you marked.")).toBeVisible();
+  await signInAs(context, visitor);
+  await page.goto("/me");
+  await expect(page.getByText("You haven't marked a concert yet.", { exact: false })).toBeVisible();
+});
+
+test("the privacy notice is a footer link away", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("contentinfo").getByRole("link", { name: "Privacy" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Privacy" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Deleting it all" })).toBeVisible();
 });

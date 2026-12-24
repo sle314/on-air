@@ -6,7 +6,10 @@ import { signInSettings } from "../src/account/sign-in-settings";
 /** Signs the context in as the visitor with this Google id, a new one by default, with a
  * session cookie made the way the site makes one, from the same test keys
  * (`e2e/sign-in.env`); Google is never asked. Returns the id, to sign in again as them. */
-export async function signInAs(context: BrowserContext, sub = randomUUID()): Promise<string> {
+export async function signInAs(
+  context: BrowserContext,
+  sub: string = randomUUID(),
+): Promise<string> {
   const settings = signInSettings();
   if (!settings) throw new Error("load e2e/sign-in.env into the build's and the tests' env");
   const auth = createAuth(settings, { verifyIdToken: async () => true });

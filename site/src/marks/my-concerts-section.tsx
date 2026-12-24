@@ -1,4 +1,5 @@
 import { getTranslations } from "next-intl/server";
+import { DeleteAccount } from "@/marks/delete-account";
 import { myConcerts } from "@/marks/my-concerts";
 import { myConcertsView } from "@/marks/my-concerts.helpers";
 import { EntryDetail, EntryLink, MyCards, MyConcertsBox } from "@/marks/my-concerts-section.style";
@@ -16,7 +17,14 @@ export async function MyConcertsSection() {
   ]);
   if (!mine) return <SignInPrompt text={t("myConcerts.signIn")} label={t("account.signIn")} />;
   const view = myConcertsView({ mine, t, tc });
-  if (view.empty) return <ListNote>{view.emptyText}</ListNote>;
+  if (view.empty) {
+    return (
+      <MyConcertsBox>
+        <ListNote>{view.emptyText}</ListNote>
+        <DeleteAccount labels={view.deleteLabels} />
+      </MyConcertsBox>
+    );
+  }
   return (
     <MyConcertsBox>
       <Glance title={view.glanceTitle} figures={view.figures} />
@@ -44,6 +52,7 @@ export async function MyConcertsSection() {
           </Card>
         ))}
       </MyCards>
+      <DeleteAccount labels={view.deleteLabels} />
     </MyConcertsBox>
   );
 }

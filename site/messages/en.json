@@ -235,6 +235,42 @@
     "nothing": "Nothing from these countries.",
     "clear": "Clear countries"
   },
+  "privacy": {
+    "title": "Privacy",
+    "intro": "What this site keeps about you, and how to remove it.",
+    "browsing": {
+      "title": "Without signing in",
+      "text": "You can use the whole site without signing in. It then keeps nothing about you and sets no cookies; a theme you pick stays in your own browser."
+    },
+    "signIn": {
+      "title": "Signing in",
+      "text": "Signing in is only for marking the concerts you went to, and it is done through Google. Google tells the site an id for your account; the site keeps only a scrambled form of that id, from which neither your Google account nor your email can be worked out. Your name, email and picture are not kept."
+    },
+    "google": {
+      "title": "What Google shares",
+      "text": "When you sign in, Google sends the site your account's id, email address, name and picture, as Google sign-in always does. The site uses only the id, to make the scrambled one above, and drops the rest at once. Nothing from your Google account is kept, shown, shared with anyone or sold, or used for anything but signing you in. The site's use of information received from Google APIs adheres to the Google API Services User Data Policy, including the Limited Use requirements."
+    },
+    "contact": {
+      "title": "Questions",
+      "text": "For a question about this notice or your data, open an issue on the site's GitHub project. Issues are public, so put nothing personal in one.",
+      "link": "Open an issue"
+    },
+    "marks": {
+      "title": "Your marks",
+      "text": "Under that scrambled id the site keeps the concerts you marked and when you marked them, and nothing else: not what you look at, search for or click."
+    },
+    "cookies": {
+      "title": "Cookies",
+      "text": "Signed in, your browser holds two sign-in cookies, a signed token and your session, encrypted, and a third that only tells the page you are signed in. All are needed for signing in, so the site asks for no consent. They last 30 days, or until you sign out."
+    },
+    "delete": {
+      "title": "Deleting it all",
+      "text": "On My concerts you can delete your account. Every mark is deleted at once, for good, and you are signed out on that device; anywhere else you signed in stays signed in until you sign out there, or for at most 30 days. Signing in again later starts afresh."
+    }
+  },
+  "footer": {
+    "privacy": "Privacy"
+  },
   "myConcerts": {
     "title": "My concerts",
     "intro": "The concerts you marked as ones you went to, and what you heard there. Only you see this page.",
@@ -254,7 +290,12 @@
     "raritiesNote": "Songs played live only once, at one of your concerts",
     "yours": "Your concerts",
     "yoursNote": "The latest first",
-    "concertCount": "{count, plural, one {# concert} other {# concerts}}"
+    "concertCount": "{count, plural, one {# concert} other {# concerts}}",
+    "delete": "Delete my account",
+    "deleteWarning": "This deletes every concert you marked, for good, and signs you out here. Sign out on your other devices too.",
+    "deleteConfirm": "Delete everything",
+    "deleteCancel": "Keep it",
+    "deleteFailed": "Nothing was deleted. Try again, and if it fails again, sign out and back in first."
   },
   "marks": {
     "mark": "I was there",

@@ -27,9 +27,32 @@ type Key =
   | "yours"
   | "yoursNote"
   | "concertCount"
-  | "empty";
+  | "empty"
+  | "delete"
+  | "deleteWarning"
+  | "deleteConfirm"
+  | "deleteCancel"
+  | "deleteFailed";
 
 export type MyConcertsText = Translate<`myConcerts.${Key}`>;
+
+export interface DeleteAccountLabels {
+  delete: string;
+  warning: string;
+  confirm: string;
+  cancel: string;
+  failed: string;
+}
+
+export function deleteAccountLabels(t: MyConcertsText): DeleteAccountLabels {
+  return {
+    delete: t("myConcerts.delete"),
+    warning: t("myConcerts.deleteWarning"),
+    confirm: t("myConcerts.deleteConfirm"),
+    cancel: t("myConcerts.deleteCancel"),
+    failed: t("myConcerts.deleteFailed"),
+  };
+}
 
 /** One band's song: two bands may play the same recording. */
 const heardKey = (band: SeenBand, song: SongStat) => `${band.band.id}|${song.recording}`;
@@ -116,6 +139,7 @@ export function myConcertsView({
     },
   ];
   return {
+    deleteLabels: deleteAccountLabels(t),
     empty: concerts.length === 0,
     emptyText: t("myConcerts.empty"),
     glanceTitle: t("myConcerts.glance"),
