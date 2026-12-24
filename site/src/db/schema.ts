@@ -231,6 +231,17 @@ export const events = pgTable("events", {
 	check("events_kind_check", sql`kind = ANY (ARRAY['radio'::text, 'concert'::text])`),
 	check("events_radio_check", sql`(kind <> 'radio'::text) OR ((published_at IS NOT NULL) AND (duration_s IS NOT NULL))`),
 	check("events_radio_url_check", sql`(kind <> 'radio'::text) OR (url IS NOT NULL)`),
+	check("events_source_has_no_colon", sql`POSITION((':'::text) IN (source)) = 0`),
+]);
+
+export const favorites = pgTable("favorites", {
+	person: text().notNull(),
+	kind: text().notNull(),
+	ref: text().notNull(),
+	favoritedAt: timestamp("favorited_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	primaryKey({ columns: [table.ref, table.person, table.kind], name: "favorites_pkey"}),
+	check("favorites_kind_check", sql`kind = ANY (ARRAY['song'::text, 'artist'::text, 'show'::text, 'episode'::text])`),
 ]);
 
 export const livePlays = pgView("live_plays", {	// You can use { mode: "bigint" } if numbers are exceeding js number limitations

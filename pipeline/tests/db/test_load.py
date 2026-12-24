@@ -84,6 +84,7 @@ def test_migrations_apply_once(conn: psycopg.Connection) -> None:
         "0017_concerts.sql",
         "0018_concerts_from_band_files.sql",
         "0019_concert_marks.sql",
+        "0020_favorites.sql",
     ]
 
 
@@ -481,11 +482,47 @@ def test_artwork_and_read_only_access(conn: psycopg.Connection, settings: Settin
         conn,
         "select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace"
         " where n.nspname = 'public' and c.relkind in ('r', 'p', 'v', 'm')"
-        " and not has_table_privilege('audio_scraper_reader', c.oid, 'select')",
+        " and not has_table_privilege('audio_scraper_reader', c.oid, 'select')"
+        " order by c.relname",
     )
-    assert unreadable == [("concert_marks",)]
+    assert unreadable == [("concert_marks",), ("favorites",)]
     writable = "select has_table_privilege('audio_scraper_reader', 'detections', 'insert')"
     assert rows(conn, writable) == [(False,)]
+
+
+FAVORITES_NAMING_SOMETHING = """
+    select count(*) from favorites f where
+        (f.kind = 'song' and exists (select from recording_slugs r where r.slug = f.ref))
+        or (f.kind = 'artist' and exists (select from artists a where a.slug = f.ref))
+        or (f.kind = 'show' and exists (select from series s where s.slug = f.ref))
+        or (f.kind = 'episode' and exists (
+            select from events e where e.kind = 'radio'
+                and e.source = split_part(f.ref, ':', 1)
+                and e.external_id = substr(f.ref, length(split_part(f.ref, ':', 1)) + 2)))
+"""
+
+
+def test_favorites_of_every_kind_are_left_alone_by_reloads(
+    conn: psycopg.Connection, settings: Settings
+) -> None:
+    write_run(settings, listed(11), [released("a", "Queen", "Somebody To Love")])
+    load_all(conn, settings)
+    conn.execute(
+        "insert into favorites (person, kind, ref)"
+        " select 'someone', 'song', slug from recording_slugs"
+        " union all select 'someone', 'artist', slug from artists where slug is not null"
+        " union all select 'someone', 'show', slug from series where kind = 'radio'"
+        " union all select 'someone', 'episode', source || ':' || external_id from events"
+        " where kind = 'radio'"
+    )
+    favorites = "select kind, ref from favorites order by kind, ref"
+    kept = rows(conn, favorites)
+    assert [kind for kind, _ in kept] == ["artist", "episode", "show", "song"]
+    load_all(conn, settings)
+    assert rows(conn, favorites) == kept
+    assert rows(conn, FAVORITES_NAMING_SOMETHING) == [(len(kept),)]
+    with pytest.raises(psycopg.errors.CheckViolation):
+        conn.execute("update events set source = 'a:b' where kind = 'radio'")
 
 
 @pytest.mark.usefixtures("load_env")
@@ -804,6 +841,17 @@ def test_addresses_stay_when_an_earlier_sorting_namesake_arrives_or_a_name_chang
 
 
 ARTIST_SLUGS = "select key, slug from artists order by key"
+FAVORITE_ARTISTS = (
+    "select a.key from favorites f join artists a on a.slug = f.ref where f.kind = 'artist'"
+)
+
+
+def favorite(conn: psycopg.Connection, kind: str, ref: str) -> None:
+    conn.execute(
+        "insert into favorites (person, kind, ref) values ('someone', %s, %s)", (kind, ref)
+    )
+
+
 RETIRED = "select kind, slug, was from retired_slugs order by kind, slug"
 
 
@@ -818,11 +866,13 @@ def test_an_artist_merged_into_a_new_one_hands_it_its_address(
     write_run(settings, listed(11), [released("b", "Azra", "Balkan", apple_artist_id="2")])
     load_all(conn, settings, Catalog(artist_names=names))
     assert rows(conn, ARTIST_SLUGS) == [("apple:2", "azra")]
+    favorite(conn, "artist", "azra")
     write_run(settings, listed(4), [released("a", "Azra", "Krivo", apple_artist_id="1")])
     facts = KnownFacts(songs={"a": azra("azra-1")})
     load_all(conn, settings, Catalog(artist_names=names), facts)
     assert rows(conn, ARTIST_SLUGS) == [("apple:1", "azra")]
     assert rows(conn, RETIRED) == []
+    assert rows(conn, FAVORITE_ARTISTS) == [("apple:1",)]
     loaded = dump(conn)
     load_all(conn, settings, Catalog(artist_names=names), facts)
     load_all(conn, settings, Catalog(artist_names=names), keep_facts=True)
@@ -844,6 +894,7 @@ def test_a_gone_artists_address_is_never_given_to_another_but_comes_back_to_it(
     apart = KnownFacts(songs={"a": azra("azra-1"), "b": azra("azra-2")})
     load_all(conn, settings, Catalog(artist_names=names), apart)
     assert rows(conn, ARTIST_SLUGS) == [("apple:1", "azra"), ("apple:2", "azra-2")]
+    favorite(conn, "artist", "azra-2")
     # "Azra 2" spells out the gone artist's address, so takes the next one.
     write_run(settings, listed(4), [released("c", "Azra 2", "Lena", apple_artist_id="3")])
     names["3"] = "Azra 2"
@@ -852,7 +903,9 @@ def test_a_gone_artists_address_is_never_given_to_another_but_comes_back_to_it(
         load_all(conn, settings, Catalog(artist_names=names), one)
         assert rows(conn, ARTIST_SLUGS) == [("apple:1", "azra"), ("apple:3", "azra-2-2")]
         assert rows(conn, RETIRED) == [("artist", "azra-2", "apple:2")]
+        assert rows(conn, FAVORITE_ARTISTS) == []
     load_all(conn, settings, Catalog(artist_names=names), apart)
+    assert rows(conn, FAVORITE_ARTISTS) == [("apple:2",)]
     assert rows(conn, ARTIST_SLUGS) == [
         ("apple:1", "azra"),
         ("apple:2", "azra-2"),
@@ -913,6 +966,7 @@ def test_a_load_keeping_facts_merges_artists_a_rename_made_namesakes(
     )
     load_all(conn, settings, Catalog(artist_names={"1": "Azra", "2": "Azra Band"}))
     assert rows(conn, ARTIST_SLUGS) == [("apple:1", "azra"), ("apple:2", "azra-band")]
+    favorite(conn, "artist", "azra-band")
     renamed = Catalog(artist_names={"1": "Azra", "2": "Azra"})
     credited = (
         "select a.key, a.slug, string_agg(t.key, ',' order by t.key) from artists a"
@@ -923,6 +977,9 @@ def test_a_load_keeping_facts_merges_artists_a_rename_made_namesakes(
         load_all(conn, settings, renamed, keep_facts=True)
         assert rows(conn, credited) == [("apple:1", "azra", "a,b")]
         assert rows(conn, RETIRED) == [("artist", "azra-band", "apple:2")]
+        # Merged into an artist with an address of its own, the favorite names nothing, and stays.
+        assert rows(conn, FAVORITE_ARTISTS) == []
+        assert rows(conn, "select ref from favorites") == [("azra-band",)]
 
 
 def test_an_artist_whose_songs_all_move_to_a_new_apple_id_keeps_its_address(
@@ -1365,6 +1422,7 @@ def test_tracks_saved_without_keys_get_them_played_or_not(
             "0017_concerts.sql",
             "0018_concerts_from_band_files.sql",
             "0019_concert_marks.sql",
+            "0020_favorites.sql",
         ]
         with pytest.raises(psycopg.errors.CheckViolation):
             conn.execute("insert into tracks (key, title, artist) values ('new', 'T', 'A')")

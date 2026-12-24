@@ -55,7 +55,7 @@ describe.skipIf(skipWithoutDatabase)("the site's logins", () => {
     }
   });
 
-  it("makes the marks login, which may add and remove marks and change nothing else", async () => {
+  it("makes the marks login, which may add and remove marks and favorites, and change nothing else", async () => {
     const name = role();
     const url = loginUrl(name, "marks");
     await ensureLogin(admin, url, MARKER);
@@ -74,6 +74,23 @@ describe.skipIf(skipWithoutDatabase)("the site's logins", () => {
       code: "42501",
     });
     await expect(query(url, "delete from events")).rejects.toMatchObject({ code: "42501" });
+    await query(
+      url,
+      "insert into favorites (person, kind, ref)" +
+        " select 'login-test', 'artist', slug from artists where slug is not null limit 1",
+    );
+    const favorited = "select count(*)::int as n from favorites where person = 'login-test'";
+    expect(await query(url, favorited)).toEqual([{ n: 1 }]);
+    await query(url, "delete from favorites where person = 'login-test'");
+    await expect(query(url, "update favorites set person = 'x'")).rejects.toMatchObject({
+      code: "42501",
+    });
+    await expect(query(url, "select name from artists limit 1")).rejects.toMatchObject({
+      code: "42501",
+    });
+    await expect(query(url, "select count(*) from detections")).rejects.toMatchObject({
+      code: "42501",
+    });
     await ensureLogin(admin, url, MARKER);
   });
 
@@ -83,6 +100,9 @@ describe.skipIf(skipWithoutDatabase)("the site's logins", () => {
     await expect(query(loginUrl(reader, "x"), "select * from concert_marks")).rejects.toMatchObject(
       { code: "42501" },
     );
+    await expect(query(loginUrl(reader, "x"), "select * from favorites")).rejects.toMatchObject({
+      code: "42501",
+    });
     await expect(ensureLogin(admin, loginUrl(reader, "x"), MARKER)).rejects.toThrow(
       UnsafeLoginError,
     );
@@ -95,6 +115,12 @@ describe.skipIf(skipWithoutDatabase)("the site's logins", () => {
     await query(admin, `create role ${writer} login password 'x'`);
     await query(admin, `grant update on concert_marks to ${writer}`);
     await expect(ensureLogin(admin, loginUrl(writer, "y"), MARKER)).rejects.toThrow(
+      UnsafeLoginError,
+    );
+    const columnWriter = role();
+    await query(admin, `create role ${columnWriter} login password 'x'`);
+    await query(admin, `grant update (slug) on artists to ${columnWriter}`);
+    await expect(ensureLogin(admin, loginUrl(columnWriter, "y"), READER)).rejects.toThrow(
       UnsafeLoginError,
     );
   });

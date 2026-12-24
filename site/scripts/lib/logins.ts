@@ -9,8 +9,11 @@ export interface SiteLogin {
 }
 
 export const READER: SiteLogin = { group: "audio_scraper_reader", writes: [] };
-/** Adds and removes visitors' concert marks, and can change nothing else. */
-export const MARKER: SiteLogin = { group: "audio_scraper_marker", writes: ["concert_marks"] };
+/** Adds and removes visitors' concert marks and favorites, and can change nothing else. */
+export const MARKER: SiteLogin = {
+  group: "audio_scraper_marker",
+  writes: ["concert_marks", "favorites"],
+};
 
 const POWERS = `
 select rolsuper or rolcreatedb or rolcreaterole or rolreplication or rolbypassrls
@@ -25,8 +28,10 @@ select rolsuper or rolcreatedb or rolcreaterole or rolreplication or rolbypassrl
         select from pg_tables t
         where t.schemaname = 'public' and (
             has_table_privilege(r.oid, format('%I.%I', t.schemaname, t.tablename),
-                case when t.tablename = any($3) then 'UPDATE, TRUNCATE'
-                    else 'INSERT, UPDATE, DELETE, TRUNCATE' end)
+                case when t.tablename = any($3) then 'TRUNCATE' else 'DELETE, TRUNCATE' end)
+            -- A grant on only some columns escapes has_table_privilege.
+            or has_any_column_privilege(r.oid, format('%I.%I', t.schemaname, t.tablename),
+                case when t.tablename = any($3) then 'UPDATE' else 'INSERT, UPDATE' end)
         )
     ) as powerful
 from pg_roles r where r.rolname = $1

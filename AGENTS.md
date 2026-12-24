@@ -51,8 +51,9 @@ most training data: read `site/node_modules/next/dist/docs/` before using a Next
 ## How data flows
 
 - **One writer of the data.** Only the pipeline writes the shows, concerts and songs. The site
-  reads them as a login that can only read. Its one write is visitors' concert marks, through
-  a login that can write only `concert_marks`, from `site/src/marks/` alone; never add another.
+  reads them as a login that can only read. Its one write is visitors' concert marks and
+  favorites, through a login that can write only `concert_marks` and `favorites`, from
+  `site/src/marks/` alone; never add another.
 - **Files are the source of truth.** `analyze` writes JSON under `pipeline/data/runs/`; `load`
   upserts it into Postgres and is safe to repeat. Fix data by fixing the pipeline and
   reloading, never by editing rows by hand.

@@ -236,11 +236,14 @@ read:
 create role site login password '…' in role audio_scraper_reader;
 ```
 
-Visitors' marks of the concerts they went to (`concert_marks`) are the one thing the site writes,
-as a second login, a member of `audio_scraper_marker`, which may add and remove marks and read
-the events they name, and nothing else. The read-only login can't read the marks. A mark names
-its concert by source and id, not by row, so a load that rebuilds a concert keeps its marks; the
-pipeline never writes them.
+Visitors' marks of the concerts they went to (`concert_marks`) and their favorites (`favorites`)
+are the only things the site writes, as a second login, a member of `audio_scraper_marker`, which
+may add and remove them, read the events they name and the slugs a favorite names, and nothing
+else. The read-only login can't read either table. A mark names its concert by source and id,
+not by row, so a load that rebuilds a concert keeps its marks; a favorite names a song or artist
+by its slug (kept through renames and never given to another; merged into one with a slug of its
+own, it names nothing until the gone one returns), a show by its slug and an episode by its
+source and id. The pipeline never writes them.
 
 ### Layout
 
@@ -339,7 +342,7 @@ Every script, run from `site/` as `pnpm <script>`:
 | `check` | Biome, TypeScript and Vitest (unit and database tests); `lint`, `format`, `typecheck` and `test` run one of them. |
 | `e2e` | Playwright, against a production build (see below). |
 | `db:reader`, `db:reader:hosted` | Create the site's read-only login, locally or on the hosted database. |
-| `db:marker`, `db:marker:hosted` | Create the site's login for concert marks, the only thing it writes. |
+| `db:marker`, `db:marker:hosted` | Create the site's login for concert marks and favorites, the only things it writes. |
 | `db:fixtures` | Load the sample data into `audio_scraper_fixtures`, for builds and browser tests. |
 | `db:pull`, `db:check` | Pull the schema from the migrations into `src/db/schema.ts`, or fail when it is stale. |
 

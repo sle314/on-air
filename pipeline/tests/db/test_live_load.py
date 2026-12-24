@@ -171,6 +171,11 @@ def test_marks_outlive_their_concert_leaving_and_coming_back(
         "insert into concert_marks (person, source, external_id)"
         " select 'someone', source, external_id from events where kind = 'concert'"
     )
+    conn.execute(
+        "insert into favorites (person, kind, ref)"
+        " select 'someone', 'artist', a.slug from series s join artists a on a.id = s.artist_id"
+        " where s.kind = 'live'"
+    )
     save(settings, first)
     load_all(conn, settings, accept_removals=True)
     concerts = "select count(*) from events where kind = 'concert'"
@@ -183,24 +188,52 @@ def test_marks_outlive_their_concert_leaving_and_coming_back(
         " join events e using (source, external_id) where e.kind = 'concert'"
     )
     assert rows(conn, marked) == [(2,)]
+    band = (
+        "select count(*) from favorites f join artists a on a.slug = f.ref where f.kind = 'artist'"
+    )
+    assert rows(conn, band) == [(1,)]
 
 
-def test_only_the_marker_writes_marks_and_the_reader_cannot_see_them(
+def test_only_the_marker_writes_marks_and_favorites_and_the_reader_cannot_see_them(
     conn: psycopg.Connection,
 ) -> None:
     def may(role: str, table: str, privilege: str) -> bool:
-        query = "select has_table_privilege(%s, %s, %s)"
+        # Insert and update may be granted on some columns only.
+        query = (
+            "select has_any_column_privilege(%s, %s, %s)"
+            if privilege in ("insert", "update")
+            else "select has_table_privilege(%s, %s, %s)"
+        )
         return conn.execute(query, (role, table, privilege)).fetchone() == (True,)
 
     assert not may("audio_scraper_reader", "concert_marks", "select")
     for privilege in ("select", "insert", "delete"):
         assert may("audio_scraper_marker", "concert_marks", privilege)
     assert not may("audio_scraper_marker", "concert_marks", "update")
+    assert not may("audio_scraper_reader", "favorites", "select")
+    for privilege in ("select", "insert", "delete"):
+        assert may("audio_scraper_marker", "favorites", privilege)
+    assert not may("audio_scraper_marker", "favorites", "update")
     assert may("audio_scraper_marker", "events", "select")
-    for table in ("events", "series", "tracks", "event_songs"):
+    for table in ("events", "series", "tracks", "event_songs", "artists", "recording_slugs"):
         for privilege in ("insert", "update", "delete", "truncate"):
             assert not may("audio_scraper_marker", table, privilege)
     assert not may("audio_scraper_marker", "tracks", "select")
+    assert not may("audio_scraper_marker", "detections", "select")
+    assert not may("audio_scraper_marker", "artists", "select")
+    assert not may("audio_scraper_marker", "recording_slugs", "select")
+
+    def may_read(table: str, column: str) -> bool:
+        query = "select has_column_privilege('audio_scraper_marker', %s, %s, 'select')"
+        return conn.execute(query, (table, column)).fetchone() == (True,)
+
+    assert may_read("artists", "slug")
+    assert may_read("recording_slugs", "slug")
+    assert may_read("series", "kind")
+    assert may_read("series", "slug")
+    assert not may_read("series", "name")
+    assert not may_read("artists", "name")
+    assert not may_read("recording_slugs", "recording")
 
 
 def write_by_hand(settings: Settings, *concerts: Concert) -> None:
@@ -306,7 +339,11 @@ def test_loaded_concerts_lose_their_address_and_service_keeping_their_ids(
             " from series"
         )
         [(before,)] = rows(conn, "select id from events")
-        assert migrate(conn) == ["0018_concerts_from_band_files.sql", "0019_concert_marks.sql"]
+        assert migrate(conn) == [
+            "0018_concerts_from_band_files.sql",
+            "0019_concert_marks.sql",
+            "0020_favorites.sql",
+        ]
         assert rows(conn, "select id, source, url from events") == [(before, "concerts", None)]
         assert (
             rows(
