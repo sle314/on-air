@@ -103,8 +103,10 @@ describe("focusFieldView", () => {
       { label: "Lose – Azra", artist: "Azra" },
     ]);
     expect(view.href).not.toMatch(/[?&](artist|song)=/);
-    expect(view.href).toMatch(/^\/stats\/highlights\?show=sample-show(&|$)/);
-    expect(field({ artist: "azra" }, artists, "played").href).toBe("/stats?show=sample-show");
+    expect(view.href).toMatch(/^\/stats\?show=sample-show(&|$)/);
+    expect(field({ artist: "azra" }, artists, "played").href).toBe(
+      "/stats/played?show=sample-show",
+    );
   });
 
   it("says in its fields how many names a search leaves", () => {

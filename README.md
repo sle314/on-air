@@ -359,7 +359,8 @@ Besides a page for each show, episode, song and artist, the site has:
   only, so every page that lists concerts asks search engines not to index it, and none is in
   the sitemap.
 
-- `/stats`, with two tabs: most played (`/stats`) and highlights (`/stats/highlights`). Filters
+- `/stats`, with two tabs: highlights (`/stats`, where it opens; the old `/stats/highlights`
+  redirects there) and most played (`/stats/played`). Filters
   live in the address: `show`, `from` and `to` (air dates), `e` (picked episodes, repeated),
   `genre`, `rfrom` and `rto` (release years), `country` (repeated, with `except=1` to leave
   those out), and `artist` or `song`: most played keeps that artist's songs or that one

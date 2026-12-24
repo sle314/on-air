@@ -57,11 +57,11 @@ describe("statsRequest", () => {
   it("finds the named show, none for an unknown one, and sends the filters to the tab's page", () => {
     expect(statsRequest({ show: "sample-show" }, [show], "played")).toMatchObject({
       show,
-      action: "/stats",
+      action: "/stats/played",
     });
     expect(statsRequest({}, [show], "highlights")).toMatchObject({
       show: null,
-      action: "/stats/highlights",
+      action: "/stats",
     });
     expect(statsRequest({ show: "gone" }, [show], "played").show).toBeNull();
   });
@@ -122,8 +122,8 @@ describe("statsView", () => {
   it("marks the open tab, and reads the highlights only there", () => {
     const highlights = view({}, "highlights");
     expect(highlights.tabs.map((tab) => [tab.text, tab.current])).toEqual([
-      ["Most played", false],
       ["Highlights", true],
+      ["Most played", false],
     ]);
     expect(highlights.highlights?.songs).toEqual(songs);
     expect(view({}, "played").highlights).toBeNull();

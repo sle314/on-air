@@ -22,11 +22,12 @@ moves to a plan in `docs/tasks/` and is crossed off here.
 - The top left is a plain text link home; make it a proper home button (an icon, or the
   site's mark with the name), easy to hit on a phone.
 
-## Open the stats on Highlights — 2026-12-23
+## ~~Open the stats on Highlights~~ — done 2026-12-24
 
 - The stats page opens on Most played (`STATS_PATHS.played` is `/stats`,
   `site/src/stats/stats-query.ts`); open it on Highlights instead, with Most played as the
   second tab. Every link built by `statsHref` and the nav link follow the default.
+- Done: highlights at `/stats`, most played at `/stats/played`; `/stats/highlights` redirects.
 
 ## A favicon of our own — 2026-12-23
 

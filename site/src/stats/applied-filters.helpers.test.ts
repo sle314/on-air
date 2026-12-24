@@ -87,9 +87,7 @@ describe("appliedFilters", () => {
 
   it("clears every filter at once, keeping show and tab, unless one filter's remove does that", () => {
     const set = applied({ from: "2026-01-01", genre: "Pop", artist: "Azra" }, "highlights");
-    expect(new URL(set.clearAllHref ?? "/", "https://site.test").pathname).toBe(
-      "/stats/highlights",
-    );
+    expect(new URL(set.clearAllHref ?? "/", "https://site.test").pathname).toBe("/stats");
     expect(params(set.clearAllHref)).toEqual([["show", "sample-show"]]);
     expect(applied({ genre: "Pop" }).clearAllHref).toBeNull();
   });

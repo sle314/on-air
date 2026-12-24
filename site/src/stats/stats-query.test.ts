@@ -97,7 +97,7 @@ describe("statsHref", () => {
       statsHref({ countries: [], except: true }),
       statsHref({ show: "x", genres: ["Jazz", "Rock"], releasedFrom: 1970 }),
       statsHref(picked),
-      statsHref(picked, "highlights"),
+      statsHref(picked, "played"),
       statsHref({ ...picked, artistId: 7, recording: "isrc:X" }),
       statsHref({ artistId: 7, recording: "isrc:X" }),
     ]).toEqual([
@@ -107,7 +107,7 @@ describe("statsHref", () => {
       "/stats",
       "/stats?show=x&genre=Jazz&genre=Rock&rfrom=1970",
       "/stats?show=x&artist=Azra&song=Balkan+%E2%80%93+Azra",
-      "/stats/highlights?show=x&artist=Azra&song=Balkan+%E2%80%93+Azra",
+      "/stats/played?show=x&artist=Azra&song=Balkan+%E2%80%93+Azra",
       "/stats?show=x&artist=Azra&song=Balkan+%E2%80%93+Azra&aid=7&recording=isrc%3AX",
       // A namesake's id means nothing without the name it picks among.
       "/stats",

@@ -13,22 +13,22 @@ describe("statsMetadata", () => {
     vi.unstubAllEnvs();
   });
 
-  it("lets a show's unfiltered stats be indexed, at their own address, an unknown show at /stats", async () => {
+  it("lets a show's unfiltered stats be indexed, at their own address, an unknown show at the tab's own", async () => {
     const statsMetadata = await metadataAt("https://radio.example");
     const played = statsMetadata({ show: "sample-show" }, "played", "Stats", SHOWS);
     expect(played).toEqual({
       title: "Stats",
-      alternates: { canonical: "/stats?show=sample-show" },
+      alternates: { canonical: "/stats/played?show=sample-show" },
     });
     expect(statsMetadata({}, "highlights", "Highlights", SHOWS)).toEqual({
       title: "Highlights",
-      alternates: { canonical: "/stats/highlights" },
+      alternates: { canonical: "/stats" },
     });
     expect(statsMetadata({ show: "sample-show", to: "" }, "played", "Stats", SHOWS).robots).toBe(
       undefined,
     );
     expect(statsMetadata({ show: "nothing" }, "played", "Stats", SHOWS).alternates).toEqual({
-      canonical: "/stats",
+      canonical: "/stats/played",
     });
   });
 
@@ -45,7 +45,7 @@ describe("statsMetadata", () => {
     ]) {
       expect(statsMetadata(raw, "highlights", "Highlights", SHOWS)).toEqual({
         title: "Highlights",
-        alternates: { canonical: "/stats/highlights?show=sample-show" },
+        alternates: { canonical: "/stats?show=sample-show" },
         robots: { index: false, follow: true },
       });
     }

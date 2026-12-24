@@ -99,7 +99,7 @@ test("a row left while loading shows its rows on coming back", async ({ page }) 
 });
 
 test("rows opened on most played close when the filters change", async ({ page }) => {
-  await page.goto("/stats?show=sample-show&from=2025-12-01");
+  await page.goto("/stats/played?show=sample-show&from=2025-12-01");
   const artists = section(page, "Most played artists");
   const khruangbin = artists.getByRole("button", { name: "What’s under Khruangbin" });
   await khruangbin.click();
@@ -108,6 +108,6 @@ test("rows opened on most played close when the filters change", async ({ page }
     .getByRole("list", { name: "Filters in use" })
     .getByRole("link", { name: "Remove From Dec 1, 2025" })
     .click();
-  await expect(page).toHaveURL(/\/stats\?show=sample-show$/);
+  await expect(page).toHaveURL(/\/stats\/played\?show=sample-show$/);
   await expect(khruangbin).toHaveAttribute("aria-expanded", "false");
 });

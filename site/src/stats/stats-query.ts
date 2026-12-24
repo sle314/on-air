@@ -61,12 +61,12 @@ export function parseStatsQuery(raw: SearchParams): StatsQuery {
   };
 }
 
-export const STATS_TABS = ["played", "highlights"] as const;
+export const STATS_TABS = ["highlights", "played"] as const;
 export type StatsTab = (typeof STATS_TABS)[number];
 
 export const STATS_PATHS: Record<StatsTab, string> = {
-  played: "/stats",
-  highlights: "/stats/highlights",
+  highlights: "/stats",
+  played: "/stats/played",
 };
 
 /** Which episodes and songs count, as the stats page and an opened row's children both name
@@ -97,7 +97,7 @@ export function scopeParams(scope: ScopeFields): URLSearchParams {
 }
 
 /** A stats tab's address for a query, leaving out what isn't set. */
-export function statsHref(query: Partial<StatsQuery>, tab: StatsTab = "played"): string {
+export function statsHref(query: Partial<StatsQuery>, tab: StatsTab = "highlights"): string {
   return withQuery(STATS_PATHS[tab], statsParams(query));
 }
 

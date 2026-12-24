@@ -13,12 +13,12 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
   const [t, raw, shows] = await Promise.all([getTranslations("stats"), searchParams, listShows()]);
   return statsMetadata(
     raw,
-    "played",
-    t("title"),
+    "highlights",
+    t("highlightsTitle"),
     shows.map((show) => show.slug),
   );
 }
 
-export default function MostPlayedStats({ searchParams }: Props) {
-  return <StatsPage searchParams={searchParams} tab="played" />;
+export default function StatsHighlights({ searchParams }: Props) {
+  return <StatsPage searchParams={searchParams} tab="highlights" />;
 }

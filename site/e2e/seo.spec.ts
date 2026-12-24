@@ -103,7 +103,7 @@ test("pages load, artwork and lists opened in place included, within their secur
   await serveImages(page, "https://**");
   await page.goto("/shows/sample-show");
   await expect(page.locator('img[src^="https://"]').first()).toBeVisible();
-  await page.goto("/stats/highlights?show=sample-show");
+  await page.goto("/stats?show=sample-show");
   await page.getByRole("button", { name: "in 2 episodes" }).first().click();
   await expect(page.getByRole("dialog").getByRole("listitem").first()).toBeVisible();
   expect(blocked).toEqual([]);

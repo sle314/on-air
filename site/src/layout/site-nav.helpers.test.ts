@@ -20,7 +20,7 @@ describe("siteNavLinks", () => {
     ]);
     expect(current("/")).toEqual(["shows"]);
     expect(current("/shows/the-show/songs")).toEqual(["shows"]);
-    expect(current("/stats/highlights")).toEqual(["stats"]);
+    expect(current("/stats/played")).toEqual(["stats"]);
     expect(current("/incomplete")).toEqual(["incomplete"]);
     expect(current("/live")).toEqual(["live"]);
     expect(current("/songs/1-x")).toEqual([]);

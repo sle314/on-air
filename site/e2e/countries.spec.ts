@@ -51,7 +51,7 @@ test("the artists tab leaves out the chosen countries", async ({ page }) => {
 });
 
 test("stats keep both lists to the chosen countries", async ({ page }) => {
-  await page.goto("/stats?show=sample-show");
+  await page.goto("/stats/played?show=sample-show");
   await page.getByText("From any country").click();
   await page.getByRole("checkbox", { name: "Serbia" }).check();
   await page.keyboard.press("Escape");
@@ -63,7 +63,7 @@ test("stats keep both lists to the chosen countries", async ({ page }) => {
   await expect(main.getByRole("link", { name: "Texas Sun" })).toHaveCount(0);
   await expect(main.getByRole("link", { name: "Queen" })).toHaveCount(0);
   await page.getByRole("link", { name: "Clear countries" }).click();
-  await expect(page).toHaveURL(/\/stats\?show=sample-show$/);
+  await expect(page).toHaveURL(/\/stats\/played\?show=sample-show$/);
   await expect(main.getByRole("link", { name: "Queen" }).first()).toBeVisible();
   await page.getByText("From any country").click();
   await expect(page.getByRole("checkbox", { name: "Serbia" })).not.toBeChecked();

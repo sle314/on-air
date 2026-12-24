@@ -25,6 +25,8 @@ const nextConfig: NextConfig = {
   images: { unoptimized: true },
   partialPrefetching: true,
   poweredByHeader: false,
+  // Highlights moved to /stats; links shared before keep working. The query string carries over.
+  redirects: async () => [{ source: "/stats/highlights", destination: "/stats", permanent: true }],
   // HSTS comes from the host: Vercel sends it for every https site.
   headers: async () => [
     {
