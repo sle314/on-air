@@ -3,6 +3,15 @@
 Work I'd like to do some day, not yet planned. Newest at the top. When one is picked up, it
 moves to a plan in `docs/tasks/` and is crossed off here.
 
+## Favorites — 2026-12-24
+
+- Now that visitors can sign in, let them keep favorites: songs, artists, bands, shows or
+  episodes, starred from their pages, and listed on My concerts' page (or a "Mine" page
+  beside it) with the same stats the site shows elsewhere.
+- Same rules as the concert marks: kept under the scrambled person id, written only by the
+  marks login (a table of its own the reader can't see), deleted with the account, and the
+  privacy page updated to say so.
+
 ## ~~Sign in and mark the concerts you went to~~ — done 2026-12-24
 
 - Visitors sign in (Google first) and mark concerts they went to; the live stats then also
