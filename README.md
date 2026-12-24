@@ -236,6 +236,12 @@ read:
 create role site login password '…' in role audio_scraper_reader;
 ```
 
+Visitors' marks of the concerts they went to (`concert_marks`) are the one thing the site writes,
+as a second login, a member of `audio_scraper_marker`, which may add and remove marks and read
+the events they name, and nothing else. The read-only login can't read the marks. A mark names
+its concert by source and id, not by row, so a load that rebuilds a concert keeps its marks; the
+pipeline never writes them.
+
 ### Layout
 
 ```
@@ -332,6 +338,7 @@ Every script, run from `site/` as `pnpm <script>`:
 | `check` | Biome, TypeScript and Vitest (unit and database tests); `lint`, `format`, `typecheck` and `test` run one of them. |
 | `e2e` | Playwright, against a production build (see below). |
 | `db:reader`, `db:reader:hosted` | Create the site's read-only login, locally or on the hosted database. |
+| `db:marker`, `db:marker:hosted` | Create the site's login for concert marks, the only thing it writes. |
 | `db:fixtures` | Load the sample data into `audio_scraper_fixtures`, for builds and browser tests. |
 | `db:pull`, `db:check` | Pull the schema from the migrations into `src/db/schema.ts`, or fail when it is stale. |
 
@@ -398,7 +405,7 @@ Tests sit beside the code they test; those that need the test database are named
 The site reads as its own login, a member of `audio_scraper_reader`. Copy `.env.example` to
 `.env.local` and choose a password; for a server other than the local one, also copy
 `.env.admin.example` to `.env.admin` (only the `db:*` scripts and the tests read it, never the
-site). Then create the login once with `pnpm db:reader`.
+site). Then create the logins once with `pnpm db:reader` and `pnpm db:marker`.
 
 `src/db/schema.ts` is pulled from the database, never edited: the pipeline's SQL migrations stay
 the only definition. After changing a migration, `pnpm db:pull` loads the sample runs (`fixtures/`)
@@ -493,8 +500,10 @@ connects, neither of which survives the pooled address.
    it again to change the password. Then remove the admin address from the file, and
    `uv run --env-file .env.hosted on-air load` loads everything; plain `load` keeps
    going to the local one.
-3. **The site's login:** copy `site/.env.hosted.example` to `site/.env.hosted`, choose a long
-   password for the site's login, and run `pnpm db:reader:hosted` from `site/`.
+3. **The site's logins:** copy `site/.env.hosted.example` to `site/.env.hosted`, choose a long
+   password for each of the site's two logins, and run `pnpm db:reader:hosted` and
+   `pnpm db:marker:hosted` from `site/`. The marks login's group must exist before the deploy
+   migrates the database to the marks table, since the pipeline's login can't make roles.
 4. **Vercel:** import the repository with `site` as its root directory and these environment
    variables: `DATABASE_URL` (the site's login from step 3), `SITE_URL` (its public address),
    `REFRESH_TOKEN` (the value in `pipeline/.env.hosted`). The build reads the database, so it

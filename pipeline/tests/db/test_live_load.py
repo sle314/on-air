@@ -160,6 +160,49 @@ def test_many_concerts_gone_at_once_are_kept_unless_accepted(
     assert rows(conn, "select external_id from events where kind = 'concert'") == [("id-2",)]
 
 
+def test_marks_outlive_their_concert_leaving_and_coming_back(
+    conn: psycopg.Connection, settings: Settings
+) -> None:
+    first, second = two_concerts()
+    save(settings, first, second)
+    load_all(conn, settings)
+    marks = "select person, external_id from concert_marks order by external_id"
+    conn.execute(
+        "insert into concert_marks (person, source, external_id)"
+        " select 'someone', source, external_id from events where kind = 'concert'"
+    )
+    save(settings, first)
+    load_all(conn, settings, accept_removals=True)
+    concerts = "select count(*) from events where kind = 'concert'"
+    assert rows(conn, concerts) == [(1,)]
+    save(settings, first, second)
+    load_all(conn, settings)
+    assert rows(conn, marks) == [("someone", "id-1"), ("someone", "id-2")]
+    marked = (
+        "select count(*) from concert_marks m"
+        " join events e using (source, external_id) where e.kind = 'concert'"
+    )
+    assert rows(conn, marked) == [(2,)]
+
+
+def test_only_the_marker_writes_marks_and_the_reader_cannot_see_them(
+    conn: psycopg.Connection,
+) -> None:
+    def may(role: str, table: str, privilege: str) -> bool:
+        query = "select has_table_privilege(%s, %s, %s)"
+        return conn.execute(query, (role, table, privilege)).fetchone() == (True,)
+
+    assert not may("audio_scraper_reader", "concert_marks", "select")
+    for privilege in ("select", "insert", "delete"):
+        assert may("audio_scraper_marker", "concert_marks", privilege)
+    assert not may("audio_scraper_marker", "concert_marks", "update")
+    assert may("audio_scraper_marker", "events", "select")
+    for table in ("events", "series", "tracks", "event_songs"):
+        for privilege in ("insert", "update", "delete", "truncate"):
+            assert not may("audio_scraper_marker", table, privilege)
+    assert not may("audio_scraper_marker", "tracks", "select")
+
+
 def write_by_hand(settings: Settings, *concerts: Concert) -> None:
     JsonStore(settings.concerts_dir).write(
         local_concerts_file("the-invented"),
@@ -263,7 +306,7 @@ def test_loaded_concerts_lose_their_address_and_service_keeping_their_ids(
             " from series"
         )
         [(before,)] = rows(conn, "select id from events")
-        assert migrate(conn) == ["0018_concerts_from_band_files.sql"]
+        assert migrate(conn) == ["0018_concerts_from_band_files.sql", "0019_concert_marks.sql"]
         assert rows(conn, "select id, source, url from events") == [(before, "concerts", None)]
         assert (
             rows(

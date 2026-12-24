@@ -2,7 +2,15 @@ import { createHash, createHmac, pbkdf2Sync, randomBytes } from "node:crypto";
 import pg from "pg";
 import { parse } from "pg-connection-string";
 
-export const READER_GROUP = "audio_scraper_reader";
+/** A login the site connects as: the group it joins, and the tables it may write rows of. */
+export interface SiteLogin {
+  group: string;
+  writes: readonly string[];
+}
+
+export const READER: SiteLogin = { group: "audio_scraper_reader", writes: [] };
+/** Adds and removes visitors' concert marks, and can change nothing else. */
+export const MARKER: SiteLogin = { group: "audio_scraper_marker", writes: ["concert_marks"] };
 
 const POWERS = `
 select rolsuper or rolcreatedb or rolcreaterole or rolreplication or rolbypassrls
@@ -17,13 +25,14 @@ select rolsuper or rolcreatedb or rolcreaterole or rolreplication or rolbypassrl
         select from pg_tables t
         where t.schemaname = 'public' and (
             has_table_privilege(r.oid, format('%I.%I', t.schemaname, t.tablename),
-                'INSERT, UPDATE, DELETE, TRUNCATE')
+                case when t.tablename = any($3) then 'UPDATE, TRUNCATE'
+                    else 'INSERT, UPDATE, DELETE, TRUNCATE' end)
         )
     ) as powerful
 from pg_roles r where r.rolname = $1
 `;
 
-export class UnsafeReaderError extends Error {}
+export class UnsafeLoginError extends Error {}
 
 const SCRAM_ITERATIONS = 4096;
 
@@ -60,38 +69,59 @@ export async function setPassword(
   }
 }
 
-/** Creates the site's login from the reader URL, or resets its password; refuses any role
- * that could do more than read, so it can never take over the pipeline's own role. */
-export async function ensureReader(adminUrl: string, readerUrl: string): Promise<void> {
-  const reader = parse(readerUrl);
+/** Creates a site login from its URL, or resets its password; refuses any role that could do
+ * more than the login should, so it can never take over the pipeline's own role. */
+export async function ensureLogin(adminUrl: string, url: string, login: SiteLogin): Promise<void> {
+  const wanted = parse(url);
   const admin = parse(adminUrl);
-  if (!reader.user || !reader.password)
-    throw new UnsafeReaderError("DATABASE_URL needs a user and password");
-  if (reader.user === admin.user)
-    throw new UnsafeReaderError("DATABASE_URL must not use the admin role");
+  if (!wanted.user || !wanted.password)
+    throw new UnsafeLoginError("the login's URL needs a user and password");
+  if (wanted.user === admin.user)
+    throw new UnsafeLoginError("the login's URL must not use the admin role");
   const client = new pg.Client({ connectionString: adminUrl });
   await client.connect();
   try {
-    const found = await client.query<{ powerful: boolean }>(POWERS, [reader.user, READER_GROUP]);
-    const name = client.escapeIdentifier(reader.user);
+    const found = await client.query<{ powerful: boolean }>(POWERS, [
+      wanted.user,
+      login.group,
+      login.writes,
+    ]);
+    const name = client.escapeIdentifier(wanted.user);
+    const group = client.escapeIdentifier(login.group);
     if (!found.rows[0]) {
+      await ensureGroup(client, group);
       await setPassword(
         client,
-        (password) => `create role ${name} login password ${password} in role ${READER_GROUP}`,
-        reader.password,
+        (password) => `create role ${name} login password ${password} in role ${group}`,
+        wanted.password,
       );
       return;
     }
     if (found.rows[0].powerful) {
-      throw new UnsafeReaderError(`role ${reader.user} can do more than read; use another name`);
+      throw new UnsafeLoginError(
+        `role ${wanted.user} can do more than it should; use another name`,
+      );
     }
     await setPassword(
       client,
       (password) => `alter role ${name} login password ${password}`,
-      reader.password,
+      wanted.password,
     );
-    await client.query(`grant ${READER_GROUP} to ${name}`);
+    await client.query(`grant ${group} to ${name}`);
   } finally {
     await client.end();
   }
 }
+
+/** A hosted database migrates as a login that can't make roles, so the group is made here
+ * first; the migration that grants it its tables makes it too where it can. */
+async function ensureGroup(client: pg.Client, group: string): Promise<void> {
+  try {
+    await client.query(`create role ${group} nologin`);
+  } catch (error) {
+    if (!(error instanceof pg.DatabaseError && TAKEN.includes(error.code ?? ""))) throw error;
+  }
+}
+
+// Made already, or by a migration at the same moment.
+const TAKEN = ["42710", "23505"];

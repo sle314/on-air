@@ -94,6 +94,15 @@ export const cities = pgTable("cities", {
 	unique("cities_source_external_id_key").on(table.source, table.externalId),
 ]);
 
+export const concertMarks = pgTable("concert_marks", {
+	person: text().notNull(),
+	source: text().notNull(),
+	externalId: text("external_id").notNull(),
+	markedAt: timestamp("marked_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	primaryKey({ columns: [table.source, table.person, table.externalId], name: "concert_marks_pkey"}),
+]);
+
 export const countedEvents = pgView("counted_events", {	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
 	id: bigint({ mode: "number" }),
 	// You can use { mode: "bigint" } if numbers are exceeding js number limitations

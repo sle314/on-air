@@ -14,6 +14,8 @@
     "check": "biome check && pnpm typecheck && vitest run",
     "db:reader": "tsx scripts/db-reader.ts",
     "db:reader:hosted": "tsx --env-file=.env.hosted scripts/db-reader.ts",
+    "db:marker": "tsx scripts/db-marker.ts",
+    "db:marker:hosted": "tsx --env-file=.env.hosted scripts/db-marker.ts",
     "db:fixtures": "tsx scripts/db-fixtures.ts",
     "db:pull": "tsx scripts/db-pull.ts",
     "db:check": "tsx scripts/db-pull.ts --check",

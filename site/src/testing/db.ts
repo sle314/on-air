@@ -6,6 +6,8 @@ import { withDatabase } from "../../scripts/lib/fixtures";
 
 export const databaseUrl = inject("databaseUrl");
 export const skipWithoutDatabase = databaseUrl === null;
+/** The test database as the login that writes visitors' concert marks. */
+export const marksUrl = inject("marksUrl");
 
 /** The admin connection to the test database itself, for setting up what a test needs. */
 export function testAdminUrl(): string {

@@ -1,5 +1,5 @@
 import { adminUrl, readerUrl } from "./lib/env";
-import { ensureReader } from "./lib/reader";
+import { ensureLogin, READER } from "./lib/logins";
 
-await ensureReader(adminUrl, readerUrl());
+await ensureLogin(adminUrl, readerUrl(), READER);
 console.log("The site's read-only login is ready.");

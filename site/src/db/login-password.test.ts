@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { setPassword } from "../../scripts/lib/reader";
+import { setPassword } from "../../scripts/lib/logins";
 
 function server(refusal?: Error) {
   const sent: string[] = [];
