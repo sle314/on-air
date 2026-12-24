@@ -3,7 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 export function RowLine({ children }: { children: ReactNode }) {
-  return <div className="flex items-center gap-3 py-2">{children}</div>;
+  return <div className="group/row flex flex-wrap items-center gap-3 py-2">{children}</div>;
 }
 
 export function RowRank({ digits, children }: { digits: number; children: ReactNode }) {
@@ -46,7 +46,12 @@ export function RowAt({ children }: { children: string }) {
 }
 
 export function RowCount({ children }: { children: string }) {
-  return <span className="shrink-0 text-sm tabular-nums text-muted-foreground">{children}</span>;
+  // On phones a concert's mark takes the count's room, so the title keeps its own.
+  return (
+    <span className="shrink-0 text-sm tabular-nums text-muted-foreground max-sm:group-has-data-concert-mark/row:hidden">
+      {children}
+    </span>
+  );
 }
 
 export function ListenLink({

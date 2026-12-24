@@ -54,15 +54,17 @@ export function concertRow(
   t: LiveText,
   tc: FormerText,
 ): ListRow {
+  const place = placeOf(concert, tc);
   return {
     key: `concert-${concert.id}`,
     href: concertPath(artistSlug, concert.id, concert.date, concert.city),
     title: airDate(concert.date),
-    detail: joined(placeOf(concert, tc), concert.tour ?? undefined),
+    detail: joined(place, concert.tour ?? undefined),
     count: concert.songs > 0 ? t("units.songs", { count: concert.songs }) : undefined,
     badge: concert.songs > 0 ? undefined : { text: t("live.setlistUnknown"), variant: "outline" },
     // Opens to its setlist, when its songs are known.
     node: concert.songs > 0 ? { kind: "concert", id: concert.id } : undefined,
+    concert: { id: concert.id, name: spoken(airDate(concert.date), place) },
   };
 }
 
@@ -90,4 +92,9 @@ export function concertTableView(series: LiveSeries, t: LiveText, tc: FormerText
     sortLabels: { newest: t("table.sorts.newest"), oldest: t("table.sorts.oldest") },
     emptyText: t("live.empty"),
   };
+}
+
+/** A concert's parts as a screen reader says them, the known ones only. */
+export function spoken(...parts: (string | undefined)[]): string {
+  return parts.filter(Boolean).join(", ");
 }

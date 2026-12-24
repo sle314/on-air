@@ -87,3 +87,15 @@ describe("childLimit", () => {
     expect(childLimit("song")).toBe(FIRST_CHILDREN);
   });
 });
+
+describe("drillListView's marks", () => {
+  it("watches the visitor's marks only for concerts to mark, not on their own list", () => {
+    const concert = (unmark?: true): ListRow => ({
+      ...row("c"),
+      concert: { id: 1, name: "c", ...(unmark ? { unmark } : {}) },
+    });
+    expect(
+      [[row("a")], [concert()], [concert(true)]].map((rows) => view(rows).marksConcerts),
+    ).toEqual([false, true, false]);
+  });
+});

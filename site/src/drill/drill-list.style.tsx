@@ -85,6 +85,12 @@ export function DisclosureGutter() {
   return <span className="size-8 shrink-0" />;
 }
 
+/** Takes the gap a row's spinner takes, so the ends of rows that open and rows that don't line
+ * up, as a concert's mark does. */
+export function SpinnerGutter() {
+  return <span className="w-0 shrink-0" />;
+}
+
 export function DrillRowBody({ children }: { children: ReactNode }) {
   return <div className="min-w-0 flex-1">{children}</div>;
 }

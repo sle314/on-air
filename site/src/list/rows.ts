@@ -20,8 +20,8 @@ const OPENS_TO: Record<NodeKind, NodeKind> = {
 export const opensUnder = (kind: NodeKind, above: readonly NodeKind[]) =>
   !above.includes(OPENS_TO[kind]);
 
-/** One row of any list, with every text already formatted, so a server page and a client
- * drill-down draw it the same way without messages of their own. */
+/** One row of any list, with every text already formatted, drawn by the client drill-down. Rows
+ * are prerendered and served from a public cache, so nothing in one may be the visitor's own. */
 export interface ListRow {
   key: string;
   /** Where the title links; a row of something with no page of its own has none. */
@@ -41,6 +41,9 @@ export interface ListRow {
   listen?: { href: string; text: string; label: string };
   /** What the row opens to; `scope` keeps its children to what the row was counted over. */
   node?: { kind: NodeKind; id: number; scope?: ChildScope };
+  /** A concert a signed-in visitor can mark: its event id and how a screen reader names it.
+   * `unmark` only on the visitor's own list, which is never cached. */
+  concert?: { id: number; name: string; unmark?: true };
 }
 
 export type RowMessage =

@@ -37,6 +37,12 @@ describe("DrillList", () => {
     }
   });
 
+  it("draws no concert mark on the server, as the page is the same for everyone", () => {
+    const html = render([{ ...row("c"), concert: { id: 3, name: "Apr 12, 2025" } }]);
+    expect(html).not.toContain("data-concert-mark");
+    expect(html).toContain('href="/x/c"');
+  });
+
   it("shows the first rows of a long list, numbered from the first shown, and offers the rest", () => {
     const rows = Array.from({ length: 25 }, (_, index) => row(`r${index}`));
     const html = render(rows, 1, 20);

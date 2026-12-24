@@ -299,8 +299,11 @@
   },
   "marks": {
     "mark": "I was there",
+    "markRow": "I was there: {name}",
     "signIn": "Sign in to mark that you were there",
-    "failed": "Something went wrong. Try again."
+    "failed": "Something went wrong. Try again.",
+    "signedOut": "You were signed out, so it wasn't saved. Sign in again to mark concerts.",
+    "loadFailed": "Your marks couldn't be loaded, so no concert here shows one. Reload the page to try again."
   },
   "account": {
     "signIn": "Sign in",

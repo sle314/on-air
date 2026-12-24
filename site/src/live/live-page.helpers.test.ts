@@ -46,6 +46,7 @@ describe("concertRow", () => {
       count: 'units.songs {"count":12}',
       badge: undefined,
       node: { kind: "concert", id: 7 },
+      concert: { id: 7, name: "Apr 12, 2025, Hall, Novi Sad, Serbia" },
     });
   });
 

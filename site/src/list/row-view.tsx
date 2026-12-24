@@ -16,9 +16,10 @@ import {
   RowTitleLink,
 } from "@/list/row-view.style";
 import type { ListRow } from "@/list/rows";
+import { RowConcertMark } from "@/marks/row-concert-mark";
 import { Badge } from "@/shared/ui/badge";
 
-/** One row's content. Plain markup with no messages, so server pages and client lists share it. */
+/** One row's content, drawn inside the client drill-down; a concert's row adds its mark. */
 export function RowView({
   row,
   rank,
@@ -60,6 +61,7 @@ export function RowView({
           <ListenIcon />
         </ListenLink>
       )}
+      {row.concert && <RowConcertMark concert={row.concert} />}
     </RowLine>
   );
 }

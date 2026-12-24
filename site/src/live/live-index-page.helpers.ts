@@ -1,7 +1,7 @@
 import type { FormerText } from "@/countries/names";
 import type { Translate } from "@/i18n/index";
 import type { ListRow } from "@/list/rows";
-import { concertRow, type LiveText, liveFacts } from "@/live/live-page.helpers";
+import { concertRow, type LiveText, liveFacts, spoken } from "@/live/live-page.helpers";
 import type { BandConcert, LiveSeries } from "@/live/queries";
 import { artistPath, plainId } from "@/shared/urls";
 import type { Carried } from "@/show/show-table.helpers";
@@ -26,8 +26,11 @@ export function bandRow(band: LiveSeries, t: LiveText): ListRow {
 
 /** A concert among every band's: its band's photo and link before its place and tour. */
 export function bandConcertRow(concert: BandConcert, t: LiveText, tc: FormerText): ListRow {
+  const row = concertRow(concert, concert.artistSlug, t, tc);
   return {
-    ...concertRow(concert, concert.artistSlug, t, tc),
+    ...row,
+    // Two bands may play one place on one day.
+    concert: row.concert && { ...row.concert, name: spoken(concert.bandName, row.concert.name) },
     artists: [{ href: artistPath(concert.artistSlug), name: concert.bandName }],
     image: concert.imageUrl,
     portrait: true,

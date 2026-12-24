@@ -13,6 +13,7 @@ import {
   DrillRows,
   OpenedNote,
   ShowAllButton,
+  SpinnerGutter,
 } from "@/drill/drill-list.style";
 import { useDrillList, useDrillRow } from "@/drill/use-drill-list";
 import { RowView } from "@/list/row-view";
@@ -20,6 +21,7 @@ import type { ListRow, NodeKind } from "@/list/rows";
 import { LoadFailed } from "@/loading/load-failed";
 import { SkeletonGrid } from "@/loading/skeleton-grid";
 import { Spinner } from "@/loading/spinner";
+import { MarksLoadError } from "@/marks/marks-load-error";
 
 /** A list whose rows open in place to show what is under them, e.g. an artist's songs. */
 export function DrillList({
@@ -44,15 +46,17 @@ export function DrillList({
   under?: string;
 }) {
   const t = useTranslations("drill");
-  const { listRef, items, rankDigits, gutter, truncated, total, showAll } = useDrillList({
-    rows,
-    start,
-    numbered,
-    above,
-    limit,
-  });
+  const { listRef, items, rankDigits, gutter, truncated, total, marksConcerts, showAll } =
+    useDrillList({
+      rows,
+      start,
+      numbered,
+      above,
+      limit,
+    });
   return (
     <div ref={listRef}>
+      {marksConcerts && <MarksLoadError />}
       <DrillRows numbered={numbered} start={start}>
         {items.map(({ row, rank }) => (
           <DrillRow
@@ -129,7 +133,7 @@ function DrillRow({
           <RowView row={row} rank={rank} rankDigits={rankDigits} />
         </DrillRowBody>
         {/* Mounted before loading starts: screen readers announce a status that changes. */}
-        {node && <Spinner active={loading} gapAfter />}
+        {node ? <Spinner active={loading} gapAfter /> : gutter && <SpinnerGutter />}
       </DrillRowLine>
       {open && node && (
         <DrillPanel id={panelId} busy={loading} nested={nested}>

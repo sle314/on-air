@@ -9,6 +9,8 @@ const isServerAction = (request: Request) =>
 
 /** Clicks and waits for the server to answer, as the button shows the change before it does. */
 async function clickAndSave(page: Page, button: Locator): Promise<void> {
+  // Disabled while the visitor's marks load, which is a server action too.
+  await expect(button).toBeEnabled();
   await Promise.all([
     page.waitForResponse((response) => isServerAction(response.request())),
     button.click(),
@@ -46,7 +48,7 @@ test("a signed-in visitor marks a concert, sees it on My concerts, and unmarks i
 }) => {
   await signInAs(context);
   await openConcert(page);
-  const mark = page.getByRole("button", { name: "I was there" });
+  const mark = page.getByRole("button", { name: "I was there", exact: true });
   await expect(mark).toHaveAttribute("aria-pressed", "false");
   await clickAndSave(page, mark);
   await expect(mark).toHaveAttribute("aria-pressed", "true");
@@ -99,8 +101,8 @@ test("a visitor deletes their account, every mark going with it, and is signed o
 }) => {
   const visitor = await signInAs(context);
   await openConcert(page);
-  await clickAndSave(page, page.getByRole("button", { name: "I was there" }));
-  await expect(page.getByRole("button", { name: "I was there" })).toHaveAttribute(
+  await clickAndSave(page, page.getByRole("button", { name: "I was there", exact: true }));
+  await expect(page.getByRole("button", { name: "I was there", exact: true })).toHaveAttribute(
     "aria-pressed",
     "true",
   );
