@@ -67,6 +67,11 @@ most training data: read `site/node_modules/next/dist/docs/` before using a Next
   database; site tests use their own database and login. Never point a test, a migration
   or a destructive command at `audio_scraper`.
 - **Tests never call real services.** Use the fakes and fixtures in `pipeline/tests/`.
+- **Test what matters, not everything.** Test what would hurt if it broke (data, sign-in and
+  permissions, what people rely on) and the common cases, not every input or helper: one test
+  per behaviour, a flow over many tiny tests, no unlikely edge cases or trivial code. A suite
+  that tests everything grows slow and unmaintainable; merge or drop tests that only repeat
+  others.
 
 ## Outside services
 
