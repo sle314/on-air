@@ -14,13 +14,17 @@ export interface MarkSource<K extends string | number> {
   signedOut(): void;
 }
 
+// What a server draws for every visitor, before any session is read.
+export const hiddenOnServer = () => "hidden" as const;
+export const signedOutOnServer = () => "signed-out" as const;
+
 /** What became of a change: saved, failed, refused (as at the most marks one may keep), or
  * not made, as no one is signed in. */
 export type MarkOutcome = "saved" | "failed" | "refused" | "signed-out";
 
 type Phase = "idle" | "loading" | "loaded" | "failed" | "signed-out";
 
-/** Where a page stands with the visitor's marks; before the first load, the cookie alone decides. */
+/** Where a page stands with the visitor's marks. */
 export type MarkPhase = Exclude<Phase, "idle">;
 
 /** One visitor's marks of one kind for the whole page, loaded once and shared by every mark

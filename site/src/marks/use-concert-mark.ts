@@ -1,17 +1,18 @@
 import { useState, useSyncExternalStore } from "react";
 import { signInHere } from "@/account/use-signed-in";
 import { markedConcerts } from "@/marks/marked-concerts";
-
-// Prerendered for everyone, so the server draws the signed-out page.
-const onServer = () => "signed-out" as const;
-const hidden = () => "hidden" as const;
+import { hiddenOnServer, signedOutOnServer } from "@/marks/marked-store";
 
 export function useConcertMark(eventId: number) {
-  const phase = useSyncExternalStore(markedConcerts.subscribe, markedConcerts.phase, onServer);
+  const phase = useSyncExternalStore(
+    markedConcerts.subscribe,
+    markedConcerts.phase,
+    signedOutOnServer,
+  );
   const state = useSyncExternalStore(
     markedConcerts.subscribe,
     () => markedConcerts.stateOf(eventId),
-    hidden,
+    hiddenOnServer,
   );
   const [failed, setFailed] = useState(false);
   // A failed load is told until the visitor tries again; marking repeats safely.

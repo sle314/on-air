@@ -1,5 +1,5 @@
 import { useEffect, useId, useSyncExternalStore } from "react";
-import type { MarkPhase } from "@/marks/marked-store";
+import { type MarkPhase, signedOutOnServer } from "@/marks/marked-store";
 
 /** A page-wide store of marks, as a load error watches it. */
 interface Watched {
@@ -34,14 +34,13 @@ function places(store: Watched): Places {
   return made;
 }
 
-const onServer = () => "signed-out" as const;
 const noneOnServer = () => undefined;
 
 /** Whether this place should say the store's load failed: the first of it on the page. */
 export function useLoadError(store: Watched): boolean {
   const id = useId();
   const own = places(store);
-  const phase = useSyncExternalStore(store.subscribe, store.phase, onServer);
+  const phase = useSyncExternalStore(store.subscribe, store.phase, signedOutOnServer);
   const first = useSyncExternalStore(own.subscribe, () => own.ids[0], noneOnServer);
   useEffect(() => {
     own.ids.push(id);

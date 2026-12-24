@@ -1,4 +1,5 @@
 import { type FavoriteTarget, favoriteTarget } from "@/marks/action-input";
+import { markButtonView } from "@/marks/mark-button.helpers";
 import type { MarkOutcome, MarkPhase, MarkState } from "@/marks/marked-store";
 
 /** A favorite as the page's store keys it: "song:<slug>", "episode:<id>". */
@@ -30,20 +31,15 @@ export function starError(outcome: MarkOutcome): StarFailure | null {
   return outcome === "signed-out" ? "signedOut" : outcome;
 }
 
-/** A star from the visitor's favorites: shown once they are known to be signed in and their
- * favorites came, disabled while they load. Had they failed to come, the star would look
- * unpressed, so it is hidden, and only a star told to (`tellsLoadError`) says why. */
+/** A star; when the favorites failed to come only a star told to (`tellsLoadError`) says why. */
 export function favoriteStarView(
   state: MarkState,
   phase: MarkPhase,
   error: StarFailure | null,
   tellsLoadError: boolean,
 ) {
-  const loadFailed = phase === "failed";
   return {
-    shown: state !== "hidden" && !loadFailed,
-    pressed: state === "marked",
-    busy: state === "checking",
-    error: loadFailed && tellsLoadError ? ("loadFailed" as const) : error,
+    ...markButtonView(state, phase),
+    error: phase === "failed" && tellsLoadError ? ("loadFailed" as const) : error,
   };
 }
