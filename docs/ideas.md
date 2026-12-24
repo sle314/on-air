@@ -11,6 +11,9 @@ moves to a plan in `docs/tasks/` and is crossed off here.
 - Same rules as the concert marks: kept under the scrambled person id, written only by the
   marks login (a table of its own the reader can't see), deleted with the account, and the
   privacy page updated to say so.
+- Later: follow a favorite, hearing of a new episode of a show or a new concert of a band. It
+  needs a way to tell the visitor (an email, a feed, a notice on their next visit) that the
+  site doesn't have, and an email would be personal data the stateless sign-in keeps out.
 
 ## ~~Sign in and mark the concerts you went to~~ — done 2026-12-24
 
