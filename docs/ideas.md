@@ -31,10 +31,12 @@ moves to a plan in `docs/tasks/` and is crossed off here.
   second tab. Every link built by `statsHref` and the nav link follow the default.
 - Done: highlights at `/stats`, most played at `/stats/played`; `/stats/highlights` redirects.
 
-## A favicon of our own — 2026-12-23
+## ~~A favicon of our own~~ — done 2026-12-24
 
 - `site/src/app/favicon.ico` is still the starter icon; make one for on-air, plus an
   `icon` and `apple-icon` in the app folder, in light and dark.
+- Done: `icon.svg` (dark tile on light systems, light on dark), a generated `apple-icon`, and
+  `favicon.ico` redrawn with the mark for browsers without SVG icons.
 
 ## Link previews (WhatsApp, Slack, social) — 2026-12-23
 

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <title>Playlist archive</title>
+  <style>
+    rect { fill: #0a0a0a; }
+    .bar { fill: #fafafa; }
+    @media (prefers-color-scheme: dark) {
+      rect { fill: #fafafa; }
+      .bar { fill: #0a0a0a; }
+    }
+  </style>
+  <rect width="32" height="32" rx="7" />
+  <rect class="bar" x="4" y="16" width="3" height="9" rx="1.5" />
+  <rect class="bar" x="9.25" y="11" width="3" height="14" rx="1.5" />
+  <rect class="bar" x="14.5" y="14" width="3" height="11" rx="1.5" />
+  <rect class="bar" x="19.75" y="7" width="3" height="18" rx="1.5" />
+  <rect class="bar" x="25" y="12" width="3" height="13" rx="1.5" />
+</svg>
