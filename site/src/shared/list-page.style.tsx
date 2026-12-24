@@ -4,8 +4,16 @@ export function ListPageSection({ children }: { children: ReactNode }) {
   return <section className="space-y-6">{children}</section>;
 }
 
-export function ListPageHeading({ children }: { children: string }) {
-  return <h1 className="font-heading text-2xl font-semibold tracking-tight">{children}</h1>;
+export function ListPageHeading({ children, id }: { children: string; id?: string }) {
+  return (
+    <h1
+      id={id}
+      tabIndex={id ? -1 : undefined}
+      className="font-heading text-2xl font-semibold tracking-tight rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      {children}
+    </h1>
+  );
 }
 
 export function ListPageHeaderBox({ children }: { children: ReactNode }) {

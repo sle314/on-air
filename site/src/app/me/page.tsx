@@ -4,6 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { signInSettings } from "@/account/sign-in-settings";
 import { HIDDEN } from "@/live/live-seo";
+import { PAGE_HEADING } from "@/marks/my-concerts.helpers";
 import { MyConcertsLoading } from "@/marks/my-concerts-loading";
 import { MyConcertsSection } from "@/marks/my-concerts-section";
 import { DetailPage } from "@/shared/detail-page";
@@ -20,7 +21,7 @@ export default async function MyConcertsPage() {
   const t = await getTranslations("myConcerts");
   return (
     <DetailPage>
-      <ListPageHeader title={t("title")} intro={t("intro")} />
+      <ListPageHeader id={PAGE_HEADING} title={t("title")} intro={t("intro")} />
       <Suspense fallback={<MyConcertsLoading />}>
         <MyConcertsSection />
       </Suspense>

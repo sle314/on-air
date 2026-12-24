@@ -147,12 +147,18 @@ describe("myConcertsView", () => {
     ]);
   });
 
-  it("lists the concerts, linking each", () => {
-    const yours = view.lists.find((list) => list.key === "yours")?.entries;
-    expect(yours?.map((entry) => [entry.href, entry.detail])).toEqual([
-      ["/artists/the-band/live/3-2025-06-01-split", "Hall, Split, Croatia"],
-      ["/artists/the-band/live/2-2025-01-01-zagreb", "Hall, Zagreb, Croatia"],
+  it("lists every concert as a row to unmark, the latest first", () => {
+    expect(view.yours.rows.map((row) => [row.href, row.concert])).toEqual([
+      [
+        "/artists/the-band/live/3-2025-06-01-split",
+        { id: 3, name: "The Band, Jun 1, 2025, Hall, Split, Croatia", unmark: true },
+      ],
+      [
+        "/artists/the-band/live/2-2025-01-01-zagreb",
+        { id: 2, name: "The Band, Jan 1, 2025, Hall, Zagreb, Croatia", unmark: true },
+      ],
     ]);
+    expect(view.lists.map((list) => list.key)).not.toContain("yours");
   });
 
   it("is empty with no concerts marked", () => {

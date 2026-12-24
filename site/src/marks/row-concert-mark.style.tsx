@@ -1,4 +1,4 @@
-import { Check, Plus } from "lucide-react";
+import { Check, Plus, X } from "lucide-react";
 import type { ReactNode } from "react";
 
 const LOOK = {
@@ -10,12 +10,16 @@ export function RowMarkButton({
   pressed,
   label,
   disabled,
+  busy,
   onClick,
   children,
 }: {
-  pressed: boolean;
+  /** Left out for a button that does one thing, as Unmark. */
+  pressed?: boolean;
   label: string;
-  disabled: boolean;
+  disabled?: boolean;
+  /** Saving, but still focusable. */
+  busy?: boolean;
   onClick: () => void;
   children: ReactNode;
 }) {
@@ -26,8 +30,9 @@ export function RowMarkButton({
       aria-pressed={pressed}
       aria-label={label}
       disabled={disabled}
+      aria-busy={busy}
       onClick={onClick}
-      className={`relative inline-flex size-8 shrink-0 items-center justify-center gap-1 rounded-md border text-sm transition-colors after:absolute after:-inset-1.5 disabled:opacity-50 sm:w-auto sm:px-2 ${LOOK[pressed ? "pressed" : "unpressed"]}`}
+      className={`relative inline-flex size-8 shrink-0 items-center justify-center gap-1 rounded-md border text-sm transition-colors after:absolute after:-inset-1.5 disabled:opacity-50 aria-busy:opacity-50 sm:w-auto sm:px-2 ${LOOK[pressed ? "pressed" : "unpressed"]}`}
     >
       {children}
     </button>
@@ -40,6 +45,10 @@ export function RowMarkIcon({ marked }: { marked: boolean }) {
   ) : (
     <Plus aria-hidden="true" className="size-4" />
   );
+}
+
+export function RowUnmarkIcon() {
+  return <X aria-hidden="true" className="size-4" />;
 }
 
 /** The button's words, from wider screens up; its name comes from its label everywhere. */

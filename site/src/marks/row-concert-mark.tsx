@@ -1,17 +1,25 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import type { ListRow } from "@/list/rows";
 import {
   RowMarkButton,
   RowMarkError,
   RowMarkIcon,
   RowMarkText,
+  RowUnmarkIcon,
 } from "@/marks/row-concert-mark.style";
-import { useRowMark } from "@/marks/use-row-concert-mark";
+import { useRowMark, useRowUnmark } from "@/marks/use-row-concert-mark";
 
-/** "I was there" on a concert's row, for a signed-in visitor; nothing for anyone else, but a
- * word on why a change didn't go through. */
-export function RowConcertMark({ concert }: { concert: { id: number; name: string } }) {
+type Concert = NonNullable<ListRow["concert"]>;
+
+/** A concert row's mark: "I was there" for a signed-in visitor, or "Unmark" on their own list. */
+export function RowConcertMark({ concert }: { concert: Concert }) {
+  return concert.unmark ? <RowUnmark concert={concert} /> : <RowMark concert={concert} />;
+}
+
+/** Nothing for a visitor not signed in, but a word on why a change didn't go through. */
+function RowMark({ concert }: { concert: Concert }) {
   const t = useTranslations("marks");
   const mark = useRowMark(concert.id, t("markRow", { name: concert.name }));
   return (
@@ -28,6 +36,20 @@ export function RowConcertMark({ concert }: { concert: { id: number; name: strin
         </RowMarkButton>
       )}
       {mark.error && <RowMarkError>{t(mark.error)}</RowMarkError>}
+    </>
+  );
+}
+
+function RowUnmark({ concert }: { concert: Concert }) {
+  const t = useTranslations("marks");
+  const { busy, error, unmark } = useRowUnmark(concert.id);
+  return (
+    <>
+      <RowMarkButton label={t("unmarkRow", { name: concert.name })} busy={busy} onClick={unmark}>
+        <RowUnmarkIcon />
+        <RowMarkText>{t("unmark")}</RowMarkText>
+      </RowMarkButton>
+      {error && <RowMarkError>{t(error)}</RowMarkError>}
     </>
   );
 }

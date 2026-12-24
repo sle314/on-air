@@ -88,6 +88,26 @@ test("a concert says so when the visitor's marks can't be loaded, and still mark
   await expect(page.locator("main").getByRole("alert")).toHaveCount(0);
 });
 
+test("a visitor unmarks a concert from My concerts, the page redrawing without it", async ({
+  page,
+  context,
+}) => {
+  await signInAs(context);
+  await openConcert(page);
+  await clickAndSave(page, page.getByRole("button", { name: "I was there", exact: true }));
+  await page.goto("/me");
+  const yours = page.getByRole("region", { name: "Your concerts" });
+  const unmark = yours.getByRole("button", {
+    name: "Unmark: The Sample Band, Apr 12, 2025, Sample Hall, Sampletown, Croatia",
+  });
+  await clickAndSave(page, unmark);
+  await expect(page.getByText("You haven't marked a concert yet.")).toBeVisible();
+  await expect(yours).toHaveCount(0);
+  await expect(page.getByRole("heading", { level: 1, name: "My concerts" })).toBeFocused();
+  await page.getByRole("link", { name: "Add concerts you went to" }).click();
+  await expect(page).toHaveURL(/\/live$/);
+});
+
 test("signing out leaves a page that offers sign-in again", async ({ page, context }) => {
   await signInAs(context);
   await page.goto("/");

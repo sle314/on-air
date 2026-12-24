@@ -2,12 +2,14 @@ import type { FormerText } from "@/countries/names";
 import { airDate } from "@/i18n/format";
 import type { Translate } from "@/i18n/index";
 import { locale } from "@/i18n/index";
+import type { ListRow } from "@/list/rows";
 import { BAND_LISTED, debuts, setlistsOf } from "@/live/band-highlights";
 import type { BandEntry, BandList } from "@/live/band-highlights.helpers";
-import { placeOf } from "@/live/live-page.helpers";
+import { bandConcertRow } from "@/live/live-index-page.helpers";
+import type { LiveText } from "@/live/live-page.helpers";
 import type { BandConcert } from "@/live/queries";
 import type { MyConcerts, SeenBand } from "@/marks/my-concerts";
-import { bandSongPath, concertPath } from "@/shared/urls";
+import { bandSongPath } from "@/shared/urls";
 import type { Figure } from "@/stats/highlight-layout.helpers";
 import type { SongStat } from "@/stats/queries";
 
@@ -25,7 +27,7 @@ type Key =
   | "rarities"
   | "raritiesNote"
   | "yours"
-  | "yoursNote"
+  | "add"
   | "concertCount"
   | "empty"
   | "delete"
@@ -34,7 +36,18 @@ type Key =
   | "deleteCancel"
   | "deleteFailed";
 
-export type MyConcertsText = Translate<`myConcerts.${Key}`>;
+export type MyConcertsText = Translate<`myConcerts.${Key}`> & LiveText;
+
+/** Where a visitor finds more concerts to mark: every concert of every band. */
+export const ADD_CONCERTS = "/live";
+
+export const PAGE_HEADING = "my-concerts";
+const YOURS_HEADING = "your-concerts";
+/** Where focus goes when the row that had it is unmarked away: the list, or the page once the
+ * list is gone. */
+export const FOCUS_AFTER_UNMARK = [YOURS_HEADING, PAGE_HEADING] as const;
+// More than a screenful of concerts waits for "Show all".
+const YOURS_SHOWN = 20;
 
 export interface DeleteAccountLabels {
   delete: string;
@@ -131,15 +144,16 @@ export function myConcertsView({
       note: t("myConcerts.raritiesNote"),
       entries: caughtRarities.slice(0, BAND_LISTED),
     },
-    {
-      key: "yours",
-      title: t("myConcerts.yours"),
-      note: t("myConcerts.yoursNote"),
-      entries: concerts.map((concert) => concertEntry(concert, tc)),
-    },
   ];
   return {
     deleteLabels: deleteAccountLabels(t),
+    add: { href: ADD_CONCERTS, text: t("myConcerts.add") },
+    yours: {
+      title: t("myConcerts.yours"),
+      headingId: YOURS_HEADING,
+      rows: concerts.map((concert) => yourConcert(concert, t, tc)),
+      shown: YOURS_SHOWN,
+    },
     empty: concerts.length === 0,
     emptyText: t("myConcerts.empty"),
     glanceTitle: t("myConcerts.glance"),
@@ -174,15 +188,10 @@ function heardSongs(bands: SeenBand[], marked: Set<number>): Heard[] {
     );
 }
 
-function concertEntry(concert: BandConcert, tc: FormerText): BandEntry {
-  const place = placeOf(concert, tc);
-  return {
-    key: String(concert.id),
-    href: concertPath(concert.artistSlug, concert.id, concert.date, concert.city),
-    name: concert.bandName,
-    ...(place ? { detail: place } : {}),
-    value: airDate(concert.date),
-  };
+/** A concert on the visitor's own list: its row, unmarked from there. */
+function yourConcert(concert: BandConcert, t: LiveText, tc: FormerText): ListRow {
+  const row = bandConcertRow(concert, t, tc);
+  return { ...row, concert: row.concert && { ...row.concert, unmark: true } };
 }
 
 function figuresOf(

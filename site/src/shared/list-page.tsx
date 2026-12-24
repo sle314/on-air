@@ -17,10 +17,19 @@ export function ListPageTitle({ children }: { children: string }) {
   return <ListPageHeading>{children}</ListPageHeading>;
 }
 
-export function ListPageHeader({ title, intro }: { title: string; intro: string }) {
+/** A page's title and intro; a title with an id can be given focus. */
+export function ListPageHeader({
+  title,
+  intro,
+  id,
+}: {
+  title: string;
+  intro: string;
+  id?: string;
+}) {
   return (
     <ListPageHeaderBox>
-      <ListPageHeading>{title}</ListPageHeading>
+      <ListPageHeading id={id}>{title}</ListPageHeading>
       <ListPageIntro>{intro}</ListPageIntro>
     </ListPageHeaderBox>
   );
