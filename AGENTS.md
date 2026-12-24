@@ -1,8 +1,8 @@
 # Working on on-air
 
-Finds the songs played in radio shows and DJ mixes (mainly Mixcloud) and shows per-show
-tracklists and statistics. `README.md` explains how everything works; read the part you are
-about to change. Ideas for later are in `docs/ideas.md`.
+Finds the songs played in radio shows, DJ mixes and bands' concerts, and shows per-show and
+per-band tracklists and statistics. `README.md` explains how everything works; read the part
+you are about to change. Ideas for later are in `docs/ideas.md`.
 
 | Part | What | Stack |
 |---|---|---|
@@ -70,9 +70,10 @@ most training data: read `site/node_modules/next/dist/docs/` before using a Next
 - Go through the shared HTTP client (`pipeline/src/on_air/http.py`: timeout, user
   agent, retries) and the throttle (`throttle.py`), which backs off when a service refuses.
 - Never get around a service's limits: no extra accounts, rotating IPs, or unofficial
-  wrappers to beat rate limits or trials (Shazam, ACRCloud and any other).
-- Song recognition is free (Shazam plus a local fingerprint index) unless the user decides
-  otherwise.
+  wrappers to beat rate limits or trials (the recognizers, the concert service and any
+  other).
+- Song recognition is free (a free recognizer plus a local fingerprint index) unless the user
+  decides otherwise.
 
 ## Code
 
