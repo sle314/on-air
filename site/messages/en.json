@@ -1,7 +1,7 @@
 {
   "site": {
     "name": "Playlist archive",
-    "description": "Which songs radio shows played, and when."
+    "description": "Which songs radio shows and bands played, and when."
   },
   "theme": {
     "toggle": "Change theme: {current}",

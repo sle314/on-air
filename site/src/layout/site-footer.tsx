@@ -1,13 +1,25 @@
 import { getTranslations } from "next-intl/server";
 import { PRIVACY } from "@/account/privacy-page.helpers";
-import { FooterLink, SiteFooterBar } from "@/layout/site-footer.style";
+import {
+  FooterAbout,
+  FooterLink,
+  FooterLinks,
+  FooterName,
+  SiteFooterBar,
+} from "@/layout/site-footer.style";
 
-/** Says where the privacy notice is. */
+/** What the site is, and where its privacy notice is. */
 export async function SiteFooter() {
-  const t = await getTranslations("footer");
+  const t = await getTranslations();
   return (
     <SiteFooterBar>
-      <FooterLink href={PRIVACY}>{t("privacy")}</FooterLink>
+      <FooterAbout>
+        <FooterName>{t("site.name")}</FooterName>
+        {t("site.description")}
+      </FooterAbout>
+      <FooterLinks>
+        <FooterLink href={PRIVACY}>{t("footer.privacy")}</FooterLink>
+      </FooterLinks>
     </SiteFooterBar>
   );
 }
