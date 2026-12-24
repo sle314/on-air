@@ -245,7 +245,7 @@
     },
     "signIn": {
       "title": "Signing in",
-      "text": "Signing in is only for marking the concerts you went to, and it is done through Google. Google tells the site an id for your account; the site keeps only a scrambled form of that id, from which neither your Google account nor your email can be worked out. Your name, email and picture are not kept."
+      "text": "Signing in is only for marking the concerts you went to and keeping favorites, and it is done through Google. Google tells the site an id for your account; the site keeps only a scrambled form of that id, from which neither your Google account nor your email can be worked out. Your name, email and picture are not kept."
     },
     "google": {
       "title": "What Google shares",
@@ -257,8 +257,8 @@
       "link": "Open an issue"
     },
     "marks": {
-      "title": "Your marks",
-      "text": "Under that scrambled id the site keeps the concerts you marked and when you marked them, and nothing else: not what you look at, search for or click."
+      "title": "Your marks and favorites",
+      "text": "Under that scrambled id the site keeps the concerts you marked and the songs, artists, shows and episodes you starred as favorites, each with when you did it, and nothing else: not what you look at, search for or click."
     },
     "cookies": {
       "title": "Cookies",
@@ -266,7 +266,7 @@
     },
     "delete": {
       "title": "Deleting it all",
-      "text": "On My concerts you can delete your account. Every mark is deleted at once, for good, and you are signed out on that device; anywhere else you signed in stays signed in until you sign out there, or for at most 30 days. Signing in again later starts afresh."
+      "text": "On My concerts you can delete your account. Every mark and favorite is deleted at once, for good, and you are signed out on that device; anywhere else you signed in stays signed in until you sign out there, or for at most 30 days. Signing in again later starts afresh."
     }
   },
   "footer": {
@@ -295,7 +295,7 @@
     "add": "Add concerts you went to",
     "concertCount": "{count, plural, one {# concert} other {# concerts}}",
     "delete": "Delete my account",
-    "deleteWarning": "This deletes every concert you marked, for good, and signs you out here. Sign out on your other devices too.",
+    "deleteWarning": "This deletes every concert you marked and every favorite, for good, and signs you out here. Sign out on your other devices too.",
     "deleteConfirm": "Delete everything",
     "deleteCancel": "Keep it",
     "deleteFailed": "Nothing was deleted. Try again, and if it fails again, sign out and back in first."
@@ -309,6 +309,16 @@
     "failed": "Something went wrong. Try again.",
     "signedOut": "You were signed out, so it wasn't saved. Sign in again to mark concerts.",
     "loadFailed": "Your marks couldn't be loaded, so no concert here shows one. Reload the page to try again."
+  },
+  "favorites": {
+    "favorite": "Favorite",
+    "star": "Favorite: {name}",
+    "songName": "{title} – {artist}",
+    "episodeName": "{show}, {date}",
+    "failed": "Something went wrong. Try again.",
+    "refused": "It couldn't be kept as a favorite.",
+    "signedOut": "You were signed out, so it wasn't saved. Sign in again to keep favorites.",
+    "loadFailed": "Your favorites couldn't be loaded, so no star shows here. Reload the page to try again."
   },
   "account": {
     "signIn": "Sign in",

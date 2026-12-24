@@ -17,6 +17,7 @@ type SongPageText = Translate<
   | "song.firstReleased"
   | "song.firstReleasedIn"
   | "song.firstReleasedYearIn"
+  | "favorites.songName"
 >;
 
 /** The show whose episodes played the song most, for opening its highlights there. */
@@ -70,6 +71,8 @@ export function songPageView({
     ...firstRelease(song, t, tc),
   ];
   return {
+    favorite: { kind: "song", ref: song.slug } as const,
+    favoriteName: t("favorites.songName", { title: song.title, artist: song.artist }),
     playedLive: live.length > 0 ? playedLiveRows(live, "band", t) : null,
     artists:
       artists.length === 0

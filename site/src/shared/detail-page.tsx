@@ -1,7 +1,9 @@
 import type { ReactNode } from "react";
 import {
+  HeaderAction,
   HeaderDetails,
   HeaderFacts,
+  HeaderTitleBlock,
   HighlightsLink,
   PageBody,
   PageHeader,
@@ -17,20 +19,26 @@ export function DetailHeader({
   picture,
   above,
   title,
+  action,
   children,
 }: {
   picture: ReactNode;
   above?: ReactNode;
   title: string;
+  /** Under the details, as the favorite star. */
+  action?: ReactNode;
   children: ReactNode;
 }) {
   return (
     <PageHeader>
       {picture}
       <HeaderDetails>
-        {above}
-        <PageTitle>{title}</PageTitle>
+        <HeaderTitleBlock>
+          {above}
+          <PageTitle>{title}</PageTitle>
+        </HeaderTitleBlock>
         {children}
+        {action && <HeaderAction>{action}</HeaderAction>}
       </HeaderDetails>
     </PageHeader>
   );

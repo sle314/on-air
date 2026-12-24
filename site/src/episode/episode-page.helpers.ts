@@ -15,11 +15,15 @@ import {
 export function episodePageView(
   episode: Episode,
   songs: TracklistEntry[],
-  t: Translate<RowMessage>,
+  t: Translate<RowMessage | "favorites.episodeName">,
 ) {
   const source = webUrl(episode.url);
   const aired = airDate(episode.airDate);
   return {
+    favorite: { kind: "episode", ref: episode.id } as const,
+    favoriteName: episode.showName
+      ? t("favorites.episodeName", { show: episode.showName, date: aired })
+      : episode.title,
     show:
       episode.showSlug && episode.showName
         ? { href: showPath(episode.showSlug), name: episode.showName }

@@ -10,7 +10,19 @@ export function PageHeader({ children }: { children: ReactNode }) {
 }
 
 export function HeaderDetails({ children }: { children: ReactNode }) {
-  return <div className="space-y-2">{children}</div>;
+  return <div className="flex flex-col items-start gap-2">{children}</div>;
+}
+
+/** Hidden while empty, as before a signed-in visitor's star is drawn. */
+export function HeaderAction({ children }: { children: ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-1 empty:hidden">{children}</div>
+  );
+}
+
+/** The line above the title sits right on it, as one item of the details. */
+export function HeaderTitleBlock({ children }: { children: ReactNode }) {
+  return <div>{children}</div>;
 }
 
 export function PageTitle({ children }: { children: string }) {

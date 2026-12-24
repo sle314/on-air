@@ -1,5 +1,6 @@
-import { hasSignedInHint, SIGNED_IN_HINT } from "@/account/signed-in-hint";
-import { createMarkedSet, reloadOnRestore } from "@/marks/marked-store";
+import { hasSignedInHint } from "@/account/signed-in-hint";
+import { createMarkedSet, forgetOnSignOut, reloadOnRestore } from "@/marks/marked-store";
+import { signedOutEverywhere } from "@/marks/signed-out";
 
 // Imported when first used, so pages and tests that only draw rows never load the server's
 // sign-in and database code.
@@ -10,9 +11,8 @@ export const markedConcerts = createMarkedSet<number>({
   load: () => actions().then((found) => found.markedConcerts()),
   set: (eventId, marked) => actions().then((found) => found.setConcertMark(eventId, marked)),
   hasHint: () => hasSignedInHint(document.cookie),
-  clearHint: () => {
-    document.cookie = `${SIGNED_IN_HINT}=; path=/; max-age=0`;
-  },
+  signedOut: signedOutEverywhere,
 });
 
+forgetOnSignOut(markedConcerts);
 reloadOnRestore(markedConcerts);

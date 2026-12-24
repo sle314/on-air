@@ -10,7 +10,8 @@ export interface MarkSource<K extends string | number> {
   set(key: K, marked: boolean): Promise<boolean | null>;
   /** Whether the page's own cookie says someone is signed in. */
   hasHint(): boolean;
-  clearHint(): void;
+  /** Told when the server says no one is signed in. */
+  signedOut(): void;
 }
 
 /** What became of a change: saved, failed, refused (as at the most marks one may keep), or
@@ -33,17 +34,26 @@ export function createMarkedSet<K extends string | number>(source: MarkSource<K>
   // Each key's newest change: an older one's answer must not redraw over it.
   const newest = new Map<K, number>();
   let changes = 0;
+  // Bumped by each load and by forgetting, so only the newest load's answer counts.
+  let loads = 0;
   const listeners = new Set<() => void>();
   let subscribers = 0;
   const emit = () => {
     for (const listener of listeners) listener();
   };
 
-  const signedOut = () => {
+  const forget = () => {
+    loads += 1;
+    newest.clear();
+    if (phase === "signed-out" && marked.size === 0) return;
     phase = "signed-out";
     marked.clear();
-    source.clearHint();
     emit();
+  };
+
+  const signedOut = () => {
+    forget();
+    source.signedOut();
   };
 
   const load = () => {
@@ -54,8 +64,11 @@ export function createMarkedSet<K extends string | number>(source: MarkSource<K>
     }
     phase = "loading";
     changedSinceLoad.clear();
+    loads += 1;
+    const mine = loads;
     source.load().then(
       (keys) => {
+        if (mine !== loads) return;
         if (keys === null) return signedOut();
         for (const key of marked) if (!changedSinceLoad.has(key)) marked.delete(key);
         for (const key of keys) if (!changedSinceLoad.has(key)) marked.add(key);
@@ -63,6 +76,7 @@ export function createMarkedSet<K extends string | number>(source: MarkSource<K>
         emit();
       },
       () => {
+        if (mine !== loads) return;
         phase = "failed";
         emit();
       },
@@ -151,6 +165,8 @@ export function createMarkedSet<K extends string | number>(source: MarkSource<K>
       if (subscribers > 0) load();
       emit();
     },
+    /** Drops every mark and shows the page signed out; a load still out is ignored. */
+    forget,
     toggle: (key: K) => change(key, !marked.has(key)),
     unmark: (key: K) => change(key, false),
   };
@@ -163,4 +179,16 @@ export function reloadOnRestore(store: { reload(): void }): void {
   window.addEventListener("pageshow", (event) => {
     if (event.persisted) store.reload();
   });
+}
+
+const forgetful = new Set<{ forget(): void }>();
+
+/** Makes a page-wide store forget the visitor when any store hears they signed out;
+ * `createMarkedSet` doesn't, so stores made in tests stay apart. */
+export function forgetOnSignOut(store: { forget(): void }): void {
+  forgetful.add(store);
+}
+
+export function forgetEveryStore(): void {
+  for (const store of forgetful) store.forget();
 }

@@ -4,6 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { Fragment } from "react";
 import { Artwork } from "@/artwork/artwork";
 import { DrillList } from "@/drill/drill-list";
+import { FavoriteStar } from "@/favorites/favorite-star";
 import { livePerformancesOf } from "@/live/queries";
 import { songParams } from "@/routes/params";
 import { JsonLd } from "@/seo/json-ld";
@@ -45,6 +46,7 @@ export default async function SongPage({ params }: Props) {
       <DetailHeader
         picture={<Artwork src={song.coverUrl} alt="" sizes="160px" placement="pageHeader" />}
         title={song.title}
+        action={<FavoriteStar favorite={view.favorite} name={view.favoriteName} />}
       >
         <SongArtists>
           {view.artists

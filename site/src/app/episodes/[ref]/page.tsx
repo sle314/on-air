@@ -15,6 +15,7 @@ import {
 import { episodeMetadata } from "@/episode/episode-seo";
 import { EpisodeStatus } from "@/episode/episode-status";
 import { getEpisode, tracklist } from "@/episode/queries";
+import { FavoriteStar } from "@/favorites/favorite-star";
 import { episodeParams } from "@/routes/params";
 import { DetailHeader, DetailPage } from "@/shared/detail-page";
 import { ListNote } from "@/shared/list-page";
@@ -50,6 +51,7 @@ export default async function EpisodePage({ params }: Props) {
           view.show && <EpisodeShowLink href={view.show.href}>{view.show.name}</EpisodeShowLink>
         }
         title={episode.title}
+        action={<FavoriteStar favorite={view.favorite} name={view.favoriteName} />}
       >
         <EpisodeFacts>
           <span>{view.aired}</span>

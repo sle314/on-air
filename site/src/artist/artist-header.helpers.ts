@@ -55,6 +55,7 @@ export function artistHeaderView(
   const liveLine = live && liveFacts(live, t);
   return {
     name: hub.name,
+    favorite: { kind: "artist", ref: hub.slug } as const,
     photo: radio?.photo ?? null,
     credit: radio?.photo ? photoCredit(radio.photo) : null,
     songCover: radio?.photo ? null : (radio?.songCover ?? null),

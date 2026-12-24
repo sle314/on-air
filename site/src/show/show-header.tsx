@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { Artwork } from "@/artwork/artwork";
+import { FavoriteStar } from "@/favorites/favorite-star";
 import { SkeletonGrid } from "@/loading/skeleton-grid";
 import { DetailFacts, DetailHeader } from "@/shared/detail-page";
 import { showFromParams } from "@/show/from-params";
@@ -25,6 +26,7 @@ export async function ShowHeader({ params }: { params: Promise<{ slug: string }>
       <DetailHeader
         picture={<Artwork src={show.imageUrl} alt="" sizes="160px" placement="pageHeader" />}
         title={show.name}
+        action={<FavoriteStar favorite={view.favorite} name={show.name} />}
       >
         {show.description && <ShowDescription>{show.description}</ShowDescription>}
         <DetailFacts>

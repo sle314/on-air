@@ -47,6 +47,10 @@ const hub = (
 });
 
 describe("artistHeaderView", () => {
+  it("names its favorite by its slug", () => {
+    expect(artistHeaderView(hub(), null, t, tc).favorite).toEqual({ kind: "artist", ref: "azra" });
+  });
+
   it("credits a photo and lists its countries on one line, each only when it has some", () => {
     expect(artistHeaderView(hub(), null, t, tc)).toMatchObject({ credit: null, countries: null });
     const photo = {

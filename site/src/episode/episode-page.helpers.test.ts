@@ -5,6 +5,7 @@ import {
   episodeRedirect,
 } from "@/episode/episode-page.helpers";
 import type { Episode, TracklistEntry } from "@/episode/queries";
+import { airDate } from "@/i18n/format";
 
 const t = (key: string, values?: Record<string, string | number>) =>
   values ? `${key} ${JSON.stringify(values)}` : key;
@@ -47,6 +48,15 @@ describe("episodePageView", () => {
     });
     expect(episodePageView({ ...episode, showSlug: null, showName: null }, [], t).show).toBeNull();
     expect(episodePageView({ ...episode, url: "not a url" }, [], t).listen).toBeNull();
+  });
+
+  it("names its favorite by show and date, or by its title without a show", () => {
+    expect(episodePageView(episode, [], t)).toMatchObject({
+      favorite: { kind: "episode", ref: 1 },
+      favoriteName: `favorites.episodeName ${JSON.stringify({ show: "Sample Show", date: airDate("2026-03-01") })}`,
+    });
+    const alone = episodePageView({ ...episode, showSlug: null, showName: null }, [], t);
+    expect(alone.favoriteName).toBe("Episode 1");
   });
 
   it("tells when its tracklist is empty", () => {

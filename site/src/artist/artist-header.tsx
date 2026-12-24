@@ -4,6 +4,7 @@ import { ArtistCountries } from "@/artist/artist-header.style";
 import type { ArtistHub } from "@/artist/artist-hub";
 import { ArtistPhoto } from "@/artist/artist-photo";
 import { Artwork } from "@/artwork/artwork";
+import { FavoriteStar } from "@/favorites/favorite-star";
 import { DetailFacts, DetailHeader, DetailHighlightsLink } from "@/shared/detail-page";
 import { OutLink } from "@/shared/out-link";
 import { TabLinks } from "@/shared/tab-links";
@@ -35,6 +36,7 @@ export async function ArtistHeader({ hub, tab }: { hub: ArtistHub; tab: ArtistTa
           </>
         }
         title={view.name}
+        action={<FavoriteStar favorite={view.favorite} name={view.name} />}
       >
         {view.countries && <ArtistCountries>{view.countries}</ArtistCountries>}
         {view.radioFacts && <DetailFacts>{view.radioFacts}</DetailFacts>}

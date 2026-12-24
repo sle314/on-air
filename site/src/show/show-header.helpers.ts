@@ -19,6 +19,7 @@ export function showHeaderView(show: ShowSummary, t: ShowHeaderText) {
     })),
   ];
   return {
+    favorite: { kind: "show", ref: show.slug } as const,
     progress: t("show.progress", { analysed: show.analysed, listed: show.listed }),
     incomplete:
       show.incomplete > 0 ? ` · ${t("show.incomplete", { count: show.incomplete })}` : null,

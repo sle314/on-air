@@ -17,6 +17,10 @@ const show: ShowSummary = {
 };
 
 describe("showHeaderView", () => {
+  it("names its favorite by its slug", () => {
+    expect(showHeaderView(show, t).favorite).toEqual({ kind: "show", ref: "a show" });
+  });
+
   it("adds incomplete episodes to the progress line only when there are any, with a tab per section", () => {
     expect(showHeaderView(show, t)).toMatchObject({
       progress: 'show.progress {"analysed":7,"listed":10}',

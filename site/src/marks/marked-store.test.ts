@@ -1,5 +1,11 @@
-import { describe, expect, it, vi } from "vitest";
-import { createMarkedSet, type MarkSource } from "@/marks/marked-store";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  createMarkedSet,
+  forgetEveryStore,
+  forgetOnSignOut,
+  type MarkSource,
+  reloadOnRestore,
+} from "@/marks/marked-store";
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -16,7 +22,7 @@ function sourceWith(overrides: Partial<MarkSource<number>> = {}) {
     load: vi.fn(async () => [1]),
     set: vi.fn(async (_id: number, marked: boolean) => marked),
     hasHint: vi.fn(() => true),
-    clearHint: vi.fn(),
+    signedOut: vi.fn(),
     ...overrides,
   };
   return source;
@@ -175,7 +181,7 @@ describe("a store keyed by id", () => {
     marks.subscribe(() => {});
     await settle();
     expect([marks.phase(), marks.stateOf(1)]).toEqual(["signed-out", "hidden"]);
-    expect(source.clearHint).toHaveBeenCalled();
+    expect(source.signedOut).toHaveBeenCalled();
   });
 
   it("keeps a change made while the load was out over the load's older answer", async () => {
@@ -206,7 +212,7 @@ describe("a store keyed by text", () => {
       load: async () => ["song:a"],
       set: async (_key, marked) => marked,
       hasHint: () => true,
-      clearHint: () => {},
+      signedOut: () => {},
     });
     marks.subscribe(() => {});
     await settle();
@@ -216,5 +222,110 @@ describe("a store keyed by text", () => {
       "marked",
       "unmarked",
     ]);
+  });
+});
+
+describe("signing out of every store at once", () => {
+  it("forgets each registered store once when one hears the visitor signed out", async () => {
+    const first = createMarkedSet(
+      sourceWith({ load: async () => null, signedOut: forgetEveryStore }),
+    );
+    const second = createMarkedSet(sourceWith());
+    forgetOnSignOut(first);
+    forgetOnSignOut(second);
+    const heardSecond = vi.fn();
+    second.subscribe(heardSecond);
+    await settle();
+    expect(second.stateOf(1)).toBe("marked");
+    heardSecond.mockClear();
+    const heardFirst = vi.fn();
+    first.subscribe(heardFirst);
+    await settle();
+    expect([heardFirst.mock.calls.length, heardSecond.mock.calls.length]).toEqual([1, 1]);
+    expect([first.phase(), second.phase(), second.stateOf(1)]).toEqual([
+      "signed-out",
+      "signed-out",
+      "hidden",
+    ]);
+  });
+
+  it("ignores a load still out when its store is forgotten", async () => {
+    const loading = deferred<number[] | null>();
+    const marks = createMarkedSet(sourceWith({ load: () => loading.promise }));
+    const heard = vi.fn();
+    marks.subscribe(heard);
+    marks.forget();
+    heard.mockClear();
+    loading.resolve([1]);
+    await settle();
+    expect(heard).not.toHaveBeenCalled();
+    expect([marks.phase(), marks.stateOf(1)]).toEqual(["signed-out", "hidden"]);
+  });
+
+  it("ignores another store's load still out once one hears the visitor signed out", async () => {
+    const loading = deferred<number[] | null>();
+    const first = createMarkedSet(
+      sourceWith({ load: async () => null, signedOut: forgetEveryStore }),
+    );
+    const second = createMarkedSet(sourceWith({ load: () => loading.promise }));
+    forgetOnSignOut(first);
+    forgetOnSignOut(second);
+    const heard = vi.fn();
+    second.subscribe(heard);
+    first.subscribe(() => {});
+    await settle();
+    heard.mockClear();
+    loading.resolve([1]);
+    await settle();
+    expect(heard).not.toHaveBeenCalled();
+    expect(second.stateOf(1)).toBe("hidden");
+  });
+
+  it("doesn't let a change answered after the store forgot mark the page once it loads again", async () => {
+    const saving = deferred<boolean | null>();
+    const reloading = deferred<number[] | null>();
+    const load = vi
+      .fn<() => Promise<number[] | null>>()
+      .mockResolvedValueOnce([])
+      .mockReturnValueOnce(reloading.promise);
+    const marks = createMarkedSet(sourceWith({ load, set: () => saving.promise }));
+    marks.subscribe(() => {});
+    await settle();
+    const change = marks.toggle(2);
+    marks.forget();
+    marks.reload();
+    saving.resolve(true);
+    await change;
+    reloading.resolve([]);
+    await settle();
+    expect(marks.stateOf(2)).toBe("unmarked");
+  });
+
+  it("loads each store on its own", async () => {
+    const first = sourceWith();
+    const second = sourceWith({ load: vi.fn(async () => [2]) });
+    const one = createMarkedSet(first);
+    const other = createMarkedSet(second);
+    one.subscribe(() => {});
+    await settle();
+    expect([first.load, second.load].map((load) => vi.mocked(load).mock.calls.length)).toEqual([
+      1, 0,
+    ]);
+    other.subscribe(() => {});
+    await settle();
+    expect([one.stateOf(2), other.stateOf(2)]).toEqual(["unmarked", "marked"]);
+  });
+});
+
+describe("a page restored by Back", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("reloads the store, and not for an ordinary page show", () => {
+    vi.stubGlobal("window", new EventTarget());
+    const store = { reload: vi.fn() };
+    reloadOnRestore(store);
+    window.dispatchEvent(Object.assign(new Event("pageshow"), { persisted: false }));
+    window.dispatchEvent(Object.assign(new Event("pageshow"), { persisted: true }));
+    expect(store.reload).toHaveBeenCalledTimes(1);
   });
 });
