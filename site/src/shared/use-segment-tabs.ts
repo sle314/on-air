@@ -1,7 +1,7 @@
 import { useSelectedLayoutSegment } from "next/navigation";
-import { openTabLinks, type ShowTab } from "@/show/show-tabs.helpers";
+import { openTabLinks, type SegmentTab } from "@/shared/segment-tabs.helpers";
 
-export function useShowTabs(tabs: ShowTab[]) {
+export function useSegmentTabs(tabs: SegmentTab[]) {
   const open = useSelectedLayoutSegment();
   return { links: openTabLinks(tabs, open) };
 }

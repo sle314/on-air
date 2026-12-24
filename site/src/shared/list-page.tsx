@@ -35,6 +35,11 @@ export function ListPageHeader({
   );
 }
 
+/** A paragraph introducing a part of a page, styled as a page's intro. */
+export function ListIntro({ children }: { children: string }) {
+  return <ListPageIntro>{children}</ListPageIntro>;
+}
+
 /** Stands in for a list with nothing to show, saying why. */
 export function ListNote({ children }: { children: string }) {
   return <ListNoteText>{children}</ListNoteText>;

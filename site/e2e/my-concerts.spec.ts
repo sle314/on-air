@@ -45,7 +45,7 @@ test("a visitor not signed in is offered sign-in, on the header and the concert"
   expect(asked).toEqual([]);
 });
 
-test("a signed-in visitor marks a concert, sees it on My concerts, and unmarks it", async ({
+test("a signed-in visitor marks a concert, sees it on Mine, and unmarks it", async ({
   page,
   context,
 }) => {
@@ -56,8 +56,8 @@ test("a signed-in visitor marks a concert, sees it on My concerts, and unmarks i
   await clickAndSave(page, mark);
   await expect(mark).toHaveAttribute("aria-pressed", "true");
 
-  await page.getByRole("link", { name: "My concerts" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "My concerts" })).toBeVisible();
+  await page.getByRole("link", { name: "Mine", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Mine" })).toBeVisible();
   const yours = page.getByRole("region", { name: "Your concerts of The Sample Band" });
   await expect(yours).toBeVisible();
   await expect(
@@ -110,7 +110,7 @@ test("a visitor unmarks a concert from My concerts, the page redrawing without i
   await clickAndSave(page, unmark);
   await expect(page.getByText("You haven't marked a concert yet.")).toBeVisible();
   await expect(yours).toHaveCount(0);
-  await expect(page.getByRole("heading", { level: 1, name: "My concerts" })).toBeFocused();
+  await expect(page.getByRole("heading", { level: 1, name: "Mine" })).toBeFocused();
   await page.getByRole("link", { name: "Add concerts you went to" }).click();
   await expect(page).toHaveURL(/\/live$/);
 });

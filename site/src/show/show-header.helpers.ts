@@ -1,8 +1,8 @@
 import type { Translate } from "@/i18n/index";
+import type { SegmentTab } from "@/shared/segment-tabs.helpers";
 import { showPath, showSectionPath } from "@/shared/urls";
 import { showProgress } from "@/show/progress.helpers";
 import type { ShowSummary } from "@/show/queries";
-import type { ShowTab } from "@/show/show-tabs.helpers";
 
 const SECTIONS = ["songs", "artists", "episodes"] as const;
 
@@ -11,7 +11,7 @@ type ShowHeaderText = Translate<
 >;
 
 export function showHeaderView(show: ShowSummary, t: ShowHeaderText) {
-  const tabs: ShowTab[] = [
+  const tabs: SegmentTab[] = [
     { segment: null, href: showPath(show.slug), text: t("tabs.overview") },
     ...SECTIONS.map((section) => ({
       segment: section,

@@ -1,3 +1,4 @@
+import { MINE_HEADING } from "@/account/mine.helpers";
 import type { FormerText } from "@/countries/names";
 import { airDate } from "@/i18n/format";
 import type { Translate } from "@/i18n/index";
@@ -43,11 +44,10 @@ export type MyConcertsText = Translate<`myConcerts.${Key}`> & LiveText;
 /** Where a visitor finds more concerts to mark: every concert of every band. */
 export const ADD_CONCERTS = "/live";
 
-export const PAGE_HEADING = "my-concerts";
 const YOURS_HEADING = "your-concerts";
 /** Where focus goes when the row that had it is unmarked away: the list, or the page once the
  * list is gone. */
-export const FOCUS_AFTER_UNMARK = [YOURS_HEADING, PAGE_HEADING] as const;
+export const FOCUS_AFTER_UNMARK = [YOURS_HEADING, MINE_HEADING] as const;
 // More than a screenful of concerts waits for "Show all".
 const YOURS_SHOWN = 20;
 

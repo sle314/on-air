@@ -266,7 +266,7 @@
     },
     "delete": {
       "title": "Deleting it all",
-      "text": "On My concerts you can delete your account. Every mark and favorite is deleted at once, for good, and you are signed out on that device; anywhere else you signed in stays signed in until you sign out there, or for at most 30 days. Signing in again later starts afresh."
+      "text": "On Mine you can delete your account. Every mark and favorite is deleted at once, for good, and you are signed out on that device; anywhere else you signed in stays signed in until you sign out there, or for at most 30 days. Signing in again later starts afresh."
     }
   },
   "footer": {
@@ -274,7 +274,7 @@
   },
   "myConcerts": {
     "title": "My concerts",
-    "intro": "The concerts you marked as ones you went to, and what you heard there. Only you see this page.",
+    "intro": "The concerts you marked as ones you went to, and what you heard there.",
     "signIn": "Sign in to see the concerts you marked.",
     "empty": "You haven't marked a concert yet.",
     "glance": "At a glance",
@@ -324,7 +324,11 @@
   "account": {
     "signIn": "Sign in",
     "signOut": "Sign out",
-    "mine": "My concerts"
+    "mine": "Mine"
+  },
+  "mine": {
+    "title": "Mine",
+    "intro": "Only you see these pages."
   },
   "nav": {
     "label": "Main",

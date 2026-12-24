@@ -381,7 +381,8 @@ Besides a page for each show, episode, song and artist, the site has:
 
 - Signing in, with Google, once its keys are set (see `.env.example`; without them the site
   shows no sign-in at all). A signed-in visitor marks the concerts they went to ("I was there"
-  on a concert page) and sees them at `/me`, My concerts, one marked band at a time (`band` in
+  on a concert page) and sees them on Mine, the visitor's own pages (`app/me/layout.tsx`, a
+  404 while sign-in is off): `/me`, My concerts, one marked band at a time (`band` in
   the address, the most marked by default, so songs of different bands never mix): figures, the
   songs heard most and the debuts and rarities caught, and a way to delete the account and every
   mark and favorite. A star on a song's, artist's, show's or episode's page, or on a song's,

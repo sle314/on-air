@@ -6,8 +6,6 @@ export interface AccountLabels {
   mine: string;
 }
 
-export const MY_CONCERTS = "/me";
-
 export function accountLabels(
   t: Translate<"account.signIn" | "account.signOut" | "account.mine">,
 ): AccountLabels {
