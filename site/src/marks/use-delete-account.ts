@@ -16,7 +16,7 @@ export function useDeleteAccount() {
       setFailed(false);
       try {
         if ((await deleteMyAccount()) !== "deleted") throw new Error("session_gone");
-        // A fresh page, signed out: nothing shown already may still hold the marks.
+        // A fresh page, signed out: nothing shown already may still hold the marks or favorites.
         window.location.assign("/");
       } catch {
         setBusy(false);

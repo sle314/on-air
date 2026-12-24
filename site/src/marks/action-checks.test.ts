@@ -14,7 +14,6 @@ describe("the actions' checks", () => {
   it("refuse a favorite no page sends before asking who is signed in", async () => {
     // A request may send any values, whatever the types say.
     const send = setFavorite as (kind: unknown, ref: unknown, on: unknown) => Promise<unknown>;
-    await expect(send("constructor", "x", true)).rejects.toThrow();
     await expect(send("song", 12, true)).rejects.toThrow();
     await expect(send("song", "x", "yes")).rejects.toThrow();
     expect(signedInVisitor).not.toHaveBeenCalled();

@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import { StarButton, StarError, StarIcon, StarText } from "@/favorites/favorite-star.style";
 import { useFavoriteStar } from "@/favorites/use-favorite-star";
-import type { FavoriteTarget } from "@/marks/action-input";
+import type { FavoriteTarget } from "@/marks/favorite-target";
 
 /** A signed-in visitor's star for keeping a song, artist, show or episode; nothing for anyone
  * else. */

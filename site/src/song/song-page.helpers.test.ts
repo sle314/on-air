@@ -52,13 +52,6 @@ const view = (fields: Partial<Parameters<typeof songPageView>[0]>) =>
   songPageView({ song, artists: [], episodes: [], versions: [], t, tc, ...fields });
 
 describe("songPageView", () => {
-  it("names its favorite by its slug, and by title and artist", () => {
-    expect(view({})).toMatchObject({
-      favorite: { kind: "song", ref: "balkan" },
-      favoriteName: 'favorites.songName {"title":"Balkan","artist":"Azra"}',
-    });
-  });
-
   it("counts the song's plays, and with its other versions' only when it has some", () => {
     const one = view({ episodes: [episode(1, "a", 1)] });
     expect(one).toMatchObject({

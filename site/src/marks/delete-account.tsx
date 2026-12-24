@@ -10,7 +10,7 @@ import {
 } from "@/marks/delete-account.style";
 import { useDeleteAccount } from "@/marks/use-delete-account";
 
-/** Deletes the account and every mark, once asked twice. */
+/** Deletes the account and every mark and favorite, once asked twice. */
 export function DeleteAccount({ labels }: { labels: DeleteAccountLabels }) {
   const { asking, busy, failed, ask, keep, confirm } = useDeleteAccount();
   return (

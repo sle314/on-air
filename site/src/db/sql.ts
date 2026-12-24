@@ -137,7 +137,7 @@ export const SONG_COLUMNS = sql`
     display.song_key as "songKey", r.cover_url as "coverUrl",
     ${artistsOf(sql`r.recording`)} as artists, ${EDITION}`;
 
-// `recordings` is a view, so grouping by its key doesn't cover its other columns.
+/** `recordings` is a view, so grouping by its key doesn't cover its other columns. */
 export const SONG_GROUP_BY = sql`r.recording, r.track_id, r.title, r.artist, r.cover_url, display.id`;
 
 /** The earliest known release of any copy of the recording `r`: "1985", "1985-05" or

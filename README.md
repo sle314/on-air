@@ -384,10 +384,10 @@ Besides a page for each show, episode, song and artist, the site has:
   on a concert page) and sees them on Mine, the visitor's own pages (`app/me/layout.tsx`, a
   404 while sign-in is off): `/me`, My concerts, one marked band at a time (`band` in
   the address, the most marked by default, so songs of different bands never mix): figures, the
-  songs heard most and the debuts and rarities caught, and a way to delete the account and every
-  mark and favorite. A star on a song's, artist's, show's or episode's page, or on a song's,
+  songs heard most and the debuts and rarities caught. A star on a song's, artist's, show's or episode's page, or on a song's,
   artist's, band's or episode's row in a list, keeps it as a favorite; `/me/favorites`, the
   Favorites tab beside My concerts, lists them by kind, the newest first, each with Remove.
+  Both tabs end with a way to delete the account and every mark and favorite.
   `/privacy` says what is kept. Better Auth runs without a database (`src/account/`): the
   session is an encrypted cookie, and the visitor is known only by `PERSON_ID_SECRET`'s hash
   of their Google account's id, which must never change. Only the routes a Google sign-in

@@ -1,5 +1,6 @@
 import { type FormerText, localCountryName } from "@/countries/names";
 import type { CreditedArtist } from "@/db/sql";
+import { songFavoriteName } from "@/favorites/favorites.helpers";
 import type { Translate } from "@/i18n/index";
 import { locale } from "@/i18n/index";
 import { airingRow, artistLinks, type RowMessage, songRow } from "@/list/rows";
@@ -71,7 +72,7 @@ export function songPageView({
   ];
   return {
     favorite: { kind: "song", ref: song.slug } as const,
-    favoriteName: t("favorites.songName", { title: song.title, artist: song.artist }),
+    favoriteName: songFavoriteName(song, t),
     playedLive: live.length > 0 ? playedLiveRows(live, "band", t) : null,
     artists:
       artists.length === 0

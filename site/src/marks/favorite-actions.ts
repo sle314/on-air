@@ -1,6 +1,7 @@
 "use server";
 
-import { type FavoriteKind, type FavoriteTarget, favoriteTarget } from "@/marks/action-input";
+import { favoriteTarget } from "@/marks/action-input";
+import type { FavoriteKind, FavoriteTarget } from "@/marks/favorite-target";
 import { addFavorite, favoriteTargets, removeFavorite } from "@/marks/favorites";
 import { signedInVisitor } from "@/marks/signed-in-visitor";
 

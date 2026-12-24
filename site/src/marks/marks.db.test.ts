@@ -1,13 +1,6 @@
 import pg from "pg";
 import { afterAll, afterEach, describe, expect, it } from "vitest";
-import {
-  deleteVisitorData,
-  isMarked,
-  MOST_MARKS,
-  markConcert,
-  markedEventIds,
-  unmarkConcert,
-} from "@/marks/marks";
+import { isMarked, MOST_MARKS, markConcert, markedEventIds, unmarkConcert } from "@/marks/marks";
 import { databaseUrl, marksUrl, query, skipWithoutDatabase, testAdminUrl } from "@/testing/db";
 
 /** Two events of a kind from the sample data. */
@@ -66,17 +59,6 @@ describe.skipIf(skipWithoutDatabase)("concert marks", () => {
     );
     expect(await markConcert(db, "busy", concert)).toBe(false);
     expect(await markConcert(db, "someone", concert)).toBe(true);
-  });
-
-  it("deletes every mark of one visitor and no one else's", async () => {
-    const [first, second] = await eventIds("concert");
-    await markConcert(db, "someone", first);
-    await markConcert(db, "someone", second);
-    await markConcert(db, "someone else", first);
-    await deleteVisitorData(db, "someone");
-    expect(await isMarked(db, "someone", first)).toBe(false);
-    expect(await isMarked(db, "someone", second)).toBe(false);
-    expect(await isMarked(db, "someone else", first)).toBe(true);
   });
 
   it("lists the visitor's marked concerts that are on the site", async () => {

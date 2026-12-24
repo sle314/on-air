@@ -1,9 +1,7 @@
-import type { Page, Request } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { clickAndSave, isServerAction } from "./saves";
 import { signInAs } from "./sign-in";
 import { expect, test } from "./test";
-
-const isServerAction = (request: Request) =>
-  request.method() === "POST" && request.headers()["next-action"] !== undefined;
 
 /** The address of each kind of page a star is on, reached the way a visitor would. */
 async function pagesWithStars(page: Page) {
@@ -38,31 +36,6 @@ test("a visitor not signed in sees no star, the server draws none, and nothing i
   expect(asked).toEqual([]);
 });
 
-test("a signed-in visitor stars a song and an artist from their pages, and they stay starred", async ({
-  page,
-  context,
-}) => {
-  const { song, artist } = await pagesWithStars(page);
-  await signInAs(context);
-  for (const path of [song, artist]) {
-    await page.goto(path);
-    const star = page.locator("[data-favorite-star]");
-    await expect(star).toHaveAttribute("aria-pressed", "false");
-    await expect(star).toBeEnabled();
-    await Promise.all([
-      page.waitForResponse((response) => isServerAction(response.request())),
-      star.click(),
-    ]);
-    await expect(star).toHaveAttribute("aria-pressed", "true");
-    await page.reload();
-    await expect(star).toHaveAttribute("aria-pressed", "true");
-  }
-  await page.goto(artist);
-  await expect(page.getByRole("button", { name: "Favorite: Leon Bridges" })).toBeVisible();
-  await page.goto(song);
-  await expect(page.getByRole("button", { name: /^Favorite: Texas Sun – / })).toBeVisible();
-});
-
 test("a signed-in visitor stars an artist from a list, and its page shows it starred", async ({
   page,
   context,
@@ -70,11 +43,7 @@ test("a signed-in visitor stars an artist from a list, and its page shows it sta
   await signInAs(context);
   await page.goto("/shows/sample-show/artists");
   const star = page.getByRole("button", { name: "Favorite: Leon Bridges", exact: true });
-  await expect(star).toBeEnabled();
-  await Promise.all([
-    page.waitForResponse((response) => isServerAction(response.request())),
-    star.click(),
-  ]);
+  await clickAndSave(page, star);
   await expect(star).toHaveAttribute("aria-pressed", "true");
   await page.goto("/artists/leon-bridges");
   await expect(page.locator("[data-favorite-star]")).toHaveAttribute("aria-pressed", "true");
@@ -134,17 +103,23 @@ test("a visitor signs in to find what they starred on Favorites, and removes it 
   await page.goto("/me/favorites");
   await expect(page.getByText("Sign in to see your favorites.")).toBeVisible();
   await signInAs(context);
+  // The server draws the same page for everyone: no star even for a visitor signed in.
+  const html = await (await page.request.get(song)).text();
+  expect(html).not.toContain("data-favorite-star");
   await page.goto("/me/favorites");
   await expect(page.getByText("You haven't starred anything yet.")).toBeVisible();
 
-  for (const path of [song, artist]) {
+  const stars = [
+    { path: song, name: /^Favorite: Texas Sun – / },
+    { path: artist, name: /^Favorite: Leon Bridges$/ },
+  ];
+  for (const { path, name } of stars) {
     await page.goto(path);
-    const star = page.locator("[data-favorite-star]");
-    await expect(star).toBeEnabled();
-    await Promise.all([
-      page.waitForResponse((response) => isServerAction(response.request())),
-      star.click(),
-    ]);
+    const star = page.getByRole("button", { name });
+    await expect(star).toHaveAttribute("aria-pressed", "false");
+    await clickAndSave(page, star);
+    await expect(star).toHaveAttribute("aria-pressed", "true");
+    await page.reload();
     await expect(star).toHaveAttribute("aria-pressed", "true");
   }
 

@@ -1,10 +1,11 @@
 import { ANY_SONG, type ChildScope } from "@/db/scope";
 import type { ArtistSummary, CreditedArtist, SongSummary } from "@/db/sql";
 import type { EpisodeShow, EpisodeSummary } from "@/episode/queries";
+import { episodeFavoriteName, songFavoriteName } from "@/favorites/favorites.helpers";
 import { airDate, approximateTime } from "@/i18n/format";
 import type { Translate } from "@/i18n/index";
 import { locale } from "@/i18n/index";
-import type { FavoriteTarget } from "@/marks/action-input";
+import type { FavoriteTarget } from "@/marks/favorite-target";
 import { artistPath, episodePath, hostName, showPath, songPath, webUrl } from "@/shared/urls";
 import { showProgress } from "@/show/progress.helpers";
 import type { ShowSummary } from "@/show/queries";
@@ -104,7 +105,7 @@ export function songRow(
     favorite: {
       kind: "song",
       ref: song.slug,
-      name: t("favorites.songName", { title: song.title, artist: song.artist }),
+      name: songFavoriteName(song, t),
     },
   };
 }
@@ -205,7 +206,7 @@ export function episodeRow(
     favorite: {
       kind: "episode",
       ref: episode.id,
-      name: show ? t("favorites.episodeName", { show, date }) : episode.title,
+      name: episodeFavoriteName({ title: episode.title, show, date }, t),
     },
   };
 }

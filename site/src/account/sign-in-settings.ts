@@ -3,7 +3,7 @@ export interface SignInSettings {
   googleId: string;
   googleSecret: string;
   personKey: string;
-  /** The login that writes visitors' concert marks. */
+  /** The login that writes visitors' concert marks and favorites. */
   marksUrl: string;
   /** The site's own address, for Google's callback; unset locally, where requests name it.
    * BETTER_AUTH_URL stands in where SITE_URL can't be set, as in the browser tests. */

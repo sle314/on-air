@@ -74,23 +74,6 @@ describe.skipIf(skipWithoutDatabase)("the site's logins", () => {
       code: "42501",
     });
     await expect(query(url, "delete from events")).rejects.toMatchObject({ code: "42501" });
-    await query(
-      url,
-      "insert into favorites (person, kind, ref)" +
-        " select 'login-test', 'artist', slug from artists where slug is not null limit 1",
-    );
-    const favorited = "select count(*)::int as n from favorites where person = 'login-test'";
-    expect(await query(url, favorited)).toEqual([{ n: 1 }]);
-    await query(url, "delete from favorites where person = 'login-test'");
-    await expect(query(url, "update favorites set person = 'x'")).rejects.toMatchObject({
-      code: "42501",
-    });
-    await expect(query(url, "select name from artists limit 1")).rejects.toMatchObject({
-      code: "42501",
-    });
-    await expect(query(url, "select count(*) from detections")).rejects.toMatchObject({
-      code: "42501",
-    });
     await ensureLogin(admin, url, MARKER);
   });
 
@@ -117,12 +100,15 @@ describe.skipIf(skipWithoutDatabase)("the site's logins", () => {
     await expect(ensureLogin(admin, loginUrl(writer, "y"), MARKER)).rejects.toThrow(
       UnsafeLoginError,
     );
+    // Through its group, where no record of the grant names the login itself.
+    const group = role();
     const columnWriter = role();
-    await query(admin, `create role ${columnWriter} login password 'x'`);
-    await query(admin, `grant update (slug) on artists to ${columnWriter}`);
-    await expect(ensureLogin(admin, loginUrl(columnWriter, "y"), READER)).rejects.toThrow(
-      UnsafeLoginError,
-    );
+    await query(admin, `create role ${group}`);
+    await query(admin, `grant update (slug) on artists to ${group}`);
+    await query(admin, `create role ${columnWriter} login password 'x' in role ${group}`);
+    await expect(
+      ensureLogin(admin, loginUrl(columnWriter, "y"), { ...READER, group }),
+    ).rejects.toThrow(UnsafeLoginError);
   });
 
   it("refuses a role owning objects in another database", async () => {

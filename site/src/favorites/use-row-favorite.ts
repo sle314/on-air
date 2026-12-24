@@ -1,7 +1,7 @@
 import { favoriteKey, favoriteStarView, removeError } from "@/favorites/favorites.helpers";
 import { markedFavorites } from "@/favorites/marked-favorites";
 import { useFavoriteToggle } from "@/favorites/use-favorite-toggle";
-import type { FavoriteTarget } from "@/marks/action-input";
+import type { FavoriteTarget } from "@/marks/favorite-target";
 import { useRowRemoval } from "@/marks/use-row-removal";
 
 /** A row's star; a failed load is told once above the list, never on a row. */

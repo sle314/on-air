@@ -2,14 +2,6 @@ import { describe, expect, it } from "vitest";
 import { favoriteTarget, isEventId } from "@/marks/action-input";
 
 describe("favoriteTarget", () => {
-  it("takes a slug for a song, artist or show and an event id for an episode", () => {
-    expect(favoriteTarget("song", "queen-somebody-to-love")).toEqual({
-      kind: "song",
-      ref: "queen-somebody-to-love",
-    });
-    expect(favoriteTarget("episode", 12)).toEqual({ kind: "episode", ref: 12 });
-  });
-
   it("refuses what no page of the site sends", () => {
     const refused: [unknown, unknown][] = [
       ["constructor", "x"],

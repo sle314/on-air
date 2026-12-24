@@ -1,5 +1,5 @@
 import "server-only";
-import type { FavoriteKind, FavoriteTarget } from "@/marks/action-input";
+import type { FavoriteKind, FavoriteTarget } from "@/marks/favorite-target";
 import type { Queryable } from "@/marks/marks-database";
 
 /** Enough for anyone's favorites, and a limit on what a script could fill the table with. */
@@ -10,19 +10,21 @@ const EPISODE_REF = "e.source || ':' || e.external_id";
 const EPISODE_OF_REF = `e.kind = 'radio' and e.source = split_part(f.ref, ':', 1)
     and e.external_id = substr(f.ref, length(split_part(f.ref, ':', 1)) + 2)`;
 
+type SlugKind = Exclude<FavoriteKind, "episode">;
+const SLUG_KINDS: SlugKind[] = ["song", "artist", "show"];
+
+/** Every slug of a kind that names something on the site now. */
+const SLUGS_ON_SITE: Record<SlugKind, string> = {
+  song: "select slug from recording_slugs",
+  artist: "select slug from artists",
+  show: "select slug from series where kind = 'radio'",
+};
+
 /** A query for the ref to store for `$3`, when it names something on the site now. */
-function storedRefQuery(kind: FavoriteKind): string {
-  switch (kind) {
-    case "song":
-      return "select slug from recording_slugs where slug = $3";
-    case "artist":
-      return "select slug from artists where slug = $3";
-    case "show":
-      return "select slug from series where kind = 'radio' and slug = $3";
-    case "episode":
-      return `select ${EPISODE_REF} from events e where e.kind = 'radio' and e.id = $3`;
-  }
-}
+const storedRefQuery = (kind: FavoriteKind) =>
+  kind === "episode"
+    ? `select ${EPISODE_REF} from events e where e.kind = 'radio' and e.id = $3`
+    : `select slug from (${SLUGS_ON_SITE[kind]}) as on_site where slug = $3`;
 
 /** Matches the stored favorite of `$3`, even one whose thing has gone: a slug is its own ref,
  * an episode's id only names it while the episode is on the site. */
@@ -71,15 +73,13 @@ export async function isFavorite(
 }
 
 /** The visitor's favorites that name something on the site now, the newest first. One that
- * names nothing now is kept, so it comes back if its thing does. */
+ * names nothing now is kept, so it comes back if its thing returns at the same address. */
 export async function favoriteTargets(db: Queryable, person: string): Promise<FavoriteTarget[]> {
   const found = await db.query<{ kind: FavoriteKind; ref: string }>(
     `select f.kind, f.ref, f.favorited_at from favorites f
-     where f.person = $1 and (
-         (f.kind = 'song' and exists (select from recording_slugs r where r.slug = f.ref))
-         or (f.kind = 'artist' and exists (select from artists a where a.slug = f.ref))
-         or (f.kind = 'show'
-             and exists (select from series s where s.kind = 'radio' and s.slug = f.ref)))
+     where f.person = $1 and (${SLUG_KINDS.map(
+       (kind) => `(f.kind = '${kind}' and f.ref in (${SLUGS_ON_SITE[kind]}))`,
+     ).join(" or ")})
      union all
      select f.kind, e.id::text, f.favorited_at from favorites f
      join events e on ${EPISODE_OF_REF}

@@ -1,4 +1,5 @@
-import type { Page, Request } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { clickAndSave, isServerAction } from "./saves";
 import { section } from "./sections";
 import { signInAs } from "./sign-in";
 import { expect, test } from "./test";
@@ -6,20 +7,9 @@ import { expect, test } from "./test";
 const BAND = "/artists/the-sample-band";
 const CONCERT = "Apr 12, 2025, Sample Hall, Sampletown, Croatia";
 
-const isServerAction = (request: Request) =>
-  request.method() === "POST" && request.headers()["next-action"] !== undefined;
-
-/** Clicks and waits for the server to answer, as the button shows the change before it does. */
-async function pressAndSave(page: Page, name: string): Promise<void> {
-  // Disabled while the visitor's marks load, which is a server action too.
-  await expect(page.getByRole("button", { name, exact: true })).toBeEnabled();
-  // The page's favorites may still be loading too: wait, so the save's answer is the one heard.
-  await page.waitForLoadState("networkidle");
-  await Promise.all([
-    page.waitForResponse((response) => isServerAction(response.request())),
-    page.getByRole("button", { name, exact: true }).click(),
-  ]);
-}
+/** Presses a concert's mark and waits for the server to answer. */
+const pressAndSave = (page: Page, name: string) =>
+  clickAndSave(page, page.getByRole("button", { name, exact: true }));
 
 test("a visitor not signed in sees no marks on concert lists, and the lists ask nothing", async ({
   page,

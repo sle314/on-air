@@ -37,10 +37,8 @@ type Key =
 
 export type MyConcertsText = Translate<`myConcerts.${Key}`> & LiveText & DeleteAccountText;
 
-/** Where a visitor finds more concerts to mark: every concert of every band. */
-export const ADD_CONCERTS = LIVE_PATH;
-
 const YOURS_HEADING = "your-concerts";
+
 /** Where focus goes when the row that had it is unmarked away: the list, or the page once the
  * list is gone. */
 export const FOCUS_AFTER_UNMARK = [YOURS_HEADING, MINE_HEADING] as const;
@@ -107,7 +105,7 @@ export function myConcertsView({
   const { picked } = mine;
   const common = {
     deleteLabels: deleteAccountLabels(t),
-    add: { href: ADD_CONCERTS, text: t("myConcerts.add") },
+    add: { href: LIVE_PATH, text: t("myConcerts.add") },
     emptyText: t("myConcerts.empty"),
   };
   if (!picked) return { ...common, band: null };

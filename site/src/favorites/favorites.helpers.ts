@@ -1,4 +1,6 @@
-import { type FavoriteTarget, favoriteTarget } from "@/marks/action-input";
+import type { Translate } from "@/i18n/index";
+import { favoriteTarget } from "@/marks/action-input";
+import type { FavoriteTarget } from "@/marks/favorite-target";
 import { markButtonView } from "@/marks/mark-button.helpers";
 import type { MarkOutcome, MarkPhase, MarkState } from "@/marks/marked-store";
 
@@ -13,6 +15,21 @@ export function parseFavoriteKey(key: string): FavoriteTarget | null {
   const ref = key.slice(colon + 1);
   return favoriteTarget(kind, kind === "episode" && /^\d+$/.test(ref) ? Number(ref) : ref);
 }
+
+/** How a screen reader names a song's star: its title and credit. */
+export const songFavoriteName = (
+  song: { title: string; artist: string },
+  t: Translate<"favorites.songName">,
+) => t("favorites.songName", { title: song.title, artist: song.artist });
+
+/** How a screen reader names an episode's star: its show and air date, else its own title. */
+export const episodeFavoriteName = (
+  episode: { title: string; show: string | null | undefined; date: string },
+  t: Translate<"favorites.episodeName">,
+) =>
+  episode.show
+    ? t("favorites.episodeName", { show: episode.show, date: episode.date })
+    : episode.title;
 
 export type StarFailure = "failed" | "refused" | "signedOut";
 

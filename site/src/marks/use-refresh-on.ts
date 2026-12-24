@@ -21,7 +21,7 @@ export function useRefreshOn(store: SavedMarks, focusIds: readonly string[]) {
   // than the changes made so far, so any change in this tab redraws it once.
   const drawnAt = useRef(0);
   const refreshing = useRef(false);
-  // A pressed button may be disabled while it saves, which drops focus to the page itself.
+  // Kept from before the redraw: once a removed row's button is gone, focus is back on the page.
   const lastFocused = useRef<Element | null>(null);
   const [pending, startTransition] = useTransition();
 

@@ -1,24 +1,10 @@
-import type { Locator, Page, Request } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { clickAndSave, isServerAction } from "./saves";
 import { hydrated } from "./sections";
 import { signInAs } from "./sign-in";
 import { expect, test } from "./test";
 
 const BAND = "/artists/the-sample-band";
-
-const isServerAction = (request: Request) =>
-  request.method() === "POST" && request.headers()["next-action"] !== undefined;
-
-/** Clicks and waits for the server to answer, as the button shows the change before it does. */
-async function clickAndSave(page: Page, button: Locator): Promise<void> {
-  // Disabled while the visitor's marks load, which is a server action too.
-  await expect(button).toBeEnabled();
-  // The page's favorites may still be loading too: wait, so the save's answer is the one heard.
-  await page.waitForLoadState("networkidle");
-  await Promise.all([
-    page.waitForResponse((response) => isServerAction(response.request())),
-    button.click(),
-  ]);
-}
 
 async function openConcert(page: Page) {
   await page.goto(BAND);

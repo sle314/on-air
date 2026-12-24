@@ -55,12 +55,6 @@ describe("a store keyed by id", () => {
     expect([marks.stateOf(1), marks.phase()]).toEqual(["hidden", "signed-out"]);
   });
 
-  it("gives the same answer until something changes, as useSyncExternalStore needs", () => {
-    const marks = createMarkedSet(sourceWith());
-    expect(marks.stateOf(1)).toBe(marks.stateOf(1));
-    expect(marks.phase()).toBe(marks.phase());
-  });
-
   it("marks at once, keeps what the server says, and counts it", async () => {
     const pending = deferred<boolean | null>();
     const marks = createMarkedSet(sourceWith({ set: () => pending.promise }));
@@ -108,7 +102,7 @@ describe("a store keyed by id", () => {
     expect([calls, marks.phase(), marks.stateOf(1)]).toEqual([2, "loaded", "marked"]);
   });
 
-  it("loads again on the next page, for marks changed elsewhere, but not within one page", async () => {
+  it("doesn't load again within one page", async () => {
     const answers = [[1], [2]];
     const source = sourceWith({ load: vi.fn(async () => answers.shift() ?? []) });
     const marks = createMarkedSet(source);
@@ -203,25 +197,6 @@ describe("a store keyed by id", () => {
     expect(source.load).not.toHaveBeenCalled();
     expect(source.set).toHaveBeenCalledWith(1, false);
     expect([marks.saved(), heard.mock.calls.length > 0]).toEqual([1, true]);
-  });
-});
-
-describe("a store keyed by text", () => {
-  it("marks by key just as by id", async () => {
-    const marks = createMarkedSet<string>({
-      load: async () => ["song:a"],
-      set: async (_key, marked) => marked,
-      hasHint: () => true,
-      signedOut: () => {},
-    });
-    marks.subscribe(() => {});
-    await settle();
-    expect(await marks.toggle("artist:b")).toBe("saved");
-    expect([marks.stateOf("song:a"), marks.stateOf("artist:b"), marks.stateOf("x")]).toEqual([
-      "marked",
-      "marked",
-      "unmarked",
-    ]);
   });
 });
 

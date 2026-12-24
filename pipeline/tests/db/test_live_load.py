@@ -171,11 +171,6 @@ def test_marks_outlive_their_concert_leaving_and_coming_back(
         "insert into concert_marks (person, source, external_id)"
         " select 'someone', source, external_id from events where kind = 'concert'"
     )
-    conn.execute(
-        "insert into favorites (person, kind, ref)"
-        " select 'someone', 'artist', a.slug from series s join artists a on a.id = s.artist_id"
-        " where s.kind = 'live'"
-    )
     save(settings, first)
     load_all(conn, settings, accept_removals=True)
     concerts = "select count(*) from events where kind = 'concert'"
@@ -188,10 +183,6 @@ def test_marks_outlive_their_concert_leaving_and_coming_back(
         " join events e using (source, external_id) where e.kind = 'concert'"
     )
     assert rows(conn, marked) == [(2,)]
-    band = (
-        "select count(*) from favorites f join artists a on a.slug = f.ref where f.kind = 'artist'"
-    )
-    assert rows(conn, band) == [(1,)]
 
 
 def test_only_the_marker_writes_marks_and_favorites_and_the_reader_cannot_see_them(

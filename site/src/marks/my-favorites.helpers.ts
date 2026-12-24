@@ -1,7 +1,7 @@
 import type { ArtistSummary, SongWithPlays } from "@/db/sql";
 import type { EpisodeWithShow } from "@/episode/queries";
 import type { LiveSeries } from "@/live/queries";
-import type { FavoriteTarget } from "@/marks/action-input";
+import type { FavoriteTarget } from "@/marks/favorite-target";
 import type { ShowSummary } from "@/show/queries";
 
 /** What a visitor's favorites name, by kind, each in the order given. */

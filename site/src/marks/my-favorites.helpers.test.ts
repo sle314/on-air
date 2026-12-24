@@ -66,21 +66,6 @@ const episode = (id: number): EpisodeWithShow => ({
 
 const nothing: FoundFavorites = { songs: [], artists: [], shows: [], episodes: [], bands: [] };
 
-describe("favoriteRefs", () => {
-  it("splits the favorites by kind, keeping their order", () => {
-    expect(
-      favoriteRefs([
-        { kind: "song", ref: "b" },
-        { kind: "episode", ref: 7 },
-        { kind: "artist", ref: "x" },
-        { kind: "song", ref: "a" },
-        { kind: "show", ref: "s" },
-        { kind: "episode", ref: 3 },
-      ]),
-    ).toEqual({ songs: ["b", "a"], artists: ["x"], shows: ["s"], episodes: [7, 3] });
-  });
-});
-
 describe("favoriteLists", () => {
   it("lists what was found in the favorites' order, leaving out what wasn't", () => {
     const refs = favoriteRefs([

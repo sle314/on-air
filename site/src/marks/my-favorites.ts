@@ -14,7 +14,9 @@ import { airedSongsBySlugs } from "@/song/queries";
 export async function myFavorites(): Promise<FavoriteLists | null> {
   const signedIn = await signedInVisitor();
   if (!signedIn) return null;
-  const refs = favoriteRefs(await favoriteTargets(signedIn.db, signedIn.person));
+  const targets = await favoriteTargets(signedIn.db, signedIn.person);
+  if (targets.length === 0) return { songs: [], artists: [], shows: [], episodes: [] };
+  const refs = favoriteRefs(targets);
   const [songs, artists, shows, episodes, bands] = await Promise.all([
     airedSongsBySlugs(refs.songs),
     airedArtistsBySlugs(refs.artists),

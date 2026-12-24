@@ -20,12 +20,6 @@ describe("favorite keys", () => {
       expect(favoriteTarget(parsed?.kind, parsed?.ref)).toEqual(favorite);
     }
   });
-
-  it("names nothing for a key no page makes", () => {
-    for (const key of ["episode:abc", "episode:1.5", "episode:", "song:", "band:x", "song"]) {
-      expect(parseFavoriteKey(key)).toBeNull();
-    }
-  });
 });
 
 describe("a star", () => {

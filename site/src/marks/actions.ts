@@ -3,8 +3,9 @@
 import { headers } from "next/headers";
 import { siteAuth } from "@/account/auth";
 import { isEventId } from "@/marks/action-input";
-import { deleteVisitorData, markConcert, markedEventIds, unmarkConcert } from "@/marks/marks";
+import { markConcert, markedEventIds, unmarkConcert } from "@/marks/marks";
 import { signedInVisitor } from "@/marks/signed-in-visitor";
+import { deleteVisitorData } from "@/marks/visitor-data";
 
 /** The concerts the signed-in visitor marked; null when no one is signed in. */
 export async function markedConcerts(): Promise<number[] | null> {

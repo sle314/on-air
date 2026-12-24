@@ -1,6 +1,6 @@
 import pg from "pg";
 import { afterAll, afterEach, describe, expect, it } from "vitest";
-import type { FavoriteTarget } from "@/marks/action-input";
+import type { FavoriteTarget } from "@/marks/favorite-target";
 import {
   addFavorite,
   favoriteTargets,
@@ -8,7 +8,8 @@ import {
   MOST_FAVORITES,
   removeFavorite,
 } from "@/marks/favorites";
-import { deleteVisitorData, isMarked, markConcert } from "@/marks/marks";
+import { isMarked, markConcert } from "@/marks/marks";
+import { deleteVisitorData } from "@/marks/visitor-data";
 import { databaseUrl, marksUrl, query, skipWithoutDatabase, testAdminUrl } from "@/testing/db";
 
 /** One thing of each kind from the sample data. */
@@ -51,8 +52,7 @@ async function firstEvent(kind: string): Promise<{ id: number; ref: string }> {
 
 describe.skipIf(skipWithoutDatabase)("favorites", () => {
   const db = new pg.Pool({ connectionString: marksUrl ?? "" });
-  // Names unlike the marks test's: the files run at once on one database, and its account
-  // delete removes favorites too.
+  // Names unlike the marks test's: the files run at once on one database.
   afterEach(async () => {
     const fans = "person in ('a fan', 'another fan', 'busy fan')";
     await query(testAdminUrl(), `delete from favorites where ${fans}`);
@@ -86,6 +86,7 @@ describe.skipIf(skipWithoutDatabase)("favorites", () => {
     const concert = await firstEvent("concert");
     const refused: FavoriteTarget[] = [
       { kind: "song", ref: "no-such-song" },
+      { kind: "artist", ref: "no-such-artist" },
       { kind: "show", ref: "no-such-show" },
       { kind: "show", ref: band.slug },
       { kind: "episode", ref: 2_000_000_000 },
@@ -112,11 +113,18 @@ describe.skipIf(skipWithoutDatabase)("favorites", () => {
 
   it("lists the favorites that name something, the newest first, keeping the rest", async () => {
     const all = await oneOfEach();
-    for (const favorite of all) await addFavorite(db, "a fan", favorite);
+    for (const favorite of all) {
+      await addFavorite(db, "a fan", favorite);
+      await addFavorite(db, "another fan", favorite);
+    }
+    const [newest, ...older] = all;
+    if (!newest) throw new Error("the sample needs one of each");
+    await removeFavorite(db, "another fan", newest);
     await query(
       testAdminUrl(),
       `update favorites set favorited_at = now() - (case kind when 'song' then 1 when 'artist' then 2
-         when 'show' then 3 else 4 end) * interval '1 minute' where person = 'a fan'`,
+         when 'show' then 3 else 4 end) * interval '1 minute'
+       where person in ('a fan', 'another fan')`,
     );
     const concert = await firstEvent("concert");
     await query(
@@ -126,6 +134,7 @@ describe.skipIf(skipWithoutDatabase)("favorites", () => {
       [concert.ref],
     );
     expect(await favoriteTargets(db, "a fan")).toEqual(all);
+    expect(await favoriteTargets(db, "another fan")).toEqual(older);
     // One whose thing has gone stays, and can still be dropped.
     const gone = { kind: "artist", ref: "gone-artist" } as const;
     expect(await isFavorite(db, "a fan", gone)).toBe(true);
@@ -140,9 +149,11 @@ describe.skipIf(skipWithoutDatabase)("favorites", () => {
     await addFavorite(db, "a fan", song);
     await addFavorite(db, "another fan", song);
     expect(await markConcert(db, "a fan", concert.id)).toBe(true);
+    expect(await markConcert(db, "another fan", concert.id)).toBe(true);
     await deleteVisitorData(db, "a fan");
     expect(await isFavorite(db, "a fan", song)).toBe(false);
     expect(await isMarked(db, "a fan", concert.id)).toBe(false);
     expect(await isFavorite(db, "another fan", song)).toBe(true);
+    expect(await isMarked(db, "another fan", concert.id)).toBe(true);
   });
 });

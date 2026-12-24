@@ -1,7 +1,7 @@
 import { favoriteStarView } from "@/favorites/favorites.helpers";
 import { markedFavorites } from "@/favorites/marked-favorites";
 import { useFavoriteToggle } from "@/favorites/use-favorite-toggle";
-import type { FavoriteTarget } from "@/marks/action-input";
+import type { FavoriteTarget } from "@/marks/favorite-target";
 import { useLoadError } from "@/marks/use-load-error";
 
 export function useFavoriteStar(favorite: FavoriteTarget) {
