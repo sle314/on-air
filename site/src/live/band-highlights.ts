@@ -77,6 +77,35 @@ function counted(recordings: string[], songs: Map<string, SongStat>): SongCount[
 const songsByRecording = (songs: SongStat[]) =>
   new Map(songs.map((song) => [song.recording, song]));
 
+/** The likeliest setlist: as many songs as the middle setlist holds, those played at the most
+ * concerts, each placed where it usually came in its setlists. */
+export function typicalSet(setlists: Setlist[], songs: SongStat[]): SongCount[] {
+  const known = songsByRecording(songs);
+  const lengths = setlists.map((setlist) => setlist.length).toSorted((a, b) => a - b);
+  const length = lengths[Math.floor(lengths.length / 2)] ?? 0;
+  const counts = new Map<string, number>();
+  const places = new Map<string, number>();
+  for (const setlist of setlists) {
+    const last = Math.max(setlist.length - 1, 1);
+    const seen = new Set<string>();
+    setlist.forEach((play, index) => {
+      if (seen.has(play.recording)) return;
+      seen.add(play.recording);
+      counts.set(play.recording, (counts.get(play.recording) ?? 0) + 1);
+      places.set(play.recording, (places.get(play.recording) ?? 0) + index / last);
+    });
+  }
+  const usualPlace = ({ song, count }: SongCount) => (places.get(song.recording) ?? 0) / count;
+  return [...counts]
+    .flatMap(([recording, count]) => {
+      const song = known.get(recording);
+      return song ? [{ song, count }] : [];
+    })
+    .toSorted(byCount)
+    .slice(0, length)
+    .toSorted((a, b) => usualPlace(a) - usualPlace(b) || byCount(a, b));
+}
+
 /** Songs by how many concerts they opened. */
 export function openers(setlists: Setlist[], songs: SongStat[]): SongCount[] {
   return counted(

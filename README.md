@@ -345,7 +345,8 @@ Besides a page for each show, episode, song and artist, the site has:
   covers marked, each opening to the concerts it was played at) and, when the radio played it
   too, On the radio (`/artists/<slug>/radio`: each show it aired on, opening to its songs and
   their episodes). Highlights (`/artists/<slug>/highlights`) has the band's figures at a
-  glance, concerts and new songs per year, the countries it played, its openers, closers,
+  glance, concerts and new songs per year, the countries it played, its typical set (as many
+  songs as the middle setlist holds, the most played, in their usual order), openers, closers,
   main set closers and encores, debuts, rarities, the songs back after the longest wait,
   covers, longest setlists, cities and the venues it returned to. The Concerts and Songs tabs, and Highlights below, keep to one tour when
   one is picked (`tour` in the address, kept through sorting, paging and the rows opened).

@@ -20,6 +20,7 @@ import {
   rarities,
   type SongCount,
   setlistsOf,
+  typicalSet,
   venueOf,
   type YearCount,
 } from "@/live/band-highlights";
@@ -51,6 +52,8 @@ type Key =
   | "yearDebuts"
   | "debutsPerYear"
   | "debutsPerYearNote"
+  | "typical"
+  | "typicalNote"
   | "openers"
   | "openersNote"
   | "closers"
@@ -151,6 +154,12 @@ export function bandHighlightsView({
   const countries = places(concerts, countryOf);
   const placed = countries.reduce((sum, place) => sum + place.concerts, 0);
   const lists: BandList[] = [
+    {
+      key: "typical",
+      title: t("bandHighlights.typical"),
+      note: t("bandHighlights.typicalNote"),
+      entries: countedEntries(typicalSet(setlists, songs), known),
+    },
     {
       key: "openers",
       title: t("bandHighlights.openers"),

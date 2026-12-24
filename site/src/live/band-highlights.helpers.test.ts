@@ -98,6 +98,7 @@ describe("bandHighlightsView", () => {
     expect(view.lists.find((list) => list.key === "covers")?.entries[0]?.detail).toBe("Someone");
     // No encores, no gaps and no venue played twice.
     expect(view.lists.map((list) => list.key)).toEqual([
+      "typical",
       "openers",
       "closers",
       "debuts",

@@ -14,6 +14,7 @@ import {
   places,
   rarities,
   setlistsOf,
+  typicalSet,
   venueOf,
 } from "@/live/band-highlights";
 import type { ConcertSummary, SetlistPlay } from "@/live/queries";
@@ -96,6 +97,17 @@ describe("band highlights", () => {
       ["c", 2],
       ["e", 1],
     ]);
+  });
+
+  it("builds the typical set: the middle setlist's length of the most played, in usual order", () => {
+    // Setlists of 3, 3, 2 and 4 songs: three songs. C, at two concerts, beats D and E at one,
+    // and comes last; A usually opens.
+    expect(counts(typicalSet(setlists, songs))).toEqual([
+      ["a", 4],
+      ["b", 4],
+      ["c", 2],
+    ]);
+    expect(typicalSet([], songs)).toEqual([]);
   });
 
   it("gives each song's first play, the latest first, and how many came each year", () => {
