@@ -1,6 +1,7 @@
 import type { FavoriteTarget } from "@/marks/favorite-target";
 
-const LONGEST_SLUG = 200;
+// Slugs have no set length: far above any real one, only to keep a script from sending a novel.
+const LONGEST_SLUG = 1000;
 
 // Server actions take whatever a request sends, whatever their types say, so these check
 // values of any type.

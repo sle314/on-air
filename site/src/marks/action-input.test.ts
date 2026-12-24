@@ -8,7 +8,7 @@ describe("favoriteTarget", () => {
       ["toString", "x"],
       ["song", 12],
       ["song", ""],
-      ["artist", "x".repeat(201)],
+      ["artist", "x".repeat(1001)],
       ["episode", "12"],
       ["episode", 1.5],
       ["episode", -1],
