@@ -47,8 +47,9 @@ export interface ListRow {
   /** A concert a signed-in visitor can mark: its event id and how a screen reader names it.
    * `unmark` only on the visitor's own list, which is never cached. */
   concert?: { id: number; name: string; unmark?: true };
-  /** What a signed-in visitor can star, and how a screen reader names it. */
-  favorite?: FavoriteTarget & { name: string };
+  /** What a signed-in visitor can star, and how a screen reader names it. `remove` only on
+   * the visitor's own list, which is never cached. */
+  favorite?: FavoriteTarget & { name: string; remove?: true };
 }
 
 export type RowMessage =

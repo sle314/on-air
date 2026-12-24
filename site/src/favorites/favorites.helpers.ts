@@ -15,6 +15,14 @@ export function parseFavoriteKey(key: string): FavoriteTarget | null {
 
 export type StarFailure = "failed" | "refused" | "signedOut";
 
+export type RemoveFailure = "failed" | "removeSignedOut";
+
+/** What Remove says when a removal didn't go through, as a `favorites` message. */
+export function removeError(outcome: MarkOutcome): RemoveFailure | null {
+  if (outcome === "saved") return null;
+  return outcome === "signed-out" ? "removeSignedOut" : "failed";
+}
+
 /** What the star says when a change didn't go through, as a `favorites` message: refused when
  * the server kept nothing, as at the most favorites one may keep. */
 export function starError(outcome: MarkOutcome): StarFailure | null {

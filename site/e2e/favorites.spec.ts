@@ -125,3 +125,40 @@ test("on a phone, the stars of an opened row's rows stay on screen", async ({ pa
     expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(375);
   }
 });
+
+test("a visitor signs in to find what they starred on Favorites, and removes it there", async ({
+  page,
+  context,
+}) => {
+  const { song, artist } = await pagesWithStars(page);
+  await page.goto("/me/favorites");
+  await expect(page.getByText("Sign in to see your favorites.")).toBeVisible();
+  await signInAs(context);
+  await page.goto("/me/favorites");
+  await expect(page.getByText("You haven't starred anything yet.")).toBeVisible();
+
+  for (const path of [song, artist]) {
+    await page.goto(path);
+    const star = page.locator("[data-favorite-star]");
+    await expect(star).toBeEnabled();
+    await Promise.all([
+      page.waitForResponse((response) => isServerAction(response.request())),
+      star.click(),
+    ]);
+    await expect(star).toHaveAttribute("aria-pressed", "true");
+  }
+
+  await page.getByRole("link", { name: "Mine", exact: true }).click();
+  await page.getByRole("link", { name: "Favorites", exact: true }).click();
+  const songs = page.getByRole("region", { name: "Songs" });
+  const artists = page.getByRole("region", { name: "Artists" });
+  await expect(songs.getByRole("link", { name: "Texas Sun" })).toBeVisible();
+  await expect(artists.getByRole("link", { name: "Leon Bridges" })).toBeVisible();
+
+  await songs.getByRole("button", { name: /^Remove Texas Sun/ }).click();
+  await expect(songs).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Artists" })).toBeFocused();
+  await page.reload();
+  await expect(page.getByRole("region", { name: "Songs" })).toHaveCount(0);
+  await expect(artists.getByRole("link", { name: "Leon Bridges" })).toBeVisible();
+});

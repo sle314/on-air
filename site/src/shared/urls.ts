@@ -7,6 +7,7 @@ function ref(id: number, slug: string): string {
   return slug ? `${id}-${slug}` : String(id);
 }
 
+export const LIVE_PATH = "/live";
 export const showPath = (slug: string) => `/shows/${encodeURIComponent(slug)}`;
 type ShowSection = "songs" | "artists" | "episodes";
 export const showSectionPath = (slug: string, section: ShowSection) =>

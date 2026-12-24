@@ -41,7 +41,7 @@ export function ListIntro({ children }: { children: string }) {
 }
 
 /** Stands in for a list with nothing to show, saying why. */
-export function ListNote({ children }: { children: string }) {
+export function ListNote({ children }: { children: ReactNode }) {
   return <ListNoteText>{children}</ListNoteText>;
 }
 

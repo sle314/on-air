@@ -1,0 +1,26 @@
+import "server-only";
+import { airedArtistsBySlugs } from "@/artist/queries";
+import { episodesByIds } from "@/episode/queries";
+import { liveSeriesList } from "@/live/queries";
+import { favoriteTargets } from "@/marks/favorites";
+import { type FavoriteLists, favoriteLists, favoriteRefs } from "@/marks/my-favorites.helpers";
+import { signedInVisitor } from "@/marks/signed-in-visitor";
+import { showsBySlugs } from "@/show/queries";
+import { airedSongsBySlugs } from "@/song/queries";
+
+/** The signed-in visitor's favorites that name something on the site, by kind, the newest
+ * first; or null when no one is signed in. Only the favorites are the visitor's; the rest is
+ * the site's data. */
+export async function myFavorites(): Promise<FavoriteLists | null> {
+  const signedIn = await signedInVisitor();
+  if (!signedIn) return null;
+  const refs = favoriteRefs(await favoriteTargets(signedIn.db, signedIn.person));
+  const [songs, artists, shows, episodes, bands] = await Promise.all([
+    airedSongsBySlugs(refs.songs),
+    airedArtistsBySlugs(refs.artists),
+    showsBySlugs(refs.shows),
+    episodesByIds(refs.episodes),
+    liveSeriesList(),
+  ]);
+  return favoriteLists(refs, { songs, artists, shows, episodes, bands });
+}

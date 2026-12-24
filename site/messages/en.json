@@ -293,12 +293,7 @@
     "bandOption": "{band} ({count, number})",
     "noSetlists": "No setlist is known for your concerts of {band}.",
     "add": "Add concerts you went to",
-    "concertCount": "{count, plural, one {# concert} other {# concerts}}",
-    "delete": "Delete my account",
-    "deleteWarning": "This deletes every concert you marked and every favorite, for good, and signs you out here. Sign out on your other devices too.",
-    "deleteConfirm": "Delete everything",
-    "deleteCancel": "Keep it",
-    "deleteFailed": "Nothing was deleted. Try again, and if it fails again, sign out and back in first."
+    "concertCount": "{count, plural, one {# concert} other {# concerts}}"
   },
   "marks": {
     "mark": "I was there",
@@ -319,7 +314,18 @@
     "refused": "It couldn't be kept as a favorite.",
     "signedOut": "You were signed out, so it wasn't saved. Sign in again to keep favorites.",
     "loadFailed": "Your favorites couldn't be loaded, so no star shows here. Reload the page to try again.",
-    "listLoadFailed": "Your favorites couldn't be loaded, so no row here shows a star. Reload the page to try again."
+    "listLoadFailed": "Your favorites couldn't be loaded, so no row here shows a star. Reload the page to try again.",
+    "title": "Favorites",
+    "intro": "What you starred, the newest first.",
+    "signIn": "Sign in to see your favorites.",
+    "empty": "You haven't starred anything yet. Star songs, artists, shows and episodes on <radio>Radio</radio>, or bands on <live>Live</live>.",
+    "songs": "Songs",
+    "artists": "Artists",
+    "shows": "Radio shows",
+    "episodes": "Episodes",
+    "remove": "Remove",
+    "removeRow": "Remove {name} from favorites",
+    "removeSignedOut": "You were signed out, so it wasn't removed. Sign in again to remove it."
   },
   "account": {
     "signIn": "Sign in",
@@ -328,7 +334,19 @@
   },
   "mine": {
     "title": "Mine",
-    "intro": "Only you see these pages."
+    "intro": "Only you see these pages.",
+    "tabs": {
+      "label": "Your pages",
+      "concerts": "My concerts",
+      "favorites": "Favorites"
+    }
+  },
+  "deleteAccount": {
+    "delete": "Delete my account",
+    "warning": "This deletes every concert you marked and every favorite, for good, and signs you out here. Sign out on your other devices too.",
+    "confirm": "Delete everything",
+    "cancel": "Keep it",
+    "failed": "Nothing was deleted. Try again, and if it fails again, sign out and back in first."
   },
   "nav": {
     "label": "Main",

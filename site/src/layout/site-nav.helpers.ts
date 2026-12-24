@@ -1,10 +1,10 @@
-import { decoded } from "@/shared/urls";
+import { decoded, LIVE_PATH } from "@/shared/urls";
 import { statsHref } from "@/stats/stats-query";
 
 const LINKS = [
   { href: "/", key: "shows" },
   { href: "/stats", key: "stats" },
-  { href: "/live", key: "live" },
+  { href: LIVE_PATH, key: "live" },
   { href: "/incomplete", key: "incomplete" },
 ] as const;
 

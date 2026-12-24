@@ -1,16 +1,28 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { RowStarButton, RowStarError, RowStarIcon } from "@/favorites/row-favorite.style";
-import { useRowFavorite } from "@/favorites/use-row-favorite";
+import {
+  RowFavoriteError,
+  RowRemoveButton,
+  RowRemoveIcon,
+  RowRemoveText,
+  RowStarButton,
+  RowStarIcon,
+} from "@/favorites/row-favorite.style";
+import { useRowRemove, useRowStar } from "@/favorites/use-row-favorite";
 import type { ListRow } from "@/list/rows";
 
 type Favorite = NonNullable<ListRow["favorite"]>;
 
-/** A row's star for a signed-in visitor; nothing for anyone else. */
+/** A row's star for a signed-in visitor, or "Remove" on their own list; nothing for anyone
+ * else. */
 export function RowFavorite({ favorite }: { favorite: Favorite }) {
+  return favorite.remove ? <RowRemove favorite={favorite} /> : <RowStar favorite={favorite} />;
+}
+
+function RowStar({ favorite }: { favorite: Favorite }) {
   const t = useTranslations("favorites");
-  const star = useRowFavorite(favorite);
+  const star = useRowStar(favorite);
   return (
     <>
       {star.shown && (
@@ -23,7 +35,21 @@ export function RowFavorite({ favorite }: { favorite: Favorite }) {
           <RowStarIcon filled={star.pressed} />
         </RowStarButton>
       )}
-      {star.error && <RowStarError>{t(star.error)}</RowStarError>}
+      {star.error && <RowFavoriteError>{t(star.error)}</RowFavoriteError>}
+    </>
+  );
+}
+
+function RowRemove({ favorite }: { favorite: Favorite }) {
+  const t = useTranslations("favorites");
+  const { busy, error, remove } = useRowRemove(favorite);
+  return (
+    <>
+      <RowRemoveButton label={t("removeRow", { name: favorite.name })} busy={busy} onClick={remove}>
+        <RowRemoveIcon />
+        <RowRemoveText>{t("remove")}</RowRemoveText>
+      </RowRemoveButton>
+      {error && <RowFavoriteError>{t(error)}</RowFavoriteError>}
     </>
   );
 }

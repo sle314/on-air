@@ -24,7 +24,7 @@ export function ListPageIntro({ children }: { children: string }) {
   return <p className="max-w-prose text-muted-foreground">{children}</p>;
 }
 
-export function ListNoteText({ children }: { children: string }) {
+export function ListNoteText({ children }: { children: ReactNode }) {
   return <p className="text-muted-foreground">{children}</p>;
 }
 

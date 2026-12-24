@@ -89,12 +89,15 @@ describe("childLimit", () => {
 });
 
 describe("drillListView's favorites", () => {
-  it("watches the visitor's favorites only when a row can be starred", () => {
+  it("watches the visitor's favorites only when a row can be starred, not on their own list", () => {
     const starred: ListRow = { ...row("s"), favorite: { kind: "song", ref: "s", name: "s" } };
-    expect([[row("a")], [row("a"), starred]].map((rows) => view(rows).loadsFavorites)).toEqual([
-      false,
-      true,
-    ]);
+    const removable: ListRow = {
+      ...starred,
+      favorite: { kind: "song", ref: "s", name: "s", remove: true },
+    };
+    expect(
+      [[row("a")], [row("a"), starred], [removable]].map((rows) => view(rows).loadsFavorites),
+    ).toEqual([false, true, false]);
   });
 });
 

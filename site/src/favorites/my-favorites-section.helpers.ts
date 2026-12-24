@@ -1,0 +1,63 @@
+import { MINE_HEADING } from "@/account/mine.helpers";
+import type { Translate } from "@/i18n/index";
+import {
+  artistRow,
+  episodeRow,
+  type ListRow,
+  type RowMessage,
+  showRow,
+  songRow,
+} from "@/list/rows";
+import { bandRow } from "@/live/live-index-page.helpers";
+import type { LiveText } from "@/live/live-page.helpers";
+import { type DeleteAccountText, deleteAccountLabels } from "@/marks/delete-account.helpers";
+import type { FavoriteArtist, FavoriteLists } from "@/marks/my-favorites.helpers";
+import { LIVE_PATH } from "@/shared/urls";
+
+const SECTIONS = ["songs", "artists", "shows", "episodes"] as const;
+type Section = (typeof SECTIONS)[number];
+
+export type MyFavoritesText = Translate<`favorites.${Section}`> &
+  Translate<RowMessage> &
+  LiveText &
+  DeleteAccountText;
+
+/** Where an empty list sends the visitor to find something to star. */
+export const FIND_FAVORITES = { radio: "/", live: LIVE_PATH } as const;
+
+const headingId = (section: Section) => `favorites-${section}`;
+
+/** Where focus goes when the row that had it is removed: the first list still there, else
+ * the page. */
+export const FOCUS_AFTER_REMOVE = [...SECTIONS.map(headingId), MINE_HEADING];
+
+const withRemove = (row: ListRow): ListRow =>
+  row.favorite ? { ...row, favorite: { ...row.favorite, remove: true } } : row;
+
+function artistOrBandRow(favorite: FavoriteArtist, t: MyFavoritesText): ListRow {
+  return favorite.kind === "artist" ? artistRow(favorite.artist, t) : bandRow(favorite.band, t);
+}
+
+function rowsOf(lists: FavoriteLists, section: Section, t: MyFavoritesText): ListRow[] {
+  switch (section) {
+    case "songs":
+      return lists.songs.map((song) => songRow(song, t));
+    case "artists":
+      return lists.artists.map((artist) => artistOrBandRow(artist, t));
+    case "shows":
+      return lists.shows.map((show) => showRow(show, t));
+    case "episodes":
+      return lists.episodes.map((episode) => episodeRow(episode, t));
+  }
+}
+
+/** The visitor's favorites as one list per kind that has any, each row with "Remove". */
+export function myFavoritesView(lists: FavoriteLists, t: MyFavoritesText) {
+  const sections = SECTIONS.flatMap((section) => {
+    const rows = rowsOf(lists, section, t).map(withRemove);
+    return rows.length > 0
+      ? [{ key: section, headingId: headingId(section), title: t(`favorites.${section}`), rows }]
+      : [];
+  });
+  return { sections, empty: sections.length === 0, deleteLabels: deleteAccountLabels(t) };
+}

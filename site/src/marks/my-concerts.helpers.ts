@@ -9,8 +9,9 @@ import type { BandEntry, BandList } from "@/live/band-highlights.helpers";
 import { BAND_PARAM } from "@/live/live-index-page.helpers";
 import { concertRow, type LiveText } from "@/live/live-page.helpers";
 import type { BandConcert, LiveSeries } from "@/live/queries";
+import { type DeleteAccountText, deleteAccountLabels } from "@/marks/delete-account.helpers";
 import type { MyConcerts, SeenBand } from "@/marks/my-concerts";
-import { artistPath, bandSongPath } from "@/shared/urls";
+import { artistPath, bandSongPath, LIVE_PATH } from "@/shared/urls";
 import type { Figure } from "@/stats/highlight-layout.helpers";
 import type { SongStat } from "@/stats/queries";
 
@@ -30,19 +31,14 @@ type Key =
   | "add"
   | "concertCount"
   | "empty"
-  | "delete"
-  | "deleteWarning"
-  | "deleteConfirm"
-  | "deleteCancel"
-  | "deleteFailed"
   | "bandLabel"
   | "bandOption"
   | "noSetlists";
 
-export type MyConcertsText = Translate<`myConcerts.${Key}`> & LiveText;
+export type MyConcertsText = Translate<`myConcerts.${Key}`> & LiveText & DeleteAccountText;
 
 /** Where a visitor finds more concerts to mark: every concert of every band. */
-export const ADD_CONCERTS = "/live";
+export const ADD_CONCERTS = LIVE_PATH;
 
 const YOURS_HEADING = "your-concerts";
 /** Where focus goes when the row that had it is unmarked away: the list, or the page once the
@@ -50,24 +46,6 @@ const YOURS_HEADING = "your-concerts";
 export const FOCUS_AFTER_UNMARK = [YOURS_HEADING, MINE_HEADING] as const;
 // More than a screenful of concerts waits for "Show all".
 const YOURS_SHOWN = 20;
-
-export interface DeleteAccountLabels {
-  delete: string;
-  warning: string;
-  confirm: string;
-  cancel: string;
-  failed: string;
-}
-
-export function deleteAccountLabels(t: MyConcertsText): DeleteAccountLabels {
-  return {
-    delete: t("myConcerts.delete"),
-    warning: t("myConcerts.deleteWarning"),
-    confirm: t("myConcerts.deleteConfirm"),
-    cancel: t("myConcerts.deleteCancel"),
-    failed: t("myConcerts.deleteFailed"),
-  };
-}
 
 export interface MarkedBand {
   band: LiveSeries;

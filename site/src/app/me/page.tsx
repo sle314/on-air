@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { MyConcertsLoading } from "@/marks/my-concerts-loading";
-import { MyConcertsPageBody } from "@/marks/my-concerts-page.style";
 import { MyConcertsSection } from "@/marks/my-concerts-section";
 import { ListIntro } from "@/shared/list-page";
 import type { SearchParams } from "@/shared/urls";
@@ -20,11 +19,11 @@ export default async function MyConcertsPage({
 }) {
   const t = await getTranslations("myConcerts");
   return (
-    <MyConcertsPageBody>
+    <>
       <ListIntro>{t("intro")}</ListIntro>
       <Suspense fallback={<MyConcertsLoading />}>
         <MyConcertsSection searchParams={searchParams} />
       </Suspense>
-    </MyConcertsPageBody>
+    </>
   );
 }

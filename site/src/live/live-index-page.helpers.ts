@@ -11,7 +11,7 @@ import {
 import { concertRow, type LiveText, liveFacts, spoken } from "@/live/live-page.helpers";
 import type { BandConcert, LiveSeries } from "@/live/queries";
 import type { DateRange } from "@/shared/date-range";
-import { artistPath, plainId } from "@/shared/urls";
+import { artistPath, LIVE_PATH, plainId } from "@/shared/urls";
 import type { Carried } from "@/show/show-table.helpers";
 
 /** The address parameter keeping the Live page's concerts to one band, by its series id. */
@@ -75,7 +75,7 @@ export function liveIndexPageView({
             ]
           : [],
       toggle: setlistToggle(totals(bands), t),
-      base: "/live",
+      base: LIVE_PATH,
       carry: [BAND_PARAM, SETLIST_PARAM],
       bandOf: (carried: Carried) => pickedBand(carried, bands),
       narrow: (rows: BandConcert[], range: DateRange, carried: Carried) =>

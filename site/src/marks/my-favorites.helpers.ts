@@ -44,11 +44,14 @@ export interface FoundFavorites {
   bands: LiveSeries[];
 }
 
+/** A favorited artist: as aired on the radio, else as its band, which only its concerts
+ * give a row. */
+export type FavoriteArtist =
+  { kind: "artist"; artist: ArtistSummary } | { kind: "band"; band: LiveSeries };
+
 export interface FavoriteLists {
   songs: SongWithPlays[];
-  artists: ArtistSummary[];
-  /** Favorited artists never aired on the radio, which only their concerts give a row. */
-  bands: LiveSeries[];
+  artists: FavoriteArtist[];
   shows: ShowSummary[];
   episodes: EpisodeWithShow[];
 }
@@ -69,17 +72,20 @@ function inOrderOf<K, T>(keys: readonly K[], items: readonly T[], keyOf: (item: 
 /** Each kind of favorite, newest first. An artist lists once: as an artist when it aired on
  * the radio, else as its band. */
 export function favoriteLists(refs: FavoriteRefs, found: FoundFavorites): FavoriteLists {
-  const aired = new Set(found.artists.map((artist) => artist.slug));
+  const aired = new Map(found.artists.map((artist) => [artist.slug, artist]));
+  const bands = new Map<string, LiveSeries>();
   // An artist with two series lists the lowest id's, as its page shows.
-  const firstBands = found.bands.toSorted((a, b) => a.id - b.id);
+  for (const band of found.bands.toSorted((a, b) => a.id - b.id)) {
+    if (!bands.has(band.artistSlug)) bands.set(band.artistSlug, band);
+  }
   return {
     songs: inOrderOf(refs.songs, found.songs, (song) => song.slug),
-    artists: inOrderOf(refs.artists, found.artists, (artist) => artist.slug),
-    bands: inOrderOf(
-      refs.artists.filter((slug) => !aired.has(slug)),
-      firstBands,
-      (band) => band.artistSlug,
-    ),
+    artists: refs.artists.flatMap((slug): FavoriteArtist[] => {
+      const artist = aired.get(slug);
+      if (artist) return [{ kind: "artist", artist }];
+      const band = bands.get(slug);
+      return band ? [{ kind: "band", band }] : [];
+    }),
     shows: inOrderOf(refs.shows, found.shows, (show) => show.slug),
     episodes: inOrderOf(refs.episodes, found.episodes, (episode) => episode.id),
   };

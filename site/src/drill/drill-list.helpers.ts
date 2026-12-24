@@ -37,7 +37,7 @@ export function drillListView({
     total: rows.length,
     // Only these rows load the visitor's marks or favorites, so only they can fail to.
     loadsMarks: rows.some((row) => row.concert && !row.concert.unmark),
-    loadsFavorites: rows.some((row) => row.favorite),
+    loadsFavorites: rows.some((row) => row.favorite && !row.favorite.remove),
   };
 }
 

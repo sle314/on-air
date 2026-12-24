@@ -1,5 +1,6 @@
 "use client";
 
+import type { DeleteAccountLabels } from "@/marks/delete-account.helpers";
 import {
   DeleteBox,
   DeleteButton,
@@ -7,7 +8,6 @@ import {
   DeleteWarning,
   KeepButton,
 } from "@/marks/delete-account.style";
-import type { DeleteAccountLabels } from "@/marks/my-concerts.helpers";
 import { useDeleteAccount } from "@/marks/use-delete-account";
 
 /** Deletes the account and every mark, once asked twice. */

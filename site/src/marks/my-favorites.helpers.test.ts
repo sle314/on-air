@@ -102,7 +102,7 @@ describe("favoriteLists", () => {
     expect(lists.episodes.map((found) => found.id)).toEqual([9, 2]);
   });
 
-  it("lists an artist that aired once as an artist, and one that only played live as its band", () => {
+  it("lists each artist once in the order favorited: as an artist if it aired, else as its band", () => {
     const refs = favoriteRefs([
       { kind: "artist", ref: "the-sample-band" },
       { kind: "artist", ref: "nick-cave-the-bad-seeds" },
@@ -118,7 +118,9 @@ describe("favoriteLists", () => {
         band(3, "other"),
       ],
     });
-    expect(lists.artists.map((found) => found.slug)).toEqual(["nick-cave-the-bad-seeds"]);
-    expect(lists.bands.map((found) => found.id)).toEqual([2]);
+    expect(lists.artists).toEqual([
+      { kind: "band", band: band(2, "the-sample-band") },
+      { kind: "artist", artist: artist("nick-cave-the-bad-seeds") },
+    ]);
   });
 });
