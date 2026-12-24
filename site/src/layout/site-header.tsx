@@ -1,4 +1,6 @@
 import { getTranslations } from "next-intl/server";
+import { AccountMenu } from "@/account/account-menu";
+import { signInOn } from "@/account/sign-in-settings";
 import { siteHeaderView } from "@/layout/site-header.helpers";
 import { HomeLink, SiteHeaderBar, SiteHeaderRow, SiteMark } from "@/layout/site-header.style";
 import { SiteNav } from "@/layout/site-nav";
@@ -7,7 +9,7 @@ import { SearchBox } from "@/search/search-box";
 
 export async function SiteHeader() {
   const t = await getTranslations();
-  const view = siteHeaderView(t);
+  const view = siteHeaderView(t, signInOn());
   return (
     <SiteHeaderBar>
       <SiteHeaderRow>
@@ -18,6 +20,7 @@ export async function SiteHeader() {
         <SiteNav label={t("nav.label")} labels={view.navLabels} />
         <SearchBox label={t("search.label")} searching={t("search.searching")} />
         <ThemeToggle labels={view.themeLabels} toggleLabels={view.toggleLabels} />
+        {view.accountLabels ? <AccountMenu labels={view.accountLabels} /> : null}
       </SiteHeaderRow>
     </SiteHeaderBar>
   );

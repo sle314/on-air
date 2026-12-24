@@ -7,7 +7,9 @@ const DATABASE_TESTS = "src/**/*.db.test.ts";
 const path = (relative: string) => fileURLToPath(new URL(relative, import.meta.url));
 
 export default defineConfig({
-  resolve: { alias: { "@": path("./src") } },
+  resolve: {
+    alias: { "@": path("./src"), "server-only": path("./src/testing/server-only.ts") },
+  },
   test: {
     projects: [
       {
@@ -20,7 +22,6 @@ export default defineConfig({
       },
       {
         extends: true,
-        resolve: { alias: { "server-only": path("./src/testing/server-only.ts") } },
         test: {
           name: "db",
           include: [DATABASE_TESTS],

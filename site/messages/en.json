@@ -235,6 +235,10 @@
     "nothing": "Nothing from these countries.",
     "clear": "Clear countries"
   },
+  "account": {
+    "signIn": "Sign in",
+    "signOut": "Sign out"
+  },
   "nav": {
     "label": "Main",
     "shows": "Shows",

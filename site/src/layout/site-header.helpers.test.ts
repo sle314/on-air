@@ -6,7 +6,7 @@ const t = (key: string, values?: Record<string, string | number>) =>
 
 describe("siteHeaderView", () => {
   it("names each page in the menu", () => {
-    expect(siteHeaderView(t).navLabels).toEqual({
+    expect(siteHeaderView(t, false).navLabels).toEqual({
       shows: "nav.shows",
       stats: "nav.stats",
       live: "nav.live",
@@ -15,7 +15,7 @@ describe("siteHeaderView", () => {
   });
 
   it("names each theme, and the toggle after the theme it is on", () => {
-    const view = siteHeaderView(t);
+    const view = siteHeaderView(t, false);
     expect(view.themeLabels).toEqual({
       system: "theme.system",
       light: "theme.light",
@@ -25,6 +25,14 @@ describe("siteHeaderView", () => {
       system: 'theme.toggle {"current":"theme.system"}',
       light: 'theme.toggle {"current":"theme.light"}',
       dark: 'theme.toggle {"current":"theme.dark"}',
+    });
+  });
+
+  it("offers sign-in only when it is configured", () => {
+    expect(siteHeaderView(t, false).accountLabels).toBeNull();
+    expect(siteHeaderView(t, true).accountLabels).toEqual({
+      signIn: "account.signIn",
+      signOut: "account.signOut",
     });
   });
 });
