@@ -2,14 +2,16 @@ import { beforeAll, describe, expect, it } from "vitest";
 import {
   type EpisodeSummary,
   episodeAddresses,
+  episodesByIds,
   getEpisode,
   incompleteEpisodes,
   newestEpisodeAddresses,
   showEpisodeList,
   tracklist,
 } from "@/episode/queries";
+import { everyConcert } from "@/live/queries";
 import { skipWithoutDatabase } from "@/testing/db";
-import { sampleShowId } from "@/testing/sample";
+import { sampleGuestMixId, sampleShowId } from "@/testing/sample";
 
 describe.skipIf(skipWithoutDatabase)("episodes", () => {
   let episodes: EpisodeSummary[] = [];
@@ -87,5 +89,19 @@ describe.skipIf(skipWithoutDatabase)("episodes", () => {
     expect(all.toSorted((a, b) => a.id - b.id)).toEqual(
       (await episodeAddresses()).toSorted((a, b) => a.id - b.id),
     );
+  });
+
+  it("finds the radio episodes a list of ids names, with their shows, never a concert", async () => {
+    const ninth = aired("2026-01-09");
+    const guestMix = await sampleGuestMixId();
+    const concert = (await everyConcert())[0]?.id ?? 0;
+    expect(concert).toBeGreaterThan(0);
+    const found = new Map(
+      (await episodesByIds([ninth, guestMix, concert, 999_999])).map((e) => [e.id, e]),
+    );
+    expect([...found.keys()].toSorted()).toEqual([ninth, guestMix].toSorted());
+    expect(await getEpisode(ninth)).toMatchObject(found.get(ninth) ?? { missing: true });
+    expect(found.get(guestMix)).toMatchObject({ showSlug: null, showName: null });
+    expect(await episodesByIds([])).toEqual([]);
   });
 });

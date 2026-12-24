@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import {
+  airedArtistsBySlugs,
   artistBySlug,
   artistSongs,
   creditedArtistSlugs,
@@ -97,5 +98,18 @@ describe.skipIf(skipWithoutDatabase)("artists", () => {
     expect((await mostAiredArtistSlugs(100)).toSorted()).toEqual(
       (await creditedArtistSlugs()).toSorted(),
     );
+  });
+
+  it("finds the aired artists a list of addresses names, counted as everywhere else", async () => {
+    const wanted = ["queen-2", "nick-cave-the-bad-seeds"];
+    const found = await airedArtistsBySlugs([...wanted, "the-sample-band", "no-such-artist"]);
+    const stats = (await artistStats({})).filter((artist) => wanted.includes(artist.slug));
+    expect(found.toSorted((a, b) => a.slug.localeCompare(b.slug))).toEqual(
+      stats
+        .map(({ countries: _countries, ...summary }) => summary)
+        .toSorted((a, b) => a.slug.localeCompare(b.slug)),
+    );
+    expect(found).toHaveLength(2);
+    expect(await airedArtistsBySlugs([])).toEqual([]);
   });
 });

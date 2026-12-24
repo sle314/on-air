@@ -6,6 +6,8 @@ import type { Translate } from "@/i18n/index";
 import { locale } from "@/i18n/index";
 import type { FavoriteTarget } from "@/marks/action-input";
 import { artistPath, episodePath, hostName, showPath, songPath, webUrl } from "@/shared/urls";
+import { showProgress } from "@/show/progress.helpers";
+import type { ShowSummary } from "@/show/queries";
 
 export type NodeKind = "artist" | "song" | "episode" | "concert";
 
@@ -53,6 +55,7 @@ export type RowMessage =
   | "units.plays"
   | "units.songs"
   | "show.lastAired"
+  | "show.progress"
   | "song.guestMix"
   | "song.appearsAt"
   | "episode.notAnalysed"
@@ -139,6 +142,17 @@ export function artistRow(
     count: t("units.plays", { count: artist.plays }),
     node: { kind: "artist", id: artist.id, scope: scopeOf(options) },
     favorite: { kind: "artist", ref: artist.slug, name: artist.name },
+  };
+}
+
+export function showRow(show: ShowSummary, t: RowText): ListRow {
+  return {
+    key: `show-${show.id}`,
+    href: showPath(show.slug),
+    title: show.name,
+    image: show.imageUrl,
+    detail: showProgress(show, t),
+    favorite: { kind: "show", ref: show.slug, name: show.name },
   };
 }
 

@@ -1,7 +1,15 @@
 import { createTranslator } from "next-intl";
 import { describe, expect, it } from "vitest";
 import type { EpisodeRowInput } from "@/list/rows";
-import { airingRow, artistRow, episodeRow, opensUnder, songRow, subtitle } from "@/list/rows";
+import {
+  airingRow,
+  artistRow,
+  episodeRow,
+  opensUnder,
+  showRow,
+  songRow,
+  subtitle,
+} from "@/list/rows";
 import messages from "../../messages/en.json";
 
 const t = createTranslator({ locale: "en", messages });
@@ -209,5 +217,28 @@ describe("subtitle", () => {
     expect(subtitle("Sample Showcase: Ana", day, "Sample Show")).toBe("Sample Showcase: Ana");
     expect(subtitle("Jazzmatazz special", day, "Jazz")).toBe("Jazzmatazz special");
     expect(subtitle("ЦЕЦА уживо", day, "Цеца")).toBe("уживо");
+  });
+});
+
+describe("showRow", () => {
+  it("links the show with its progress, and stars it by its address", () => {
+    const show = {
+      id: 3,
+      slug: "sample-show",
+      name: "Sample Show",
+      description: null,
+      imageUrl: null,
+      listed: 4,
+      analysed: 3,
+      incomplete: 1,
+    };
+    expect(showRow(show, t)).toEqual({
+      key: "show-3",
+      href: "/shows/sample-show",
+      title: "Sample Show",
+      image: null,
+      detail: "3 of 4 episodes analysed",
+      favorite: { kind: "show", ref: "sample-show", name: "Sample Show" },
+    });
   });
 });

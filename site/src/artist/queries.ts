@@ -4,15 +4,20 @@ import { rows } from "@/db/client";
 import type { StatsScope } from "@/db/scope";
 import {
   ARTIST_COUNTRIES,
+  ARTIST_IMAGE,
   ARTIST_SONG_COVER,
+  ARTIST_SUMMARY_COLUMNS,
+  type ArtistSummary,
   airDate,
   airingsPerRecording,
   creditedArtists,
   creditsOf,
+  creditsOfArtistSlugs,
   FIRST_RELEASED,
   inScope,
   ONLY_CREDITED_AIRINGS,
   SONG_COLUMNS,
+  SONG_GROUP_BY,
   type SongSummary,
 } from "@/db/sql";
 import { WITH_SHOW } from "@/episode/queries";
@@ -82,6 +87,21 @@ export async function mostAiredArtistSlugs(limit: number): Promise<string[]> {
   return artists.map((artist) => artist.slug);
 }
 
+/** The artists with these addresses credited on an aired song, in no order. Not cached: each
+ * visitor asks for their own few. */
+export async function airedArtistsBySlugs(slugs: readonly string[]): Promise<ArtistSummary[]> {
+  return rows<ArtistSummary>(sql`
+    with ${creditsOfArtistSlugs(slugs)}
+    select
+        ${ARTIST_SUMMARY_COLUMNS}
+    from radio_plays a
+    join radio_events e on e.id = a.event_id
+    join credited c on c.recording = a.recording
+    join artists ar on ar.id = c.artist_id
+    where ${ONLY_CREDITED_AIRINGS}
+    group by ar.id`);
+}
+
 /** An artist the site credits with at least one airing; others have no page. */
 export async function getArtist(id: number): Promise<Artist | undefined> {
   "use cache";
@@ -143,7 +163,7 @@ export async function artistSongs(artistId: number, scope: StatsScope = {}): Pro
     join radio_events e on e.id = a.event_id
     where c.artist_id = ${artistId} and ${ONLY_CREDITED_AIRINGS}
       and ${inScope(scope)}
-    group by r.recording, r.track_id, r.title, r.artist, r.cover_url, display.id
+    group by ${SONG_GROUP_BY}
     order by plays desc, "lastAired" desc, r.title, r.track_id`);
 }
 

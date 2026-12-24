@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import { cacheLoadedData } from "@/db/cache";
 import { rows } from "@/db/client";
-import { airDate } from "@/db/sql";
+import { airDate, inList } from "@/db/sql";
 
 export interface ShowSummary {
   id: number;
@@ -47,4 +47,9 @@ export async function getShowById(id: number): Promise<ShowSummary | undefined> 
   cacheLoadedData();
   const [show] = await rows<ShowSummary>(sql`${SUMMARY} where s.id = ${id}`);
   return show;
+}
+
+/** The shows with these addresses, in no order. Not cached: each visitor asks for their own few. */
+export async function showsBySlugs(slugs: readonly string[]): Promise<ShowSummary[]> {
+  return rows<ShowSummary>(sql`${SUMMARY} where ${inList(sql`s.slug`, slugs)}`);
 }

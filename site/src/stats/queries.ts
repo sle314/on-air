@@ -5,6 +5,7 @@ import type { StatsScope } from "@/db/scope";
 import {
   ARTIST_COUNTRIES,
   ARTIST_IMAGE,
+  ARTIST_SUMMARY_COLUMNS,
   type ArtistSummary,
   airDate,
   COUNTRIES,
@@ -13,6 +14,7 @@ import {
   inList,
   inScope,
   SONG_COLUMNS,
+  SONG_GROUP_BY,
   type SongSummary,
 } from "@/db/sql";
 import { type EpisodeSummary, SUMMARY_COLUMNS, WITH_RUN } from "@/episode/queries";
@@ -86,7 +88,7 @@ export async function songStats(scope: StatsScope): Promise<SongStat[]> {
     join recordings r on r.recording = a.recording
     join tracks display on display.id = r.track_id
     where ${airingsIn(scope)}
-    group by r.recording, r.track_id, r.title, r.artist, r.cover_url, display.id`);
+    group by ${SONG_GROUP_BY}`);
 }
 
 /** Every artist credited in a scope, with their plays, songs and last airing there. */
@@ -96,10 +98,7 @@ export async function artistStats(scope: StatsScope): Promise<ArtistStat[]> {
   return rows<ArtistStat>(sql`
     with ${creditedArtists}
     select
-        ar.id::int, ar.name, ar.name_key as "nameKey", ar.slug, ${ARTIST_COUNTRIES}, ${ARTIST_IMAGE},
-        count(*)::int as plays,
-        count(distinct a.recording)::int as songs,
-        max(${airDate("e")})::text as "lastAired"
+        ${ARTIST_SUMMARY_COLUMNS}, ${ARTIST_COUNTRIES}
     ${WITH_EPISODE}
     join credited c on c.recording = a.recording
     join artists ar on ar.id = c.artist_id

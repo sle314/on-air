@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { showEpisodeList } from "@/episode/queries";
 import { parseTable, type TableSpec, tablePage } from "@/list/table";
-import { getShow, listShows, type ShowSummary } from "@/show/queries";
+import { getShow, listShows, type ShowSummary, showsBySlugs } from "@/show/queries";
 import { EPISODE_TABLE, SONG_TABLE } from "@/show/table-specs";
 import { artistStats, songStats } from "@/stats/queries";
 import { skipWithoutDatabase } from "@/testing/db";
@@ -112,5 +112,14 @@ describe.skipIf(skipWithoutDatabase)("shows and their statistics", () => {
     ]);
     expect(episodes[2]).toMatchObject({ analysed: false, incomplete: false });
     expect(episodes[3]).toMatchObject({ analysed: true, incomplete: true });
+  });
+
+  it("finds the radio shows a list of addresses names, never a band's concerts", async () => {
+    const found = await showsBySlugs(["sample-show", "empty-show", "the-sample-band", "no-such"]);
+    expect(found.toSorted((a, b) => a.slug.localeCompare(b.slug))).toEqual([
+      await getShow("empty-show"),
+      await getShow("sample-show"),
+    ]);
+    expect(await showsBySlugs([])).toEqual([]);
   });
 });

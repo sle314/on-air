@@ -1,5 +1,6 @@
 import type { Translate } from "@/i18n/index";
 import { showPath } from "@/shared/urls";
+import { showProgress } from "@/show/progress.helpers";
 import type { ShowSummary } from "@/show/queries";
 
 export function homePageView(shows: ShowSummary[], t: Translate<"show.progress">) {
@@ -10,7 +11,7 @@ export function homePageView(shows: ShowSummary[], t: Translate<"show.progress">
       href: showPath(show.slug),
       imageUrl: show.imageUrl,
       name: show.name,
-      progress: t("show.progress", { analysed: show.analysed, listed: show.listed }),
+      progress: showProgress(show, t),
     })),
   };
 }

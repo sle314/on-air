@@ -3,19 +3,21 @@ import { cacheLoadedData } from "@/db/cache";
 import { rows } from "@/db/client";
 import type { StatsScope } from "@/db/scope";
 import {
+  airDate,
   airingsPerRecording,
   artistsOf,
   COUNTRIES,
   type CreditedArtist,
   FIRST_RELEASED,
+  inList,
   inScope,
   SONG_COLUMNS,
+  SONG_GROUP_BY,
   SONG_SLUG,
   type SongSummary,
 } from "@/db/sql";
 import {
-  type EpisodeShow,
-  type EpisodeSummary,
+  type EpisodeWithShow,
   SHOW_COLUMNS,
   SUMMARY_COLUMNS,
   WITH_RUN,
@@ -98,6 +100,29 @@ export async function mostAiredSongSlugs(limit: number): Promise<string[]> {
   return songs.map((song) => song.slug);
 }
 
+export interface SongWithPlays extends SongSummary {
+  plays: number;
+  lastAired: string;
+}
+
+/** The aired songs with these addresses, in no order. Not cached: each visitor asks for their
+ * own few. */
+export async function airedSongsBySlugs(slugs: readonly string[]): Promise<SongWithPlays[]> {
+  return rows<SongWithPlays>(sql`
+    select
+        ${SONG_COLUMNS},
+        count(*)::int as plays,
+        max(${airDate("e")})::text as "lastAired"
+    from radio_plays a
+    join radio_events e on e.id = a.event_id
+    join recordings r on r.recording = a.recording
+    join tracks display on display.id = r.track_id
+    where a.recording = any(array(
+        select s.recording from recording_slugs s where ${inList(sql`s.slug`, slugs)}
+    ))
+    group by ${SONG_GROUP_BY}`);
+}
+
 export async function songArtists(recording: string): Promise<CreditedArtist[]> {
   "use cache";
   cacheLoadedData();
@@ -107,7 +132,7 @@ export async function songArtists(recording: string): Promise<CreditedArtist[]> 
   return found?.artists ?? [];
 }
 
-export interface SongEpisode extends EpisodeSummary, EpisodeShow {
+export interface SongEpisode extends EpisodeWithShow {
   plays: number;
   firstS: number;
 }

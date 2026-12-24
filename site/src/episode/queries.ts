@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import { cacheLoadedData } from "@/db/cache";
 import { rows } from "@/db/client";
-import { airDate, SONG_COLUMNS, type SongSummary } from "@/db/sql";
+import { airDate, inList, SONG_COLUMNS, type SongSummary } from "@/db/sql";
 
 export interface EpisodeSummary {
   id: number;
@@ -27,6 +27,8 @@ export interface EpisodeShow {
   showSlug: string | null;
   showName: string | null;
 }
+
+export interface EpisodeWithShow extends EpisodeSummary, EpisodeShow {}
 
 /** Joins the show of the episode `e` as `s`, for `SHOW_COLUMNS`. */
 export const WITH_SHOW = sql`left join series s on s.id = e.series_id`;
@@ -62,7 +64,7 @@ export async function newestEpisodeAddresses(
     limit ${limit}`);
 }
 
-export interface Episode extends EpisodeSummary, EpisodeShow {
+export interface Episode extends EpisodeWithShow {
   clips: number | null;
   failed: number | null;
 }
@@ -78,7 +80,17 @@ export async function getEpisode(id: number): Promise<Episode | undefined> {
   return episode;
 }
 
-export interface IncompleteEpisode extends EpisodeSummary, EpisodeShow {
+/** The episodes with these ids, with their shows, in no order. Not cached: each visitor asks
+ * for their own few. */
+export async function episodesByIds(ids: readonly number[]): Promise<EpisodeWithShow[]> {
+  return rows<EpisodeWithShow>(sql`
+    select ${SUMMARY_COLUMNS}, ${SHOW_COLUMNS}
+    ${WITH_RUN}
+    ${WITH_SHOW}
+    where ${inList(sql`e.id`, ids)}`);
+}
+
+export interface IncompleteEpisode extends EpisodeWithShow {
   failed: number;
   /** Where each clip that couldn't be checked starts; empty for runs that didn't record it. */
   failedAt: number[];

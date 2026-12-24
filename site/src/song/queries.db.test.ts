@@ -1,6 +1,8 @@
 import { beforeAll, describe, expect, it } from "vitest";
+import { bandSongAddresses } from "@/live/queries";
 import {
   airedSongSlugs,
+  airedSongsBySlugs,
   getSong,
   mostAiredSongSlugs,
   songArtists,
@@ -105,5 +107,31 @@ describe.skipIf(skipWithoutDatabase)("songs", () => {
       "khruangbin-leon-bridges-texas-sun",
     ]);
     expect((await mostAiredSongSlugs(100)).toSorted()).toEqual((await airedSongSlugs()).toSorted());
+  });
+
+  it("finds the aired songs a list of addresses names, with their plays", async () => {
+    const aired = new Set(await airedSongSlugs());
+    const liveOnly = (await bandSongAddresses(10))
+      .map((address) => address.songSlug)
+      .filter((slug) => !aired.has(slug));
+    expect(liveOnly.length).toBeGreaterThan(0);
+    const texasSun = "khruangbin-leon-bridges-texas-sun";
+    const found = await airedSongsBySlugs([...liveOnly, texasSun, "no-such-song"]);
+    const stat = (await songStats({})).find((song) => song.slug === texasSun);
+    expect(found).toEqual([
+      {
+        trackId: stat?.trackId,
+        slug: texasSun,
+        title: "Texas Sun",
+        artist: stat?.artist,
+        songKey: stat?.songKey,
+        coverUrl: stat?.coverUrl,
+        artists: stat?.artists,
+        edition: null,
+        plays: stat?.plays,
+        lastAired: stat?.lastAired,
+      },
+    ]);
+    expect(await airedSongsBySlugs([])).toEqual([]);
   });
 });

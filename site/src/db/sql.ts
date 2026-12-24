@@ -53,12 +53,23 @@ airings_per_recording as (select recording, count(*) as airings from radio_plays
 /** The artists each recording credits, with their first credit position; only the given
  * artist's recordings when one is given. */
 export function creditsOf(artistId: number | null) {
+  return creditsWhere(sql`(${artistId}::bigint is null or credit.artist_id = ${artistId})`);
+}
+
+/** The credits of the artists with these addresses, as `creditsOf` gives them. */
+export function creditsOfArtistSlugs(slugs: readonly string[]) {
+  return creditsWhere(
+    sql`credit.artist_id in (select ar.id from artists ar where ${inList(sql`ar.slug`, slugs)})`,
+  );
+}
+
+function creditsWhere(artistFilter: SQL) {
   return sql`
 credited as (
     select t.recording, credit.artist_id, min(credit.position) as position
     from tracks t
     join track_artists credit on credit.track_id = t.id
-    where (${artistId}::bigint is null or credit.artist_id = ${artistId}) and (${COUNTED_CREDIT})
+    where ${artistFilter} and (${COUNTED_CREDIT})
     group by t.recording, credit.artist_id
 )`;
 }
@@ -120,11 +131,14 @@ const EDITION = sql`
 
 /** What every song row shows: its display copy's title, credit, slug key and cover, and its
  * credited artists. `r` is a `recordings` row and `display` its display copy in `tracks`; a
- * grouped query must group by `r.recording` and `display.id` too. */
+ * grouped query must group by `SONG_GROUP_BY` too. */
 export const SONG_COLUMNS = sql`
     r.track_id::int as "trackId", ${SONG_SLUG}, r.title, r.artist,
     display.song_key as "songKey", r.cover_url as "coverUrl",
     ${artistsOf(sql`r.recording`)} as artists, ${EDITION}`;
+
+// `recordings` is a view, so grouping by its key doesn't cover its other columns.
+export const SONG_GROUP_BY = sql`r.recording, r.track_id, r.title, r.artist, r.cover_url, display.id`;
 
 /** The earliest known release of any copy of the recording `r`: "1985", "1985-05" or
  * "1985-05-12". */
@@ -168,6 +182,14 @@ export const ARTIST_SONG_COVER = sql`${songCover} as "songCover"`;
 export const ARTIST_IMAGE = sql`coalesce(
     (select i.url from artist_images i where i.artist_id = ar.id), ${songCover}
 ) as "imageUrl"`;
+
+/** The columns of `ArtistSummary` for the artist `ar`, grouped by `ar.id` over its plays `a`
+ * of the events `e`. */
+export const ARTIST_SUMMARY_COLUMNS = sql`
+    ar.id::int, ar.name, ar.name_key as "nameKey", ar.slug, ${ARTIST_IMAGE},
+    count(*)::int as plays,
+    count(distinct a.recording)::int as songs,
+    max(${airDate("e")})::text as "lastAired"`;
 
 /** The countries of the artist `ar`, its state today first, as an array column. */
 export const ARTIST_COUNTRIES = sql`array(

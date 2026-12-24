@@ -1,5 +1,6 @@
 import type { Translate } from "@/i18n/index";
 import { showPath, showSectionPath } from "@/shared/urls";
+import { showProgress } from "@/show/progress.helpers";
 import type { ShowSummary } from "@/show/queries";
 import type { ShowTab } from "@/show/show-tabs.helpers";
 
@@ -20,7 +21,7 @@ export function showHeaderView(show: ShowSummary, t: ShowHeaderText) {
   ];
   return {
     favorite: { kind: "show", ref: show.slug } as const,
-    progress: t("show.progress", { analysed: show.analysed, listed: show.listed }),
+    progress: showProgress(show, t),
     incomplete:
       show.incomplete > 0 ? ` · ${t("show.incomplete", { count: show.incomplete })}` : null,
     tabs,
