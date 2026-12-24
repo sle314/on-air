@@ -321,6 +321,9 @@ describe.skipIf(skipWithoutDatabase)("live queries", () => {
       ["2024-06-01", "The Sample Band", 2],
     ]);
     const series = (await liveSeriesOf(BAND))?.id ?? 0;
+    expect(all.filter((concert) => concert.bandName === "The Sample Band")).toEqual(
+      all.filter((concert) => concert.seriesId === series),
+    );
     expect((await everyConcert(series)).map((concert) => concert.bandName)).toEqual([
       "The Sample Band",
       "The Sample Band",

@@ -45,3 +45,13 @@ export async function isMarked(db: Queryable, person: string, eventId: number): 
 export async function deleteMarks(db: Queryable, person: string): Promise<void> {
   await db.query("delete from concert_marks where person = $1", [person]);
 }
+
+/** The events of the concerts the visitor marked that are on the site now. */
+export async function markedEventIds(db: Queryable, person: string): Promise<number[]> {
+  const found = await db.query<{ id: number }>(
+    `select e.id::int as id from concert_marks m join events e using (source, external_id)
+     where m.person = $1 and e.kind = 'concert'`,
+    [person],
+  );
+  return found.rows.map((row) => row.id);
+}

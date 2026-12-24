@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { answer, createAuth } from "@/account/auth";
+import { answer, createAuth } from "@/account/create-auth";
 import { personOf } from "@/account/person";
 import { SIGNED_IN_HINT } from "@/account/signed-in-hint";
 
@@ -29,6 +29,7 @@ function cookiesOf(response: Response): string {
 async function signIn(auth: ReturnType<typeof createAuth>, sub: string): Promise<Response> {
   return auth.api.signInSocial({
     body: { provider: "google", idToken: { token: idToken(sub) } },
+    headers: new Headers({ "user-agent": "Test Browser", "x-forwarded-for": "203.0.113.9" }),
     asResponse: true,
   });
 }
@@ -47,6 +48,18 @@ describe("signing in with Google, with no database", () => {
     expect(await person(first)).toBe(personOf("google-1", SETTINGS.personKey));
     expect(await person(again)).toBe(await person(first));
     expect(await person(other)).toBe(personOf("google-2", SETTINGS.personKey));
+  });
+
+  it("keeps nothing of a sign-in in the server's memory, the cookie still signing in", async () => {
+    const fresh = createAuth(SETTINGS, { verifyIdToken: async () => true });
+    const cookie = cookiesOf(await signIn(fresh, "google-6"));
+    const context = await fresh.$context;
+    for (const model of ["user", "account", "session"]) {
+      expect(await context.adapter.count({ model })).toBe(0);
+    }
+    const session = await fresh.api.getSession({ headers: new Headers({ cookie }) });
+    expect(session?.user.person).toBe(personOf("google-6", SETTINGS.personKey));
+    expect([session?.session.ipAddress, session?.session.userAgent]).toEqual(["", ""]);
   });
 
   it("keeps no email, name or picture, and sets the hint the page reads", async () => {

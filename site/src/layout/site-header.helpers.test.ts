@@ -33,6 +33,7 @@ describe("siteHeaderView", () => {
     expect(siteHeaderView(t, true).accountLabels).toEqual({
       signIn: "account.signIn",
       signOut: "account.signOut",
+      mine: "account.mine",
     });
   });
 });

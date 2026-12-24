@@ -27,6 +27,8 @@ const concert: BandConcert = {
   country: null,
   tour: "Big Tour",
   songs: 3,
+  seriesId: 4,
+  cityId: 1,
   bandName: "The Band",
   artistSlug: "the-band",
   imageUrl: "https://images.example/band.jpg",

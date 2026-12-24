@@ -1,4 +1,5 @@
-import { answer, siteAuth } from "@/account/auth";
+import { siteAuth } from "@/account/auth";
+import { answer } from "@/account/create-auth";
 
 function handle(request: Request): Promise<Response> | Response {
   const auth = siteAuth();

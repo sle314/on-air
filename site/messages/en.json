@@ -235,6 +235,27 @@
     "nothing": "Nothing from these countries.",
     "clear": "Clear countries"
   },
+  "myConcerts": {
+    "title": "My concerts",
+    "intro": "The concerts you marked as ones you went to, and what you heard there. Only you see this page.",
+    "signIn": "Sign in to see the concerts you marked.",
+    "empty": "You haven't marked a concert yet. Open one you went to and press “I was there”.",
+    "glance": "At a glance",
+    "concerts": "Concerts",
+    "bands": "Bands",
+    "songs": "Songs heard",
+    "countries": "Countries",
+    "cities": "Cities",
+    "heard": "Heard most",
+    "heardNote": "At how many of your concerts",
+    "debuts": "Debuts you caught",
+    "debutsNote": "Songs whose first known play was at one of your concerts",
+    "rarities": "Rarities you caught",
+    "raritiesNote": "Songs played live only once, at one of your concerts",
+    "yours": "Your concerts",
+    "yoursNote": "The latest first",
+    "concertCount": "{count, plural, one {# concert} other {# concerts}}"
+  },
   "marks": {
     "mark": "I was there",
     "signIn": "Sign in to mark that you were there",
@@ -242,7 +263,8 @@
   },
   "account": {
     "signIn": "Sign in",
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "mine": "My concerts"
   },
   "nav": {
     "label": "Main",

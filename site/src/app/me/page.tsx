@@ -1,0 +1,29 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { getTranslations } from "next-intl/server";
+import { Suspense } from "react";
+import { signInSettings } from "@/account/sign-in-settings";
+import { HIDDEN } from "@/live/live-seo";
+import { MyConcertsLoading } from "@/marks/my-concerts-loading";
+import { MyConcertsSection } from "@/marks/my-concerts-section";
+import { DetailPage } from "@/shared/detail-page";
+import { ListPageHeader } from "@/shared/list-page";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("myConcerts");
+  return { title: t("title"), ...HIDDEN };
+}
+
+/** The concerts the signed-in visitor marked; only its shell is prerendered. */
+export default async function MyConcertsPage() {
+  if (!signInSettings()) notFound();
+  const t = await getTranslations("myConcerts");
+  return (
+    <DetailPage>
+      <ListPageHeader title={t("title")} intro={t("intro")} />
+      <Suspense fallback={<MyConcertsLoading />}>
+        <MyConcertsSection />
+      </Suspense>
+    </DetailPage>
+  );
+}

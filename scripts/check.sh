@@ -48,6 +48,8 @@ if [[ "$part" == all || "$part" == site ]]; then
   step "site: types";       pnpm typecheck
   step "site: tests";       pnpm test
   if [[ "$quick" != --quick ]]; then
+    # The browser tests' build has sign-in on, with test keys.
+    set -a; source e2e/sign-in.env; set +a
     # The sample runs go through the pipeline's own `load`, so this also proves loading works.
     step "site: sample data"; pnpm db:fixtures
     step "site: build";       DATABASE_URL="$fixtures_url" pnpm build

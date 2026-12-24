@@ -335,6 +335,10 @@ export async function liveSeriesList(): Promise<LiveSeries[]> {
 }
 
 export interface BandConcert extends ConcertSummary {
+  /** The band's series: the band itself, where two may share an artist. */
+  seriesId: number;
+  /** Tells apart towns of one name in a country, as the name alone can't. */
+  cityId: number | null;
   bandName: string;
   artistSlug: string;
   imageUrl: string | null;
@@ -350,7 +354,9 @@ export async function everyConcert(seriesId?: number): Promise<BandConcert[]> {
         from series s join artists ar on ar.id = s.artist_id
         where s.kind = 'live' ${seriesId === undefined ? sql`` : sql`and s.id = ${seriesId}`}
     )
-    select ${CONCERT_COLUMNS}, b.name as "bandName", b.slug as "artistSlug",
+    select ${CONCERT_COLUMNS}, b.id::int as "seriesId", v.city_id::int as "cityId",
+        b.name as "bandName",
+        b.slug as "artistSlug",
         b."imageUrl"
     from events e
     join bands b on b.id = e.series_id

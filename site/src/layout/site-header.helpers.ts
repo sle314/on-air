@@ -11,6 +11,7 @@ type SiteHeaderText = Translate<
   | "theme.toggle"
   | "account.signIn"
   | "account.signOut"
+  | "account.mine"
 >;
 
 /** `signIn` says whether sign-in is configured; without it the header offers none. */

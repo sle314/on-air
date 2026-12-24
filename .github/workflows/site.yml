@@ -60,6 +60,8 @@ jobs:
       - run: pnpm exec biome ci
       - run: pnpm typecheck
       - run: pnpm test
+      - name: Sign-in for the browser tests' build, with test keys
+        run: grep -v '^#' e2e/sign-in.env >> "$GITHUB_ENV"
       - run: pnpm db:fixtures
       - run: pnpm build
         env:
