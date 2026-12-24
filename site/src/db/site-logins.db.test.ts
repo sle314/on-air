@@ -62,10 +62,11 @@ describe.skipIf(skipWithoutDatabase)("the site's logins", () => {
     await query(
       url,
       "insert into concert_marks (person, source, external_id)" +
-        " select 'someone', source, external_id from events where kind = 'concert' limit 1",
+        " select 'login-test', source, external_id from events where kind = 'concert' limit 1",
     );
-    expect(await query(url, "select person from concert_marks")).toEqual([{ person: "someone" }]);
-    await query(url, "delete from concert_marks where person = 'someone'");
+    const mine = "select person from concert_marks where person = 'login-test'";
+    expect(await query(url, mine)).toEqual([{ person: "login-test" }]);
+    await query(url, "delete from concert_marks where person = 'login-test'");
     await expect(query(url, "update concert_marks set person = 'x'")).rejects.toMatchObject({
       code: "42501",
     });

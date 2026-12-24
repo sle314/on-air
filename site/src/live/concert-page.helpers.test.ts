@@ -163,6 +163,7 @@ describe("concertPageView", () => {
       pages: { songs: [], artists: [] },
       t,
       tc,
+      signIn: false,
     });
     expect(view).toMatchObject({
       title: 'concert.title {"band":"The Band","place":"Hall"}',
@@ -172,6 +173,15 @@ describe("concertPageView", () => {
       note: "Rain delay",
       noSongs: true,
       sets: [],
+      mark: null,
+    });
+  });
+
+  it("offers marking the concert when sign-in is configured", () => {
+    const args = { concert, songs: [], pages: { songs: [], artists: [] }, t, tc };
+    expect(concertPageView({ ...args, signIn: true }).mark).toEqual({
+      eventId: concert.id,
+      labels: { mark: "marks.mark", signIn: "marks.signIn", failed: "marks.failed" },
     });
   });
 });

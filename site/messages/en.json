@@ -235,6 +235,11 @@
     "nothing": "Nothing from these countries.",
     "clear": "Clear countries"
   },
+  "marks": {
+    "mark": "I was there",
+    "signIn": "Sign in to mark that you were there",
+    "failed": "Something went wrong. Try again."
+  },
   "account": {
     "signIn": "Sign in",
     "signOut": "Sign out"

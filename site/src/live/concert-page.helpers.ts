@@ -4,6 +4,7 @@ import type { Translate } from "@/i18n/index";
 import { joined, type ListRow } from "@/list/rows";
 import { placeOf } from "@/live/live-page.helpers";
 import type { Concert, ConcertSong } from "@/live/queries";
+import { concertMarkLabels } from "@/marks/concert-mark.helpers";
 import { artistPath, bandSongPath, concertPath, concertRef, decoded } from "@/shared/urls";
 
 export type ConcertMessage =
@@ -16,7 +17,9 @@ export type ConcertMessage =
 
 type SongText = Translate<ConcertMessage>;
 
-export type ConcertText = Translate<ConcertMessage | "concert.title">;
+export type ConcertText = Translate<
+  ConcertMessage | "concert.title" | "marks.mark" | "marks.signIn" | "marks.failed"
+>;
 
 /** The addresses that have a page, so a concert links only to those. */
 export interface Pages {
@@ -125,12 +128,15 @@ export function concertPageView({
   pages,
   t,
   tc,
+  signIn,
 }: {
   concert: Concert;
   songs: ConcertSong[];
   pages: Pages;
   t: ConcertText;
   tc: FormerText;
+  /** Whether sign-in is configured, so visitors can mark the concert. */
+  signIn: boolean;
 }) {
   const place = placeOf(concert, tc) ?? concert.title;
   return {
@@ -142,6 +148,7 @@ export function concertPageView({
     note: concert.note,
     noSongs: songs.length === 0,
     sets: concertSets(songs, concert.artistSlug, pageSets(pages), t),
+    mark: signIn ? { eventId: concert.id, labels: concertMarkLabels(t) } : null,
   };
 }
 

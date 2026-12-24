@@ -1,23 +1,21 @@
-import { useState, useSyncExternalStore } from "react";
+import { useState } from "react";
 import { authClient } from "@/account/auth-client";
-import { hasSignedInHint } from "@/account/signed-in-hint";
-
-const noChanges = () => () => {};
+import { signInHere, useSignedIn } from "@/account/use-signed-in";
 
 export function useAccountMenu() {
-  const signedIn = useSyncExternalStore(
-    noChanges,
-    () => hasSignedInHint(document.cookie),
-    () => false,
-  );
+  const signedIn = useSignedIn();
   const [busy, setBusy] = useState(false);
   return {
     signedIn,
     busy,
     signIn: async () => {
       setBusy(true);
-      const back = window.location.pathname + window.location.search;
-      await authClient.signIn.social({ provider: "google", callbackURL: back });
+      try {
+        await signInHere();
+      } catch (error) {
+        setBusy(false);
+        console.warn("sign_in_failed", { message: String(error) });
+      }
     },
     signOut: async () => {
       setBusy(true);

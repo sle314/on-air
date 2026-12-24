@@ -6,6 +6,7 @@ const ALL = {
   GOOGLE_CLIENT_ID: "id",
   GOOGLE_CLIENT_SECRET: "google-secret",
   PERSON_ID_SECRET: "person-key",
+  MARKS_DATABASE_URL: "postgres://marks@localhost/db",
 };
 
 describe("signInSettings", () => {
@@ -15,6 +16,7 @@ describe("signInSettings", () => {
       googleId: "id",
       googleSecret: "google-secret",
       personKey: "person-key",
+      marksUrl: "postgres://marks@localhost/db",
       baseURL: "https://example.test",
     });
     for (const key of Object.keys(ALL)) {

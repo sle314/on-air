@@ -8,6 +8,7 @@ const SETTINGS = {
   googleId: "test-client",
   googleSecret: "test-client-secret",
   personKey: "test-person-key",
+  marksUrl: "postgres://unused",
   baseURL: "http://localhost:3200",
 };
 

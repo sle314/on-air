@@ -1,0 +1,47 @@
+import "server-only";
+import type pg from "pg";
+
+/** Enough for anyone's concert-going, and a limit on what a script could fill the table with. */
+export const MOST_MARKS = 2000;
+
+type Queryable = Pick<pg.Pool, "query">;
+
+/** Marks a concert as one the visitor went to. Only a concert on the site can be marked: the
+ * event must exist and be a concert. Returns whether it is marked now. */
+export async function markConcert(
+  db: Queryable,
+  person: string,
+  eventId: number,
+): Promise<boolean> {
+  await db.query(
+    `insert into concert_marks (person, source, external_id)
+     select $1, e.source, e.external_id from events e
+     where e.id = $2 and e.kind = 'concert'
+         and (select count(*) from concert_marks where person = $1) < $3
+     on conflict do nothing`,
+    [person, eventId, MOST_MARKS],
+  );
+  return isMarked(db, person, eventId);
+}
+
+export async function unmarkConcert(db: Queryable, person: string, eventId: number): Promise<void> {
+  await db.query(
+    `delete from concert_marks m using events e
+     where e.id = $2 and m.person = $1 and m.source = e.source and m.external_id = e.external_id`,
+    [person, eventId],
+  );
+}
+
+export async function isMarked(db: Queryable, person: string, eventId: number): Promise<boolean> {
+  const found = await db.query(
+    `select from concert_marks m join events e using (source, external_id)
+     where m.person = $1 and e.id = $2`,
+    [person, eventId],
+  );
+  return found.rowCount === 1;
+}
+
+/** Deletes every mark the visitor made: all the site keeps of them. */
+export async function deleteMarks(db: Queryable, person: string): Promise<void> {
+  await db.query("delete from concert_marks where person = $1", [person]);
+}

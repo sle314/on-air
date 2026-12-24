@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
+import { signInOn } from "@/account/sign-in-settings";
 import { creditedArtistSlugs } from "@/artist/queries";
 import { DrillList } from "@/drill/drill-list";
 import { concertPageView, concertRedirect } from "@/live/concert-page.helpers";
@@ -13,6 +14,7 @@ import {
 } from "@/live/concert-page.style";
 import { concertMetadata } from "@/live/live-seo";
 import { concertSongs, getConcert } from "@/live/queries";
+import { ConcertMark } from "@/marks/concert-mark";
 import { concertParams } from "@/routes/params";
 import { DetailHeader, DetailPage } from "@/shared/detail-page";
 import { ListNote } from "@/shared/list-page";
@@ -56,6 +58,7 @@ export default async function ConcertPage({ params }: Props) {
     pages: { songs: songPages, artists: artistPages },
     t,
     tc,
+    signIn: signInOn(),
   });
   return (
     <DetailPage>
@@ -70,6 +73,7 @@ export default async function ConcertPage({ params }: Props) {
           {view.tour && <span>{view.tour}</span>}
         </ConcertFacts>
         {view.note && <ConcertNote>{view.note}</ConcertNote>}
+        {view.mark && <ConcertMark eventId={view.mark.eventId} labels={view.mark.labels} />}
       </DetailHeader>
       <section>
         <SectionHeading>{t("concert.songs")}</SectionHeading>
