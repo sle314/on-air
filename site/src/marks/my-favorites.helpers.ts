@@ -1,9 +1,8 @@
-import type { ArtistSummary } from "@/db/sql";
+import type { ArtistSummary, SongWithPlays } from "@/db/sql";
 import type { EpisodeWithShow } from "@/episode/queries";
 import type { LiveSeries } from "@/live/queries";
 import type { FavoriteTarget } from "@/marks/action-input";
 import type { ShowSummary } from "@/show/queries";
-import type { SongWithPlays } from "@/song/queries";
 
 /** What a visitor's favorites name, by kind, each in the order given. */
 export interface FavoriteRefs {
@@ -29,6 +28,8 @@ export function favoriteRefs(targets: readonly FavoriteTarget[]): FavoriteRefs {
       case "episode":
         refs.episodes.push(target.ref);
         break;
+      default:
+        target satisfies never;
     }
   }
   return refs;

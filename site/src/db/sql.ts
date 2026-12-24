@@ -167,6 +167,11 @@ export interface SongSummary {
   edition: string | null;
 }
 
+export interface SongWithPlays extends SongSummary {
+  plays: number;
+  lastAired: string;
+}
+
 /** The cover of the first song of the artist `ar` that has one, standing in for a photo. */
 const songCover = sql`(
     select t.cover_url from track_artists credit

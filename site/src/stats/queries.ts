@@ -4,7 +4,6 @@ import { rows } from "@/db/client";
 import type { StatsScope } from "@/db/scope";
 import {
   ARTIST_COUNTRIES,
-  ARTIST_IMAGE,
   ARTIST_SUMMARY_COLUMNS,
   type ArtistSummary,
   airDate,
@@ -15,20 +14,18 @@ import {
   inScope,
   SONG_COLUMNS,
   SONG_GROUP_BY,
-  type SongSummary,
+  type SongWithPlays,
 } from "@/db/sql";
 import { type EpisodeSummary, SUMMARY_COLUMNS, WITH_RUN } from "@/episode/queries";
 
 export type { StatsScope };
 
-export interface SongStat extends SongSummary {
+export interface SongStat extends SongWithPlays {
   recording: string;
   /** ISO codes of the countries it comes from, former states such as "YU" last. */
   countries: string[];
-  plays: number;
   episodes: number;
   firstAired: string;
-  lastAired: string;
   /** The earliest known release: "1985", "1985-05" or "1985-05-12". */
   firstReleased: string | null;
   genre: string | null;

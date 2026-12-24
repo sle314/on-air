@@ -1,10 +1,9 @@
 import { describe, expect, it } from "vitest";
-import type { ArtistSummary } from "@/db/sql";
+import type { ArtistSummary, SongWithPlays } from "@/db/sql";
 import type { EpisodeWithShow } from "@/episode/queries";
 import type { LiveSeries } from "@/live/queries";
 import { type FoundFavorites, favoriteLists, favoriteRefs } from "@/marks/my-favorites.helpers";
 import type { ShowSummary } from "@/show/queries";
-import type { SongWithPlays } from "@/song/queries";
 
 const artist = (slug: string): ArtistSummary => ({
   id: slug.length,

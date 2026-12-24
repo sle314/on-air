@@ -4,7 +4,6 @@ import { rows } from "@/db/client";
 import type { StatsScope } from "@/db/scope";
 import {
   ARTIST_COUNTRIES,
-  ARTIST_IMAGE,
   ARTIST_SONG_COVER,
   ARTIST_SUMMARY_COLUMNS,
   type ArtistSummary,
@@ -18,7 +17,7 @@ import {
   ONLY_CREDITED_AIRINGS,
   SONG_COLUMNS,
   SONG_GROUP_BY,
-  type SongSummary,
+  type SongWithPlays,
 } from "@/db/sql";
 import { WITH_SHOW } from "@/episode/queries";
 
@@ -134,9 +133,7 @@ export async function getArtist(id: number): Promise<Artist | undefined> {
   return artist;
 }
 
-export interface ArtistSong extends SongSummary {
-  plays: number;
-  lastAired: string;
+export interface ArtistSong extends SongWithPlays {
   /** The earliest known release: "1985", "1985-05" or "1985-05-12". */
   firstReleased: string | null;
   genre: string | null;

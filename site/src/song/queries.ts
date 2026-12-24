@@ -15,6 +15,7 @@ import {
   SONG_GROUP_BY,
   SONG_SLUG,
   type SongSummary,
+  type SongWithPlays,
 } from "@/db/sql";
 import {
   type EpisodeWithShow,
@@ -98,11 +99,6 @@ export async function mostAiredSongSlugs(limit: number): Promise<string[]> {
     order by a.airings desc, s.slug
     limit ${limit}`);
   return songs.map((song) => song.slug);
-}
-
-export interface SongWithPlays extends SongSummary {
-  plays: number;
-  lastAired: string;
 }
 
 /** The aired songs with these addresses, in no order. Not cached: each visitor asks for their
