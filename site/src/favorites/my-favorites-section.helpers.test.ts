@@ -47,7 +47,7 @@ const concert: BandConcert = {
 };
 
 describe("myFavoritesView", () => {
-  it("lists only the kinds the visitor starred, each row to remove, artists and bands as one", () => {
+  it("lists only the kinds the visitor starred, each row to remove and none opening, artists and bands as one", () => {
     const view = myFavoritesView(
       {
         songs: [],
@@ -92,5 +92,10 @@ describe("myFavoritesView", () => {
     expect(view.sections[0]?.rows[1]?.detail).toBe(
       "1 song · last Jan 9, 2026 · played live Mar 1, 2026",
     );
+    expect(view.sections.flatMap((section) => section.rows.map((row) => row.node))).toEqual([
+      undefined,
+      undefined,
+      undefined,
+    ]);
   });
 });

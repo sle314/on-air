@@ -32,8 +32,13 @@ const headingId = (section: Section) => `favorites-${section}`;
  * the page. */
 export const FOCUS_AFTER_REMOVE = [...SECTIONS.map(headingId), MINE_HEADING];
 
-const withRemove = (row: ListRow): ListRow =>
-  row.favorite ? { ...row, favorite: { ...row.favorite, remove: true } } : row;
+/** Opens nothing; each row leads to its page. Among radio and live favorites, an artist
+ * opening to its radio plays alone would read as all there is. */
+const asFavorite = (row: ListRow): ListRow => ({
+  ...row,
+  node: undefined,
+  favorite: row.favorite ? { ...row.favorite, remove: true } : undefined,
+});
 
 function artistOrBandRow(favorite: FavoriteArtist, t: MyFavoritesText): ListRow {
   return favorite.kind === "artist"
@@ -49,11 +54,7 @@ function rowsOf(
 ): ListRow[] {
   switch (section) {
     case "songs":
-      // One that never aired has no airings to open to.
-      return lists.songs.map((song) => {
-        const row = songRow(song, t);
-        return song.plays === undefined ? { ...row, node: undefined } : row;
-      });
+      return lists.songs.map((song) => songRow(song, t));
     case "artists":
       return lists.artists.map((artist) => artistOrBandRow(artist, t));
     case "shows":
@@ -72,7 +73,7 @@ function rowsOf(
 /** The visitor's favorites as one list per kind that has any, each row with "Remove". */
 export function myFavoritesView(lists: FavoriteLists, t: MyFavoritesText, tc: FormerText) {
   const sections = SECTIONS.flatMap((section) => {
-    const rows = rowsOf(lists, section, t, tc).map(withRemove);
+    const rows = rowsOf(lists, section, t, tc).map(asFavorite);
     return rows.length > 0
       ? [{ key: section, headingId: headingId(section), title: t(`favorites.${section}`), rows }]
       : [];
