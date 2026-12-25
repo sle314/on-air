@@ -3,6 +3,18 @@
 Work I'd like to do some day, not yet planned. Newest at the top. When one is picked up, it
 moves to a plan in `docs/tasks/` and is crossed off here.
 
+## Check how reusable the components are, and how DRY the code is — 2026-12-25
+
+- A pass over the whole site (and the pipeline) for components and logic written twice
+  that one shared piece would serve, and shared pieces that grew special cases instead.
+  Starting points already seen: the near-twin load-error components of concert marks and
+  favorites (`marks/marks-load-error*`, `favorites/favorites-load-error*`), page stars and
+  row stars built in two shapes (being merged in the favorites cleanup), and row builders
+  in `list/rows.ts` and `live/*helpers.ts` that each assemble similar rows.
+- Do it as a read-only review first (the /simplify lenses: reuse, simplification,
+  efficiency, altitude), then pick what is worth changing; merging what only looks alike
+  adds indirection, so each merge should name a concept.
+
 ## Shorter GitHub Actions runs — 2026-12-25
 
 A push to main takes about 4 to 4.5 minutes to deploy: the checks run in parallel and
