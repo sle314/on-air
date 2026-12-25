@@ -24,6 +24,16 @@
     "body": "The page could not be loaded. Try again in a moment.",
     "retry": "Try again"
   },
+  "home": {
+    "searchLabel": "Find a song or artist",
+    "radioTitle": "Radio shows",
+    "radioText": "Every radio show and its episodes",
+    "liveTitle": "Live",
+    "liveText": "Bands and the songs they played live",
+    "statsTitle": "Show stats",
+    "statsText": "Highlights and the most played songs for any show",
+    "empty": "No episode has been analysed yet."
+  },
   "shows": {
     "title": "Radio",
     "intro": "Every radio show, with how many of its episodes have been analysed.",

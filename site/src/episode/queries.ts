@@ -64,6 +64,19 @@ export async function newestEpisodeAddresses(
     limit ${limit}`);
 }
 
+/** The `limit` newest analysed episodes, guest mixes included, with their shows. */
+export async function latestEpisodes(limit: number): Promise<EpisodeWithShow[]> {
+  "use cache";
+  cacheLoadedData();
+  return rows<EpisodeWithShow>(sql`
+    select ${SUMMARY_COLUMNS}, ${SHOW_COLUMNS}
+    ${WITH_RUN}
+    ${WITH_SHOW}
+    where r.episode_id is not null
+    order by ${airDate("e")} desc, e.id desc
+    limit ${limit}`);
+}
+
 export interface Episode extends EpisodeWithShow {
   clips: number | null;
   failed: number | null;

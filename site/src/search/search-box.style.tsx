@@ -2,9 +2,24 @@ import { Search } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
 import { Input } from "@/shared/ui/input";
 
-export function SearchRegion({ children }: { children: ReactNode }) {
+const REGION = {
+  corner: "order-last w-full sm:order-none sm:w-auto sm:min-w-64",
+  wide: "w-full",
+};
+
+export function SearchRegion({
+  label,
+  wide,
+  children,
+}: {
+  label: string;
+  wide: boolean;
+  children: ReactNode;
+}) {
   return (
-    <search className="order-last w-full sm:order-none sm:w-auto sm:min-w-64">{children}</search>
+    <search aria-label={label} className={wide ? REGION.wide : REGION.corner}>
+      {children}
+    </search>
   );
 }
 

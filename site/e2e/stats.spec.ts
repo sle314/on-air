@@ -370,13 +370,11 @@ test("each filter clears on its own, and offers to only while set", async ({ pag
   ).toHaveCount(0);
 });
 
-test("on a phone, Radio's tabs reach stats, and dropdowns open within an unscrolling page", async ({
+test("on a phone, the Show stats tab opens stats, and dropdowns open within an unscrolling page", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 375, height: 800 });
-  await page.goto("/");
-  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Radio" }).click();
-  await expect(page).toHaveURL(/\/shows$/);
+  await page.goto("/shows");
   await page
     .getByRole("navigation", { name: "Radio pages" })
     .getByRole("link", { name: "Show stats" })

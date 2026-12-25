@@ -5,7 +5,8 @@ export default function Loading() {
   return (
     <LoadingPage layout="list">
       <SkeletonGrid variant="line" width="title" />
-      <SkeletonGrid rows={2} cols={4} />
+      <SkeletonGrid variant="line" width="details" />
+      <SkeletonGrid rows={8} variant="line" />
     </LoadingPage>
   );
 }

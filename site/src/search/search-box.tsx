@@ -11,10 +11,18 @@ import {
 } from "@/search/search-box.style";
 import { useSearchBox } from "@/search/use-search-box";
 
-export function SearchBox({ label, searching }: { label: string; searching: string }) {
+export function SearchBox({
+  label,
+  searching,
+  wide = false,
+}: {
+  label: string;
+  searching: string;
+  wide?: boolean;
+}) {
   const { pending, search } = useSearchBox();
   return (
-    <SearchRegion>
+    <SearchRegion label={label} wide={wide}>
       <SearchForm action="/search" onSubmit={search}>
         <SearchIcon />
         <SearchInput

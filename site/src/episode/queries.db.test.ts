@@ -5,6 +5,7 @@ import {
   episodesByIds,
   getEpisode,
   incompleteEpisodes,
+  latestEpisodes,
   newestEpisodeAddresses,
   showEpisodeList,
   tracklist,
@@ -89,6 +90,15 @@ describe.skipIf(skipWithoutDatabase)("episodes", () => {
     expect(all.toSorted((a, b) => a.id - b.id)).toEqual(
       (await episodeAddresses()).toSorted((a, b) => a.id - b.id),
     );
+  });
+
+  it("lists the newest analysed episodes with their shows, skipping any not yet analysed", async () => {
+    const latest = await latestEpisodes(3);
+    expect(latest.map((e) => e.airDate)).toEqual(["2026-02-13", "2026-02-06", "2026-01-20"]);
+    const guestMix = await sampleGuestMixId();
+    expect(latest.find((e) => e.id === guestMix)).toMatchObject({ showSlug: null });
+    const all = await latestEpisodes(100);
+    expect(all.map((e) => e.airDate)).not.toContain("2026-01-16");
   });
 
   it("finds the radio episodes a list of ids names, with their shows, never a concert", async () => {

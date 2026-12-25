@@ -351,6 +351,8 @@ From the repository root, `scripts/check.sh` runs everything CI runs (`pipeline`
 
 Besides a page for each show, episode, song and artist, the site has:
 
+- `/`, a short overview: a search box, links to Radio, Live and Show stats, and the latest
+  analysed episodes. It shows no concert data, so it stays indexed and in the sitemap.
 - For a band whose concerts are loaded, its artist page lists the concerts (newest or oldest
   first), each opening in place to its setlist, with tabs: Concerts, Songs
   (`/artists/<slug>/songs`: every song it played live, sorted and paged like a show's songs,
