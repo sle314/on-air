@@ -4,7 +4,7 @@ import { airDate } from "@/i18n/format";
 import type { Translate } from "@/i18n/index";
 import { locale } from "@/i18n/index";
 import type { ListRow } from "@/list/rows";
-import { BAND_LISTED, debuts, setlistsOf } from "@/live/band-highlights";
+import { BAND_LISTED, debuts, setlistsOf, tourDebuts } from "@/live/band-highlights";
 import type { BandEntry, BandList } from "@/live/band-highlights.helpers";
 import { BAND_PARAM } from "@/live/live-index-page.helpers";
 import { concertRow, type LiveText } from "@/live/live-page.helpers";
@@ -25,6 +25,8 @@ type Key =
   | "heardNote"
   | "debuts"
   | "debutsNote"
+  | "tourDebuts"
+  | "tourDebutsNote"
   | "rarities"
   | "raritiesNote"
   | "yours"
@@ -120,15 +122,24 @@ function bandView(mine: MyConcerts, seen: SeenBand, t: MyConcertsText, tc: Forme
   const marked = new Set(concerts.map((concert) => concert.id));
   const heard = heardSongs(seen, marked);
   const heardRecordings = new Set(heard.map((found) => found.song.recording));
-  const entry = (song: SongStat, value: string): BandEntry => ({
+  const entry = (song: SongStat, value: string, detail?: string): BandEntry => ({
     key: song.recording,
     href: bandSongPath(band.artistSlug, song.slug),
     name: song.title,
+    detail,
     value,
   });
-  const caughtDebuts = debuts(setlistsOf(seen.plays), seen.songs)
+  const setlists = setlistsOf(seen.plays);
+  const caughtDebuts = debuts(setlists, seen.songs)
     .filter((debut) => marked.has(debut.concert))
     .map((debut) => entry(debut.song, airDate(debut.date)));
+  const tours = new Map(seen.concerts.map((concert) => [concert.id, concert.tour]));
+  const caughtTourDebuts = tourDebuts(setlists, seen.songs, (id) => tours.get(id) ?? null)
+    .filter((debut) => marked.has(debut.concert))
+    .map((debut) => ({
+      ...entry(debut.song, airDate(debut.date), debut.tour),
+      key: `${debut.tour}|${debut.song.recording}`,
+    }));
   // Played at one concert in all, and that one is the visitor's.
   const caughtRarities = seen.songs
     .filter((song) => song.episodes === 1 && heardRecordings.has(song.recording))
@@ -148,6 +159,12 @@ function bandView(mine: MyConcerts, seen: SeenBand, t: MyConcertsText, tc: Forme
       title: t("myConcerts.debuts"),
       note: t("myConcerts.debutsNote"),
       entries: caughtDebuts.slice(0, BAND_LISTED),
+    },
+    {
+      key: "tourDebuts",
+      title: t("myConcerts.tourDebuts"),
+      note: t("myConcerts.tourDebutsNote"),
+      entries: caughtTourDebuts.slice(0, BAND_LISTED),
     },
     {
       key: "rarities",

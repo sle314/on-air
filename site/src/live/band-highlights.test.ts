@@ -14,6 +14,7 @@ import {
   places,
   rarities,
   setlistsOf,
+  tourDebuts,
   typicalSet,
   venueOf,
 } from "@/live/band-highlights";
@@ -114,6 +115,22 @@ describe("band highlights", () => {
       { year: 2019, count: 3 },
       { year: 2020, count: 1 },
       { year: 2021, count: 1 },
+    ]);
+  });
+
+  it("gives each song's first play on a tour, but not its very first play", () => {
+    const tours = new Map([
+      [2, "Spring"],
+      [3, "Spring"],
+      [4, "Summer"],
+    ]);
+    const found = tourDebuts(setlists, songs, (concert) => tours.get(concert) ?? null);
+    expect(found.map((debut) => [debut.song.recording, debut.tour, debut.concert])).toEqual([
+      ["a", "Summer", 4],
+      ["b", "Summer", 4],
+      ["c", "Summer", 4],
+      ["b", "Spring", 2],
+      ["a", "Spring", 2],
     ]);
   });
 

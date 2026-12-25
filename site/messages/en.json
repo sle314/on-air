@@ -303,6 +303,8 @@
     "heardNote": "At how many of your concerts",
     "debuts": "Debuts you caught",
     "debutsNote": "Songs whose first known play was at one of your concerts",
+    "tourDebuts": "Tour debuts you caught",
+    "tourDebutsNote": "Songs played before, but first on a tour at one of your concerts",
     "rarities": "Rarities you caught",
     "raritiesNote": "Songs played live only once, at one of your concerts",
     "yours": "Your concerts of {band}",

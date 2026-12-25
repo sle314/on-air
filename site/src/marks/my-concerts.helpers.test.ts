@@ -89,7 +89,17 @@ const marked = [concert(3, "2025-06-01", "Split"), concert(2, "2025-01-01", "Zag
 const mine = {
   pickedConcerts: marked,
   bands: [{ band, count: 2 }],
-  picked: { band, plays, songs },
+  picked: {
+    band,
+    plays,
+    songs,
+    // The visitor's two concerts were one tour's, the first concert none.
+    concerts: [
+      concert(1, "2024-01-01", "Pula"),
+      { ...concert(2, "2025-01-01", "Zagreb"), tour: "Big Tour" },
+      { ...concert(3, "2025-06-01", "Split"), tour: "Big Tour" },
+    ],
+  },
 };
 
 function bandOf(view: ReturnType<typeof myConcertsView>) {
@@ -168,7 +178,7 @@ describe("myConcertsView", () => {
     const two = myConcertsView({
       mine: {
         pickedConcerts: [ofOther(concert(9, "2025-02-01", "Pula"))],
-        picked: { band: other, plays: [], songs: [] },
+        picked: { band: other, plays: [], songs: [], concerts: [] },
         bands: [
           { band, count: 2 },
           { band: other, count: 1 },
@@ -208,6 +218,13 @@ describe("myConcertsView", () => {
     ]);
   });
 
+  it("finds a song first played on a tour at the visitor's concert, after its debut before it", () => {
+    const list = bandOf(view).lists.find((found) => found.key === "tourDebuts");
+    expect(list?.entries.map((entry) => [entry.name, entry.value, entry.detail])).toEqual([
+      ["Old", "Jan 1, 2025", "Big Tour"],
+    ]);
+  });
+
   it("counts a song first played at the band's first known setlist as a debut", () => {
     const first = myConcertsView({
       mine: {
@@ -217,6 +234,7 @@ describe("myConcertsView", () => {
           band,
           plays: [play(7, "2024-03-01", "Start"), play(8, "2025-03-01", "Later")],
           songs: [song("Start", 1, "2024-03-01"), song("Later", 1, "2025-03-01")],
+          concerts: [],
         },
       },
       t,
@@ -243,7 +261,7 @@ describe("myConcertsView", () => {
       mine: {
         pickedConcerts: [concert(4, "2025-04-11", "Split", 0)],
         bands: [{ band, count: 1 }],
-        picked: { band, plays: [], songs },
+        picked: { band, plays: [], songs, concerts: [] },
       },
       t,
       tc,

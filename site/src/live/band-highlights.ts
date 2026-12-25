@@ -27,6 +27,11 @@ export interface Debut {
   concert: number;
 }
 
+/** A song's first play on a tour, after it was first played before that tour. */
+export interface TourDebut extends Debut {
+  tour: string;
+}
+
 export interface PlaceCount {
   key: string;
   name: string;
@@ -158,6 +163,34 @@ export function debuts(setlists: Setlist[], songs: SongStat[]): Debut[] {
   }
   // Stable, so songs that came in at one concert keep the order they were played in.
   return [...first.values()].toSorted((a, b) => b.date.localeCompare(a.date));
+}
+
+/** Each song's first play on each tour, when the song had been played before, the latest
+ * concert first; a song's very first play is a debut, not a tour debut. */
+export function tourDebuts(
+  setlists: Setlist[],
+  songs: SongStat[],
+  tourOf: (concert: number) => string | null,
+): TourDebut[] {
+  const known = songsByRecording(songs);
+  const played = new Set<string>();
+  const onTour = new Set<string>();
+  const found: TourDebut[] = [];
+  for (const setlist of setlists) {
+    for (const play of setlist) {
+      const song = known.get(play.recording);
+      const tour = tourOf(play.concert);
+      const key = `${tour}|${play.recording}`;
+      if (song && tour !== null && !onTour.has(key)) {
+        onTour.add(key);
+        if (played.has(play.recording)) {
+          found.push({ song, date: play.date, concert: play.concert, tour });
+        }
+      }
+      played.add(play.recording);
+    }
+  }
+  return found.toSorted((a, b) => b.date.localeCompare(a.date));
 }
 
 /** How many songs were first played each year, from the first year to the last. */

@@ -4,6 +4,8 @@ import { liveScope } from "@/live/live-songs-page.helpers";
 import {
   type BandConcert,
   bandSetlists,
+  type ConcertSummary,
+  concertList,
   everyConcert,
   type LiveSeries,
   liveSeriesList,
@@ -21,6 +23,8 @@ export interface SeenBand {
   band: LiveSeries;
   plays: SetlistPlay[];
   songs: SongStat[];
+  /** Every concert of the band, the visitor's or not, for the tour each was part of. */
+  concerts: ConcertSummary[];
 }
 
 export interface MyConcerts {
@@ -48,9 +52,10 @@ export async function myConcerts(raw: SearchParams): Promise<MyConcerts | null> 
   );
   if (!mine.picked) return { ...mine, picked: null };
   const band = mine.picked;
-  const [plays, songs] = await Promise.all([
+  const [plays, songs, bandConcerts] = await Promise.all([
     bandSetlists(band.id),
     songStats(liveScope(band.id, EVERY_DATE)),
+    concertList(band.id),
   ]);
-  return { ...mine, picked: { band, plays, songs } };
+  return { ...mine, picked: { band, plays, songs, concerts: bandConcerts } };
 }
