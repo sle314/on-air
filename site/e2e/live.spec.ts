@@ -1,4 +1,6 @@
+import { clickAndSave } from "./saves";
 import { filterCountries, hydrated, section } from "./sections";
+import { signInAs } from "./sign-in";
 import { expect, test } from "./test";
 
 const BAND = "/artists/the-sample-band";
@@ -262,6 +264,24 @@ test("a concert lists its songs by set, marking tape and covers, linking pages t
   await expect(
     section(page, "Played at").getByRole("link", { name: "Apr 12, 2025" }),
   ).toBeVisible();
+});
+
+test("a song starred on its page under the band is starred on the radio's page too", async ({
+  page,
+  context,
+}) => {
+  await signInAs(context);
+  await page.goto(BAND);
+  await page.getByRole("link", { name: "Apr 12, 2025" }).click();
+  await section(page, "Songs played").getByRole("link", { name: "Somebody to Love" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Somebody To Love" })).toBeVisible();
+  await clickAndSave(page, page.locator("[data-favorite-star]:visible"));
+  await page.getByRole("link", { name: "On the radio" }).click();
+  await expect(page).toHaveURL(/:\d+\/songs\/[^/]+$/);
+  await expect(page.locator("[data-favorite-star]:visible")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
 });
 
 test("a cover's page under the band names whose song it is and links the radio's", async ({

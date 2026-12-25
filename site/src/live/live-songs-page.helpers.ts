@@ -1,5 +1,6 @@
 import { ANY_SONG, type ChildScope } from "@/db/scope";
 import type { SongSummary } from "@/db/sql";
+import { songFavorite } from "@/favorites/favorites.helpers";
 import { airDate } from "@/i18n/format";
 import type { Translate } from "@/i18n/index";
 import { joined, type ListRow } from "@/list/rows";
@@ -16,6 +17,7 @@ export type LiveSongText = Translate<
   | "live.lastPlayed"
   | "live.noSongs"
   | "concert.cover"
+  | "favorites.songName"
   | "table.byArtist"
   | `table.sorts.${"plays" | "recent" | "title" | "artist"}`
 >;
@@ -70,6 +72,7 @@ export function liveSongRow(
     image: song.coverUrl,
     badge: own ? undefined : { text: t("concert.cover"), variant: "outline" },
     node: { kind: "song", id: song.trackId, scope },
+    favorite: pages.songs.has(song.slug) ? songFavorite(song, t) : undefined,
   };
 }
 

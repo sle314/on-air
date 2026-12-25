@@ -1,7 +1,7 @@
 import { ANY_SONG, type ChildScope } from "@/db/scope";
 import type { ArtistSummary, CreditedArtist, SongSummary } from "@/db/sql";
 import type { EpisodeShow, EpisodeSummary } from "@/episode/queries";
-import { episodeFavoriteName, showFavorite, songFavoriteName } from "@/favorites/favorites.helpers";
+import { episodeFavoriteName, showFavorite, songFavorite } from "@/favorites/favorites.helpers";
 import { airDate, approximateTime } from "@/i18n/format";
 import type { Translate } from "@/i18n/index";
 import { locale } from "@/i18n/index";
@@ -102,11 +102,7 @@ export function songRow(
     count: song.plays === undefined ? undefined : t("units.plays", { count: song.plays }),
     image: song.coverUrl,
     node: { kind: "song", id: song.trackId, scope: scopeOf(options) },
-    favorite: {
-      kind: "song",
-      ref: song.slug,
-      name: songFavoriteName(song, t),
-    },
+    favorite: songFavorite(song, t),
   };
 }
 

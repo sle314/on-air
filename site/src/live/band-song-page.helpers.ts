@@ -1,4 +1,5 @@
 import type { FormerText } from "@/countries/names";
+import { songFavoriteName } from "@/favorites/favorites.helpers";
 import { airDate } from "@/i18n/format";
 import type { Translate } from "@/i18n/index";
 import { joined } from "@/list/rows";
@@ -21,6 +22,7 @@ export type BandSongText = Translate<
   | "bandSong.closed"
   | "bandSong.encores"
   | "bandSong.noConcerts"
+  | "favorites.songName"
 >;
 
 /** The page of a song as one band played it live: whose song it is, how often and where in
@@ -39,7 +41,9 @@ export function bandSongPageView({
   tc: FormerText;
 }) {
   const own = isOwnSong(song, band);
-  const writers = own ? [] : linkedArtists(song, pageSets(pages));
+  const sets = pageSets(pages);
+  const aired = sets.songs.has(song.slug);
+  const writers = own ? [] : linkedArtists(song, sets);
   const first = airDate(song.firstPlayed);
   const last = airDate(song.lastPlayed);
   return {
@@ -61,7 +65,10 @@ export function bandSongPageView({
       song.encores > 0 ? t("bandSong.encores", { count: song.encores }) : undefined,
     ),
     image: song.coverUrl,
-    radioHref: pages.songs.includes(song.slug) ? songPath(song.slug) : null,
+    radioHref: aired ? songPath(song.slug) : null,
+    // Favorites name a song by its radio page, so only one that aired can be starred.
+    favorite: aired ? ({ kind: "song", ref: song.slug } as const) : null,
+    favoriteName: songFavoriteName(song, t),
     // Every date, so the cached list is one per song; the table keeps to the range asked for.
     scope: liveScope(band.id, EVERY_DATE),
     narrow: (rows: ConcertSummary[], range: DateRange) => keptConcerts(rows, range),

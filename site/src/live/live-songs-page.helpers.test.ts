@@ -47,7 +47,7 @@ const pages = { songs: new Set(["own-song"]), artists: new Set(["someone"]) };
 const scope = liveScope(4, { from: "2025-01-01", to: null });
 
 describe("liveSongRow", () => {
-  it("names no artist for the band's own song, links its page and opens to its concerts", () => {
+  it("links the band's own song and its concerts, and stars it once it aired", () => {
     expect(liveSongRow(song({}), band, pages, t, scope)).toEqual({
       key: "song-9",
       href: "/artists/the-band/songs/own-song",
@@ -58,7 +58,14 @@ describe("liveSongRow", () => {
       image: null,
       badge: undefined,
       node: { kind: "song", id: 9, scope: { series: 4, from: "2025-01-01", ...ANY_SONG } },
+      favorite: {
+        kind: "song",
+        ref: "own-song",
+        name: 'favorites.songName {"title":"Own Song","artist":"The Band"}',
+      },
     });
+    const neverAired = liveSongRow(song({ slug: "live-only" }), band, pages, t, scope);
+    expect(neverAired.favorite).toBeUndefined();
   });
 
   it("marks a cover, linking whose song it is only when they have a page", () => {

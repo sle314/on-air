@@ -4,6 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { creditedArtistSlugs } from "@/artist/queries";
 import { Artwork } from "@/artwork/artwork";
+import { FavoriteStar } from "@/favorites/favorite-star";
 import { bandSongPageView } from "@/live/band-song-page.helpers";
 import { RadioLink, SongBandLink, SongLine, WriterLink } from "@/live/band-song-page.style";
 import { CONCERT_TABLE } from "@/live/live-page.helpers";
@@ -54,6 +55,7 @@ export default async function BandSongPage({ params, searchParams }: Props) {
         picture={<Artwork src={view.image} alt="" sizes="160px" placement="pageHeader" />}
         above={<SongBandLink href={view.band.href}>{view.band.name}</SongBandLink>}
         title={view.title}
+        action={view.favorite && <FavoriteStar favorite={view.favorite} name={view.favoriteName} />}
       >
         {view.writtenBy && (
           <SongLine>

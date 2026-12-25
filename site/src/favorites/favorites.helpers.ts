@@ -26,6 +26,12 @@ export const songFavoriteName = (
   t: Translate<"favorites.songName">,
 ) => t("favorites.songName", { title: song.title, artist: song.artist });
 
+/** A song's favorite, named by its title and credit. */
+export const songFavorite = (
+  song: { slug: string; title: string; artist: string },
+  t: Translate<"favorites.songName">,
+) => ({ kind: "song", ref: song.slug, name: songFavoriteName(song, t) }) as const;
+
 /** How a screen reader names an episode's star: its show and air date, else its own title. */
 export const episodeFavoriteName = (
   episode: { title: string; show: string | null | undefined; date: string },

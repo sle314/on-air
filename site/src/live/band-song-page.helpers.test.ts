@@ -57,7 +57,7 @@ describe("bandSongPageView", () => {
     // A role it never had is left out.
     expect(view.roles).toBe('bandSong.opened {"count":1} · bandSong.encores {"count":2}');
     expect(view.base).toBe("/artists/the-band/songs/own-song");
-    expect(view.radioHref).toBeNull();
+    expect([view.radioHref, view.favorite]).toEqual([null, null]);
     expect(view.scope).toEqual(liveScope(4, EVERY_DATE));
     const concert = (id: number, date: string) => ({
       id,
@@ -87,6 +87,7 @@ describe("bandSongPageView", () => {
     expect(linked.writers).toEqual([{ href: "/artists/someone", name: "Someone" }]);
     expect(linked.writerName).toBeNull();
     expect(linked.radioHref).toBe("/songs/borrowed");
+    expect(linked.favorite).toEqual({ kind: "song", ref: "borrowed" });
     const unlinked = bandSongPageView({ band, song: cover, pages: NO_PAGES, t, tc });
     expect(unlinked.writers).toEqual([]);
     expect(unlinked.writerName).toBe("Someone");
