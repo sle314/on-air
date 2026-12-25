@@ -1,4 +1,5 @@
 import type { FormerText } from "@/countries/names";
+import { songFavorite } from "@/favorites/favorites.helpers";
 import { airDate } from "@/i18n/format";
 import type { Translate } from "@/i18n/index";
 import { joined, type ListRow } from "@/list/rows";
@@ -15,20 +16,23 @@ export type ConcertMessage =
   | "concert.unnamed"
   | "concert.with";
 
-type SongText = Translate<ConcertMessage>;
+type SongText = Translate<ConcertMessage | "favorites.songName">;
 
 export type ConcertText = Translate<
-  ConcertMessage | "concert.title" | "marks.mark" | "marks.signIn" | "marks.failed"
+  | ConcertMessage
+  | "concert.title"
+  | "marks.mark"
+  | "marks.signIn"
+  | "marks.failed"
+  | "favorites.songName"
 >;
 
-/** The addresses that have a page, so a concert links only to those. */
+/** The artists that have a page, so a concert links only to those; every named song has one. */
 export interface Pages {
-  songs: readonly string[];
   artists: readonly string[];
 }
 
 export interface PageSets {
-  songs: ReadonlySet<string>;
   artists: ReadonlySet<string>;
 }
 
@@ -66,6 +70,10 @@ export function concertSongRow(
       ? { text: t("concert.tape"), variant: "secondary" }
       : song.cover
         ? { text: t("concert.cover"), variant: "outline" }
+        : undefined,
+    favorite:
+      songSlug && song.songTitle && song.songArtist
+        ? songFavorite({ slug: songSlug, title: song.songTitle, artist: song.songArtist }, t)
         : undefined,
   };
 }
@@ -117,10 +125,7 @@ export function concertSongRows(
   );
 }
 
-export const pageSets = (pages: Pages): PageSets => ({
-  songs: new Set(pages.songs),
-  artists: new Set(pages.artists),
-});
+export const pageSets = (pages: Pages): PageSets => ({ artists: new Set(pages.artists) });
 
 export function concertPageView({
   concert,

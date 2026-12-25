@@ -55,6 +55,9 @@ export interface ConcertSong {
   note: string | null;
   /** The song's address, whether or not it has a page. */
   songSlug: string | null;
+  /** The song's own title and credit, as its page and star name it, not as the setlist did. */
+  songTitle: string | null;
+  songArtist: string | null;
   /** The address of the song's first artist, whether or not they have a page. */
   artistSlug: string | null;
 }
@@ -214,6 +217,7 @@ export async function concertSongs(concertId: number): Promise<ConcertSong[]> {
         song.tape, song.guest, song.note,
         (select slug.slug from recording_slugs slug where slug.recording = t.recording)
             as "songSlug",
+        r.title as "songTitle", r.artist as "songArtist",
         (select ar.slug from track_artists lead join artists ar on ar.id = lead.artist_id
             where lead.track_id = t.id and lead.position = 0) as "artistSlug"
     from event_songs song
@@ -221,6 +225,7 @@ export async function concertSongs(concertId: number): Promise<ConcertSong[]> {
     join series s on s.id = e.series_id
     join event_sets part on part.event_id = song.event_id and part.number = song.set_number
     left join tracks t on t.id = song.track_id
+    left join recordings r on r.recording = t.recording
     where song.event_id = ${concertId}
     order by song.position`);
 }

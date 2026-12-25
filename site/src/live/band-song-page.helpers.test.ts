@@ -43,7 +43,7 @@ const song = (overrides: Partial<BandSong> = {}): BandSong => ({
   ...overrides,
 });
 
-const NO_PAGES = { songs: [], artists: [] };
+const NO_PAGES = { artists: [] };
 
 describe("bandSongPageView", () => {
   it("counts the band's own song against the concerts with a known setlist", () => {
@@ -57,7 +57,11 @@ describe("bandSongPageView", () => {
     // A role it never had is left out.
     expect(view.roles).toBe('bandSong.opened {"count":1} · bandSong.encores {"count":2}');
     expect(view.base).toBe("/artists/the-band/songs/own-song");
-    expect([view.radioHref, view.favorite]).toEqual([null, null]);
+    // Every song a band played has its own page, and can be starred.
+    expect([view.songHref, view.favorite]).toEqual([
+      "/songs/own-song",
+      { kind: "song", ref: "own-song" },
+    ]);
     expect(view.scope).toEqual(liveScope(4, EVERY_DATE));
     const concert = (id: number, date: string) => ({
       id,
@@ -74,20 +78,18 @@ describe("bandSongPageView", () => {
     expect(view.narrow(rows, { from: "2025-01-01", to: null }).map((kept) => kept.id)).toEqual([2]);
   });
 
-  it("names whose song a cover is, linked when they have a page, and links the radio's song", () => {
+  it("names whose song a cover is, linked when they have a page", () => {
     const cover = song({ slug: "borrowed", artist: "Someone", artists: [writer] });
     const linked = bandSongPageView({
       band,
       song: cover,
-      pages: { songs: ["borrowed"], artists: ["someone"] },
+      pages: { artists: ["someone"] },
       t,
       tc,
     });
     expect(linked.writtenBy).toBe("bandSong.writtenBy");
     expect(linked.writers).toEqual([{ href: "/artists/someone", name: "Someone" }]);
     expect(linked.writerName).toBeNull();
-    expect(linked.radioHref).toBe("/songs/borrowed");
-    expect(linked.favorite).toEqual({ kind: "song", ref: "borrowed" });
     const unlinked = bandSongPageView({ band, song: cover, pages: NO_PAGES, t, tc });
     expect(unlinked.writers).toEqual([]);
     expect(unlinked.writerName).toBe("Someone");

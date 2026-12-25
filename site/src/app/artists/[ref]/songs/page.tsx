@@ -4,7 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { ArtistHeader } from "@/artist/artist-header";
 import { artistHubOf } from "@/artist/artist-hub";
-import { creditedArtistSlugs } from "@/artist/queries";
+import { artistsWithPage } from "@/artist/queries";
 import { AddressFilters } from "@/live/address-picker";
 import { HIDDEN } from "@/live/live-seo";
 import { liveSongsPageView } from "@/live/live-songs-page.helpers";
@@ -15,7 +15,6 @@ import { DetailPage } from "@/shared/detail-page";
 import { artistSongsPath, type SearchParams } from "@/shared/urls";
 import { ShowTable, ShowTableLoading } from "@/show/show-table";
 import { SONG_TABLE } from "@/show/table-specs";
-import { airedSongSlugs } from "@/song/queries";
 import { songStats } from "@/stats/queries";
 
 interface Props {
@@ -47,13 +46,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function ArtistSongsPage({ params, searchParams }: Props) {
   const hub = await bandHubOf(params);
   if (!hub) notFound();
-  const [t, songs, artists, tours] = await Promise.all([
+  const [t, artists, tours] = await Promise.all([
     getTranslations(),
-    airedSongSlugs(),
-    creditedArtistSlugs(),
+    artistsWithPage(),
     bandTours(hub.live.id),
   ]);
-  const view = liveSongsPageView(hub.live, { songs, artists }, tours, t);
+  const view = liveSongsPageView(hub.live, { artists }, tours, t);
   return (
     <DetailPage>
       <ArtistHeader hub={hub} tab="songs" />

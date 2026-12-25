@@ -2,11 +2,11 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
-import { creditedArtistSlugs } from "@/artist/queries";
+import { artistsWithPage } from "@/artist/queries";
 import { Artwork } from "@/artwork/artwork";
 import { FavoriteStar } from "@/favorites/favorite-star";
 import { bandSongPageView } from "@/live/band-song-page.helpers";
-import { RadioLink, SongBandLink, SongLine, WriterLink } from "@/live/band-song-page.style";
+import { SongBandLink, SongLine, SongPageLink, WriterLink } from "@/live/band-song-page.style";
 import { CONCERT_TABLE } from "@/live/live-page.helpers";
 import { bandSongMetadata } from "@/live/live-seo";
 import { bandSong, concertsPlaying, liveSeriesOf } from "@/live/queries";
@@ -15,7 +15,6 @@ import { DetailHeader, DetailPage } from "@/shared/detail-page";
 import { SectionHeading } from "@/shared/section-heading";
 import { decoded, type SearchParams } from "@/shared/urls";
 import { ShowTable, ShowTableLoading } from "@/show/show-table";
-import { airedSongSlugs } from "@/song/queries";
 
 interface Props {
   params: Promise<{ ref: string; song: string }>;
@@ -42,20 +41,19 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function BandSongPage({ params, searchParams }: Props) {
   const found = await bandSongOf(params);
   if (!found) notFound();
-  const [t, tc, songs, artists] = await Promise.all([
+  const [t, tc, artists] = await Promise.all([
     getTranslations(),
     getTranslations("countries"),
-    airedSongSlugs(),
-    creditedArtistSlugs(),
+    artistsWithPage(),
   ]);
-  const view = bandSongPageView({ ...found, pages: { songs, artists }, t, tc });
+  const view = bandSongPageView({ ...found, pages: { artists }, t, tc });
   return (
     <DetailPage>
       <DetailHeader
         picture={<Artwork src={view.image} alt="" sizes="160px" placement="pageHeader" />}
         above={<SongBandLink href={view.band.href}>{view.band.name}</SongBandLink>}
         title={view.title}
-        action={view.favorite && <FavoriteStar favorite={view.favorite} name={view.favoriteName} />}
+        action={<FavoriteStar favorite={view.favorite} name={view.favoriteName} />}
       >
         {view.writtenBy && (
           <SongLine>
@@ -70,7 +68,7 @@ export default async function BandSongPage({ params, searchParams }: Props) {
         )}
         <SongLine>{view.facts}</SongLine>
         {view.roles && <SongLine>{view.roles}</SongLine>}
-        {view.radioHref && <RadioLink href={view.radioHref}>{t("bandSong.onRadio")}</RadioLink>}
+        <SongPageLink href={view.songHref}>{t("bandSong.songPage")}</SongPageLink>
       </DetailHeader>
       <section>
         <SectionHeading>{t("bandSong.concerts")}</SectionHeading>

@@ -47,7 +47,11 @@ function rowsOf(
 ): ListRow[] {
   switch (section) {
     case "songs":
-      return lists.songs.map((song) => songRow(song, t));
+      // One that never aired has no airings to open to.
+      return lists.songs.map((song) => {
+        const row = songRow(song, t);
+        return song.plays === undefined ? { ...row, node: undefined } : row;
+      });
     case "artists":
       return lists.artists.map((artist) => artistOrBandRow(artist, t));
     case "shows":

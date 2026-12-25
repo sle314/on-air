@@ -3,10 +3,12 @@ import {
   airedArtistsBySlugs,
   artistBySlug,
   artistSongs,
+  artistsWithPage,
   creditedArtistSlugs,
   getArtist,
   mostAiredArtistSlugs,
 } from "@/artist/queries";
+import { liveArtistSlugs } from "@/live/queries";
 import { artistStats } from "@/stats/queries";
 import { skipWithoutDatabase } from "@/testing/db";
 import { notLoaded, sampleArtistIds, sampleShowId } from "@/testing/sample";
@@ -51,6 +53,14 @@ describe.skipIf(skipWithoutDatabase)("artists", () => {
       photo: null,
       songCover: null,
     });
+  });
+
+  it("counts as having a page every aired artist and every band whose concerts are loaded", async () => {
+    const pages = await artistsWithPage();
+    expect(pages.toSorted()).toEqual(
+      [...new Set([...(await creditedArtistSlugs()), ...(await liveArtistSlugs())])].toSorted(),
+    );
+    expect(pages).toContain("the-sample-band");
   });
 
   it("has no page for an artist the site never credits", async () => {

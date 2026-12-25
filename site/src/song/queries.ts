@@ -1,4 +1,4 @@
-import { sql } from "drizzle-orm";
+import { type SQL, sql } from "drizzle-orm";
 import { cacheLoadedData } from "@/db/cache";
 import { rows } from "@/db/client";
 import type { StatsScope } from "@/db/scope";
@@ -15,7 +15,7 @@ import {
   SONG_GROUP_BY,
   SONG_SLUG,
   type SongSummary,
-  type SongWithPlays,
+  type SongWithOptionalPlays,
 } from "@/db/sql";
 import {
   type EpisodeWithShow,
@@ -41,8 +41,16 @@ export interface Song {
   firstReleasedIn: string | null;
 }
 
+/** Whether a song has a page: once it aired or a band played it live. `anyRecording` is an
+ * uncorrelated `any(array(…))`, as Postgres builds every airing when the view is joined on a
+ * column. */
+const hasPage = (anyRecording: SQL) => sql`(
+    exists (select from radio_plays a where a.recording = ${anyRecording})
+    or exists (select from live_plays p where p.recording = ${anyRecording})
+)`;
+
 /** The song a track belongs to, shown as its recording's display copy: any copy's id finds it.
- * Like artists, a song has a page only once it has aired. */
+ * A song has a page once it has aired or been played live. */
 export async function getSong(trackId: number): Promise<Song | undefined> {
   "use cache";
   cacheLoadedData();
@@ -60,10 +68,7 @@ export async function getSong(trackId: number): Promise<Song | undefined> {
     join recordings r on r.recording = copy.recording
     join tracks display on display.id = r.track_id
     where copy.id = ${trackId}
-      and exists (
-          select from radio_plays a
-          where a.recording = any(array(select c.recording from tracks c where c.id = ${trackId}))
-      )`);
+      and ${hasPage(sql`any(array(select c.recording from tracks c where c.id = ${trackId}))`)}`);
   return song;
 }
 
@@ -78,7 +83,8 @@ export async function songBySlug(slug: string): Promise<number | undefined> {
   return found?.trackId;
 }
 
-/** The addresses of the songs that have aired: the ones with a page. */
+/** The addresses of the songs that have aired; the rest, known only from concerts, stay out of
+ * the sitemap. */
 export async function airedSongSlugs(): Promise<string[]> {
   "use cache";
   cacheLoadedData();
@@ -101,22 +107,28 @@ export async function mostAiredSongSlugs(limit: number): Promise<string[]> {
   return songs.map((song) => song.slug);
 }
 
-/** The aired songs with these addresses, in no order. Not cached: each visitor asks for their
- * own few. */
-export async function airedSongsBySlugs(slugs: readonly string[]): Promise<SongWithPlays[]> {
-  return rows<SongWithPlays>(sql`
+/** The songs with a page that have these addresses, in no order. Not cached: each visitor asks
+ * for their own few. */
+export async function songsBySlugs(slugs: readonly string[]): Promise<SongWithOptionalPlays[]> {
+  const found = await rows<SongSummary & { plays: number; lastAired: string | null }>(sql`
     select
         ${SONG_COLUMNS},
-        count(*)::int as plays,
+        count(e.id)::int as plays,
         max(${airDate("e")})::text as "lastAired"
-    from radio_plays a
-    join radio_events e on e.id = a.event_id
-    join recordings r on r.recording = a.recording
+    from recording_slugs s
+    join recordings r on r.recording = s.recording
     join tracks display on display.id = r.track_id
-    where a.recording = any(array(
-        select s.recording from recording_slugs s where ${inList(sql`s.slug`, slugs)}
+    -- The uncorrelated filter keeps Postgres from building every airing of the view.
+    left join radio_plays a on a.recording = r.recording and a.recording = any(array(
+        select named.recording from recording_slugs named where ${inList(sql`named.slug`, slugs)}
     ))
-    group by ${SONG_GROUP_BY}`);
+    left join radio_events e on e.id = a.event_id
+    where ${inList(sql`s.slug`, slugs)}
+    group by ${SONG_GROUP_BY}
+    having count(e.id) > 0 or exists (select from live_plays p where p.recording = r.recording)`);
+  return found.map(({ plays, lastAired, ...song }) =>
+    plays === 0 || lastAired === null ? song : { ...song, plays, lastAired },
+  );
 }
 
 export async function songArtists(recording: string): Promise<CreditedArtist[]> {

@@ -374,10 +374,9 @@ Besides a page for each show, episode, song and artist, the site has:
   it, `/artists/<slug>/songs/<song>`, opened from a setlist or the Songs tab: how often and
   over which years it was played, at what share of the concerts with a known setlist, how many
   concerts it opened or closed and how often it was an encore, whose song a cover is, a link to
-  the radio's page for the song, and the concerts it was played at, which keep to dates and
-  countries too. Concert data is kept for personal use
-  only, so every page that lists concerts asks search engines not to index it, and none is in
-  the sitemap.
+  the song's own page, and the concerts it was played at, which keep to dates and countries
+  too. Concert data is kept for personal use only, so every page that lists concerts asks
+  search engines not to index it, and none is in the sitemap.
 
 - Signing in, with Google, once its keys are set (see `.env.example`; without them the site
   shows no sign-in at all). A signed-in visitor marks the concerts they went to ("I was there"
@@ -386,8 +385,7 @@ Besides a page for each show, episode, song and artist, the site has:
   the address, the most marked by default, so songs of different bands never mix): figures, the
   songs heard most and the debuts and rarities caught. A star on a song's, artist's, show's,
   episode's or concert's page, on a song's, artist's, band's, episode's or concert's row in a
-  list, or on a show's card on the home page keeps it as a favorite (a band's song, on its page
-  and in its Songs tab, only when it also aired, as favorites name songs by their radio page);
+  list, a setlist's songs included, or on a show's card on the home page keeps it as a favorite;
   `/me/favorites`, the Favorites tab beside My concerts, lists them by kind, the newest first,
   each with Remove.
   Both tabs end with a way to delete the account and every mark and favorite.
@@ -415,7 +413,9 @@ Besides a page for each show, episode, song and artist, the site has:
   each band played them, and bands by name.
 
 A song page and an artist page also list who played it live: the bands that played the song,
-and the artist's songs other bands played, each opening the song under the band.
+and the artist's songs other bands played, each opening the song under the band. A song bands
+played but the radio never aired has a song page too, with its credit and those bands; known
+only from concerts, it is kept from search engines and the sitemap.
 
 `src/` is arranged by feature, each folder holding its own components, queries and helpers:
 

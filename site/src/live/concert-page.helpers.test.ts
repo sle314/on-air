@@ -23,11 +23,13 @@ const song = (position: number, fields: Partial<ConcertSong> = {}): ConcertSong 
   guest: null,
   note: null,
   songSlug: `song-${position}`,
+  songTitle: `Song ${position}`,
+  songArtist: "The Band",
   artistSlug: "the-band",
   ...fields,
 });
 
-const NO_PAGES = { songs: new Set<string>(), artists: new Set<string>() };
+const NO_PAGES = { artists: new Set<string>() };
 
 const concert: Concert = {
   id: 7,
@@ -83,12 +85,19 @@ describe("concertSets", () => {
   it("links every song to its page under the band, and a cover's artist only when it has a page", () => {
     const [set] = concertSets(
       [
-        song(0, { cover: true, artist: "Queen", artistSlug: "queen", songSlug: "somebody" }),
+        song(0, {
+          cover: true,
+          artist: "Queen",
+          artistSlug: "queen",
+          songSlug: "somebody",
+          songTitle: "Somebody To Love",
+          songArtist: "Queen",
+        }),
         song(1, { cover: true, artist: "Nobody", artistSlug: "nobody" }),
         song(2),
       ],
       "the-band",
-      { songs: new Set(["somebody"]), artists: new Set(["queen", "the-band"]) },
+      { artists: new Set(["queen", "the-band"]) },
       t,
     );
     expect(set?.rows).toEqual([
@@ -99,6 +108,12 @@ describe("concertSets", () => {
         artists: [{ href: "/artists/queen", name: "Queen" }],
         detail: undefined,
         badge: { text: "concert.cover", variant: "outline" },
+        // Named as the song's page names it, not as the setlist did.
+        favorite: {
+          kind: "song",
+          ref: "somebody",
+          name: 'favorites.songName {"title":"Somebody To Love","artist":"Queen"}',
+        },
       },
       {
         key: "song-1",
@@ -107,6 +122,11 @@ describe("concertSets", () => {
         artists: undefined,
         detail: "Nobody",
         badge: { text: "concert.cover", variant: "outline" },
+        favorite: {
+          kind: "song",
+          ref: "song-1",
+          name: 'favorites.songName {"title":"Song 1","artist":"The Band"}',
+        },
       },
       // The band's own song names no artist: the page is the band's.
       {
@@ -116,6 +136,11 @@ describe("concertSets", () => {
         artists: undefined,
         detail: undefined,
         badge: undefined,
+        favorite: {
+          kind: "song",
+          ref: "song-2",
+          name: 'favorites.songName {"title":"Song 2","artist":"The Band"}',
+        },
       },
     ]);
   });
@@ -131,8 +156,12 @@ describe("concertSets", () => {
       NO_PAGES,
       t,
     );
-    // A tape is never counted, so it has no page.
-    expect(set?.rows[0]?.href).toBeUndefined();
+    // A tape is never counted, so it has no page and no star; neither has a song nobody named.
+    expect(set?.rows.map((row) => [row.href, row.favorite])).toEqual([
+      [undefined, undefined],
+      [undefined, undefined],
+      ["/artists/the-band/songs/song-2", expect.objectContaining({ ref: "song-2" })],
+    ]);
     expect(set?.rows.map((row) => [row.title, row.badge?.text, row.detail])).toEqual([
       ["Intro", "concert.tape", undefined],
       ["concert.unnamed", undefined, undefined],
@@ -146,7 +175,7 @@ describe("concertSongRows", () => {
     const rows = concertSongRows(
       [song(0), song(1, { setNumber: 1, encore: 1 })],
       "the-band",
-      { songs: [], artists: [] },
+      { artists: [] },
       t,
     );
     expect(rows.map((row) => [row.title, row.at])).toEqual([
@@ -161,7 +190,7 @@ describe("concertPageView", () => {
     const view = concertPageView({
       concert,
       songs: [],
-      pages: { songs: [], artists: [] },
+      pages: { artists: [] },
       t,
       tc,
       signIn: false,
@@ -181,7 +210,7 @@ describe("concertPageView", () => {
   });
 
   it("offers marking the concert when sign-in is configured", () => {
-    const args = { concert, songs: [], pages: { songs: [], artists: [] }, t, tc };
+    const args = { concert, songs: [], pages: { artists: [] }, t, tc };
     expect(concertPageView({ ...args, signIn: true }).mark).toEqual({
       eventId: concert.id,
       labels: { mark: "marks.mark", signIn: "marks.signIn", failed: "marks.failed" },

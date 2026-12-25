@@ -1,4 +1,4 @@
-import type { ArtistSummary, SongWithPlays } from "@/db/sql";
+import type { ArtistSummary, SongWithOptionalPlays } from "@/db/sql";
 import type { EpisodeWithShow } from "@/episode/queries";
 import type { BandConcert, LiveSeries } from "@/live/queries";
 import type { FavoriteTarget } from "@/marks/favorite-target";
@@ -41,12 +41,14 @@ export function favoriteRefs(targets: readonly FavoriteTarget[]): FavoriteRefs {
 
 /** What the site found for a visitor's favorites, in any order, and every band and concert. */
 export interface FoundFavorites {
-  songs: SongWithPlays[];
+  songs: SongWithOptionalPlays[];
   artists: ArtistSummary[];
   shows: ShowSummary[];
   episodes: EpisodeWithShow[];
   concerts: BandConcert[];
   bands: LiveSeries[];
+  /** A song played only live may credit someone with no page, so it links only these. */
+  artistPages: readonly string[];
 }
 
 /** A favorited artist: as aired on the radio, else as its band, which only its concerts
@@ -55,7 +57,7 @@ export type FavoriteArtist =
   { kind: "artist"; artist: ArtistSummary } | { kind: "band"; band: LiveSeries };
 
 export interface FavoriteLists {
-  songs: SongWithPlays[];
+  songs: SongWithOptionalPlays[];
   artists: FavoriteArtist[];
   shows: ShowSummary[];
   episodes: EpisodeWithShow[];
@@ -79,13 +81,17 @@ function inOrderOf<K, T>(keys: readonly K[], items: readonly T[], keyOf: (item: 
  * the radio, else as its band. */
 export function favoriteLists(refs: FavoriteRefs, found: FoundFavorites): FavoriteLists {
   const aired = new Map(found.artists.map((artist) => [artist.slug, artist]));
+  const withPage = new Set(found.artistPages);
   const bands = new Map<string, LiveSeries>();
   // An artist with two series lists the lowest id's, as its page shows.
   for (const band of found.bands.toSorted((a, b) => a.id - b.id)) {
     if (!bands.has(band.artistSlug)) bands.set(band.artistSlug, band);
   }
   return {
-    songs: inOrderOf(refs.songs, found.songs, (song) => song.slug),
+    // Then its whole credit shows as text.
+    songs: inOrderOf(refs.songs, found.songs, (song) => song.slug).map((song) =>
+      song.artists.every((artist) => withPage.has(artist.slug)) ? song : { ...song, artists: [] },
+    ),
     artists: refs.artists.flatMap((slug): FavoriteArtist[] => {
       const artist = aired.get(slug);
       if (artist) return [{ kind: "artist", artist }];

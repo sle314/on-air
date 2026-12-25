@@ -57,7 +57,22 @@ export async function artistBySlug(slug: string): Promise<number | undefined> {
   return found?.id;
 }
 
-/** The addresses of the artists credited on an aired song: the ones with a page. */
+/** The addresses of every artist with a page: credited on an aired song, or a band whose
+ * concerts are loaded. */
+export async function artistsWithPage(): Promise<string[]> {
+  "use cache";
+  cacheLoadedData();
+  const artists = await rows<{ slug: string }>(sql`
+    with ${creditedArtists}
+    select ar.slug from artists ar
+    join credited c on c.artist_id = ar.id
+    where exists (select from radio_plays a where a.recording = c.recording)
+    union
+    select ar.slug from series s join artists ar on ar.id = s.artist_id where s.kind = 'live'`);
+  return artists.map((artist) => artist.slug);
+}
+
+/** The addresses of the artists credited on an aired song: the ones with a radio page. */
 export async function creditedArtistSlugs(): Promise<string[]> {
   "use cache";
   cacheLoadedData();

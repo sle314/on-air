@@ -43,11 +43,11 @@ const song = (overrides: Partial<SongStat>): SongStat => ({
   ...overrides,
 });
 
-const pages = { songs: new Set(["own-song"]), artists: new Set(["someone"]) };
+const pages = { artists: new Set(["someone"]) };
 const scope = liveScope(4, { from: "2025-01-01", to: null });
 
 describe("liveSongRow", () => {
-  it("links the band's own song and its concerts, and stars it once it aired", () => {
+  it("links the band's own song and its concerts, with a star", () => {
     expect(liveSongRow(song({}), band, pages, t, scope)).toEqual({
       key: "song-9",
       href: "/artists/the-band/songs/own-song",
@@ -64,8 +64,6 @@ describe("liveSongRow", () => {
         name: 'favorites.songName {"title":"Own Song","artist":"The Band"}',
       },
     });
-    const neverAired = liveSongRow(song({ slug: "live-only" }), band, pages, t, scope);
-    expect(neverAired.favorite).toBeUndefined();
   });
 
   it("marks a cover, linking whose song it is only when they have a page", () => {
@@ -104,7 +102,7 @@ describe("liveSongsPageView", () => {
   ];
 
   it("addresses the band's Songs tab, its rows opening within the table's dates", () => {
-    const view = liveSongsPageView(band, { songs: [], artists: [] }, [], t);
+    const view = liveSongsPageView(band, { artists: [] }, [], t);
     expect(view.base).toBe("/artists/the-band/songs");
     expect(view.emptyText).toBe("live.noSongs");
     expect(view.tours.pickers).toEqual([]);
@@ -116,7 +114,7 @@ describe("liveSongsPageView", () => {
   });
 
   it("keeps to the tour the address picks, when it is one of the band's", () => {
-    const view = liveSongsPageView(band, { songs: [], artists: [] }, tours, t);
+    const view = liveSongsPageView(band, { artists: [] }, tours, t);
     expect(view.tours.carry).toEqual(["tour"]);
     expect(view.tours.pickers[0]?.options).toEqual([
       { value: "7", text: 'tours.option {"name":"Big Tour","count":12,"years":"2023–2024"}' },

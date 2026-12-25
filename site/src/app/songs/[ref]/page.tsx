@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { Fragment } from "react";
+import { artistsWithPage } from "@/artist/queries";
 import { Artwork } from "@/artwork/artwork";
 import { DrillList } from "@/drill/drill-list";
 import { FavoriteStar } from "@/favorites/favorite-star";
@@ -33,16 +34,26 @@ export default async function SongPage({ params }: Props) {
   const song = await fromSlug(params, songBySlug, getSong);
   if (!song) notFound();
   const [t, tc] = await Promise.all([getTranslations(), getTranslations("countries")]);
-  const [artists, episodes, versions, live] = await Promise.all([
+  const [artists, episodes, versions, live, artistPages] = await Promise.all([
     songArtists(song.recording),
     songEpisodes(song.recording),
     songVersions(song.recording),
     livePerformancesOf(song.recording),
+    artistsWithPage(),
   ]);
-  const view = songPageView({ song, artists, episodes, versions, live, t, tc });
+  const view = songPageView({
+    song,
+    artists,
+    episodes,
+    versions,
+    live,
+    artistPages,
+    t,
+    tc,
+  });
   return (
     <DetailPage>
-      <JsonLd data={songJsonLd(song, artists)} />
+      <JsonLd data={songJsonLd(song, artists, artistPages)} />
       <DetailHeader
         picture={<Artwork src={song.coverUrl} alt="" sizes="160px" placement="pageHeader" />}
         title={song.title}
@@ -51,16 +62,20 @@ export default async function SongPage({ params }: Props) {
         <SongArtists>
           {view.artists
             ? view.artists.map((artist) => (
-                <Fragment key={artist.href}>
+                <Fragment key={artist.key}>
                   {artist.separated && ", "}
-                  <SongArtistLink href={artist.href}>{artist.name}</SongArtistLink>
+                  {artist.href ? (
+                    <SongArtistLink href={artist.href}>{artist.name}</SongArtistLink>
+                  ) : (
+                    artist.name
+                  )}
                 </Fragment>
               ))
             : song.artist}
         </SongArtists>
         <DetailFacts>
           {view.album}
-          {view.plays} · {view.episodes}
+          {view.radio}
           {view.allVersions}
         </DetailFacts>
         {view.origin && <DetailFacts>{view.origin}</DetailFacts>}
@@ -71,10 +86,12 @@ export default async function SongPage({ params }: Props) {
         )}
       </DetailHeader>
 
-      <section>
-        <SectionHeading>{t("song.airings")}</SectionHeading>
-        <DrillList above={["song"]} numbered={false} rows={view.airings} />
-      </section>
+      {view.airings && (
+        <section>
+          <SectionHeading>{t("song.airings")}</SectionHeading>
+          <DrillList above={["song"]} numbered={false} rows={view.airings} />
+        </section>
+      )}
 
       {view.playedLive && (
         <section>

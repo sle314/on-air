@@ -87,6 +87,7 @@ const nothing: FoundFavorites = {
   episodes: [],
   concerts: [],
   bands: [],
+  artistPages: [],
 };
 
 describe("favoriteLists", () => {
@@ -102,12 +103,27 @@ describe("favoriteLists", () => {
     ]);
     const lists = favoriteLists(refs, {
       ...nothing,
-      songs: [song("older"), song("newer")],
+      songs: [
+        { ...song("older"), artists: [{ id: 1, name: "Queen", nameKey: "queen", slug: "queen" }] },
+        {
+          ...song("newer"),
+          artists: [
+            { id: 1, name: "Queen", nameKey: "queen", slug: "queen" },
+            { id: 2, name: "Never aired", nameKey: "never aired", slug: "never-aired" },
+          ],
+        },
+      ],
+      artistPages: ["queen"],
       shows: [show("s")],
       episodes: [episode(2), episode(9)],
       concerts: [concert(3), concert(7)],
     });
     expect(lists.songs.map((found) => found.slug)).toEqual(["newer", "older"]);
+    // A credit naming someone with no page stays text, so no name is lost.
+    expect(lists.songs.map((found) => found.artists.map((artist) => artist.slug))).toEqual([
+      [],
+      ["queen"],
+    ]);
     expect(lists.shows.map((found) => found.slug)).toEqual(["s"]);
     expect(lists.episodes.map((found) => found.id)).toEqual([9, 2]);
     expect(lists.concerts.map((found) => found.id)).toEqual([7]);

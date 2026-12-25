@@ -49,14 +49,23 @@ const version: SongVersion = {
 
 const azra = { id: 1, name: "Azra", nameKey: "azra", slug: "azra" };
 const view = (fields: Partial<Parameters<typeof songPageView>[0]>) =>
-  songPageView({ song, artists: [], episodes: [], versions: [], t, tc, ...fields });
+  songPageView({
+    song,
+    artists: [],
+    episodes: [],
+    versions: [],
+    artistPages: ["azra", "queen"],
+    t,
+    tc,
+    ...fields,
+  });
 
 describe("songPageView", () => {
-  it("counts the song's plays, and with its other versions' only when it has some", () => {
+  it("counts the song's plays, and with its other versions' only when it has some, none if it never aired", () => {
+    expect(view({})).toMatchObject({ radio: "song.notAired", airings: null });
     const one = view({ episodes: [episode(1, "a", 1)] });
     expect(one).toMatchObject({
-      plays: 'units.plays {"count":1}',
-      episodes: 'units.episodes {"count":1}',
+      radio: 'units.plays {"count":1} · units.episodes {"count":1}',
       allVersions: null,
       versions: null,
     });
@@ -65,8 +74,7 @@ describe("songPageView", () => {
       versions: [version],
     });
     expect(several).toMatchObject({
-      plays: 'units.plays {"count":3}',
-      episodes: 'units.episodes {"count":2}',
+      radio: 'units.plays {"count":3} · units.episodes {"count":2}',
       allVersions: ' · song.allVersions {"count":7}',
     });
     expect(several.versions).toHaveLength(1);
@@ -107,13 +115,20 @@ describe("songPageView", () => {
     );
   });
 
-  it("links its credited artists, each after the first set off, none when none are", () => {
+  it("links its credited artists that have a page, each after the first set off", () => {
     expect(view({}).artists).toBeNull();
     expect(
-      view({ artists: [azra, { ...azra, id: 2, name: "Queen", slug: "queen" }] }).artists,
+      view({
+        artists: [
+          azra,
+          { ...azra, id: 2, name: "Queen", slug: "queen" },
+          { ...azra, id: 3, name: "Never aired", slug: "never-aired" },
+        ],
+      }).artists,
     ).toEqual([
-      { href: "/artists/azra", name: "Azra", separated: false },
-      { href: "/artists/queen", name: "Queen", separated: true },
+      { key: "azra", href: "/artists/azra", name: "Azra", separated: false },
+      { key: "queen", href: "/artists/queen", name: "Queen", separated: true },
+      { key: "never-aired", href: null, name: "Never aired", separated: true },
     ]);
   });
 });

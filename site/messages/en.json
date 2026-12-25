@@ -68,7 +68,8 @@
     "allVersions": "{count, plural, one {# play} other {# plays}} of all versions",
     "firstReleased": "First released {year}",
     "firstReleasedIn": "First released in {country}",
-    "firstReleasedYearIn": "First released {year} in {country}"
+    "firstReleasedYearIn": "First released {year} in {country}",
+    "notAired": "Not played on the radio yet"
   },
   "search": {
     "label": "Search songs and artists",
@@ -498,6 +499,7 @@
     "artist": "{name} on the radio: {plays, plural, one {# play} other {# plays}} of {songs, plural, one {# song} other {# songs}} in {episodes, plural, one {# episode} other {# episodes}}, last on {last}.",
     "artistTop": "Most played: {songs}.",
     "song": "{title} by {artist}: {plays, plural, one {played once} other {played # times}} in {episodes, plural, one {# episode} other {# episodes}}, last on {last}.",
+    "songLive": "{title} by {artist}, as bands played it live.",
     "songReleased": "First released in {year}.",
     "episode": "The {count, plural, one {song} other {# songs}} played in {title}, aired {date}.",
     "episodeTop": "With {songs} and more.",
@@ -538,7 +540,7 @@
     "opened": "opened {count, plural, one {# concert} other {# concerts}}",
     "closed": "closed {count, plural, one {# concert} other {# concerts}}",
     "encores": "{count, plural, one {# time} other {# times}} in an encore",
-    "onRadio": "On the radio",
+    "songPage": "All about the song",
     "noConcerts": "No concerts between these dates.",
     "description": "How often and where {band} played {song} live: {plays, plural, one {# time} other {# times}}.",
     "writtenBy": "A cover of a song by",

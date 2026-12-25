@@ -25,7 +25,7 @@ export function WriterLink({ href, children }: { href: string; children: string 
   );
 }
 
-export function RadioLink({ href, children }: { href: string; children: string }) {
+export function SongPageLink({ href, children }: { href: string; children: string }) {
   return (
     <Link href={href} className="text-sm underline-offset-4 hover:underline">
       {children}

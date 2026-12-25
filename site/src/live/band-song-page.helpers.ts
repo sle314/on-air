@@ -41,9 +41,7 @@ export function bandSongPageView({
   tc: FormerText;
 }) {
   const own = isOwnSong(song, band);
-  const sets = pageSets(pages);
-  const aired = sets.songs.has(song.slug);
-  const writers = own ? [] : linkedArtists(song, sets);
+  const writers = own ? [] : linkedArtists(song, pageSets(pages));
   const first = airDate(song.firstPlayed);
   const last = airDate(song.lastPlayed);
   return {
@@ -65,9 +63,8 @@ export function bandSongPageView({
       song.encores > 0 ? t("bandSong.encores", { count: song.encores }) : undefined,
     ),
     image: song.coverUrl,
-    radioHref: aired ? songPath(song.slug) : null,
-    // Favorites name a song by its radio page, so only one that aired can be starred.
-    favorite: aired ? ({ kind: "song", ref: song.slug } as const) : null,
+    songHref: songPath(song.slug),
+    favorite: { kind: "song", ref: song.slug } as const,
     favoriteName: songFavoriteName(song, t),
     // Every date, so the cached list is one per song; the table keeps to the range asked for.
     scope: liveScope(band.id, EVERY_DATE),

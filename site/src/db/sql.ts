@@ -167,6 +167,9 @@ export interface SongSummary {
   edition: string | null;
 }
 
+/** A song with its radio plays, when it aired. */
+export type SongWithOptionalPlays = SongSummary & { plays?: number; lastAired?: string };
+
 export interface SongWithPlays extends SongSummary {
   plays: number;
   lastAired: string;

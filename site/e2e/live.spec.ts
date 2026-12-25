@@ -266,25 +266,29 @@ test("a concert lists its songs by set, marking tape and covers, linking pages t
   ).toBeVisible();
 });
 
-test("a song starred on its page under the band is starred on the radio's page too", async ({
+test("a song played only live has its own page, starred there as under the band", async ({
   page,
   context,
 }) => {
   await signInAs(context);
   await page.goto(BAND);
   await page.getByRole("link", { name: "Apr 12, 2025" }).click();
-  await section(page, "Songs played").getByRole("link", { name: "Somebody to Love" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Somebody To Love" })).toBeVisible();
+  await section(page, "Songs played").getByRole("link", { name: "Sample Original" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Sample Original" })).toBeVisible();
   await clickAndSave(page, page.locator("[data-favorite-star]:visible"));
-  await page.getByRole("link", { name: "On the radio" }).click();
-  await expect(page).toHaveURL(/:\d+\/songs\/[^/]+$/);
+  await page.getByRole("link", { name: "All about the song" }).click();
+  await expect(page).toHaveURL(/:\d+\/songs\/the-sample-band-sample-original$/);
+  await expect(page.getByText("Not played on the radio yet")).toBeVisible();
+  await expect(
+    section(page, "Played live").getByRole("link", { name: "The Sample Band" }),
+  ).toBeVisible();
   await expect(page.locator("[data-favorite-star]:visible")).toHaveAttribute(
     "aria-pressed",
     "true",
   );
 });
 
-test("a cover's page under the band names whose song it is and links the radio's", async ({
+test("a cover's page under the band names whose song it is and links the song's page", async ({
   page,
 }) => {
   await page.goto(BAND);
@@ -293,8 +297,8 @@ test("a cover's page under the band names whose song it is and links the radio's
   await expect(page.getByRole("heading", { level: 1, name: "Somebody To Love" })).toBeVisible();
   await expect(page.getByText("A cover of a song by")).toBeVisible();
   await expect(page.getByRole("link", { name: "Queen" })).toBeVisible();
-  await page.getByRole("link", { name: "On the radio" }).click();
-  // The radio's song page, not the band's.
+  await page.getByRole("link", { name: "All about the song" }).click();
+  // The song's own page, not the band's.
   await expect(page).toHaveURL(/:\d+\/songs\/[^/]+$/);
   const playedLive = section(page, "Played live");
   await expect(playedLive.getByText("1 play")).toBeVisible();
@@ -341,7 +345,7 @@ test("old and other addresses lead to the right page, and live pages stay out of
   if (!own || !id) throw new Error("the concert has no link");
   await page.goto(`${BAND}/live/${id}`);
   await expect(page).toHaveURL(new RegExp(`${own}$`));
-  for (const path of [BAND, own, BOTH, `${BOTH}/radio`]) {
+  for (const path of [BAND, own, BOTH, `${BOTH}/radio`, "/songs/the-sample-band-sample-original"]) {
     const html = await (await request.get(path)).text();
     expect(html).toContain('<meta name="robots" content="noindex, nofollow"/>');
   }

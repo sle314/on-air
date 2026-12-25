@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { signInOn } from "@/account/sign-in-settings";
-import { creditedArtistSlugs } from "@/artist/queries";
+import { artistsWithPage } from "@/artist/queries";
 import { DrillList } from "@/drill/drill-list";
 import { FavoriteStar } from "@/favorites/favorite-star";
 import { concertPageView, concertRedirect } from "@/live/concert-page.helpers";
@@ -21,7 +21,6 @@ import { DetailHeader, DetailPage } from "@/shared/detail-page";
 import { ListNote } from "@/shared/list-page";
 import { SectionHeading } from "@/shared/section-heading";
 import { parseRef } from "@/shared/urls";
-import { airedSongSlugs } from "@/song/queries";
 
 interface Props {
   params: Promise<{ ref: string; concert: string }>;
@@ -46,17 +45,16 @@ export default async function ConcertPage({ params }: Props) {
   if (!concert) notFound();
   const own = concertRedirect(await params, concert);
   if (own) permanentRedirect(own);
-  const [t, tc, songs, songPages, artistPages] = await Promise.all([
+  const [t, tc, songs, artistPages] = await Promise.all([
     getTranslations(),
     getTranslations("countries"),
     concertSongs(concert.id),
-    airedSongSlugs(),
-    creditedArtistSlugs(),
+    artistsWithPage(),
   ]);
   const view = concertPageView({
     concert,
     songs,
-    pages: { songs: songPages, artists: artistPages },
+    pages: { artists: artistPages },
     t,
     tc,
     signIn: signInOn(),

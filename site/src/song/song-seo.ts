@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import type { CreditedArtist } from "@/db/sql";
 import { airDate } from "@/i18n/format";
+import { HIDDEN } from "@/live/live-seo";
 import { absolute, pageMetadata } from "@/seo/metadata";
 import type { PreviewFacts } from "@/seo/preview.helpers";
 import { artistPath, imageUrl, songPath } from "@/shared/urls";
@@ -12,22 +13,26 @@ export async function songMetadata(song: Song, episodes: SongEpisode[]): Promise
   const plays = episodes.reduce((sum, episode) => sum + episode.plays, 0);
   const year = song.firstReleased?.slice(0, 4);
   const description = [
-    t("song", {
-      title: song.title,
-      artist: song.artist,
-      plays,
-      episodes: episodes.length,
-      last: episodes[0] ? airDate(episodes[0].airDate) : "",
-    }),
+    episodes[0]
+      ? t("song", {
+          title: song.title,
+          artist: song.artist,
+          plays,
+          episodes: episodes.length,
+          last: airDate(episodes[0].airDate),
+        })
+      : t("songLive", { title: song.title, artist: song.artist }),
     ...(year ? [t("songReleased", { year })] : []),
   ].join(" ");
-  return pageMetadata({
+  const metadata = await pageMetadata({
     title: `${song.title} – ${song.artist}`,
     description,
     path: songPath(song.slug),
     image: song.coverUrl,
     drawn: true,
   });
+  // Known only from concerts, whose data is for personal use: kept from search engines.
+  return episodes.length > 0 ? metadata : { ...metadata, ...HIDDEN };
 }
 
 export async function songPreview(song: Song, episodes: SongEpisode[]): Promise<PreviewFacts> {
@@ -39,15 +44,17 @@ export async function songPreview(song: Song, episodes: SongEpisode[]): Promise<
     title: song.title,
     line: song.artist,
     figures: [
-      t("units.plays", { count: plays }),
-      t("units.episodes", { count: episodes.length }),
+      ...(episodes.length > 0
+        ? [t("units.plays", { count: plays }), t("units.episodes", { count: episodes.length })]
+        : []),
       ...(year ? [t("preview.released", { year })] : []),
     ],
     image: song.coverUrl,
   };
 }
 
-export function songJsonLd(song: Song, artists: CreditedArtist[]) {
+export function songJsonLd(song: Song, artists: CreditedArtist[], artistPages: readonly string[]) {
+  const withPage = new Set(artistPages);
   return {
     "@context": "https://schema.org",
     "@type": "MusicRecording",
@@ -61,7 +68,7 @@ export function songJsonLd(song: Song, artists: CreditedArtist[]) {
         ? artists.map((artist) => ({
             "@type": "MusicGroup",
             name: artist.name,
-            url: absolute(artistPath(artist.slug)),
+            url: withPage.has(artist.slug) ? absolute(artistPath(artist.slug)) : undefined,
           }))
         : { "@type": "MusicGroup", name: song.artist },
   };

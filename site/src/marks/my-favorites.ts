@@ -1,12 +1,12 @@
 import "server-only";
-import { airedArtistsBySlugs } from "@/artist/queries";
+import { airedArtistsBySlugs, artistsWithPage } from "@/artist/queries";
 import { episodesByIds } from "@/episode/queries";
 import { everyConcert, liveSeriesList } from "@/live/queries";
 import { favoriteTargets } from "@/marks/favorites";
 import { type FavoriteLists, favoriteLists, favoriteRefs } from "@/marks/my-favorites.helpers";
 import { signedInVisitor } from "@/marks/signed-in-visitor";
 import { showsBySlugs } from "@/show/queries";
-import { airedSongsBySlugs } from "@/song/queries";
+import { songsBySlugs } from "@/song/queries";
 
 /** The signed-in visitor's favorites that name something on the site, by kind, the newest
  * first; or null when no one is signed in. Only the favorites are the visitor's; the rest is
@@ -18,13 +18,14 @@ export async function myFavorites(): Promise<FavoriteLists | null> {
   if (targets.length === 0)
     return { songs: [], artists: [], shows: [], episodes: [], concerts: [] };
   const refs = favoriteRefs(targets);
-  const [songs, artists, shows, episodes, concerts, bands] = await Promise.all([
-    airedSongsBySlugs(refs.songs),
+  const [songs, artists, shows, episodes, concerts, bands, artistPages] = await Promise.all([
+    songsBySlugs(refs.songs),
     airedArtistsBySlugs(refs.artists),
     showsBySlugs(refs.shows),
     episodesByIds(refs.episodes),
     everyConcert(),
     liveSeriesList(),
+    artistsWithPage(),
   ]);
-  return favoriteLists(refs, { songs, artists, shows, episodes, concerts, bands });
+  return favoriteLists(refs, { songs, artists, shows, episodes, concerts, bands, artistPages });
 }

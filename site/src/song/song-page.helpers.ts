@@ -3,9 +3,10 @@ import type { CreditedArtist } from "@/db/sql";
 import { songFavoriteName } from "@/favorites/favorites.helpers";
 import type { Translate } from "@/i18n/index";
 import { locale } from "@/i18n/index";
-import { airingRow, artistLinks, type RowMessage, songRow } from "@/list/rows";
+import { airingRow, type RowMessage, songRow } from "@/list/rows";
 import { type PlayedLiveText, playedLiveRows } from "@/live/played-live.helpers";
 import type { LivePerformance } from "@/live/queries";
+import { artistPath } from "@/shared/urls";
 import type { Song, SongEpisode, SongVersion } from "@/song/queries";
 import { songLabel } from "@/stats/focus";
 import { statsHref } from "@/stats/stats-query";
@@ -18,6 +19,7 @@ type SongPageText = Translate<
   | "song.firstReleased"
   | "song.firstReleasedIn"
   | "song.firstReleasedYearIn"
+  | "song.notAired"
 >;
 
 /** The show whose episodes played the song most, for opening its highlights there. */
@@ -51,11 +53,14 @@ export function songPageView({
   episodes,
   versions,
   live = [],
+  artistPages,
   t,
   tc,
 }: {
   song: Song;
   artists: CreditedArtist[];
+  /** A song played only live may credit someone with no page, so it links only these. */
+  artistPages: readonly string[];
   episodes: SongEpisode[];
   versions: SongVersion[];
   /** The bands that played it live, when concerts are loaded. */
@@ -64,6 +69,7 @@ export function songPageView({
   tc: FormerText;
 }) {
   const plays = episodes.reduce((sum, episode) => sum + episode.plays, 0);
+  const withPage = new Set(artistPages);
   const allVersions = versions.reduce((sum, version) => sum + version.plays, plays);
   const show = mostPlayedShow(episodes);
   const origin = [
@@ -77,10 +83,17 @@ export function songPageView({
     artists:
       artists.length === 0
         ? null
-        : artistLinks(artists).map((artist, index) => ({ ...artist, separated: index > 0 })),
+        : artists.map((artist, index) => ({
+            key: artist.slug,
+            name: artist.name,
+            href: withPage.has(artist.slug) ? artistPath(artist.slug) : null,
+            separated: index > 0,
+          })),
     album: song.album ? `${t("song.album", { album: song.album })} · ` : null,
-    plays: t("units.plays", { count: plays }),
-    episodes: t("units.episodes", { count: episodes.length }),
+    radio:
+      episodes.length === 0
+        ? t("song.notAired")
+        : `${t("units.plays", { count: plays })} · ${t("units.episodes", { count: episodes.length })}`,
     allVersions: versions.length > 0 ? ` · ${t("song.allVersions", { count: allVersions })}` : null,
     origin: origin.length > 0 ? origin.join(" · ") : null,
     highlightsHref: show
@@ -95,7 +108,7 @@ export function songPageView({
           "highlights",
         )
       : null,
-    airings: episodes.map((episode) => airingRow(episode, t)),
+    airings: episodes.length === 0 ? null : episodes.map((episode) => airingRow(episode, t)),
     versions: versions.length > 0 ? versions.map((version) => songRow(version, t)) : null,
   };
 }

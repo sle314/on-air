@@ -72,7 +72,7 @@ export function liveSongRow(
     image: song.coverUrl,
     badge: own ? undefined : { text: t("concert.cover"), variant: "outline" },
     node: { kind: "song", id: song.trackId, scope },
-    favorite: pages.songs.has(song.slug) ? songFavorite(song, t) : undefined,
+    favorite: songFavorite(song, t),
   };
 }
 

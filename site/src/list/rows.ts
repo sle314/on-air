@@ -1,5 +1,5 @@
 import { ANY_SONG, type ChildScope } from "@/db/scope";
-import type { ArtistSummary, CreditedArtist, SongSummary } from "@/db/sql";
+import type { ArtistSummary, CreditedArtist, SongSummary, SongWithOptionalPlays } from "@/db/sql";
 import type { EpisodeShow, EpisodeSummary } from "@/episode/queries";
 import { episodeFavoriteName, showFavorite, songFavorite } from "@/favorites/favorites.helpers";
 import { airDate, approximateTime } from "@/i18n/format";
@@ -83,7 +83,7 @@ export interface RowOptions {
 }
 
 export function songRow(
-  song: SongSummary & { plays?: number; lastAired?: string },
+  song: SongWithOptionalPlays,
   t: RowText,
   options: RowOptions = {},
 ): ListRow {

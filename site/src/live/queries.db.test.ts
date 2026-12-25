@@ -134,7 +134,13 @@ describe.skipIf(skipWithoutDatabase)("live queries", () => {
       [3, 0, null, "", false, false, false],
       [4, 1, 1, "Sample Closer", false, false, true],
     ]);
-    expect(songs[2]).toMatchObject({ artist: "Queen", artistSlug: "queen" });
+    // Its star names the song as its page does, not as the setlist spelled it.
+    expect(songs[2]).toMatchObject({
+      artist: "Queen",
+      artistSlug: "queen",
+      songTitle: "Somebody To Love",
+      songArtist: "Queen",
+    });
     expect(await getConcert(0)).toBeUndefined();
   });
 

@@ -1,12 +1,11 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { bandSongAddresses } from "@/live/queries";
 import {
   airedSongSlugs,
-  airedSongsBySlugs,
   getSong,
   mostAiredSongSlugs,
   songArtists,
   songEpisodes,
+  songsBySlugs,
   songVersions,
 } from "@/song/queries";
 import { songStats } from "@/stats/queries";
@@ -109,16 +108,16 @@ describe.skipIf(skipWithoutDatabase)("songs", () => {
     expect((await mostAiredSongSlugs(100)).toSorted()).toEqual((await airedSongSlugs()).toSorted());
   });
 
-  it("finds the aired songs a list of addresses names, with their plays", async () => {
-    const aired = new Set(await airedSongSlugs());
-    const liveOnly = (await bandSongAddresses(10))
-      .map((address) => address.songSlug)
-      .filter((slug) => !aired.has(slug));
-    expect(liveOnly.length).toBeGreaterThan(0);
+  it("finds the songs a list of addresses names, with their plays only when they aired", async () => {
+    const liveOnly = "the-sample-band-sample-original";
     const texasSun = "khruangbin-leon-bridges-texas-sun";
-    const found = await airedSongsBySlugs([...liveOnly, texasSun, "no-such-song"]);
+    const found = await songsBySlugs([liveOnly, texasSun, "no-such-song"]);
     const stat = (await songStats({})).find((song) => song.slug === texasSun);
-    expect(found).toEqual([
+    expect(found.find((song) => song.slug === liveOnly)).toMatchObject({
+      title: "Sample Original",
+    });
+    expect(found.find((song) => song.slug === liveOnly)).not.toHaveProperty("plays");
+    expect(found.filter((song) => song.slug !== liveOnly)).toEqual([
       {
         trackId: stat?.trackId,
         slug: texasSun,
@@ -132,6 +131,6 @@ describe.skipIf(skipWithoutDatabase)("songs", () => {
         lastAired: stat?.lastAired,
       },
     ]);
-    expect(await airedSongsBySlugs([])).toEqual([]);
+    expect(await songsBySlugs([])).toEqual([]);
   });
 });

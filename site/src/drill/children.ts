@@ -1,4 +1,4 @@
-import { type ArtistSong, artistSongs, creditedArtistSlugs, getArtist } from "@/artist/queries";
+import { type ArtistSong, artistSongs, artistsWithPage, getArtist } from "@/artist/queries";
 import type { FormerText } from "@/countries/names";
 import type { ChildScope, PickedSongs } from "@/db/scope";
 import type { ChildRequest } from "@/drill/child-request";
@@ -9,7 +9,7 @@ import { type ConcertMessage, concertSongRows } from "@/live/concert-page.helper
 import { concertRow, type LiveMessage } from "@/live/live-page.helpers";
 import { concertSongs, concertsPlaying, getConcert, liveSeriesById } from "@/live/queries";
 import { getShowById } from "@/show/queries";
-import { airedSongSlugs, getSong, songEpisodes } from "@/song/queries";
+import { getSong, songEpisodes } from "@/song/queries";
 import { countedScope } from "@/stats/counted-scope";
 import { keptSongs } from "@/stats/song-filter";
 
@@ -65,6 +65,8 @@ export async function childrenOf(
       const song = await getSong(id);
       if (!song) return null;
       const episodes = await songEpisodes(song.recording, episodeScope);
+      // A song known only from concerts has no airings to open to.
+      if (episodes.length === 0) return null;
       return {
         rows: episodes.map((episode) => airingRow(episode, t, { show, scope })),
       };
@@ -72,18 +74,9 @@ export async function childrenOf(
     case "concert": {
       const concert = await getConcert(id);
       if (!concert) return null;
-      const [songs, songPages, artistPages] = await Promise.all([
-        concertSongs(id),
-        airedSongSlugs(),
-        creditedArtistSlugs(),
-      ]);
+      const [songs, artistPages] = await Promise.all([concertSongs(id), artistsWithPage()]);
       return {
-        rows: concertSongRows(
-          songs,
-          concert.artistSlug,
-          { songs: songPages, artists: artistPages },
-          t,
-        ),
+        rows: concertSongRows(songs, concert.artistSlug, { artists: artistPages }, t),
         empty: songs.length === 0 ? t("concert.noSongs") : undefined,
       };
     }

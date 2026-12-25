@@ -7,9 +7,10 @@ import { airedSongSlugs, getSong } from "@/song/queries";
 import { artistStats, songStats } from "@/stats/queries";
 import { skipWithoutDatabase } from "@/testing/db";
 
-// The sample band is seen only live; until the site shows concerts, nothing of it may show.
+// The sample band is seen only live: its songs have pages, but the radio's own lists, search,
+// stats and the sitemap count only what aired.
 describe.skipIf(skipWithoutDatabase)("concerts on radio pages", () => {
-  it("give the band and its own songs no page", async () => {
+  it("give the band no radio artist page, and its own songs a song page", async () => {
     const band = await artistBySlug("the-sample-band");
     expect(band).toBeDefined();
     expect(await getArtist(band ?? 0)).toBeUndefined();
@@ -17,10 +18,10 @@ describe.skipIf(skipWithoutDatabase)("concerts on radio pages", () => {
       sql`select id::int from tracks where key = 'live:sample band|sample original'`,
     );
     expect(own).toBeDefined();
-    expect(await getSong(own?.id ?? 0)).toBeUndefined();
+    expect(await getSong(own?.id ?? 0)).toMatchObject({ title: "Sample Original" });
   });
 
-  it("leave them out of search, lists and the sitemap", async () => {
+  it("leave them out of the radio's search, lists, stats and the sitemap", async () => {
     expect((await searchSongs("sample")).rows).toEqual([]);
     expect((await searchArtists("sample band")).rows).toEqual([]);
     expect(await creditedArtistSlugs()).not.toContain("the-sample-band");
