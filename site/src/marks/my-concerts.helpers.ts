@@ -11,6 +11,7 @@ import { concertRow, type LiveText } from "@/live/live-page.helpers";
 import type { BandConcert, LiveSeries } from "@/live/queries";
 import { type DeleteAccountText, deleteAccountLabels } from "@/marks/delete-account.helpers";
 import type { MyConcerts, SeenBand } from "@/marks/my-concerts";
+import { type Heard, heardSongs, leastHeard, stillToCatch } from "@/marks/my-stats.helpers";
 import { artistPath, bandSongPath, LIVE_PATH } from "@/shared/urls";
 import type { Figure } from "@/stats/highlight-layout.helpers";
 import type { SongStat } from "@/stats/queries";
@@ -29,6 +30,10 @@ type Key =
   | "tourDebutsNote"
   | "rarities"
   | "raritiesNote"
+  | "toCatch"
+  | "toCatchNote"
+  | "least"
+  | "leastNote"
   | "yours"
   | "add"
   | "concertCount"
@@ -88,11 +93,6 @@ export function pickFromMarks(
   };
 }
 
-interface Heard {
-  song: SongStat;
-  concerts: number;
-}
-
 /** My concerts: the picked band's part (figures, then ranked lists, each only when it has
  * something to say), null with no marks, and the add and delete links below it. */
 export function myConcertsView({
@@ -145,6 +145,7 @@ function bandView(mine: MyConcerts, seen: SeenBand, t: MyConcertsText, tc: Forme
     .filter((song) => song.episodes === 1 && heardRecordings.has(song.recording))
     .toSorted((a, b) => b.lastAired.localeCompare(a.lastAired))
     .map((song) => entry(song, airDate(song.lastAired)));
+  const knownConcerts = concerts.filter((concert) => concert.songs > 0).length;
   const lists: BandList[] = [
     {
       key: "heard",
@@ -171,6 +172,22 @@ function bandView(mine: MyConcerts, seen: SeenBand, t: MyConcertsText, tc: Forme
       title: t("myConcerts.rarities"),
       note: t("myConcerts.raritiesNote"),
       entries: caughtRarities.slice(0, BAND_LISTED),
+    },
+    {
+      key: "toCatch",
+      title: t("myConcerts.toCatch"),
+      note: t("myConcerts.toCatchNote"),
+      entries: stillToCatch(seen.songs, heardRecordings).map((song) =>
+        entry(song, t("myConcerts.concertCount", { count: song.episodes })),
+      ),
+    },
+    {
+      key: "least",
+      title: t("myConcerts.least"),
+      note: t("myConcerts.leastNote"),
+      entries: leastHeard(heard, knownConcerts).map((found) =>
+        entry(found.song, t("myConcerts.concertCount", { count: found.concerts })),
+      ),
     },
   ];
   const noSetlists = concerts.every((concert) => concert.songs === 0);
@@ -201,30 +218,6 @@ function bandView(mine: MyConcerts, seen: SeenBand, t: MyConcertsText, tc: Forme
     noSetlists: noSetlists ? t("myConcerts.noSetlists", { band: band.name }) : null,
     lists: lists.filter((list) => list.entries.length > 0),
   };
-}
-
-/** Each song heard at the visitor's concerts, with how many of them it was played at; the
- * most first. A song counts once per concert, however often it was played there. */
-function heardSongs(seen: SeenBand, marked: Set<number>): Heard[] {
-  const songs = new Map(seen.songs.map((song) => [song.recording, song]));
-  const counts = new Map<string, Set<number>>();
-  for (const play of seen.plays) {
-    if (!marked.has(play.concert) || !songs.has(play.recording)) continue;
-    const at = counts.get(play.recording) ?? new Set<number>();
-    at.add(play.concert);
-    counts.set(play.recording, at);
-  }
-  return [...counts]
-    .flatMap(([recording, at]) => {
-      const song = songs.get(recording);
-      return song ? [{ song, concerts: at.size }] : [];
-    })
-    .toSorted(
-      (a, b) =>
-        b.concerts - a.concerts ||
-        b.song.plays - a.song.plays ||
-        a.song.title.localeCompare(b.song.title, locale),
-    );
 }
 
 /** A concert on the visitor's own list: its row, unmarked from there. */

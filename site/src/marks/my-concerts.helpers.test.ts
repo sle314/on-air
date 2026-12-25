@@ -66,6 +66,7 @@ const play = (at: number, date: string, recording: string): SetlistPlay => ({
 // Three concerts; the visitor went to the last two.
 const plays = [
   play(1, "2024-01-01", "Old"),
+  play(1, "2024-01-01", "Never"),
   play(2, "2025-01-01", "Old"),
   play(2, "2025-01-01", "New"),
   play(2, "2025-01-01", "Old"),
@@ -76,6 +77,7 @@ const songs = [
   song("Old", 3, "2025-06-01"),
   song("New", 1, "2025-01-01"),
   song("Once", 1, "2025-06-01"),
+  song("Never", 1, "2024-01-01"),
 ];
 const other: LiveSeries = { ...band, id: 5, name: "Another", artistSlug: "another" };
 const ofOther = (marked: BandConcert): BandConcert => ({
@@ -222,6 +224,15 @@ describe("myConcertsView", () => {
     const list = bandOf(view).lists.find((found) => found.key === "tourDebuts");
     expect(list?.entries.map((entry) => [entry.name, entry.value, entry.detail])).toEqual([
       ["Old", "Jan 1, 2025", "Big Tour"],
+    ]);
+  });
+
+  it("lists the band's songs not heard yet, and those heard at the fewest concerts", () => {
+    expect(entries(view, "toCatch")).toEqual([["Never", 'myConcerts.concertCount {"count":1}']]);
+    expect(entries(view, "least")).toEqual([
+      ["New", 'myConcerts.concertCount {"count":1}'],
+      ["Once", 'myConcerts.concertCount {"count":1}'],
+      ["Old", 'myConcerts.concertCount {"count":2}'],
     ]);
   });
 
