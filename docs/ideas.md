@@ -17,6 +17,23 @@ moves to a plan in `docs/tasks/` and is crossed off here.
 - Follow a favorite, hearing of a new episode of a show or a new concert of a band. It
   needs a way to tell the visitor (an email, a feed, a notice on their next visit) that the
   site doesn't have, and an email would be personal data the stateless sign-in keeps out.
+- How it could tell the visitor without keeping anything about them but what it keeps now
+  (2026-12-25):
+  - **A notice on their next visit, first.** Each favorite row gets a `seen_at` time,
+    written by the marks login like the rest of the row and deleted with it. Favorites shows
+    "2 new episodes" or "1 new concert" on a starred show or band, counting what `load` added
+    after `seen_at`, and the header's Mine link gets a dot when anything is new. Opening the
+    favorite, or Favorites, sets `seen_at` to now. Nothing leaves the site, no contact
+    details are stored, and the read stays per visitor and uncached, as favorites are now.
+  - **Public feeds for shows, next.** An Atom feed per show (`/shows/<slug>/feed.xml`) of
+    its analysed episodes and their songs, with a "Follow in a feed reader" link on the show
+    page and beside a starred show. The visitor's reader does the following, so the site
+    learns nothing about who follows. Bands get no feed: concert data is for personal use and
+    kept out of search, so it stays behind sign-in.
+  - **Not web push or email.** Both store something personal (an address, or a push
+    endpoint at a browser maker's service) and need a sender that reads every visitor's
+    favorites, which no login may do: the pipeline can't read them and the site reads only
+    the signed-in visitor's own.
 
 ## ~~Sign in and mark the concerts you went to~~ — done 2026-12-24
 
