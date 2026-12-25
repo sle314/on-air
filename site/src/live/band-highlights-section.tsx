@@ -1,6 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import { bandHighlightsView } from "@/live/band-highlights.helpers";
-import { BandCards, BandHighlightsBox } from "@/live/band-highlights-section.style";
+import { BandHighlightsBox } from "@/live/band-highlights-section.style";
 import { BandListCard } from "@/live/band-list-card";
 import { liveScope } from "@/live/live-songs-page.helpers";
 import { bandSetlists, concertList, type LiveSeries, type Tour } from "@/live/queries";
@@ -10,7 +10,7 @@ import { SkeletonGrid } from "@/loading/skeleton-grid";
 import { ListNote } from "@/shared/list-page";
 import type { SearchParams } from "@/shared/urls";
 import { Bars, Shares } from "@/stats/highlight-charts";
-import { Card, Glance } from "@/stats/highlight-layout";
+import { Card, CardGrid, Glance } from "@/stats/highlight-layout";
 import { songStats } from "@/stats/queries";
 
 /** A band's live highlights, over every concert or the tour the address picks. */
@@ -51,7 +51,7 @@ export async function BandHighlights({
           </Card>
         }
       />
-      <BandCards>
+      <CardGrid>
         <Card title={view.countries.title} note={view.countries.note}>
           <Shares shares={view.countries.shares} t={th} />
         </Card>
@@ -66,7 +66,7 @@ export async function BandHighlights({
         {view.lists.map((list) => (
           <BandListCard key={list.key} list={list} />
         ))}
-      </BandCards>
+      </CardGrid>
     </BandHighlightsBox>
   );
 }

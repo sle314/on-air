@@ -8,12 +8,11 @@ import {
   StreaksCard,
 } from "@/stats/highlight-cards";
 import { Shares } from "@/stats/highlight-charts";
-import { Card, Glance } from "@/stats/highlight-layout";
+import { Card, CardGrid, Glance } from "@/stats/highlight-layout";
 import { Entry, EpisodeName, Ranked, SongEntries, SongName } from "@/stats/highlight-lists";
 import type { Opened } from "@/stats/highlight-lists.helpers";
 import { firstAirings, highlightsView } from "@/stats/highlights-section.helpers";
 import {
-  HighlightCards,
   HighlightsBox,
   OverTime,
   PairedSongs,
@@ -94,7 +93,7 @@ export async function Highlights({
           {view.ages && <AgesCard found={view.ages} t={t} />}
         </OverTime>
       )}
-      <HighlightCards>
+      <CardGrid>
         {view.favourites && (
           <Card title={t("favourites")} note={t("favouritesNote")}>
             <ArtistEntries found={view.favourites} />
@@ -159,8 +158,8 @@ export async function Highlights({
             <EpisodeEntries found={view.widestCountries} />
           </Card>
         )}
-      </HighlightCards>
-      <HighlightCards>
+      </CardGrid>
+      <CardGrid>
         {view.countries && (
           <Card title={t("countries")} note={t("countriesNote")}>
             <Shares shares={view.countries} opens={view.shareOpens("country")} t={t} />
@@ -176,7 +175,7 @@ export async function Highlights({
             <Shares shares={view.labels} opens={view.shareOpens("label")} t={t} />
           </Card>
         )}
-      </HighlightCards>
+      </CardGrid>
     </HighlightsBox>
   );
 }

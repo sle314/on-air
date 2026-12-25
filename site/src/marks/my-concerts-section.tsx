@@ -9,19 +9,14 @@ import {
   type MarkedBandView,
   myConcertsView,
 } from "@/marks/my-concerts.helpers";
-import {
-  AddConcertsLink,
-  MyCards,
-  MyConcertsBox,
-  NameLink,
-} from "@/marks/my-concerts-section.style";
+import { AddConcertsLink, MyConcertsBox, NameLink } from "@/marks/my-concerts-section.style";
 import { RefreshOnMarks } from "@/marks/refresh-on-marks";
 import { SignInPrompt } from "@/marks/sign-in-prompt";
 import { ListNote } from "@/shared/list-page";
 import { SectionHeading } from "@/shared/section-heading";
 import type { SearchParams } from "@/shared/urls";
 import { Bars } from "@/stats/highlight-charts";
-import { Card, Glance } from "@/stats/highlight-layout";
+import { Card, CardGrid, Glance } from "@/stats/highlight-layout";
 import type { HighlightText } from "@/stats/highlight-lists.helpers";
 
 /** The signed-in visitor's concerts of one band and what they heard there; read per visitor,
@@ -88,11 +83,11 @@ function MarkedBandPart({ band, t }: { band: MarkedBandView; t: HighlightText })
       {band.noSetlists !== null ? (
         <ListNote>{band.noSetlists}</ListNote>
       ) : (
-        <MyCards>
+        <CardGrid>
           {band.lists.map((list) => (
             <BandListCard key={list.key} list={list} />
           ))}
-        </MyCards>
+        </CardGrid>
       )}
     </>
   );

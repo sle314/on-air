@@ -8,7 +8,6 @@ import {
 } from "@/stats/focus-section.helpers";
 import {
   FocusArtistLink,
-  FocusCards,
   FocusFieldStack,
   FocusNotFound,
   FocusSection,
@@ -16,7 +15,7 @@ import {
 } from "@/stats/focus-section.style";
 import { DecadesCard, EvergreensCard, StreaksCard } from "@/stats/highlight-cards";
 import { Bars } from "@/stats/highlight-charts";
-import { Card, Glance } from "@/stats/highlight-layout";
+import { Card, CardGrid, Glance } from "@/stats/highlight-layout";
 import { SongEntries, SongName } from "@/stats/highlight-lists";
 import { LISTED } from "@/stats/highlights";
 import {
@@ -131,7 +130,7 @@ export async function FocusHighlights({
         ]}
         figures={view.figures}
       />
-      <FocusCards>
+      <CardGrid>
         {view.artistSongs && (
           <Card title={tf("songs")}>
             <SongEntries found={view.artistSongs} value={view.songPlays} opens={view.songOpens} />
@@ -168,7 +167,7 @@ export async function FocusHighlights({
             />
           </Card>
         )}
-      </FocusCards>
+      </CardGrid>
     </FocusSection>
   );
 }

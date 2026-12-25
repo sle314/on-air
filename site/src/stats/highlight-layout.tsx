@@ -3,6 +3,7 @@ import type { Figure } from "@/stats/highlight-layout.helpers";
 import {
   BoxTitle,
   CardBox,
+  CardGridBox,
   CardNote,
   FigureLabel,
   FigureNote,
@@ -12,7 +13,6 @@ import {
   GlanceCharts,
   GlanceFigure,
   GlanceFigures,
-  GlanceRow,
   GlanceStack,
 } from "@/stats/highlight-layout.style";
 import { useCard, useGlance } from "@/stats/use-highlight-layout";
@@ -52,7 +52,7 @@ export function Glance({
   const view = useGlance(beside);
   return (
     <GlanceStack>
-      <GlanceRow>
+      <CardGridBox>
         <GlanceBox labelledBy={view.heading} sharesRow={view.sharesRow}>
           <BoxTitle id={view.heading}>{title}</BoxTitle>
           <GlanceFigures sharesRow={view.sharesRow}>
@@ -66,8 +66,13 @@ export function Glance({
           </GlanceFigures>
         </GlanceBox>
         {view.aside && <GlanceAside>{view.aside}</GlanceAside>}
-      </GlanceRow>
+      </CardGridBox>
       {view.below && <GlanceCharts>{view.below}</GlanceCharts>}
     </GlanceStack>
   );
+}
+
+/** Cards side by side, one to three a row as the screen widens. */
+export function CardGrid({ children }: { children: ReactNode }) {
+  return <CardGridBox>{children}</CardGridBox>;
 }

@@ -5,10 +5,6 @@ export function MyConcertsBox({ children }: { children: ReactNode }) {
   return <div className="space-y-4">{children}</div>;
 }
 
-export function MyCards({ children }: { children: ReactNode }) {
-  return <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">{children}</div>;
-}
-
 export function NameLink({ href, children }: { href: string; children: string }) {
   return (
     <Link href={href} className="hover:underline">
