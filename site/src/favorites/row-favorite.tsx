@@ -1,16 +1,10 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import {
-  RowFavoriteError,
-  RowRemoveButton,
-  RowRemoveIcon,
-  RowRemoveText,
-  RowStarButton,
-  RowStarIcon,
-} from "@/favorites/row-favorite.style";
+import { RowFavoriteError, RowStarButton, RowStarIcon } from "@/favorites/row-favorite.style";
 import { useRowRemove, useRowStar } from "@/favorites/use-row-favorite";
 import type { ListRow } from "@/list/rows";
+import { RowRemoval } from "@/marks/row-removal";
 
 type Favorite = NonNullable<ListRow["favorite"]>;
 
@@ -45,12 +39,12 @@ function RowRemove({ favorite }: { favorite: Favorite }) {
   const t = useTranslations("favorites");
   const { busy, error, remove } = useRowRemove(favorite);
   return (
-    <>
-      <RowRemoveButton label={t("removeRow", { name: favorite.name })} busy={busy} onClick={remove}>
-        <RowRemoveIcon />
-        <RowRemoveText>{t("remove")}</RowRemoveText>
-      </RowRemoveButton>
-      {error && <RowFavoriteError>{t(error)}</RowFavoriteError>}
-    </>
+    <RowRemoval
+      label={t("removeRow", { name: favorite.name })}
+      text={t("remove")}
+      busy={busy}
+      error={error && t(error)}
+      onRemove={remove}
+    />
   );
 }

@@ -7,8 +7,8 @@ import {
   RowMarkError,
   RowMarkIcon,
   RowMarkText,
-  RowUnmarkIcon,
 } from "@/marks/row-concert-mark.style";
+import { RowRemoval } from "@/marks/row-removal";
 import { useRowMark, useRowUnmark } from "@/marks/use-row-concert-mark";
 
 type Concert = NonNullable<ListRow["concert"]>;
@@ -45,12 +45,12 @@ function RowUnmark({ concert }: { concert: Concert }) {
   const t = useTranslations("marks");
   const { busy, error, unmark } = useRowUnmark(concert.id);
   return (
-    <>
-      <RowMarkButton label={t("unmarkRow", { name: concert.name })} busy={busy} onClick={unmark}>
-        <RowUnmarkIcon />
-        <RowMarkText>{t("unmark")}</RowMarkText>
-      </RowMarkButton>
-      {error && <RowMarkError>{t(error)}</RowMarkError>}
-    </>
+    <RowRemoval
+      label={t("unmarkRow", { name: concert.name })}
+      text={t("unmark")}
+      busy={busy}
+      error={error && t(error)}
+      onRemove={unmark}
+    />
   );
 }
