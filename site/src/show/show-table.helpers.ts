@@ -57,6 +57,7 @@ export function showTableView<Row, Sort extends string>(
     toRow,
     carried = {},
     narrow,
+    ownFilters = false,
   }: {
     raw: SearchParams;
     all: Row[];
@@ -66,6 +67,8 @@ export function showTableView<Row, Sort extends string>(
     toRow: (row: Row, range: DateRange, carried: Carried) => ListRow;
     carried?: Carried;
     narrow?: Narrow<Row>;
+    /** Whether the page puts filters of its own in the panel. */
+    ownFilters?: boolean;
   },
   tc: CountryText & Translate<"nothing">,
   t: Translate<"emptyDates" | "emptyLetter" | "noMatch">,
@@ -81,7 +84,21 @@ export function showTableView<Row, Sort extends string>(
     ...(state.sort === spec.sorts[0] ? {} : { sort: state.sort }),
     ...(state.size === PAGE_SIZES[0] ? {} : { size: String(state.size) }),
   };
+  const countries =
+    page.countries.length > 0 || state.countries.length > 0
+      ? {
+          keep: {
+            ...shown,
+            ...(state.from ? { from: state.from } : {}),
+            ...(state.to ? { to: state.to } : {}),
+            ...carried,
+          },
+          offered: namedCountries([...page.countries, ...state.countries], tc),
+          filter: state,
+        }
+      : null;
   return {
+    filtered: ownFilters || spec.dated === true || countries !== null,
     // Within a range, or with rows its filters left out, the controls stay to change them.
     empty: narrow ? all.length === 0 : page.empty && !dated,
     range: spec.dated
@@ -117,19 +134,7 @@ export function showTableView<Row, Sort extends string>(
             })),
           }
         : null,
-    countries:
-      page.countries.length > 0 || state.countries.length > 0
-        ? {
-            keep: {
-              ...shown,
-              ...(state.from ? { from: state.from } : {}),
-              ...(state.to ? { to: state.to } : {}),
-              ...carried,
-            },
-            offered: namedCountries([...page.countries, ...state.countries], tc),
-            filter: state,
-          }
-        : null,
+    countries,
     letters: {
       current: state.letter,
       available: page.letters,

@@ -1,10 +1,8 @@
 import { countryFieldsView, countryFilterFormView } from "@/countries/country-filter.helpers";
 import {
-  CountryDetails,
   CountryFieldsBox,
   CountryFilterRow,
   CountryForm,
-  CountrySummary,
   ModeFieldset,
   ModeLabel,
   ModeLegend,
@@ -15,6 +13,7 @@ import type { CountryFilter } from "@/countries/filter";
 import type { Country, CountryText } from "@/countries/names";
 import { ChoiceList } from "@/shared/choice-list";
 import { ClearLink } from "@/shared/clear-link";
+import { Dropdown } from "@/shared/dropdown";
 import { Button } from "@/shared/ui/button";
 
 /** Checkboxes for the offered countries and the choice of keeping or leaving out the checked
@@ -55,7 +54,7 @@ export function CountryFields({
   );
 }
 
-/** A collapsible form that filters a table by country, keeping the given fields. */
+/** A form in a dropdown that filters a table by country, keeping the given fields. */
 export function CountryFilterForm({
   action,
   keep,
@@ -73,8 +72,7 @@ export function CountryFilterForm({
   const view = countryFilterFormView(action, keep, filter, t);
   return (
     <CountryFilterRow>
-      <CountryDetails>
-        <CountrySummary>{view.summary}</CountrySummary>
+      <Dropdown summary={view.summary}>
         <CountryForm action={action}>
           {view.kept.map((field) => (
             <input key={field.name} type="hidden" name={field.name} value={field.value} />
@@ -84,7 +82,7 @@ export function CountryFilterForm({
             {t("apply")}
           </Button>
         </CountryForm>
-      </CountryDetails>
+      </Dropdown>
       {view.clearHref && <ClearLink href={view.clearHref}>{t("clear")}</ClearLink>}
     </CountryFilterRow>
   );

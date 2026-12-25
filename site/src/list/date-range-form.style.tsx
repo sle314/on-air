@@ -12,7 +12,7 @@ export function RangeForm(props: Omit<ComponentProps<typeof Form>, "className">)
 
 export function RangeLabel({ htmlFor, children }: { htmlFor: string; children: ReactNode }) {
   return (
-    <label htmlFor={htmlFor} className="grid gap-1 text-sm text-muted-foreground">
+    <label htmlFor={htmlFor} className="grid gap-0.5 text-muted-foreground text-xs">
       {children}
     </label>
   );

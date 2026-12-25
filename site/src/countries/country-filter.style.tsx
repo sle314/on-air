@@ -45,17 +45,9 @@ export function ModeRadio({
 }
 
 export function CountryFilterRow({ children }: { children: ReactNode }) {
-  return <div className="flex items-start gap-2">{children}</div>;
-}
-
-export function CountryDetails({ children }: { children: ReactNode }) {
-  return <details className="min-w-0 flex-1 rounded-lg border px-3 py-2">{children}</details>;
-}
-
-export function CountrySummary({ children }: { children: ReactNode }) {
-  return <summary className="cursor-pointer text-sm font-medium">{children}</summary>;
+  return <div className="flex items-center gap-2">{children}</div>;
 }
 
 export function CountryForm(props: Omit<ComponentProps<typeof Form>, "className">) {
-  return <Form {...props} className="mt-3 space-y-3 pb-1" />;
+  return <Form {...props} className="space-y-3" />;
 }

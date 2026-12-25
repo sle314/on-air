@@ -7,21 +7,22 @@ export function PickerArea({ children }: { children: ReactNode }) {
   return <div className="space-y-4">{children}</div>;
 }
 
-export function PickerControls({ children }: { children: ReactNode }) {
-  return <div className="space-y-2">{children}</div>;
+/** Lays its fields out in the panel around it, as if they were the panel's own. */
+export function PickerGroup({ pending, children }: { pending: boolean; children: ReactNode }) {
+  return (
+    <div data-pending={pending || undefined} className="contents">
+      {children}
+    </div>
+  );
 }
 
-export function PickerBar({ children }: { children: ReactNode }) {
-  return <div className="flex flex-wrap gap-x-6 gap-y-2">{children}</div>;
-}
-
-export function PickerLine({ children }: { children: ReactNode }) {
-  return <div className="flex flex-wrap items-center gap-2 text-sm">{children}</div>;
+export function PickerField({ children }: { children: ReactNode }) {
+  return <div className="flex flex-col gap-0.5 text-sm">{children}</div>;
 }
 
 export function PickerLabel({ htmlFor, children }: { htmlFor: string; children: string }) {
   return (
-    <label htmlFor={htmlFor} className="text-muted-foreground">
+    <label htmlFor={htmlFor} className="text-muted-foreground text-xs">
       {children}
     </label>
   );
@@ -76,7 +77,7 @@ export function PickerToggleLink({
     <Link
       href={href}
       onClick={onClick}
-      className="text-muted-foreground underline underline-offset-4 hover:text-foreground"
+      className="flex h-8 items-center text-muted-foreground text-sm underline underline-offset-4 hover:text-foreground"
     >
       {children}
     </Link>

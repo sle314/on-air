@@ -2,6 +2,7 @@ import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { OverviewList, OverviewListLoading } from "@/drill/overview-list";
 import { FilterBar } from "@/shared/filter-bar";
+import { FilterPanel } from "@/shared/filter-panel";
 import { ListColumns, ListNote, ListPageHeader } from "@/shared/list-page";
 import { SectionHeading } from "@/shared/section-heading";
 import { TabLinks } from "@/shared/tab-links";
@@ -29,7 +30,6 @@ import { CLEARS_ON_CHANGE, statsRequest, statsView } from "@/stats/stats-view.he
 import {
   CountedLine,
   DateField,
-  FilterPanel,
   ReleasedYears,
   ResultsHead,
   ShowPromptStack,
