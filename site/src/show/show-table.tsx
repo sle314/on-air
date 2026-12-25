@@ -15,6 +15,7 @@ import type { SearchParams } from "@/shared/urls";
 import {
   type Carried,
   carriedOf,
+  type Kept,
   type Narrow,
   showTableView,
   tableRange,
@@ -42,7 +43,7 @@ interface Props<Row, Sort extends string> {
   filters?: ReactNode;
   /** Keeps the rows to a filter of the request's own, such as the visitor's marks, after the
    * table knows it has rows at all, so keeping none reads as no match, not an empty table. */
-  keep?: (rows: Row[], carried: Carried) => Promise<Row[]>;
+  keep?: (rows: Row[], carried: Carried) => Promise<Kept<Row>>;
 }
 
 /** A sortable table of a show's rows, filtered by letter and paged, its state in the address. */
@@ -67,12 +68,13 @@ export async function ShowTable<Row, Sort extends string>({
   ]);
   const carried = carriedOf(raw, carry);
   const loaded = await rows(tableRange(raw, spec), carried);
-  const all = keep ? await keep(loaded, carried) : loaded;
+  const kept = keep ? await keep(loaded, carried) : { rows: loaded, note: null };
+  const all = kept.rows;
   const view = showTableView(
     {
       raw,
       all,
-      loaded: loaded.length,
+      loaded: keep ? loaded.length : undefined,
       spec,
       sortLabels,
       base,
@@ -121,6 +123,7 @@ export async function ShowTable<Row, Sort extends string>({
         </FilterPanel>
       )}
       <TableBody>
+        {kept.note && <ListNote>{kept.note}</ListNote>}
         <TableChoicesRow>
           <Choices label={t("sortBy")} current={view.sorts.current} choices={view.sorts.choices} />
           {view.sizes && (

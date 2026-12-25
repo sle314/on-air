@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { artistRow } from "@/list/rows";
+import type { Kept } from "@/show/show-table.helpers";
 import { ARTIST_TABLE } from "@/show/table-specs";
 import type { ArtistStat } from "@/stats/queries";
 import { artistStat } from "@/testing/stats-rows";
@@ -28,7 +29,15 @@ const artists: ArtistStat[] = Array.from({ length: 120 }, (_, index) =>
 
 const render = async (
   query: Record<string, string>,
-  { rows = artists, filters }: { rows?: ArtistStat[]; filters?: ReactNode } = {},
+  {
+    rows = artists,
+    filters,
+    keep,
+  }: {
+    rows?: ArtistStat[];
+    filters?: ReactNode;
+    keep?: (rows: ArtistStat[]) => Promise<Kept<ArtistStat>>;
+  } = {},
 ) =>
   renderToStaticMarkup(
     <NextIntlClientProvider locale="en" messages={messages}>
@@ -39,6 +48,7 @@ const render = async (
           spec: ARTIST_TABLE,
           sortLabels: { plays: "Most played", recent: "Most recent", name: "Name" },
           filters,
+          keep,
           letterLabel: "Name starts with",
           base: "/shows/x/artists",
           toRow: (artist) => artistRow(artist, t),
@@ -170,6 +180,15 @@ describe("ShowTable", () => {
     expect(html).not.toContain("Artist 1<");
     expect(html).toContain('name="from"');
     expect(html).toContain('name="country"');
+  });
+
+  it("says nothing matches when the request's own filter keeps no row, and why it kept all when it couldn't apply", async () => {
+    const none = await render({}, { keep: async () => ({ rows: [], note: null }) });
+    expect(none).toContain("Nothing matches these filters.");
+    expect(none).not.toContain("Nothing yet");
+    const all = await render({}, { keep: async (rows) => ({ rows, note: "Kept every row" }) });
+    expect(all).toContain("Kept every row");
+    expect(all).toContain("Artist 1<");
   });
 
   it("says when no row comes from the chosen countries, or the table has nothing at all", async () => {

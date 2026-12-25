@@ -15,6 +15,12 @@ import type { DateRange } from "@/shared/date-range";
 import { firstParam, type SearchParams } from "@/shared/urls";
 
 /** Filters a page keeps beside the table's own state, named in its address, e.g. a tour. */
+/** The rows a request's own filter kept, and why it kept them all when it couldn't apply. */
+export interface Kept<Row> {
+  rows: Row[];
+  note: string | null;
+}
+
 export type Carried = Record<string, string>;
 
 /** Filters in memory what the cached rows weren't asked to filter: the table's range, or values
@@ -58,7 +64,7 @@ export function showTableView<Row, Sort extends string>(
     carried = {},
     narrow,
     ownFilters = false,
-    loaded = all.length,
+    loaded,
   }: {
     raw: SearchParams;
     all: Row[];
@@ -70,13 +76,14 @@ export function showTableView<Row, Sort extends string>(
     narrow?: Narrow<Row>;
     /** Whether the page puts filters of its own in the panel. */
     ownFilters?: boolean;
-    /** How many rows loaded before a filter of the request's own kept `all`. */
+    /** How many rows loaded before a filter of the request's own kept `all`, when one did. */
     loaded?: number;
   },
   tc: CountryText & Translate<"nothing">,
   t: Translate<"emptyDates" | "emptyLetter" | "noMatch">,
 ) {
   const state = parseTable(raw, spec);
+  const leftOut = narrow !== undefined || loaded !== undefined;
   const kept = narrow ? narrow(all, state, carried) : all;
   const page = tablePage(kept, state, spec);
   const href = (change: Partial<TableState<Sort>>) =>
@@ -103,7 +110,7 @@ export function showTableView<Row, Sort extends string>(
   return {
     filtered: ownFilters || spec.dated === true || countries !== null,
     // Within a range, or with rows its filters left out, the controls stay to change them.
-    empty: narrow ? loaded === 0 : page.empty && !dated,
+    empty: leftOut ? (loaded ?? all.length) === 0 : page.empty && !dated,
     range: spec.dated
       ? {
           from: state.from,
@@ -151,7 +158,7 @@ export function showTableView<Row, Sort extends string>(
     emptyNote:
       page.total > 0
         ? null
-        : narrow && page.empty
+        : leftOut && page.empty
           ? t("noMatch")
           : page.empty
             ? t("emptyDates")
