@@ -10,12 +10,14 @@ const LOOK = {
 export function RowStarButton({
   pressed,
   label,
+  title,
   disabled,
   onClick,
   children,
 }: {
   pressed: boolean;
   label: string;
+  title: string;
   disabled: boolean;
   onClick: () => void;
   children: ReactNode;
@@ -26,6 +28,7 @@ export function RowStarButton({
       data-row-favorite-star=""
       aria-pressed={pressed}
       aria-label={label}
+      title={title}
       disabled={disabled}
       onClick={onClick}
       className={`relative inline-flex size-8 shrink-0 items-center justify-center rounded-md transition-colors after:absolute after:-inset-1.5 hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50 ${LOOK[pressed ? "pressed" : "unpressed"]}`}

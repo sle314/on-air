@@ -12,12 +12,12 @@ describe("markButtonView", () => {
         ["unmarked", "failed"],
       ] as const
     ).map(([state, phase]) => markButtonView(state, phase));
-    expect(views.map(({ shown, pressed, busy }) => [shown, pressed, busy])).toEqual([
-      [false, false, false],
-      [true, false, true],
-      [true, true, false],
-      [true, false, false],
-      [false, false, false],
+    expect(views.map(({ shown, pressed, busy, hint }) => [shown, pressed, busy, hint])).toEqual([
+      [false, false, false, "addHint"],
+      [true, false, true, "addHint"],
+      [true, true, false, "removeHint"],
+      [true, false, false, "addHint"],
+      [false, false, false, "addHint"],
     ]);
   });
 });

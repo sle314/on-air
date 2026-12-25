@@ -9,6 +9,7 @@ const LOOK = {
 export function RowMarkButton({
   pressed,
   label,
+  title,
   disabled,
   busy,
   onClick,
@@ -17,6 +18,8 @@ export function RowMarkButton({
   /** Left out for a button that does one thing, as Unmark. */
   pressed?: boolean;
   label: string;
+  /** Left out where the words say it. */
+  title?: string;
   disabled?: boolean;
   /** Saving, but still focusable. */
   busy?: boolean;
@@ -29,6 +32,7 @@ export function RowMarkButton({
       data-concert-mark=""
       aria-pressed={pressed}
       aria-label={label}
+      title={title}
       disabled={disabled}
       aria-busy={busy}
       onClick={onClick}

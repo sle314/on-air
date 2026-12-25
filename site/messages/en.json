@@ -315,6 +315,8 @@
   "marks": {
     "mark": "I was there",
     "markRow": "I was there: {name}",
+    "addHint": "Add to the concerts you went to",
+    "removeHint": "Remove from the concerts you went to",
     "unmark": "Unmark",
     "unmarkRow": "Unmark: {name}",
     "signIn": "Sign in to mark that you were there",
@@ -325,6 +327,8 @@
   "favorites": {
     "favorite": "Favorite",
     "star": "Favorite: {name}",
+    "addHint": "Add to your favorites",
+    "removeHint": "Remove from your favorites",
     "songName": "{title} – {artist}",
     "episodeName": "{show}, {date}",
     "failed": "Something went wrong. Try again.",

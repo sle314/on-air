@@ -8,5 +8,11 @@ export function markButtonView(state: MarkState, phase: MarkPhase) {
     shown: state !== "hidden" && phase !== "failed",
     pressed: state === "marked",
     busy: state === "checking",
+    hint: markHint(state === "marked"),
   };
+}
+
+/** A key both the `favorites` and `marks` messages have. */
+export function markHint(marked: boolean) {
+  return marked ? ("removeHint" as const) : ("addHint" as const);
 }

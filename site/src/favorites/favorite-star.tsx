@@ -15,6 +15,7 @@ export function FavoriteStar({ favorite }: { favorite: NamedFavorite }) {
         <StarButton
           pressed={star.pressed}
           label={t("star", { name: favorite.name })}
+          title={t(star.hint)}
           disabled={star.busy}
           onClick={star.toggle}
         >

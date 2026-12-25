@@ -28,6 +28,7 @@ function RowMark({ concert }: { concert: Concert }) {
         <RowMarkButton
           pressed={mark.pressed}
           label={mark.label}
+          title={t(mark.hint)}
           disabled={mark.busy}
           onClick={mark.toggle}
         >

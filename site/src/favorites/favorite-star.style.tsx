@@ -5,12 +5,14 @@ import { Button } from "@/shared/ui/button";
 export function StarButton({
   pressed,
   label,
+  title,
   disabled,
   onClick,
   children,
 }: {
   pressed: boolean;
   label: string;
+  title: string;
   disabled: boolean;
   onClick: () => void;
   children: ReactNode;
@@ -21,6 +23,7 @@ export function StarButton({
       variant={pressed ? "default" : "outline"}
       aria-pressed={pressed}
       aria-label={label}
+      title={title}
       disabled={disabled}
       onClick={onClick}
       className="min-h-11 min-w-11 sm:min-h-8"
