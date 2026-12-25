@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { Fragment } from "react";
 import { artistsWithPage } from "@/artist/queries";
-import { Artwork } from "@/artwork/artwork";
 import { DrillList } from "@/drill/drill-list";
 import { FavoriteStar } from "@/favorites/favorite-star";
 import { livePerformancesOf } from "@/live/queries";
@@ -15,6 +14,7 @@ import { SectionHeading } from "@/shared/section-heading";
 import { getSong, songArtists, songBySlug, songEpisodes, songVersions } from "@/song/queries";
 import { songPageView } from "@/song/song-page.helpers";
 import { SongArtistLink, SongArtists } from "@/song/song-page.style";
+import { SongPicture } from "@/song/song-picture";
 import { songJsonLd, songMetadata } from "@/song/song-seo";
 
 interface Props {
@@ -55,7 +55,7 @@ export default async function SongPage({ params }: Props) {
     <DetailPage>
       <JsonLd data={songJsonLd(song, artists, artistPages)} />
       <DetailHeader
-        picture={<Artwork src={song.coverUrl} alt="" sizes="160px" placement="pageHeader" />}
+        picture={<SongPicture cover={song.coverUrl} photo={song.photo} />}
         title={song.title}
         action={<FavoriteStar favorite={view.favorite} />}
       >

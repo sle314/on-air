@@ -1,4 +1,25 @@
 {
+  "Sample band.jpg": {
+    "title": "File:Sample band.jpg",
+    "imageinfo": [
+      {
+        "url": "https://upload.wikimedia.org/sample/sample-band.jpg",
+        "thumburl": "https://upload.wikimedia.org/sample/400px-sample-band.jpg",
+        "descriptionurl": "https://commons.wikimedia.org/wiki/File:Sample_band.jpg",
+        "extmetadata": {
+          "Artist": {
+            "value": "Sample Photographer"
+          },
+          "LicenseShortName": {
+            "value": "CC BY 4.0"
+          },
+          "LicenseUrl": {
+            "value": "https://creativecommons.org/licenses/by/4.0"
+          }
+        }
+      }
+    ]
+  },
   "Balasevic sample.jpg": {
     "title": "File:Balasevic sample.jpg",
     "imageinfo": [

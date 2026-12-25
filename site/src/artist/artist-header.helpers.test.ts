@@ -47,8 +47,8 @@ const hub = (
 });
 
 describe("artistHeaderView", () => {
-  it("credits a photo and lists its countries on one line, each only when it has some", () => {
-    expect(artistHeaderView(hub(), null, t, tc)).toMatchObject({ credit: null, countries: null });
+  it("shows a photo instead of a song cover, and lists its countries on one line, each only when it has some", () => {
+    expect(artistHeaderView(hub(), null, t, tc)).toMatchObject({ photo: null, countries: null });
     const photo = {
       url: "https://example.com/a.jpg",
       pageUrl: "https://commons.wikimedia.org/wiki/File:A.jpg",
@@ -56,11 +56,9 @@ describe("artistHeaderView", () => {
       licence: null,
       licenceUrl: null,
     };
-    expect(artistHeaderView(hub({ photo }), null, t, tc).credit).toEqual({
-      key: "artist.photoFrom",
-      host: "commons.wikimedia.org",
-      author: "",
-    });
+    expect(
+      artistHeaderView(hub({ photo, songCover: "https://example.com/c.jpg" }), null, t, tc),
+    ).toMatchObject({ photo, songCover: null });
     expect(artistHeaderView(hub({ countries: ["RS", "YU"] }), null, t, tc).countries).toBe(
       "Serbia · former.YU",
     );

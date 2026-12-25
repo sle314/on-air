@@ -270,6 +270,8 @@ test("a song played only live has its own page, starred there as under the band"
   await page.getByRole("link", { name: "All about the song" }).click();
   await expect(page).toHaveURL(/:\d+\/songs\/the-sample-band-sample-original$/);
   await expect(page.getByText("Not played on the radio yet")).toBeVisible();
+  // With no cover, the song shows its band's photo, credited as its licence asks.
+  await expect(page.getByRole("figure")).toContainText("Photo: Sample Photographer, CC BY 4.0");
   await expect(
     section(page, "Played live").getByRole("link", { name: "The Sample Band" }),
   ).toBeVisible();

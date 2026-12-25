@@ -63,6 +63,7 @@ export function bandSongPageView({
       song.encores > 0 ? t("bandSong.encores", { count: song.encores }) : undefined,
     ),
     image: song.coverUrl,
+    photo: song.photo,
     songHref: songPath(song.slug),
     favorite: songFavorite(song, t),
     // Every date, so the cached list is one per song; the table keeps to the range asked for.

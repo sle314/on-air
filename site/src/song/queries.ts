@@ -1,4 +1,5 @@
 import { type SQL, sql } from "drizzle-orm";
+import type { ArtistPhoto } from "@/artist/queries";
 import { cacheLoadedData } from "@/db/cache";
 import { rows } from "@/db/client";
 import type { StatsScope } from "@/db/scope";
@@ -13,6 +14,7 @@ import {
   inScope,
   SONG_COLUMNS,
   SONG_GROUP_BY,
+  SONG_PHOTO,
   SONG_SLUG,
   type SongSummary,
   type SongWithOptionalPlays,
@@ -33,6 +35,8 @@ export interface Song {
   artist: string;
   album: string | null;
   coverUrl: string | null;
+  /** The artist's photo shown instead when there is no cover. */
+  photo: ArtistPhoto | null;
   songKey: string;
   countries: string[];
   /** The earliest known release of any copy: "1985", "1985-05" or "1985-05-12". */
@@ -57,7 +61,7 @@ export async function getSong(trackId: number): Promise<Song | undefined> {
   const [song] = await rows<Song>(sql`
     select
         r.recording, r.track_id::int as "trackId", ${SONG_SLUG}, r.title, r.artist, r.album,
-        r.cover_url as "coverUrl", display.song_key as "songKey", ${COUNTRIES},
+        r.cover_url as "coverUrl", ${SONG_PHOTO}, display.song_key as "songKey", ${COUNTRIES},
         ${FIRST_RELEASED}, (
             select released.first_released_in from tracks released
             where released.recording = r.recording and released.first_released is not null

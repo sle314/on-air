@@ -1,8 +1,9 @@
 import { type SQL, sql } from "drizzle-orm";
+import type { ArtistPhoto } from "@/artist/queries";
 import { cacheLoadedData } from "@/db/cache";
 import { rows } from "@/db/client";
 import type { StatsScope } from "@/db/scope";
-import { ARTIST_IMAGE, inScope, SONG_COLUMNS, type SongSummary } from "@/db/sql";
+import { ARTIST_IMAGE, inScope, SONG_COLUMNS, SONG_PHOTO, type SongSummary } from "@/db/sql";
 import { artistMatches, songMatches } from "@/search/queries";
 
 /** A band's concerts, as the series of its artist. */
@@ -252,6 +253,8 @@ export async function concertsPlaying(
 /** A song as one band played it live, and how. */
 export interface BandSong extends SongSummary {
   recording: string;
+  /** The artist's photo shown instead when there is no cover. */
+  photo: ArtistPhoto | null;
   plays: number;
   concerts: number;
   /** Concerts it was the first counted song of. */
@@ -291,7 +294,7 @@ export async function bandSong(seriesId: number, songSlug: string): Promise<Band
         where c.recording = (select recording from song)
     )
     select
-        ${SONG_COLUMNS}, r.recording,
+        ${SONG_COLUMNS}, ${SONG_PHOTO}, r.recording,
         (select count(*)::int from mine) as plays,
         (select count(distinct event_id)::int from mine) as concerts,
         (select count(distinct event_id)::int from mine where opens) as opened,

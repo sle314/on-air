@@ -146,6 +146,9 @@ credited on no radio song, still gets its facts and photo.
 
 Artist photos come from an open image library, through the knowledge base item the music
 database links each artist to; each is stored with its author and licence (`artist_images`), and the artist page credits it.
+A song with no cover, as most songs known only from setlists, shows the photo of its first
+credited artist that has one instead, credited on the song's own pages; its preview and search
+data keep to real covers.
 These services fill the roles defined in `catalog/facts.py`, song facts, artist photos and places, in
 shapes that name no service; `fact_sources` in `context.py` is the only place that picks them, so
 another service can take a role by implementing it there, without touching the database or the

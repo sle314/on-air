@@ -1,5 +1,4 @@
 import type { ArtistHub } from "@/artist/artist-hub";
-import { photoCredit } from "@/artist/artist-photo.helpers";
 import type { Artist } from "@/artist/queries";
 import { type FormerText, localCountryName } from "@/countries/names";
 import { artistFavorite } from "@/favorites/favorites.helpers";
@@ -58,7 +57,6 @@ export function artistHeaderView(
     name: hub.name,
     favorite: artistFavorite(hub),
     photo: radio?.photo ?? null,
-    credit: radio?.photo ? photoCredit(radio.photo) : null,
     songCover: radio?.photo ? null : (radio?.songCover ?? null),
     countries:
       radio && radio.countries.length > 0

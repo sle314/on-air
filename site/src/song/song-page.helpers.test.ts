@@ -14,6 +14,7 @@ const song: Song = {
   artist: "Azra",
   album: null,
   coverUrl: null,
+  photo: null,
   songKey: "azra balkan",
   countries: [],
   firstReleased: null,

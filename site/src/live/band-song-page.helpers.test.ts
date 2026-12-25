@@ -30,6 +30,7 @@ const song = (overrides: Partial<BandSong> = {}): BandSong => ({
   artist: "The Band",
   songKey: "band|own song",
   coverUrl: null,
+  photo: null,
   artists: [theBand],
   edition: null,
   recording: "r",

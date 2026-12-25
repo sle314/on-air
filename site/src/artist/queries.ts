@@ -15,6 +15,7 @@ import {
   FIRST_RELEASED,
   inScope,
   ONLY_CREDITED_AIRINGS,
+  PHOTO,
   SONG_COLUMNS,
   SONG_GROUP_BY,
   type SongWithPlays,
@@ -129,13 +130,7 @@ export async function getArtist(id: number): Promise<Artist | undefined> {
         count(distinct a.event_id)::int as episodes,
         min(${airDate("e")})::text as "firstAired",
         max(${airDate("e")})::text as "lastAired",
-        (
-            select json_build_object(
-                'url', i.url, 'pageUrl', i.page_url, 'author', i.author,
-                'licence', i.licence, 'licenceUrl', i.licence_url
-            )
-            from artist_images i where i.artist_id = ar.id
-        ) as photo,
+        (select ${PHOTO} from artist_images i where i.artist_id = ar.id) as photo,
         ${ARTIST_SONG_COVER},
         mode() within group (order by s.slug) as "mainShow"
     from artists ar

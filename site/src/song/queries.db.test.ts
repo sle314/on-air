@@ -67,7 +67,7 @@ describe.skipIf(skipWithoutDatabase)("songs", () => {
     expect(onShow.map((e) => e.showSlug)).toEqual(["sample-show"]);
   });
 
-  it("gives song rows their cover and credited artists, linking both artists of a duet once, and no cover when no copy has one", async () => {
+  it("gives song rows their cover and credited artists, linking both artists of a duet once, else their artist's photo, else no cover", async () => {
     const texasSun = (await songStats({ series: show })).find((s) => s.title === "Texas Sun");
     expect(texasSun?.artists.map((a) => a.name)).toEqual(["Khruangbin", "Leon Bridges"]);
     expect(texasSun).toMatchObject({ plays: 2, coverUrl: expect.stringMatching(/^https:/) });
@@ -75,6 +75,15 @@ describe.skipIf(skipWithoutDatabase)("songs", () => {
     expect((await getSong(giuliani ?? 0))?.coverUrl).toBeNull();
     const row = (await songStats({ series: show })).find((s) => s.artist === "!!!");
     expect(row?.coverUrl).toBeNull();
+    const bandPhoto = "https://upload.wikimedia.org/sample/400px-sample-band.jpg";
+    const [liveOnly] = await songsBySlugs(["the-sample-band-sample-original"]);
+    expect(liveOnly?.coverUrl).toBe(bandPhoto);
+    // The page credits the photo, so it gets it with its credit, apart from the cover.
+    expect(await getSong(liveOnly?.trackId ?? 0)).toMatchObject({
+      coverUrl: null,
+      photo: { url: bandPhoto, author: "Sample Photographer", licence: "CC BY 4.0" },
+    });
+    expect((await getSong(giuliani ?? 0))?.photo).toBeNull();
   });
 
   it("gives a song its countries, former states last, and its earliest release", async () => {

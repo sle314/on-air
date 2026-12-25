@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { artistsWithPage } from "@/artist/queries";
-import { Artwork } from "@/artwork/artwork";
 import { FavoriteStar } from "@/favorites/favorite-star";
 import { bandSongPageView } from "@/live/band-song-page.helpers";
 import { SongBandLink, SongLine, SongPageLink, WriterLink } from "@/live/band-song-page.style";
@@ -15,6 +14,7 @@ import { DetailHeader, DetailPage } from "@/shared/detail-page";
 import { SectionHeading } from "@/shared/section-heading";
 import { decoded, type SearchParams } from "@/shared/urls";
 import { ShowTable, ShowTableLoading } from "@/show/show-table";
+import { SongPicture } from "@/song/song-picture";
 
 interface Props {
   params: Promise<{ ref: string; song: string }>;
@@ -50,7 +50,7 @@ export default async function BandSongPage({ params, searchParams }: Props) {
   return (
     <DetailPage>
       <DetailHeader
-        picture={<Artwork src={view.image} alt="" sizes="160px" placement="pageHeader" />}
+        picture={<SongPicture cover={view.image} photo={view.photo} />}
         above={<SongBandLink href={view.band.href}>{view.band.name}</SongBandLink>}
         title={view.title}
         action={<FavoriteStar favorite={view.favorite} />}

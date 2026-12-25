@@ -129,12 +129,40 @@ const EDITION = sql`
     ) then nullif(concat_ws(', ', nullif(display.album, ''), left(display.released, 4)), '')
     end as edition`;
 
+/** A column of the photo of the first credited artist of the recording `r` that has one, `i`
+ * in `artist_images`, in the order `artistsOf` credits them. */
+const firstArtistPhoto = (column: SQL) => sql`(
+    select ${column}
+    from tracks t
+    join track_artists credit on credit.track_id = t.id
+    join artists ar on ar.id = credit.artist_id
+    join artist_images i on i.artist_id = credit.artist_id
+    where t.recording = r.recording and (${COUNTED_CREDIT})
+    order by credit.position, ar.name
+    limit 1
+)`;
+
+/** A photo with what crediting it takes, as `ArtistPhoto`, from `i` in `artist_images`. */
+export const PHOTO = sql`json_build_object(
+    'url', i.url, 'pageUrl', i.page_url, 'author', i.author,
+    'licence', i.licence, 'licenceUrl', i.licence_url
+)`;
+
+/** The cover of the recording `r`, or else its artist's photo: most songs known only from a
+ * band's setlists have no cover. */
+const SONG_COVER = sql`coalesce(r.cover_url, ${firstArtistPhoto(sql`i.url`)}) as "coverUrl"`;
+
+/** The artist's photo a page shows for the recording `r`, with its credit, when it has no
+ * cover. */
+export const SONG_PHOTO = sql`
+    case when r.cover_url is null then ${firstArtistPhoto(PHOTO)} end as photo`;
+
 /** What every song row shows: its display copy's title, credit, slug key and cover, and its
  * credited artists. `r` is a `recordings` row and `display` its display copy in `tracks`; a
  * grouped query must group by `SONG_GROUP_BY` too. */
 export const SONG_COLUMNS = sql`
     r.track_id::int as "trackId", ${SONG_SLUG}, r.title, r.artist,
-    display.song_key as "songKey", r.cover_url as "coverUrl",
+    display.song_key as "songKey", ${SONG_COVER},
     ${artistsOf(sql`r.recording`)} as artists, ${EDITION}`;
 
 /** `recordings` is a view, so grouping by its key doesn't cover its other columns. */

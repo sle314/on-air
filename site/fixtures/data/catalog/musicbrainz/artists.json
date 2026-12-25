@@ -33,5 +33,17 @@
         }
       }
     ]
+  },
+  "00000000-0000-4000-8000-000000000001": {
+    "id": "00000000-0000-4000-8000-000000000001",
+    "country": "HR",
+    "relations": [
+      {
+        "type": "wikidata",
+        "url": {
+          "resource": "https://www.wikidata.org/wiki/Q-sb"
+        }
+      }
+    ]
   }
 }

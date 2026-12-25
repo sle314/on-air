@@ -251,10 +251,37 @@ MB_ARTISTS_BY_ID = {
             }
         ],
     },
+    # Looked up by the id its band file names, though no radio song credits it.
+    "00000000-0000-4000-8000-000000000001": {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "country": "HR",
+        "relations": [
+            {
+                "type": "wikidata",
+                "url": {"resource": "https://www.wikidata.org/wiki/Q-sb"},
+            }
+        ],
+    },
 }
-# What Wikidata and Commons would say: Balašević has a photo, credited to its author.
-PORTRAITS = {"Q-db": "Balasevic sample.jpg"}
+# What Wikidata and Commons would say: Balašević and The Sample Band have photos, credited to
+# their authors.
+PORTRAITS = {"Q-db": "Balasevic sample.jpg", "Q-sb": "Sample band.jpg"}
 COMMONS_FILES = {
+    "Sample band.jpg": {
+        "title": "File:Sample band.jpg",
+        "imageinfo": [
+            {
+                "url": "https://upload.wikimedia.org/sample/sample-band.jpg",
+                "thumburl": "https://upload.wikimedia.org/sample/400px-sample-band.jpg",
+                "descriptionurl": "https://commons.wikimedia.org/wiki/File:Sample_band.jpg",
+                "extmetadata": {
+                    "Artist": {"value": "Sample Photographer"},
+                    "LicenseShortName": {"value": "CC BY 4.0"},
+                    "LicenseUrl": {"value": "https://creativecommons.org/licenses/by/4.0"},
+                },
+            }
+        ],
+    },
     "Balasevic sample.jpg": {
         "title": "File:Balasevic sample.jpg",
         "imageinfo": [

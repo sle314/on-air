@@ -6,14 +6,12 @@ import { ArtistPhoto } from "@/artist/artist-photo";
 import { Artwork } from "@/artwork/artwork";
 import { FavoriteStar } from "@/favorites/favorite-star";
 import { DetailFacts, DetailHeader, DetailHighlightsLink } from "@/shared/detail-page";
-import { OutLink } from "@/shared/out-link";
 import { TabLinks } from "@/shared/tab-links";
 
 /** The header of every page of an artist, with the tabs between them when there are some. */
 export async function ArtistHeader({ hub, tab }: { hub: ArtistHub; tab: ArtistTab | null }) {
   const [t, tc] = await Promise.all([getTranslations(), getTranslations("countries")]);
   const view = artistHeaderView(hub, tab, t, tc);
-  const photo = view.photo;
   return (
     <>
       <DetailHeader
@@ -22,17 +20,7 @@ export async function ArtistHeader({ hub, tab }: { hub: ArtistHub; tab: ArtistTa
             {view.songCover && (
               <Artwork src={view.songCover} alt={view.name} sizes="160px" placement="pageHeader" />
             )}
-            {photo && view.credit && (
-              <ArtistPhoto
-                photo={photo}
-                name={view.name}
-                credit={t.rich(view.credit.key, {
-                  author: view.credit.author,
-                  host: view.credit.host,
-                  link: (chunks) => <OutLink href={photo.pageUrl}>{chunks}</OutLink>,
-                })}
-              />
-            )}
+            {view.photo && <ArtistPhoto photo={view.photo} name={view.name} />}
           </>
         }
         title={view.name}
