@@ -3,6 +3,28 @@
 Work I'd like to do some day, not yet planned. Newest at the top. When one is picked up, it
 moves to a plan in `docs/tasks/` and is crossed off here.
 
+## Shorter GitHub Actions runs — 2026-12-25
+
+A push to main takes about 4 to 4.5 minutes to deploy: the checks run in parallel and
+`site / check` is the long one (about 2:50), then `newest`, `migrate` and `deploy` (the Vercel
+build, about 1:15) one after another. In `site / check`, about 20 s is setup, then unit tests
+17 s, build 20 s, Playwright install 18 s and e2e 74 s, all in a row. Ways to cut it, the
+biggest first:
+
+- **Skip the run for pushes that change no code.** A push touching only `docs/`, `*.md` or
+  `.claude/` still runs all checks (3 minutes) and then deploys nothing
+  (`deploy-is-current.sh --changed`). A `paths-ignore` on `deploy.yml`'s push trigger
+  would skip it outright. Today about half the pushes were notes.
+- **Run e2e in its own job**, beside unit tests and type checks instead of after them: the
+  long path becomes setup, fixtures, build, browser install and e2e (about 2:15).
+- **Cache Playwright's browser** (`actions/cache` on `~/.cache/ms-playwright`, keyed on its
+  version): most of the 18 s install. A new action, so ask first.
+- **More Playwright workers in CI** (the runner has 4 cores, Playwright uses half): maybe
+  20-30 s off e2e, at the risk of more timing flakes against one `next start`.
+
+Not worth it: reusing CI's build for the deploy (CI builds against the test data, the deploy
+against the hosted database), and speeding up `pipeline / check`, which isn't the long path.
+
 ## Follow a favorite — 2026-12-24
 
 - ~~Keep favorites: songs, artists, bands, shows or episodes, starred from their pages and
