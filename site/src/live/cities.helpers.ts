@@ -2,8 +2,7 @@ import { type FormerText, localCountryName } from "@/countries/names";
 import { locale, type Translate } from "@/i18n/index";
 import { placeOf } from "@/live/live-page.helpers";
 import type { BandCity } from "@/live/queries";
-import { plainId } from "@/shared/urls";
-import type { Carried } from "@/show/show-table.helpers";
+import { type Carried, pickedId } from "@/show/show-table.helpers";
 
 /** The address parameter naming a town. */
 export const CITY_PARAM = "city";
@@ -51,7 +50,5 @@ function byCountryAndName(cities: BandCity[], tc: FormerText): BandCity[] {
 
 /** The town the address picks, when it is one of the band's. */
 export function pickedCity(carried: Carried, cities: BandCity[]): number | undefined {
-  const value = carried[CITY_PARAM];
-  const id = value === undefined ? null : plainId(value);
-  return cities.some((city) => city.id === id) ? (id ?? undefined) : undefined;
+  return pickedId(carried, CITY_PARAM, cities);
 }

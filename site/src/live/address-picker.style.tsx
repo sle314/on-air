@@ -1,6 +1,5 @@
 import { ChevronDown } from "lucide-react";
-import Link from "next/link";
-import type { ChangeEvent, MouseEvent, ReactNode } from "react";
+import type { ChangeEvent, ReactNode } from "react";
 import { cn } from "@/shared/utils";
 
 export function PickerArea({ children }: { children: ReactNode }) {

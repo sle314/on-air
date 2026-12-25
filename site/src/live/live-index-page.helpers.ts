@@ -13,8 +13,8 @@ import {
 import { concertRow, type LiveText, liveFacts, spoken } from "@/live/live-page.helpers";
 import type { BandConcert, LiveSeries } from "@/live/queries";
 import type { DateRange } from "@/shared/date-range";
-import { artistPath, LIVE_PATH, plainId } from "@/shared/urls";
-import type { Carried } from "@/show/show-table.helpers";
+import { artistPath, LIVE_PATH } from "@/shared/urls";
+import { type Carried, pickedId } from "@/show/show-table.helpers";
 
 /** The address parameter keeping the Live page's concerts to one band, by its series id. */
 export const BAND_PARAM = "band";
@@ -84,7 +84,7 @@ export function liveIndexPageView({
       toggle: setlistToggle(totals(bands), t),
       base: LIVE_PATH,
       carry: [BAND_PARAM, SETLIST_PARAM, WENT_PARAM, BAND_PAGE_PARAM, BAND_SIZE_PARAM],
-      bandOf: (carried: Carried) => pickedBand(carried, bands),
+      bandOf: (carried: Carried) => pickedId(carried, BAND_PARAM, bands),
       narrow: (rows: BandConcert[], range: DateRange, carried: Carried) =>
         keptConcerts(rows, range, { known: knownOnly(carried) }),
       toRow: (concert: BandConcert) => bandConcertRow(concert, t, tc),
@@ -99,10 +99,4 @@ function totals(bands: LiveSeries[]) {
     known: bands.reduce((sum, band) => sum + band.known, 0),
     concerts: bands.reduce((sum, band) => sum + band.concerts, 0),
   };
-}
-
-function pickedBand(carried: Carried, bands: LiveSeries[]): number | undefined {
-  const value = carried[BAND_PARAM];
-  const id = value === undefined ? null : plainId(value);
-  return bands.some((band) => band.id === id) ? (id ?? undefined) : undefined;
 }

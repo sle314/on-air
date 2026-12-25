@@ -1,8 +1,8 @@
 import type { Translate } from "@/i18n/index";
 import type { Tour } from "@/live/queries";
 import type { DateRange } from "@/shared/date-range";
-import { plainId, type SearchParams } from "@/shared/urls";
-import { type Carried, carriedOf } from "@/show/show-table.helpers";
+import type { SearchParams } from "@/shared/urls";
+import { type Carried, carriedOf, pickedId } from "@/show/show-table.helpers";
 
 /** The address parameter naming a tour. */
 export const TOUR_PARAM = "tour";
@@ -31,9 +31,7 @@ function yearsOf(tour: Tour): string {
 
 /** The tour the address picks, when it is one of the band's. */
 export function pickedTour(carried: Carried, tours: Tour[]): number | undefined {
-  const value = carried[TOUR_PARAM];
-  const id = value === undefined ? null : plainId(value);
-  return tours.some((tour) => tour.id === id) ? (id ?? undefined) : undefined;
+  return pickedId(carried, TOUR_PARAM, tours);
 }
 
 /** A band tab's tour filter: its picker, none when the band has no tours, the parameter its
