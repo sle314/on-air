@@ -83,19 +83,15 @@ test("a second pick made while the first loads keeps both", async ({ page }) => 
   });
   await tour.selectOption({ label: "Early Tour · 1 concert, 2024" });
   await town.selectOption({ label: "Sampletown, Croatia · 2 concerts" });
-  // The pickers mark themselves pending, and the table after the panel dims for them.
-  const pending = page.locator("main [data-pending]");
-  const results = page.locator("main .peer + div");
-  await expect(pending).toHaveCount(1);
-  await expect(results).toHaveCSS("opacity", "0.6");
+  const results = page.locator("main [aria-busy]", { has: page.getByText("Sort by") });
+  await expect(results).toHaveAttribute("aria-busy", "true");
   await expect(tour.locator("option:checked")).toHaveText("Early Tour · 1 concert, 2024");
   release();
   await expect(page).toHaveURL(/\?tour=\d+&city=\d+$/);
   await page.unroute(`**${BAND}?**`);
   await expect(page.getByText("Nothing matches these filters.")).toBeVisible();
   await expect(town.locator("option:checked")).toHaveText("Sampletown, Croatia · 2 concerts");
-  await expect(pending).toHaveCount(0);
-  await expect(results).toHaveCSS("opacity", "1");
+  await expect(page.locator('main [aria-busy="true"]')).toHaveCount(0);
 });
 
 test("a band's concerts keep to those with a known setlist, through the town and dates", async ({

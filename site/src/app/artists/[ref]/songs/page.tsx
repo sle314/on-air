@@ -6,6 +6,7 @@ import { ArtistHeader } from "@/artist/artist-header";
 import { artistHubOf } from "@/artist/artist-hub";
 import { artistsWithPage } from "@/artist/queries";
 import { AddressPickers } from "@/live/address-picker";
+import { AddressScope } from "@/live/address-scope";
 import { HIDDEN } from "@/live/live-seo";
 import { liveSongsPageView } from "@/live/live-songs-page.helpers";
 import { bandTours } from "@/live/queries";
@@ -56,18 +57,20 @@ export default async function ArtistSongsPage({ params, searchParams }: Props) {
     <DetailPage>
       <ArtistHeader hub={hub} tab="songs" />
       <Suspense fallback={<ShowTableLoading />}>
-        <ShowTable
-          filters={<AddressPickers pickers={view.tours.pickers} />}
-          searchParams={searchParams}
-          rows={(range, carried) => songStats(view.scope(range, carried))}
-          carry={view.tours.carry}
-          spec={SONG_TABLE}
-          sortLabels={view.sortLabels}
-          letterLabel={view.letterLabel}
-          base={view.base}
-          toRow={view.toRow}
-          emptyText={view.emptyText}
-        />
+        <AddressScope>
+          <ShowTable
+            filters={<AddressPickers pickers={view.tours.pickers} />}
+            searchParams={searchParams}
+            rows={(range, carried) => songStats(view.scope(range, carried))}
+            carry={view.tours.carry}
+            spec={SONG_TABLE}
+            sortLabels={view.sortLabels}
+            letterLabel={view.letterLabel}
+            base={view.base}
+            toRow={view.toRow}
+            emptyText={view.emptyText}
+          />
+        </AddressScope>
       </Suspense>
     </DetailPage>
   );

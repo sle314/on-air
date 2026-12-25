@@ -1,5 +1,5 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { type ChangeEvent, useOptimistic, useTransition } from "react";
+import { type ChangeEvent, createContext, use, useOptimistic, useTransition } from "react";
 import { nextAddress, shownChoice, type ToggleChoice, toggleLink } from "@/live/address.helpers";
 import { withQuery } from "@/shared/urls";
 
@@ -30,6 +30,17 @@ export function useAddressQuery() {
   };
 }
 
+export type AddressQuery = ReturnType<typeof useAddressQuery>;
+
+/** The query a page's pickers share with the results they filter, which then know when a
+ * pick is loading, though drawn on the server apart from them. */
+export const AddressQueryContext = createContext<AddressQuery | null>(null);
+
+/** Whether a pick of the pickers around is loading, for the results they filter. */
+export function useAddressBusy() {
+  return { busy: use(AddressQueryContext)?.pending ?? false };
+}
+
 export interface PickerChoice {
   param: string;
   label: string;
@@ -53,7 +64,8 @@ export function useAddressFilters(
   pickers: PickerChoice[],
   toggles: readonly ToggleChoice[] = [],
 ): AddressFields {
-  const { query, loaded, pending, hrefOf, go } = useAddressQuery();
+  const own = useAddressQuery();
+  const { query, loaded, pending, hrefOf, go } = use(AddressQueryContext) ?? own;
   const asked = new URLSearchParams(query);
   const links = toggles
     .map((toggle) => toggleLink(toggle, asked, hrefOf, go))

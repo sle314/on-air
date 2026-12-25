@@ -7,17 +7,8 @@ export function PickerArea({ children }: { children: ReactNode }) {
   return <div className="space-y-4">{children}</div>;
 }
 
-/** Lays its fields out in the panel around it, as if they were the panel's own. */
-export function PickerGroup({ pending, children }: { pending: boolean; children: ReactNode }) {
-  return (
-    <div data-pending={pending || undefined} className="contents">
-      {children}
-    </div>
-  );
-}
-
 export function PickerField({ children }: { children: ReactNode }) {
-  return <div className="flex flex-col gap-0.5 text-sm">{children}</div>;
+  return <div className="flex min-w-0 flex-col gap-0.5 text-sm">{children}</div>;
 }
 
 export function PickerLabel({ htmlFor, children }: { htmlFor: string; children: string }) {

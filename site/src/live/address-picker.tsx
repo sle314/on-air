@@ -5,7 +5,6 @@ import type { ToggleChoice } from "@/live/address.helpers";
 import {
   PickerArea,
   PickerField,
-  PickerGroup,
   PickerLabel,
   PickerResults,
   PickerSelectArrow,
@@ -54,8 +53,8 @@ function PickerFields({ choices, pick, links }: AddressFields) {
 }
 
 /** A page's choices, such as a tour and a town, and filters links turn on and off, kept in
- * address parameters, for a filter panel that holds more; marked pending while a choice loads,
- * so what follows the panel dims. */
+ * address parameters, for a filter panel that holds more; inside an `AddressScope`, the table
+ * they filter is busy while a choice loads. */
 export function AddressPickers({
   pickers,
   toggles = [],
@@ -64,11 +63,7 @@ export function AddressPickers({
   toggles?: readonly ToggleChoice[];
 }) {
   const fields = useAddressFilters(pickers, toggles);
-  return (
-    <PickerGroup pending={fields.pending}>
-      <PickerFields {...fields} />
-    </PickerGroup>
-  );
+  return fields.hasControls && <PickerFields {...fields} />;
 }
 
 /** Keeps a page to its choices in a filter panel of their own; the results it is given are

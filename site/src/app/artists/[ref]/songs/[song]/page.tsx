@@ -4,6 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { artistsWithPage } from "@/artist/queries";
 import { FavoriteStar } from "@/favorites/favorite-star";
+import { AddressScope } from "@/live/address-scope";
 import { bandSongPageView } from "@/live/band-song-page.helpers";
 import { SongBandLink, SongLine, SongPageLink, WriterLink } from "@/live/band-song-page.style";
 import { ConcertPickers } from "@/live/concert-pickers";
@@ -75,20 +76,22 @@ export default async function BandSongPage({ params, searchParams }: Props) {
       <section>
         <SectionHeading>{t("bandSong.concerts")}</SectionHeading>
         <Suspense fallback={<ShowTableLoading />}>
-          <ShowTable
-            searchParams={searchParams}
-            filters={<ConcertPickers />}
-            rows={(_range, carried) =>
-              keptToWent(concertsPlaying(found.song.trackId, view.scope), carried)
-            }
-            carry={view.carry}
-            spec={CONCERT_TABLE}
-            sortLabels={view.sortLabels}
-            base={view.base}
-            toRow={view.toRow}
-            emptyText={view.emptyText}
-            narrow={view.narrow}
-          />
+          <AddressScope>
+            <ShowTable
+              searchParams={searchParams}
+              filters={<ConcertPickers />}
+              rows={(_range, carried) =>
+                keptToWent(concertsPlaying(found.song.trackId, view.scope), carried)
+              }
+              carry={view.carry}
+              spec={CONCERT_TABLE}
+              sortLabels={view.sortLabels}
+              base={view.base}
+              toRow={view.toRow}
+              emptyText={view.emptyText}
+              narrow={view.narrow}
+            />
+          </AddressScope>
         </Suspense>
       </section>
     </DetailPage>

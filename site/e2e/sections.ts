@@ -20,7 +20,10 @@ export async function filterCountries(
     await page.getByRole("checkbox", { name }).check();
   }
   if (except) await page.getByRole("radio", { name: "All but these countries" }).check();
-  await page.getByRole("button", { name: "Filter" }).click();
+  const apply = page.getByRole("button", { name: "Filter" });
+  await apply.click();
+  // Applied in place, the dropdown closes rather than stay over the results.
+  await expect(apply).toBeHidden();
 }
 
 const PIXEL =

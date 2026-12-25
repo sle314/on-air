@@ -30,11 +30,18 @@ export function useDropdown() {
         element.open = false;
       }
     };
+    // A form inside it applies without leaving the page, so the panel would stay over the results.
+    const submitted = () => {
+      if (details.current) details.current.open = false;
+    };
+    const element = details.current;
     document.addEventListener("pointerdown", close);
     document.addEventListener("keydown", close);
+    element?.addEventListener("submit", submitted);
     return () => {
       document.removeEventListener("pointerdown", close);
       document.removeEventListener("keydown", close);
+      element?.removeEventListener("submit", submitted);
     };
   }, []);
   const syncOpen = () => {

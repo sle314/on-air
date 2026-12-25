@@ -19,7 +19,8 @@ import {
   showTableView,
   tableRange,
 } from "@/show/show-table.helpers";
-import { TableBody, TableChoicesRow, TableStack } from "@/show/show-table.style";
+import { TableChoicesRow, TableStack } from "@/show/show-table.style";
+import { TableBody } from "@/show/table-body";
 
 interface Props<Row, Sort extends string> {
   /** Awaited here, so only the table waits for the request and the page around it is built ahead. */
@@ -71,7 +72,9 @@ export async function ShowTable<Row, Sort extends string>({
     return (
       <TableStack>
         {filters && <FilterPanel>{filters}</FilterPanel>}
-        <ListNote>{emptyText}</ListNote>
+        <TableBody>
+          <ListNote>{emptyText}</ListNote>
+        </TableBody>
       </TableStack>
     );
   }

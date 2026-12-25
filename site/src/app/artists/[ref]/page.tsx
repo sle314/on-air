@@ -8,6 +8,7 @@ import { artistPageView } from "@/artist/artist-page.helpers";
 import { artistMetadata } from "@/artist/artist-seo";
 import { artistSongs } from "@/artist/queries";
 import { DrillList } from "@/drill/drill-list";
+import { AddressScope } from "@/live/address-scope";
 import { ConcertPickers } from "@/live/concert-pickers";
 import { CONCERT_TABLE } from "@/live/live-page.helpers";
 import { HIDDEN, liveMetadata } from "@/live/live-seo";
@@ -56,20 +57,22 @@ export default async function ArtistPage({ params, searchParams }: Props) {
       <ArtistHeader hub={hub} tab={view.tab} />
       {concerts ? (
         <Suspense fallback={<ShowTableLoading />}>
-          <ShowTable
-            filters={<ConcertPickers pickers={concerts.pickers} toggle={concerts.toggle} />}
-            searchParams={searchParams}
-            rows={(_range, carried) =>
-              keptToWent(concertList(concerts.id, concerts.tourOf(carried)), carried)
-            }
-            carry={concerts.carry}
-            spec={CONCERT_TABLE}
-            sortLabels={concerts.sortLabels}
-            base={concerts.base}
-            toRow={concerts.toRow}
-            emptyText={concerts.emptyText}
-            narrow={concerts.narrow}
-          />
+          <AddressScope>
+            <ShowTable
+              filters={<ConcertPickers pickers={concerts.pickers} toggle={concerts.toggle} />}
+              searchParams={searchParams}
+              rows={(_range, carried) =>
+                keptToWent(concertList(concerts.id, concerts.tourOf(carried)), carried)
+              }
+              carry={concerts.carry}
+              spec={CONCERT_TABLE}
+              sortLabels={concerts.sortLabels}
+              base={concerts.base}
+              toRow={concerts.toRow}
+              emptyText={concerts.emptyText}
+              narrow={concerts.narrow}
+            />
+          </AddressScope>
         </Suspense>
       ) : (
         <section>

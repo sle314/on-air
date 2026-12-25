@@ -1,4 +1,5 @@
 import { createTranslator, NextIntlClientProvider } from "next-intl";
+import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { artistRow } from "@/list/rows";
@@ -25,15 +26,19 @@ const artists: ArtistStat[] = Array.from({ length: 120 }, (_, index) =>
   }),
 );
 
-const render = async (query: Record<string, string>) =>
+const render = async (
+  query: Record<string, string>,
+  { rows = artists, filters }: { rows?: ArtistStat[]; filters?: ReactNode } = {},
+) =>
   renderToStaticMarkup(
     <NextIntlClientProvider locale="en" messages={messages}>
       {
         await ShowTable({
           searchParams: Promise.resolve(query),
-          rows: () => Promise.resolve(artists),
+          rows: () => Promise.resolve(rows),
           spec: ARTIST_TABLE,
           sortLabels: { plays: "Most played", recent: "Most recent", name: "Name" },
+          filters,
           letterLabel: "Name starts with",
           base: "/shows/x/artists",
           toRow: (artist) => artistRow(artist, t),
@@ -44,6 +49,17 @@ const render = async (query: Record<string, string>) =>
   );
 
 describe("ShowTable", () => {
+  it("puts the page's own filters and the countries in one panel before the sort, and keeps it on an empty table", async () => {
+    const filters = <span data-own-filter />;
+    const html = await render({}, { filters });
+    expect(html.indexOf("data-own-filter")).toBeLessThan(html.indexOf("From any country"));
+    expect(html.indexOf("From any country")).toBeLessThan(html.indexOf("Sort by"));
+    const empty = await render({}, { rows: [], filters });
+    expect(empty).toContain("data-own-filter");
+    expect(empty).toContain("Nothing yet");
+    expect(await render({}, { rows: [] })).not.toContain("rounded-xl");
+  });
+
   it("shows a page of 20 ranked from where the page starts, with page links above and below, unnumbered under a letter", async () => {
     const html = await render({ page: "2" });
     expect(html).toContain('<ol start="21"');
