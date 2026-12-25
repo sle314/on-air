@@ -9,7 +9,6 @@ from shazamio import HTTPClient, Shazam
 from on_air.catalog.apple import AppleArtists
 from on_air.catalog.facts import FactSources
 from on_air.catalog.musicbrainz_api import MusicBrainz
-from on_air.catalog.overrides import ArtistOverrides
 from on_air.catalog.shazam import ShazamDetails
 from on_air.catalog.wikidata_countries import WikidataCountries
 from on_air.catalog.wikimedia import Wikimedia, WikimediaImages
@@ -52,13 +51,13 @@ async def _clients() -> AsyncGenerator[tuple[httpx.AsyncClient, Shazam]]:
 
 @asynccontextmanager
 async def open_catalog(
-    settings: Settings, store: JsonStore
+    settings: Settings, store: JsonStore, chosen: Mapping[str, str]
 ) -> AsyncGenerator[tuple[ShazamDetails, AppleArtists, FactSources]]:
     async with _clients() as (http, shazam):
         yield (
             ShazamDetails(shazam, shazam_throttle(settings)),
             AppleArtists(http, Throttle(APPLE_INTERVAL_S)),
-            fact_sources(store, http, ArtistOverrides.load(settings.artists_file).musicbrainz),
+            fact_sources(store, http, chosen),
         )
 
 

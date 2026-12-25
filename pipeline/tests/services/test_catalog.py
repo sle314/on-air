@@ -1,4 +1,4 @@
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Mapping
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -11,6 +11,7 @@ from on_air.catalog.facts import (
 )
 from on_air.catalog.store import read_catalog
 from on_air.config import Settings
+from on_air.domain.concerts import BandConcerts, concerts_file
 from on_air.domain.models import Track
 from on_air.services import catalog as catalog_service
 from on_air.services.catalog import catalog_and_facts, played_tracks, refresh_catalog
@@ -81,6 +82,23 @@ async def test_the_artists_file_picks_musicbrainz_artists_and_sets_countries(
     assert facts.countries == {"kojoti": "HR"}
 
 
+async def test_a_band_that_never_aired_is_looked_up_by_its_own_id(settings: Settings) -> None:
+    JsonStore(settings.runs_dir / "x" / "1").write(PLAYS, [play("a", artist="Azra")])
+    band = "00000000-0000-4000-8000-000000000001"
+    settings.bands_dir.mkdir(parents=True, exist_ok=True)
+    settings.band_file("invented").write_text(f'slug = "invented"\nmbid = "{band}"\n')
+    JsonStore(settings.concerts_dir).write(
+        concerts_file("invented"), BandConcerts(band="The Invented")
+    )
+    store = JsonStore(settings.catalog_dir)
+    artists: dict[str, Record | None] = {band: {"id": band, "country": "US", "relations": []}}
+    store.write(MB_ARTISTS, artists)
+    _, facts = await catalog_and_facts(settings, store, offline=True)
+    assert facts is not None
+    assert facts.artists["the invented"].ids["musicbrainz"] == band
+    assert facts.artists["the invented"].country == "US"
+
+
 class InterruptedDetails(FakeDetails):
     async def track(self, key: str) -> Track | None:
         if len(self.asked) == 2:
@@ -111,7 +129,7 @@ async def test_names_fetched_before_a_failed_batch_are_kept(tmp_path: Path) -> N
 def online(monkeypatch: pytest.MonkeyPatch, details: FakeDetails, sources: NoFacts) -> None:
     @asynccontextmanager
     async def fake_catalog(
-        _settings: Settings, _store: JsonStore
+        _settings: Settings, _store: JsonStore, _chosen: Mapping[str, str]
     ) -> AsyncGenerator[tuple[FakeDetails, FakeArtists, FactSources]]:
         facts = FactSources(songs=sources, artists=sources, images=sources, countries=sources)
         yield details, FakeArtists({"9": "Nine"}), facts

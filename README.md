@@ -140,6 +140,9 @@ For the artists this misses, `on-air no-country` lists those with no country aft
 load, and [`pipeline/artists.toml`](pipeline/artists.toml), kept by hand, gives one its MusicBrainz
 id (used before any search, for an artist no song of its own ties) or its country outright
 (for one neither the music database nor the knowledge base places); the next load uses it.
+Each band with saved concerts is picked by the MusicBrainz id its file in `pipeline/bands/` names,
+as an artists file entry would be (the artists file wins), so a band that never aired,
+credited on no radio song, still gets its facts and photo.
 
 Artist photos come from an open image library, through the knowledge base item the music
 database links each artist to; each is stored with its author and licence (`artist_images`), and the artist page credits it.

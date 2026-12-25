@@ -6,6 +6,7 @@ from typing import NamedTuple, Protocol
 
 import httpx
 
+from on_air.catalog.band_artists import band_artists, chosen_artists
 from on_air.catalog.facts import KnownFacts, gather_facts
 from on_air.catalog.overrides import ArtistOverrides
 from on_air.catalog.shazam import TrackDetailsError
@@ -123,17 +124,19 @@ async def catalog_and_facts(
     fetched first. No facts while saved answers are damaged and not all asked again: facts
     drawn from part of them would clear the rest from the database."""
     overrides = ArtistOverrides.load(settings.artists_file)
+    bands = band_artists(settings)
+    chosen = chosen_artists(bands, overrides.musicbrainz)
     if offline:
         catalog = read_catalog(store)
         tracks = map(catalog.track, played_tracks(settings))
-        sources = fact_sources(store, None, overrides.musicbrainz)
-        facts = await gather_facts(tracks, catalog.credits, sources)
+        sources = fact_sources(store, None, chosen)
+        facts = await gather_facts(tracks, catalog.credits, sources, bands)
         complete = False
     else:
-        async with open_catalog(settings, store) as (details, artists, sources):
+        async with open_catalog(settings, store, chosen) as (details, artists, sources):
             played = played_tracks(settings)
             catalog, refreshed = await refresh_catalog(store, played, details, artists)
-            facts = await gather_facts(map(catalog.track, played), catalog.credits, sources)
+            facts = await gather_facts(map(catalog.track, played), catalog.credits, sources, bands)
         complete = refreshed and sources.complete
     facts = replace(facts, countries=overrides.countries)
     if complete:

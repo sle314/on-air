@@ -1,4 +1,4 @@
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Mapping
 from contextlib import asynccontextmanager
 from datetime import date, timedelta
 from pathlib import Path
@@ -510,7 +510,7 @@ def test_load_command_fetches_missing_details_first(
 
     @asynccontextmanager
     async def fake_catalog(
-        _: Settings, _store: JsonStore
+        _: Settings, _store: JsonStore, _chosen: Mapping[str, str]
     ) -> AsyncGenerator[tuple[FakeDetails, FakeArtists, FactSources]]:
         # The schema is migrated, and the load lock free, while details are fetched.
         with psycopg.connect(database_url) as conn:
@@ -1437,7 +1437,7 @@ def test_artists_stay_as_loaded_when_their_names_cannot_be_fetched(
 
     @asynccontextmanager
     async def apple_down(
-        _: Settings, _store: JsonStore
+        _: Settings, _store: JsonStore, _chosen: Mapping[str, str]
     ) -> AsyncGenerator[tuple[FakeDetails, FakeArtists, FactSources]]:
         facts = NoFacts()
         sources = FactSources(songs=facts, artists=facts, images=facts, countries=facts)

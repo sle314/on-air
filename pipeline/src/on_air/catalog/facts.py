@@ -103,15 +103,17 @@ async def gather_facts(
     tracks: Iterable[Track],
     credits_of: Callable[[Track], list[Credit]],
     sources: FactSources,
+    bands: Iterable[str],
 ) -> KnownFacts:
     """Song facts first; then, by name, artists those don't name the way we do, e.g. "Bob
-    Marley" credited on a song as "Bob Marley & The Wailers"; then their photos, and states
-    for those of them the facts place nowhere."""
+    Marley" credited on a song as "Bob Marley & The Wailers", and the bands, which may be
+    credited on no radio song; then their photos, and states for those of them the facts place
+    nowhere."""
     played = list(tracks)
     found = await sources.songs.song_facts(played)
     named = [artist for song in found.values() for artist in song.artists]
     tied = {artist_match_key(artist.name) for artist in named}
-    ours = {credit.name for track in played for credit in credits_of(track)}
+    ours = {credit.name for track in played for credit in credits_of(track)} | set(bands)
     by_name = await sources.artists.artist_facts(
         sorted(name for name in ours if artist_match_key(name) not in tied)
     )
