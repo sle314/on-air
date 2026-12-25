@@ -214,10 +214,7 @@ describe("concertPageView", () => {
 
   it("offers marking the concert when sign-in is configured", () => {
     const args = { concert, songs: [], pages: { artists: [] }, t, tc };
-    expect(concertPageView({ ...args, signIn: true }).mark).toEqual({
-      eventId: concert.id,
-      labels: { mark: "marks.mark", signIn: "marks.signIn", failed: "marks.failed" },
-    });
+    expect(concertPageView({ ...args, signIn: true }).mark).toEqual({ eventId: concert.id });
   });
 });
 

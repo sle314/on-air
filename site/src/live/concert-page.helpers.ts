@@ -5,7 +5,6 @@ import type { Translate } from "@/i18n/index";
 import { joined, type ListRow } from "@/list/rows";
 import { placeOf, spoken } from "@/live/live-page.helpers";
 import type { Concert, ConcertSong } from "@/live/queries";
-import { concertMarkLabels } from "@/marks/concert-mark.helpers";
 import { artistPath, bandSongPath, concertPath, concertRef, decoded } from "@/shared/urls";
 
 export type ConcertMessage =
@@ -18,14 +17,7 @@ export type ConcertMessage =
 
 type SongText = Translate<ConcertMessage | "favorites.songName">;
 
-export type ConcertText = Translate<
-  | ConcertMessage
-  | "concert.title"
-  | "marks.mark"
-  | "marks.signIn"
-  | "marks.failed"
-  | "favorites.songName"
->;
+export type ConcertText = Translate<ConcertMessage | "concert.title" | "favorites.songName">;
 
 /** The artists that have a page, so a concert links only to those; every named song has one. */
 export interface Pages {
@@ -154,7 +146,7 @@ export function concertPageView({
     note: concert.note,
     noSongs: songs.length === 0,
     sets: concertSets(songs, concert.artistSlug, pageSets(pages), t),
-    mark: signIn ? { eventId: concert.id, labels: concertMarkLabels(t) } : null,
+    mark: signIn ? { eventId: concert.id } : null,
     favorite: {
       kind: "concert",
       ref: concert.id,

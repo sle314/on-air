@@ -73,7 +73,7 @@ export default async function ConcertPage({ params }: Props) {
           {view.tour && <span>{view.tour}</span>}
         </ConcertFacts>
         {view.note && <ConcertNote>{view.note}</ConcertNote>}
-        {view.mark && <ConcertMark eventId={view.mark.eventId} labels={view.mark.labels} />}
+        {view.mark && <ConcertMark eventId={view.mark.eventId} />}
       </DetailHeader>
       <section>
         <SectionHeading>{t("concert.songs")}</SectionHeading>
