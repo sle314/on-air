@@ -30,8 +30,8 @@ export interface EpisodeShow {
 
 export interface EpisodeWithShow extends EpisodeSummary, EpisodeShow {}
 
-/** Joins the show of the episode `e` as `s`, for `SHOW_COLUMNS`. */
-export const WITH_SHOW = sql`left join series s on s.id = e.series_id`;
+/** Joins the radio show of the episode `e` as `s`, for `SHOW_COLUMNS`. */
+export const WITH_SHOW = sql`left join radio_series s on s.id = e.series_id`;
 
 export const SHOW_COLUMNS = sql`s.slug as "showSlug", s.name as "showName"`;
 
