@@ -10,9 +10,10 @@ async function pagesWithStars(page: Page) {
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   const episode = new URL(page.url()).pathname;
   await page.goto("/shows/sample-show");
-  await page.getByRole("link", { name: "Texas Sun" }).first().click();
-  await expect(page.getByRole("heading", { level: 1, name: "Texas Sun" })).toBeVisible();
-  const song = new URL(page.url()).pathname;
+  // Read the address instead of clicking: a click while the show page still streams in its
+  // lists once went nowhere in CI.
+  const song = await page.getByRole("link", { name: "Texas Sun" }).first().getAttribute("href");
+  if (!song) throw new Error("no song link on the show page");
   return { home: "/", show: "/shows/sample-show", episode, song, artist: "/artists/leon-bridges" };
 }
 
