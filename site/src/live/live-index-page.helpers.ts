@@ -2,6 +2,7 @@ import type { FormerText } from "@/countries/names";
 import { artistFavorite } from "@/favorites/favorites.helpers";
 import type { Translate } from "@/i18n/index";
 import type { ListRow } from "@/list/rows";
+import { PAGE_SIZES } from "@/list/table";
 import {
   keptConcerts,
   knownOnly,
@@ -18,6 +19,10 @@ import type { Carried } from "@/show/show-table.helpers";
 
 /** The address parameter keeping the Live page's concerts to one band, by its series id. */
 export const BAND_PARAM = "band";
+
+/** The band list's own page and page size, apart from the concert table's. */
+export const BAND_PAGE_PARAM = "bandpage";
+export const BAND_SIZE_PARAM = "bandsize";
 
 export type LiveIndexText = LiveText &
   SetlistText &
@@ -65,7 +70,8 @@ export function liveIndexPageView({
   return {
     empty: bands.length === 0,
     emptyText: t("liveIndex.empty"),
-    bandRows: bands.map((band) => bandRow(band, t)),
+    // The first page, drawn ahead while the request's own page loads.
+    bandRows: bands.slice(0, PAGE_SIZES[0]).map((band) => bandRow(band, t)),
     concerts: {
       pickers:
         bands.length > 1
@@ -80,7 +86,7 @@ export function liveIndexPageView({
           : [],
       toggle: setlistToggle(totals(bands), t),
       base: LIVE_PATH,
-      carry: [BAND_PARAM, SETLIST_PARAM, WENT_PARAM],
+      carry: [BAND_PARAM, SETLIST_PARAM, WENT_PARAM, BAND_PAGE_PARAM, BAND_SIZE_PARAM],
       bandOf: (carried: Carried) => pickedBand(carried, bands),
       narrow: (rows: BandConcert[], range: DateRange, carried: Carried) =>
         keptConcerts(rows, range, { known: knownOnly(carried) }),

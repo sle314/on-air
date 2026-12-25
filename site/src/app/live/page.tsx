@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { DrillList } from "@/drill/drill-list";
 import { ConcertPickers } from "@/live/concert-pickers";
+import { LiveBands } from "@/live/live-bands";
 import { liveIndexPageView } from "@/live/live-index-page.helpers";
 import { CONCERT_TABLE } from "@/live/live-page.helpers";
 import { HIDDEN } from "@/live/live-seo";
@@ -41,7 +42,9 @@ export default async function LivePage({ searchParams }: Props) {
         <>
           <section>
             <SectionHeading>{t("liveIndex.bands")}</SectionHeading>
-            <DrillList numbered={false} rows={view.bandRows} />
+            <Suspense fallback={<DrillList numbered={false} rows={view.bandRows} />}>
+              <LiveBands bands={bands} searchParams={searchParams} />
+            </Suspense>
           </section>
           <section>
             <SectionHeading>{t("liveIndex.concerts")}</SectionHeading>

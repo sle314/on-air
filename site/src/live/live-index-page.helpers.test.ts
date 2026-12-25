@@ -74,7 +74,7 @@ describe("liveIndexPageView", () => {
 
   it("keeps every concert to those with a known setlist when asked, carrying it with the band", () => {
     const concerts = liveIndexPageView({ bands: [band], t, tc }).concerts;
-    expect(concerts.carry).toEqual(["band", "setlist", "went"]);
+    expect(concerts.carry).toEqual(["band", "setlist", "went", "bandpage", "bandsize"]);
     expect(concerts.toggle).toEqual({
       offered: true,
       param: "setlist",

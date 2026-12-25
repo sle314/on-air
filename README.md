@@ -413,8 +413,9 @@ Besides a page for each show, episode, song and artist, the site has:
   song, highlights focus on it. Each filter clears on its own, from its field or from its chip
   above the results, and Clear all drops every filter but the show.
 - `/incomplete`: episodes with clips that could not be checked, and where those clips start.
-- `/live`: every band whose concerts are loaded, with its photo, then every concert of them
-  all in one paged table, newest or oldest first, kept to one band by a picker once there are
+- `/live`: every band whose concerts are loaded, with its photo, paged on its own
+  (`bandpage`, `bandsize`; each list's links keep the other's place), then every concert of
+  them all in one paged table, newest or oldest first, kept to one band by a picker once there are
   several (`?band=`), to dates and countries, and to those with a known setlist
   (`setlist=known`); each concert names its band and opens to its setlist. A signed-in
   visitor can keep it, a band's concerts and a band song's concerts to the ones they marked
