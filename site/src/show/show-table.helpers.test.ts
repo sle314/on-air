@@ -51,6 +51,9 @@ describe("showTableView", () => {
     expect(view.countries?.keep).toEqual({ sort: "name", size: "50" });
     expect(view.countries?.offered.map((country) => country.code)).toEqual(["GB", "YU"]);
     expect(showTableView({ ...table, raw: {} }, tc, tt).countries?.keep).toEqual({});
+    // A letter stays, as a link changing the countries keeps it too.
+    const lettered = showTableView({ ...table, raw: { letter: "a", country: "GB" } }, tc, tt);
+    expect(lettered.countries?.keep).toEqual({ letter: "a" });
     const picked = showTableView({ ...table, raw: { country: "RS" } }, tc, tt);
     expect(picked.countries?.offered.map((country) => country.code)).toContain("RS");
   });

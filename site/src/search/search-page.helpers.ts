@@ -1,5 +1,6 @@
+import { countryChoices } from "@/countries/country-filter.helpers";
 import { type CountryFilter, parseCountries } from "@/countries/filter";
-import { type CountryText, namedCountries } from "@/countries/names";
+import type { CountryText } from "@/countries/names";
 import type { ArtistSummary } from "@/db/sql";
 import type { Translate } from "@/i18n/index";
 import { artistRow, type ListRow, type RowMessage, songRow } from "@/list/rows";
@@ -105,12 +106,10 @@ export function searchPageView({
   t: SearchText;
   tc: CountryText & Translate<"nothing">;
 }) {
+  const choices = countryChoices(countries, filter, tc);
   return {
     title: query ? t("search.results", { query }) : t("search.title"),
-    countryFilter:
-      countries.length > 0 || filter.countries.length > 0
-        ? { keep: { q: query }, offered: namedCountries([...countries, ...filter.countries], tc) }
-        : null,
+    countryFilter: choices && { keep: { q: query }, offered: choices.offered },
     emptyNote:
       songs.total === 0 && artists.total === 0
         ? filter.countries.length > 0

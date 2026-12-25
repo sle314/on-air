@@ -1,4 +1,5 @@
-import { type CountryText, namedCountries } from "@/countries/names";
+import { countryChoices } from "@/countries/country-filter.helpers";
+import type { CountryText } from "@/countries/names";
 import type { Translate } from "@/i18n/index";
 import type { ListRow } from "@/list/rows";
 import {
@@ -10,6 +11,7 @@ import {
   type TableState,
   tableHref,
   tablePage,
+  tableParams,
 } from "@/list/table";
 import type { DateRange } from "@/shared/date-range";
 import { firstParam, plainId, type SearchParams } from "@/shared/urls";
@@ -101,23 +103,20 @@ export function showTableView<Row, Sort extends string>(
     withCarried(tableHref(base, state, change, spec), carried);
   const carriedFields = Object.entries(carried).map(([name, value]) => ({ name, value }));
   const dated = state.from !== null || state.to !== null;
-  const shown = {
-    ...(state.sort === spec.sorts[0] ? {} : { sort: state.sort }),
-    ...(state.size === PAGE_SIZES[0] ? {} : { size: String(state.size) }),
+  const formFieldsExcept = (omit: string[]) =>
+    [...tableParams({ ...state, page: 1 }, spec)]
+      .filter(([name]) => !omit.includes(name))
+      .map(([name, value]) => ({ name, value }));
+  const choices = countryChoices(page.countries, state, tc);
+  const countries = choices && {
+    ...choices,
+    keep: {
+      ...Object.fromEntries(
+        formFieldsExcept(["country", "except"]).map((field) => [field.name, field.value]),
+      ),
+      ...carried,
+    },
   };
-  const countries =
-    page.countries.length > 0 || state.countries.length > 0
-      ? {
-          keep: {
-            ...shown,
-            ...(state.from ? { from: state.from } : {}),
-            ...(state.to ? { to: state.to } : {}),
-            ...carried,
-          },
-          offered: namedCountries([...page.countries, ...state.countries], tc),
-          filter: state,
-        }
-      : null;
   return {
     filtered: ownFilters || spec.dated === true || countries !== null,
     // Within a range, or with rows its filters left out, the controls stay to change them.
@@ -126,13 +125,7 @@ export function showTableView<Row, Sort extends string>(
       ? {
           from: state.from,
           to: state.to,
-          keep: [
-            ...Object.entries(shown).map(([name, value]) => ({ name, value })),
-            ...state.countries.map((code) => ({ name: "country", value: code })),
-            ...(state.except && state.countries.length > 0 ? [{ name: "except", value: "1" }] : []),
-            ...(state.letter ? [{ name: "letter", value: state.letter }] : []),
-            ...carriedFields,
-          ],
+          keep: [...formFieldsExcept(["from", "to"]), ...carriedFields],
           clearHref: dated ? href({ from: null, to: null }) : null,
         }
       : null,

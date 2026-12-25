@@ -1,5 +1,6 @@
+import { countryChoices } from "@/countries/country-filter.helpers";
 import { parseCountries } from "@/countries/filter";
-import { type CountryText, namedCountries } from "@/countries/names";
+import type { CountryText } from "@/countries/names";
 import type { ListRow } from "@/list/rows";
 import { parseTable, type TableSpec, tablePage } from "@/list/table";
 import { type SearchParams, withQuery } from "@/shared/urls";
@@ -46,7 +47,5 @@ export function overviewListView<Row, Sort extends string>({
 
 /** Null when there is no country to pick or clear. */
 export function overviewCountryFilterView(raw: SearchParams, offered: string[], tc: CountryText) {
-  const filter = parseCountries(raw);
-  if (offered.length === 0 && filter.countries.length === 0) return null;
-  return { offered: namedCountries([...offered, ...filter.countries], tc), filter };
+  return countryChoices(offered, parseCountries(raw), tc);
 }

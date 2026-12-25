@@ -1,5 +1,5 @@
 import type { CountryFilter } from "@/countries/filter";
-import { type Country, type CountryText, countrySummary } from "@/countries/names";
+import { type Country, type CountryText, countrySummary, namedCountries } from "@/countries/names";
 import { withQuery } from "@/shared/urls";
 
 export const countryFieldsView = (offered: Country[], filter: CountryFilter) => ({
@@ -19,3 +19,11 @@ export const countryFilterFormView = (
   kept: Object.entries(keep).map(([name, value]) => ({ name, value })),
   clearHref: filter.countries.length > 0 ? withQuery(action, new URLSearchParams(keep)) : null,
 });
+
+/** The countries a filter offers: those of the rows and those already picked; null when there
+ * is none to pick or clear. */
+export function countryChoices(offered: string[], filter: CountryFilter, tc: CountryText) {
+  return offered.length > 0 || filter.countries.length > 0
+    ? { offered: namedCountries([...offered, ...filter.countries], tc), filter }
+    : null;
+}

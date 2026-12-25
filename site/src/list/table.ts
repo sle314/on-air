@@ -134,16 +134,24 @@ export function tableHref<Row, Sort extends string>(
   spec: TableSpec<Row, Sort>,
 ): string {
   const next = { ...state, ...("page" in change ? {} : { page: 1 }), ...change };
+  return withQuery(base, tableParams(next, spec));
+}
+
+/** The table's state as its address's parameters, defaults left out. */
+export function tableParams<Row, Sort extends string>(
+  state: TableState<Sort>,
+  spec: TableSpec<Row, Sort>,
+): URLSearchParams {
   const query = new URLSearchParams();
-  if (next.sort !== defaultSort(spec)) query.set("sort", next.sort);
-  if (next.from) query.set("from", next.from);
-  if (next.to) query.set("to", next.to);
-  if (next.letter) query.set("letter", next.letter);
-  for (const code of next.countries) query.append("country", code);
-  if (next.except && next.countries.length > 0) query.set("except", "1");
-  if (next.page > 1) query.set("page", String(next.page));
-  if (next.size !== PAGE_SIZES[0]) query.set("size", String(next.size));
-  return withQuery(base, query);
+  if (state.sort !== defaultSort(spec)) query.set("sort", state.sort);
+  if (state.from) query.set("from", state.from);
+  if (state.to) query.set("to", state.to);
+  if (state.letter) query.set("letter", state.letter);
+  for (const code of state.countries) query.append("country", code);
+  if (state.except && state.countries.length > 0) query.set("except", "1");
+  if (state.page > 1) query.set("page", String(state.page));
+  if (state.size !== PAGE_SIZES[0]) query.set("size", String(state.size));
+  return query;
 }
 
 /** Page numbers to offer: the first, the last and the current one's neighbours, with a gap
