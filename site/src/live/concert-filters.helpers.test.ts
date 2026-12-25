@@ -1,18 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { keptConcerts } from "@/live/concert-filters.helpers";
 import type { ConcertSummary } from "@/live/queries";
+import { concertSummary } from "@/testing/live-rows";
 
-const concert = (id: number, date: string, cityId: number | null = 1): ConcertSummary => ({
-  id,
-  date,
-  dayOrder: 0,
-  venue: null,
-  city: null,
-  country: null,
-  cityId,
-  tour: null,
-  songs: 1,
-});
+const concert = (id: number, date: string, cityId: number | null = 1) =>
+  concertSummary({ id, date, cityId, songs: 1 });
 
 const concerts = [
   concert(1, "2024-06-01", 2),

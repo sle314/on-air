@@ -1,39 +1,31 @@
 import { describe, expect, it } from "vitest";
 import { bandRow, liveIndexPageView } from "@/live/live-index-page.helpers";
-import type { BandConcert, LiveSeries } from "@/live/queries";
+import type { LiveSeries } from "@/live/queries";
+import { bandConcert, liveSeries } from "@/testing/live-rows";
 
 const t = (key: string, values?: Record<string, string | number>) =>
   values ? `${key} ${JSON.stringify(values)}` : key;
 const tc = (key: string) => key;
 
-const band: LiveSeries = {
-  id: 4,
-  name: "The Band",
-  artistSlug: "the-band",
+const band = liveSeries({
   concerts: 2,
   known: 1,
   songs: 3,
   firstDate: "2024-01-01",
   lastDate: "2025-04-12",
   imageUrl: "https://images.example/band.jpg",
-  photo: null,
-};
+});
 
-const concert: BandConcert = {
+const concert = bandConcert({
   id: 9,
   date: "2025-04-12",
-  dayOrder: 0,
   venue: "Hall",
   city: "Town",
-  country: null,
   cityId: 1,
   tour: "Big Tour",
   songs: 3,
-  seriesId: 4,
-  bandName: "The Band",
-  artistSlug: "the-band",
   imageUrl: "https://images.example/band.jpg",
-};
+});
 
 describe("liveIndexPageView", () => {
   it("shows each band with its photo, linking its page", () => {

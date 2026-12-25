@@ -8,6 +8,7 @@ import {
   searchRequest,
   searchView,
 } from "@/search/search-page.helpers";
+import { liveSeries } from "@/testing/live-rows";
 
 const t = (key: string, values?: Record<string, string | number>) =>
   values ? `${key} ${JSON.stringify(values)}` : key;
@@ -108,18 +109,13 @@ describe("searching concerts", () => {
     lastDate: "2025-04-12",
     imageUrl: null,
   };
-  const band = {
-    id: 4,
-    name: "The Band",
-    artistSlug: "the-band",
+  const band = liveSeries({
     concerts: 2,
     known: 2,
     songs: 1,
     firstDate: "2024-01-01",
     lastDate: "2025-04-12",
-    imageUrl: null,
-    photo: null,
-  };
+  });
 
   it("reads the source from the address, the radio unless concerts are asked for", () => {
     expect(searchRequest({ q: "balkan", in: "live" })).toMatchObject({

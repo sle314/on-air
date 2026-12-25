@@ -8,7 +8,8 @@ import {
   tablePage,
 } from "@/list/table";
 import { ARTIST_TABLE, EPISODE_TABLE, SONG_TABLE } from "@/show/table-specs";
-import type { ArtistStat, SongStat } from "@/stats/queries";
+import type { ArtistStat } from "@/stats/queries";
+import { songStat } from "@/testing/stats-rows";
 
 const artist = (
   id: number,
@@ -35,30 +36,21 @@ const song = (
   plays = 1,
   lastAired = "2026-01-01",
   countries: string[] = [],
-): SongStat => ({
-  trackId,
-  recording: songKey,
-  slug: songKey,
-  countries,
-  title: songKey,
-  artist: songKey,
-  songKey,
-  coverUrl: null,
-  edition: null,
-  artists: credited.map((nameKey, index) => ({
-    id: index + 1,
-    name: nameKey,
-    nameKey,
-    slug: nameKey,
-  })),
-  plays,
-  episodes: 1,
-  firstAired: lastAired,
-  lastAired,
-  firstReleased: null,
-  genre: null,
-  label: null,
-});
+) =>
+  songStat(songKey, {
+    trackId,
+    countries,
+    artist: songKey,
+    artists: credited.map((nameKey, index) => ({
+      id: index + 1,
+      name: nameKey,
+      nameKey,
+      slug: nameKey,
+    })),
+    plays,
+    firstAired: lastAired,
+    lastAired,
+  });
 
 const state = <Sort extends string>(
   sort: Sort,

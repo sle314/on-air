@@ -1,48 +1,38 @@
 import { describe, expect, it } from "vitest";
 import { ANY_SONG } from "@/db/scope";
 import { liveScope, liveSongRow, liveSongsPageView } from "@/live/live-songs-page.helpers";
-import type { LiveSeries } from "@/live/queries";
 import type { SongStat } from "@/stats/queries";
+import { liveSeries } from "@/testing/live-rows";
+import { songStat } from "@/testing/stats-rows";
 
 const t = (key: string, values?: Record<string, string | number>) =>
   values ? `${key} ${JSON.stringify(values)}` : key;
 
-const band: LiveSeries = {
-  id: 4,
-  name: "The Band",
-  artistSlug: "the-band",
+const band = liveSeries({
   concerts: 3,
   known: 2,
   songs: 40,
   firstDate: "2001-01-01",
   lastDate: "2025-04-12",
-  imageUrl: null,
-  photo: null,
-};
+});
 
 const theBand = { id: 1, name: "The Band", nameKey: "band", slug: "the-band" };
 const writer = { id: 2, name: "Someone", nameKey: "someone", slug: "someone" };
 
-const song = (overrides: Partial<SongStat>): SongStat => ({
-  trackId: 9,
-  slug: "own-song",
-  title: "Own Song",
-  artist: "The Band",
-  songKey: "band|own song",
-  coverUrl: null,
-  edition: null,
-  artists: [theBand],
-  recording: "r9",
-  countries: [],
-  plays: 3,
-  episodes: 2,
-  firstAired: "2024-01-01",
-  lastAired: "2025-04-12",
-  firstReleased: null,
-  genre: null,
-  label: null,
-  ...overrides,
-});
+const song = (overrides: Partial<SongStat>) =>
+  songStat("Own Song", {
+    trackId: 9,
+    slug: "own-song",
+    artist: "The Band",
+    songKey: "band|own song",
+    artists: [theBand],
+    recording: "r9",
+    plays: 3,
+    episodes: 2,
+    firstAired: "2024-01-01",
+    lastAired: "2025-04-12",
+    ...overrides,
+  });
 
 const pages = { artists: new Set(["someone"]) };
 const scope = liveScope(4, { from: "2025-01-01", to: null });

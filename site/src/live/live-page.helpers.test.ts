@@ -7,36 +7,31 @@ import {
   liveFacts,
   placeOf,
 } from "@/live/live-page.helpers";
-import type { ConcertSummary, LiveSeries } from "@/live/queries";
+import { concertSummary, liveSeries } from "@/testing/live-rows";
 
 const t = (key: string, values?: Record<string, string | number>) =>
   values ? `${key} ${JSON.stringify(values)}` : key;
 const tc = (key: string) => key;
 
-const concert: ConcertSummary = {
+const concert = concertSummary({
   id: 7,
   date: "2025-04-12",
-  dayOrder: 0,
   venue: "Hall",
   city: "Novi Sad",
   country: "RS",
   cityId: 1,
   tour: "Tour",
   songs: 12,
-};
+});
 
-const series: LiveSeries = {
+const series = liveSeries({
   id: 1,
-  name: "The Band",
-  artistSlug: "the-band",
   concerts: 3,
   known: 2,
   songs: 40,
   firstDate: "2001-01-01",
   lastDate: "2025-04-12",
-  imageUrl: null,
-  photo: null,
-};
+});
 
 describe("concertRow", () => {
   it("is titled by its date, under the band, with its place, tour and songs", () => {

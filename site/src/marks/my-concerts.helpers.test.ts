@@ -1,60 +1,41 @@
 import { describe, expect, it } from "vitest";
 import type { BandConcert, LiveSeries, SetlistPlay } from "@/live/queries";
 import { markedBands, myConcertsView, pickFromMarks } from "@/marks/my-concerts.helpers";
-import type { SongStat } from "@/stats/queries";
+import { bandConcert, liveSeries } from "@/testing/live-rows";
+import { songStat } from "@/testing/stats-rows";
 
 const t = (key: string, values?: Record<string, string | number>) =>
   values ? `${key} ${JSON.stringify(values)}` : key;
 const tc = (key: string) => key;
 
-const band: LiveSeries = {
-  id: 4,
-  name: "The Band",
-  artistSlug: "the-band",
+const band = liveSeries({
   concerts: 3,
   known: 3,
   songs: 3,
   firstDate: "2024-01-01",
   lastDate: "2025-06-01",
-  imageUrl: null,
-  photo: null,
-};
-
-const song = (recording: string, episodes: number, lastAired: string): SongStat => ({
-  trackId: 1,
-  slug: recording.toLowerCase(),
-  title: recording,
-  artist: "The Band",
-  songKey: recording,
-  coverUrl: null,
-  artists: [],
-  edition: null,
-  recording,
-  countries: [],
-  plays: episodes,
-  episodes,
-  firstAired: "2024-01-01",
-  lastAired,
-  firstReleased: null,
-  genre: null,
-  label: null,
 });
 
-const concert = (id: number, date: string, city: string, songCount = 2): BandConcert => ({
-  id,
-  date,
-  dayOrder: 0,
-  venue: "Hall",
-  city,
-  country: "HR",
-  tour: null,
-  songs: songCount,
-  seriesId: 4,
-  cityId: city === "Split" ? 1 : 2,
-  bandName: "The Band",
-  artistSlug: "the-band",
-  imageUrl: null,
-});
+const song = (recording: string, episodes: number, lastAired: string) =>
+  songStat(recording, {
+    slug: recording.toLowerCase(),
+    artist: "The Band",
+    plays: episodes,
+    episodes,
+    firstAired: "2024-01-01",
+    lastAired,
+  });
+
+const concert = (id: number, date: string, city: string, songCount = 2) =>
+  bandConcert({
+    id,
+    date,
+    venue: "Hall",
+    city,
+    country: "HR",
+    songs: songCount,
+    cityId: city === "Split" ? 1 : 2,
+  });
 
 const play = (at: number, date: string, recording: string): SetlistPlay => ({
   concert: at,

@@ -2,7 +2,7 @@ import { createTranslator } from "next-intl";
 import { describe, expect, it } from "vitest";
 import type { ArtistSummary } from "@/db/sql";
 import { myFavoritesView } from "@/favorites/my-favorites-section.helpers";
-import type { BandConcert, LiveSeries } from "@/live/queries";
+import { bandConcert, liveSeries } from "@/testing/live-rows";
 import messages from "../../messages/en.json";
 
 const t = createTranslator({ locale: "en", messages });
@@ -18,34 +18,24 @@ const artist: ArtistSummary = {
   imageUrl: null,
 };
 
-const band: LiveSeries = {
-  id: 4,
+const band = liveSeries({
   name: "The Sample Band",
   artistSlug: "the-sample-band",
   concerts: 3,
   known: 2,
   songs: 4,
-  firstDate: null,
-  lastDate: null,
-  imageUrl: null,
-  photo: null,
-};
+});
 
-const concert: BandConcert = {
+const concert = bandConcert({
   id: 7,
   date: "2024-03-01",
-  dayOrder: 0,
   venue: "Hall",
   city: "Town",
-  country: null,
   cityId: 1,
-  tour: null,
   songs: 12,
-  seriesId: 4,
   bandName: "The Sample Band",
   artistSlug: "the-sample-band",
-  imageUrl: null,
-};
+});
 
 describe("myFavoritesView", () => {
   it("lists only the kinds the visitor starred, each row to remove and none opening, artists and bands as one", () => {

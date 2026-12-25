@@ -1,20 +1,19 @@
 import { describe, expect, it } from "vitest";
 import { liveBandsView } from "@/live/live-bands.helpers";
-import type { LiveSeries } from "@/live/queries";
+import { liveSeries } from "@/testing/live-rows";
 
 const t = (key: string) => key;
-const band = (id: number): LiveSeries => ({
-  id,
-  name: `Band ${id}`,
-  artistSlug: `band-${id}`,
-  concerts: 1,
-  known: 1,
-  songs: 1,
-  firstDate: "2025-01-01",
-  lastDate: "2025-01-01",
-  imageUrl: null,
-  photo: null,
-});
+const band = (id: number) =>
+  liveSeries({
+    id,
+    name: `Band ${id}`,
+    artistSlug: `band-${id}`,
+    concerts: 1,
+    known: 1,
+    songs: 1,
+    firstDate: "2025-01-01",
+    lastDate: "2025-01-01",
+  });
 const bands = Array.from({ length: 45 }, (_, index) => band(index + 1));
 
 describe("liveBandsView", () => {

@@ -1,25 +1,21 @@
 import { describe, expect, it } from "vitest";
 import { bandSongPageView } from "@/live/band-song-page.helpers";
 import { liveScope } from "@/live/live-songs-page.helpers";
-import type { BandSong, LiveSeries } from "@/live/queries";
+import type { BandSong } from "@/live/queries";
 import { EVERY_DATE } from "@/live/tours.helpers";
+import { concertSummary, liveSeries } from "@/testing/live-rows";
 
 const t = (key: string, values?: Record<string, string | number>) =>
   values ? `${key} ${JSON.stringify(values)}` : key;
 const tc = (key: string) => key;
 
-const band: LiveSeries = {
-  id: 4,
-  name: "The Band",
-  artistSlug: "the-band",
+const band = liveSeries({
   concerts: 5,
   known: 4,
   songs: 40,
   firstDate: "2001-01-01",
   lastDate: "2025-04-12",
-  imageUrl: null,
-  photo: null,
-};
+});
 
 const theBand = { id: 1, name: "The Band", nameKey: "band", slug: "the-band" };
 const writer = { id: 2, name: "Someone", nameKey: "someone", slug: "someone" };
@@ -69,17 +65,8 @@ describe("bandSongPageView", () => {
       },
     ]);
     expect(view.scope).toEqual(liveScope(4, EVERY_DATE));
-    const concert = (id: number, date: string) => ({
-      id,
-      date,
-      dayOrder: 0,
-      venue: null,
-      city: null,
-      country: null,
-      cityId: id,
-      tour: null,
-      songs: 1,
-    });
+    const concert = (id: number, date: string) =>
+      concertSummary({ id, date, cityId: id, songs: 1 });
     const rows = [concert(1, "2024-06-01"), concert(2, "2025-04-12")];
     expect(view.narrow(rows, { from: "2025-01-01", to: null }).map((kept) => kept.id)).toEqual([2]);
   });

@@ -20,27 +20,18 @@ import {
 } from "@/live/band-highlights";
 import type { ConcertSummary, SetlistPlay } from "@/live/queries";
 import type { SongStat } from "@/stats/queries";
+import { concertSummary } from "@/testing/live-rows";
+import { songStat } from "@/testing/stats-rows";
 
-const song = (recording: string, overrides: Partial<SongStat> = {}): SongStat => ({
-  trackId: recording.charCodeAt(0),
-  slug: recording,
-  title: recording.toUpperCase(),
-  artist: "The Band",
-  songKey: recording,
-  coverUrl: null,
-  artists: [],
-  edition: null,
-  recording,
-  countries: [],
-  plays: 1,
-  episodes: 1,
-  firstAired: "2020-01-01",
-  lastAired: "2020-01-01",
-  firstReleased: null,
-  genre: null,
-  label: null,
-  ...overrides,
-});
+const song = (recording: string, overrides: Partial<SongStat> = {}) =>
+  songStat(recording, {
+    trackId: recording.charCodeAt(0),
+    title: recording.toUpperCase(),
+    artist: "The Band",
+    firstAired: "2020-01-01",
+    lastAired: "2020-01-01",
+    ...overrides,
+  });
 
 const songs = [
   song("a", { plays: 4, episodes: 4 }),
@@ -148,18 +139,15 @@ describe("band highlights", () => {
   });
 
   it("counts concerts by year, filling the years between, and by place", () => {
-    const concert = (overrides: Partial<ConcertSummary>): ConcertSummary => ({
-      id: 1,
-      date: "2019-01-01",
-      dayOrder: 0,
-      venue: "Hall",
-      city: "Town",
-      country: "HR",
-      cityId: 1,
-      tour: null,
-      songs: 0,
-      ...overrides,
-    });
+    const concert = (overrides: Partial<ConcertSummary>) =>
+      concertSummary({
+        date: "2019-01-01",
+        venue: "Hall",
+        city: "Town",
+        country: "HR",
+        cityId: 1,
+        ...overrides,
+      });
     const listed = [
       concert({ id: 1, songs: 3 }),
       concert({ id: 2, date: "2021-02-02", venue: "Club", country: "SI", songs: 5 }),

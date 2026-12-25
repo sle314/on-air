@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { ArtistSummary, SongWithPlays } from "@/db/sql";
 import type { EpisodeWithShow } from "@/episode/queries";
-import type { BandConcert, LiveSeries } from "@/live/queries";
 import { type FoundFavorites, favoriteLists, favoriteRefs } from "@/marks/my-favorites.helpers";
 import type { ShowWithLastAired } from "@/show/queries";
+import { bandConcert, liveSeries } from "@/testing/live-rows";
 
 const artist = (slug: string, lastAired = "2026-01-09"): ArtistSummary => ({
   id: slug.length,
@@ -16,18 +16,8 @@ const artist = (slug: string, lastAired = "2026-01-09"): ArtistSummary => ({
   lastAired,
 });
 
-const band = (id: number, artistSlug: string, lastDate: string | null = null): LiveSeries => ({
-  id,
-  name: artistSlug,
-  artistSlug,
-  concerts: 1,
-  known: 1,
-  songs: 1,
-  firstDate: null,
-  lastDate,
-  imageUrl: null,
-  photo: null,
-});
+const band = (id: number, artistSlug: string, lastDate: string | null = null) =>
+  liveSeries({ id, name: artistSlug, artistSlug, concerts: 1, known: 1, songs: 1, lastDate });
 
 const song = (slug: string, lastAired = "2026-01-09"): SongWithPlays => ({
   trackId: slug.length,
@@ -67,21 +57,14 @@ const episode = (id: number, airDate = "2026-01-09"): EpisodeWithShow => ({
   showName: null,
 });
 
-const concert = (id: number, date = "2024-03-01"): BandConcert => ({
-  id,
-  date,
-  dayOrder: 0,
-  venue: null,
-  city: null,
-  country: null,
-  cityId: null,
-  tour: null,
-  songs: 0,
-  seriesId: 1,
-  bandName: "The Sample Band",
-  artistSlug: "the-sample-band",
-  imageUrl: null,
-});
+const concert = (id: number, date = "2024-03-01") =>
+  bandConcert({
+    id,
+    date,
+    seriesId: 1,
+    bandName: "The Sample Band",
+    artistSlug: "the-sample-band",
+  });
 
 const nothing: FoundFavorites = {
   songs: [],

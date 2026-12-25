@@ -3,6 +3,7 @@ import { artistHeaderView } from "@/artist/artist-header.helpers";
 import type { ArtistHub } from "@/artist/artist-hub";
 import type { Artist } from "@/artist/queries";
 import type { LiveSeries } from "@/live/queries";
+import { liveSeries } from "@/testing/live-rows";
 
 const t = (key: string, values?: Record<string, string | number>) =>
   values ? `${key} ${JSON.stringify(values)}` : key;
@@ -24,7 +25,7 @@ const artist: Artist = {
   mainShow: null,
 };
 
-const live: LiveSeries = {
+const live = liveSeries({
   id: 1,
   name: "Azra",
   artistSlug: "azra",
@@ -33,9 +34,7 @@ const live: LiveSeries = {
   songs: 40,
   firstDate: "1980-01-01",
   lastDate: "1990-04-12",
-  imageUrl: null,
-  photo: null,
-};
+});
 
 const hub = (
   radio: Partial<Artist> | null = {},

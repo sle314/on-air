@@ -1,57 +1,31 @@
 import { describe, expect, it } from "vitest";
 import { bandHighlightsView } from "@/live/band-highlights.helpers";
-import type { ConcertSummary, LiveSeries, SetlistPlay } from "@/live/queries";
-import type { SongStat } from "@/stats/queries";
+import type { ConcertSummary, SetlistPlay } from "@/live/queries";
+import { concertSummary, liveSeries } from "@/testing/live-rows";
+import { songStat } from "@/testing/stats-rows";
 
 const t = (key: string, values?: Record<string, string | number>) =>
   values ? `${key} ${JSON.stringify(values)}` : key;
 const tc = (key: string) => key;
 
-const band: LiveSeries = {
-  id: 4,
-  name: "The Band",
-  artistSlug: "the-band",
+const band = liveSeries({
   concerts: 2,
   known: 1,
   songs: 2,
   firstDate: "2024-01-01",
   lastDate: "2025-01-01",
-  imageUrl: null,
-  photo: null,
-};
-
-const song = (recording: string, artist: string): SongStat => ({
-  trackId: 1,
-  slug: `${recording}-slug`,
-  title: recording,
-  artist,
-  songKey: recording,
-  coverUrl: null,
-  artists: [],
-  edition: null,
-  recording,
-  countries: [],
-  plays: 1,
-  episodes: 1,
-  firstAired: "2025-01-01",
-  lastAired: "2025-01-01",
-  firstReleased: null,
-  genre: null,
-  label: null,
 });
 
-const concert = (overrides: Partial<ConcertSummary>): ConcertSummary => ({
-  id: 1,
-  date: "2025-01-01",
-  dayOrder: 0,
-  venue: "Hall",
-  city: "Town",
-  country: "HR",
-  cityId: 1,
-  tour: null,
-  songs: 2,
-  ...overrides,
-});
+const song = (recording: string, artist: string) =>
+  songStat(recording, {
+    slug: `${recording}-slug`,
+    artist,
+    firstAired: "2025-01-01",
+    lastAired: "2025-01-01",
+  });
+
+const concert = (overrides: Partial<ConcertSummary>) =>
+  concertSummary({ venue: "Hall", city: "Town", country: "HR", cityId: 1, songs: 2, ...overrides });
 
 const plays: SetlistPlay[] = [
   { concert: 1, date: "2025-01-01", recording: "Own", encore: false },

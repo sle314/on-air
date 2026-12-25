@@ -1,25 +1,21 @@
 import { createTranslator } from "next-intl";
 import { describe, expect, it } from "vitest";
 import { artistPageView } from "@/artist/artist-page.helpers";
-import type { BandCity, ConcertSummary, LiveSeries, Tour } from "@/live/queries";
+import type { BandCity, Tour } from "@/live/queries";
 import type { DateRange } from "@/shared/date-range";
+import { concertSummary, liveSeries } from "@/testing/live-rows";
 import messages from "../../messages/en.json";
 
 const t = createTranslator({ locale: "en", messages });
 const tc = createTranslator({ locale: "en", messages, namespace: "countries" });
 
-const band: LiveSeries = {
-  id: 4,
-  name: "The Band",
-  artistSlug: "the-band",
+const band = liveSeries({
   concerts: 3,
   known: 2,
   songs: 10,
   firstDate: "2024-06-01",
   lastDate: "2025-04-12",
-  imageUrl: null,
-  photo: null,
-};
+});
 const hub = { slug: "the-band", name: "The Band", radio: undefined, live: band };
 const tours: Tour[] = [
   { id: 7, name: "Tour", concerts: 2, firstDate: "2025-04-11", lastDate: "2025-04-12" },
@@ -29,17 +25,8 @@ const cities: BandCity[] = [
   { id: 2, name: "Elsewhere", state: null, country: "SI", concerts: 1 },
 ];
 
-const concert = (id: number, date: string, cityId: number): ConcertSummary => ({
-  id,
-  date,
-  dayOrder: 0,
-  venue: null,
-  city: null,
-  country: null,
-  cityId,
-  tour: null,
-  songs: 1,
-});
+const concert = (id: number, date: string, cityId: number) =>
+  concertSummary({ id, date, cityId, songs: 1 });
 const rows = [
   concert(1, "2025-04-12", 1),
   concert(2, "2025-04-11", 1),
