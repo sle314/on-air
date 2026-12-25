@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
-import { AddressScope } from "@/live/address-scope";
 import { ConcertPickers } from "@/live/concert-pickers";
 import { LiveBands, LiveBandsAhead } from "@/live/live-bands";
 import { liveIndexPageView } from "@/live/live-index-page.helpers";
@@ -9,6 +8,7 @@ import { CONCERT_TABLE } from "@/live/live-page.helpers";
 import { HIDDEN } from "@/live/live-seo";
 import { everyConcert, liveSeriesList } from "@/live/queries";
 import { keptToWent } from "@/marks/went";
+import { AddressScope } from "@/shared/address-scope";
 import { DetailPage } from "@/shared/detail-page";
 import { ListNote, ListPageHeader } from "@/shared/list-page";
 import { SectionHeading } from "@/shared/section-heading";

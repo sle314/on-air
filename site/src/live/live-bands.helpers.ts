@@ -3,7 +3,7 @@ import { PAGE_SIZES, type PageSize } from "@/list/table";
 import { BAND_PAGE_PARAM, BAND_SIZE_PARAM, bandRow } from "@/live/live-index-page.helpers";
 import type { LiveText } from "@/live/live-page.helpers";
 import type { LiveSeries } from "@/live/queries";
-import { firstParam, LIVE_PATH, type SearchParams, withQuery } from "@/shared/urls";
+import { firstParam, LIVE_PATH, queryOf, type SearchParams, withQuery } from "@/shared/urls";
 
 export type LiveBandsText = LiveText &
   Translate<"liveIndex.bandsPerPage" | "liveIndex.bandPages" | "liveIndex.bandPagesAfter">;
@@ -47,13 +47,4 @@ export function liveBandsView(bands: LiveSeries[], raw: SearchParams, t: LiveBan
           }
         : null,
   };
-}
-
-/** The address's query as the page was given it. */
-function queryOf(raw: SearchParams): URLSearchParams {
-  const query = new URLSearchParams();
-  for (const [name, value] of Object.entries(raw)) {
-    for (const one of [value ?? []].flat()) query.append(name, one);
-  }
-  return query;
 }

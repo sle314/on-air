@@ -42,13 +42,22 @@ export function searchParamsOf(search: URLSearchParams): SearchParams {
   return raw;
 }
 
-/** `base` with a query string, and bare when the query is empty. */
+/** Search parameters back as an address's query, as `searchParamsOf` took them. */
+export function queryOf(raw: SearchParams): URLSearchParams {
+  const query = new URLSearchParams();
+  for (const [name, value] of Object.entries(raw)) {
+    for (const one of [value ?? []].flat()) query.append(name, one);
+  }
+  return query;
+}
+
 /** The first value an address gives a parameter, or null. */
 export function firstParam(raw: SearchParams, name: string): string | null {
   const value = raw[name];
   return (Array.isArray(value) ? value[0] : value) ?? null;
 }
 
+/** `base` with a query string, and bare when the query is empty. */
 export function withQuery(base: string, query: URLSearchParams | string): string {
   const search = query.toString();
   return search ? `${base}?${search}` : base;

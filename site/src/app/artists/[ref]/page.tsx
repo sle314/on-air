@@ -8,7 +8,6 @@ import { artistPageView } from "@/artist/artist-page.helpers";
 import { artistMetadata } from "@/artist/artist-seo";
 import { artistSongs } from "@/artist/queries";
 import { DrillList } from "@/drill/drill-list";
-import { AddressScope } from "@/live/address-scope";
 import { ConcertPickers } from "@/live/concert-pickers";
 import { CONCERT_TABLE } from "@/live/live-page.helpers";
 import { HIDDEN, liveMetadata } from "@/live/live-seo";
@@ -16,6 +15,7 @@ import { bandCities, bandTours, concertList, liveCoversOf } from "@/live/queries
 import { keptToWent } from "@/marks/went";
 import { artistParams } from "@/routes/params";
 import { JsonLd } from "@/seo/json-ld";
+import { AddressScope } from "@/shared/address-scope";
 import { DetailPage } from "@/shared/detail-page";
 import { SectionHeading } from "@/shared/section-heading";
 import type { SearchParams } from "@/shared/urls";

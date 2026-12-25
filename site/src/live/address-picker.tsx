@@ -17,6 +17,7 @@ import {
   type AddressFields,
   type PickerChoice,
   useAddressFilters,
+  useAddressPickers,
 } from "@/live/use-address-picker";
 import { FilterPanel } from "@/shared/filter-panel";
 
@@ -64,7 +65,7 @@ export function AddressPickers({
   pickers: PickerChoice[];
   toggles?: readonly ToggleChoice[];
 }) {
-  const fields = useAddressFilters(pickers, toggles);
+  const fields = useAddressPickers(pickers, toggles);
   return fields.hasControls && <PickerFields {...fields} />;
 }
 
