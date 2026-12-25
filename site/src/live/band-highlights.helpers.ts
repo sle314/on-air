@@ -330,10 +330,10 @@ function glanceFigures({
   ];
 }
 
-const placeOfConcert = (concert: ConcertSummary | undefined) =>
+export const placeOfConcert = (concert: ConcertSummary | undefined) =>
   concert?.venue ?? concert?.city ?? undefined;
 
-function yearBars(found: YearCount[], title: (count: number) => string): Bar[] {
+export function yearBars(found: YearCount[], title: (count: number) => string): Bar[] {
   return found.map(({ year, count }) => ({
     key: String(year),
     short: `'${String(year % 100).padStart(2, "0")}`,

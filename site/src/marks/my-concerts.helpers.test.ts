@@ -215,8 +215,15 @@ describe("myConcertsView", () => {
       ["New", "Jan 1, 2025"],
     ]);
     expect(entries(view, "rarities")).toEqual([
-      ["Once", "Jun 1, 2025"],
-      ["New", "Jan 1, 2025"],
+      ["Once", 'myConcerts.concertCount {"count":1}'],
+      ["New", 'myConcerts.concertCount {"count":1}'],
+    ]);
+  });
+
+  it("ranks the visitor's concerts by the songs caught there, a debut and rarity at once counted once", () => {
+    expect(entries(view, "luckiest")).toEqual([
+      ["Jan 1, 2025", 'myConcerts.findCount {"count":2}'],
+      ["Jun 1, 2025", 'myConcerts.findCount {"count":1}'],
     ]);
   });
 

@@ -4,15 +4,25 @@ import { airDate } from "@/i18n/format";
 import type { Translate } from "@/i18n/index";
 import { locale } from "@/i18n/index";
 import type { ListRow } from "@/list/rows";
-import { BAND_LISTED, debuts, setlistsOf, tourDebuts } from "@/live/band-highlights";
-import type { BandEntry, BandList } from "@/live/band-highlights.helpers";
+import { BAND_LISTED, type Debut, debuts, setlistsOf, tourDebuts } from "@/live/band-highlights";
+import { type BandEntry, type BandList, placeOfConcert } from "@/live/band-highlights.helpers";
 import { BAND_PARAM } from "@/live/live-index-page.helpers";
 import { concertRow, type LiveText } from "@/live/live-page.helpers";
 import type { BandConcert, LiveSeries } from "@/live/queries";
 import { type DeleteAccountText, deleteAccountLabels } from "@/marks/delete-account.helpers";
 import type { MyConcerts, SeenBand } from "@/marks/my-concerts";
-import { type Heard, heardSongs, leastHeard, stillToCatch } from "@/marks/my-stats.helpers";
-import { artistPath, bandSongPath, LIVE_PATH } from "@/shared/urls";
+import {
+  type Find,
+  findsHeard,
+  type Heard,
+  heardSongs,
+  leastHeard,
+  luckiest,
+  rareLimit,
+  rarelyPlayed,
+  stillToCatch,
+} from "@/marks/my-stats.helpers";
+import { artistPath, bandSongPath, concertPath, LIVE_PATH } from "@/shared/urls";
 import type { Figure } from "@/stats/highlight-layout.helpers";
 import type { SongStat } from "@/stats/queries";
 
@@ -30,6 +40,9 @@ type Key =
   | "tourDebutsNote"
   | "rarities"
   | "raritiesNote"
+  | "luckiest"
+  | "luckiestNote"
+  | "findCount"
   | "toCatch"
   | "toCatchNote"
   | "least"
@@ -130,22 +143,26 @@ function bandView(mine: MyConcerts, seen: SeenBand, t: MyConcertsText, tc: Forme
     value,
   });
   const setlists = setlistsOf(seen.plays);
-  const caughtDebuts = debuts(setlists, seen.songs)
-    .filter((debut) => marked.has(debut.concert))
-    .map((debut) => entry(debut.song, airDate(debut.date)));
+  const debutsCaught = debuts(setlists, seen.songs).filter((debut) => marked.has(debut.concert));
+  const caughtDebuts = debutsCaught.map((debut) => entry(debut.song, airDate(debut.date)));
+  const caughtDebutsAt = debutsCaught.map(asFind);
   const tours = new Map(seen.concerts.map((concert) => [concert.id, concert.tour]));
-  const caughtTourDebuts = tourDebuts(setlists, seen.songs, (id) => tours.get(id) ?? null)
-    .filter((debut) => marked.has(debut.concert))
-    .map((debut) => ({
-      ...entry(debut.song, airDate(debut.date), debut.tour),
-      key: `${debut.tour}|${debut.song.recording}`,
-    }));
-  // Played at one concert in all, and that one is the visitor's.
-  const caughtRarities = seen.songs
-    .filter((song) => song.episodes === 1 && heardRecordings.has(song.recording))
-    .toSorted((a, b) => b.lastAired.localeCompare(a.lastAired))
-    .map((song) => entry(song, airDate(song.lastAired)));
+  const tourDebutsCaught = tourDebuts(setlists, seen.songs, (id) => tours.get(id) ?? null).filter(
+    (debut) => marked.has(debut.concert),
+  );
+  const caughtTourDebutsAt = tourDebutsCaught.map(asFind);
+  const caughtTourDebuts = tourDebutsCaught.map((debut) => ({
+    ...entry(debut.song, airDate(debut.date), debut.tour),
+    key: `${debut.tour}|${debut.song.recording}`,
+  }));
+  const rare = rarelyPlayed(seen.songs, heardRecordings, rareLimit(band.known));
+  const rareRecordings = new Set(rare.map((song) => song.recording));
   const knownConcerts = concerts.filter((concert) => concert.songs > 0).length;
+  const finds = [
+    ...caughtDebutsAt,
+    ...caughtTourDebutsAt,
+    ...findsHeard(seen.plays, marked, rareRecordings),
+  ];
   const lists: BandList[] = [
     {
       key: "heard",
@@ -170,8 +187,22 @@ function bandView(mine: MyConcerts, seen: SeenBand, t: MyConcertsText, tc: Forme
     {
       key: "rarities",
       title: t("myConcerts.rarities"),
-      note: t("myConcerts.raritiesNote"),
-      entries: caughtRarities.slice(0, BAND_LISTED),
+      note: t("myConcerts.raritiesNote", { count: rareLimit(band.known) }),
+      entries: rare.map((song) =>
+        entry(song, t("myConcerts.concertCount", { count: song.episodes })),
+      ),
+    },
+    {
+      key: "luckiest",
+      title: t("myConcerts.luckiest"),
+      note: t("myConcerts.luckiestNote"),
+      entries: luckiest(concerts, finds, knownConcerts).map(({ concert, finds: count }) => ({
+        key: String(concert.id),
+        href: concertPath(band.artistSlug, concert.id, concert.date, concert.city),
+        name: airDate(concert.date),
+        detail: placeOfConcert(concert),
+        value: t("myConcerts.findCount", { count }),
+      })),
     },
     {
       key: "toCatch",
@@ -219,6 +250,11 @@ function bandView(mine: MyConcerts, seen: SeenBand, t: MyConcertsText, tc: Forme
     lists: lists.filter((list) => list.entries.length > 0),
   };
 }
+
+const asFind = (debut: Debut): Find => ({
+  concert: debut.concert,
+  recording: debut.song.recording,
+});
 
 /** A concert on the visitor's own list: its row, unmarked from there. */
 function yourConcert(concert: BandConcert, t: LiveText, tc: FormerText): ListRow {

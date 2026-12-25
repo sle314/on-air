@@ -57,3 +57,60 @@ export function leastHeard(heard: Heard[], knownConcerts: number): Heard[] {
     )
     .slice(0, BAND_LISTED);
 }
+
+/** At most how many of a band's concerts with a known setlist a rarity was played at: one in
+ * twenty, and never fewer than one. */
+export function rareLimit(knownConcerts: number): number {
+  return Math.max(1, Math.floor(knownConcerts / 20));
+}
+
+/** The heard songs the band played at few of its concerts, the rarest first, then the latest. */
+export function rarelyPlayed(songs: SongStat[], heard: Set<string>, limit: number): SongStat[] {
+  return songs
+    .filter((song) => song.episodes <= limit && heard.has(song.recording))
+    .toSorted((a, b) => a.episodes - b.episodes || b.lastAired.localeCompare(a.lastAired))
+    .slice(0, BAND_LISTED);
+}
+
+/** A song caught at one of the visitor's concerts: a debut, a tour debut or a rarity. */
+export interface Find {
+  concert: number;
+  recording: string;
+}
+
+/** Each of these songs at each of the visitor's concerts it was played at. */
+export function findsHeard(
+  plays: SeenBand["plays"],
+  marked: Set<number>,
+  recordings: Set<string>,
+): Find[] {
+  return plays.filter((play) => marked.has(play.concert) && recordings.has(play.recording));
+}
+
+/** A concert of the visitor's and how many rarities and debuts they caught there. */
+export interface LuckyConcert<Concert> {
+  concert: Concert;
+  finds: number;
+}
+
+/** The visitor's concerts by how many songs were finds there, each song once however many
+ * kinds of find it was, the most first, then the latest; only those with one, and none until
+ * two of their concerts have a setlist. */
+export function luckiest<Concert extends { id: number; date: string }>(
+  concerts: Concert[],
+  finds: Find[],
+  knownConcerts: number,
+): LuckyConcert<Concert>[] {
+  if (knownConcerts < 2) return [];
+  const songs = new Map<number, Set<string>>();
+  for (const find of finds) {
+    songs.set(find.concert, (songs.get(find.concert) ?? new Set()).add(find.recording));
+  }
+  return concerts
+    .flatMap((concert) => {
+      const count = songs.get(concert.id)?.size;
+      return count ? [{ concert, finds: count }] : [];
+    })
+    .toSorted((a, b) => b.finds - a.finds || b.concert.date.localeCompare(a.concert.date))
+    .slice(0, BAND_LISTED);
+}
