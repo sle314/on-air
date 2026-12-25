@@ -90,6 +90,7 @@ const ofOther = (marked: BandConcert): BandConcert => ({
 const marked = [concert(3, "2025-06-01", "Split"), concert(2, "2025-01-01", "Zagreb")];
 const mine = {
   pickedConcerts: marked,
+  marked,
   bands: [{ band, count: 2 }],
   picked: {
     band,
@@ -154,6 +155,7 @@ describe("pickFromMarks", () => {
   it("picks nothing with no marks", () => {
     expect(pickFromMarks([band, other], [], null)).toEqual({
       pickedConcerts: [],
+      marked: [],
       bands: [],
       picked: null,
     });
@@ -163,8 +165,14 @@ describe("pickFromMarks", () => {
 describe("myConcertsView", () => {
   const view = myConcertsView({ mine, t, tc });
 
-  it("counts the visitor's concerts, songs and places of the band", () => {
-    expect(bandOf(view).figures.map((figure) => figure.value)).toEqual(["2", "3", "1", "2"]);
+  it("counts the visitor's concerts, songs, places and longest wait of the band", () => {
+    expect(bandOf(view).figures.map((figure) => figure.value)).toEqual([
+      "2",
+      "3",
+      "1",
+      "2",
+      'myConcerts.waitMonths {"count":5}',
+    ]);
   });
 
   it("names the band and links its page, with no picker for one band", () => {
@@ -180,6 +188,7 @@ describe("myConcertsView", () => {
     const two = myConcertsView({
       mine: {
         pickedConcerts: [ofOther(concert(9, "2025-02-01", "Pula"))],
+        marked: [...marked, ofOther(concert(9, "2025-02-01", "Pula"))],
         picked: { band: other, plays: [], songs: [], concerts: [] },
         bands: [
           { band, count: 2 },
@@ -252,6 +261,7 @@ describe("myConcertsView", () => {
     const first = myConcertsView({
       mine: {
         pickedConcerts: [concert(7, "2024-03-01", "Pula")],
+        marked: [],
         bands: [{ band, count: 1 }],
         picked: {
           band,
@@ -283,6 +293,7 @@ describe("myConcertsView", () => {
     const unknown = myConcertsView({
       mine: {
         pickedConcerts: [concert(4, "2025-04-11", "Split", 0)],
+        marked: [],
         bands: [{ band, count: 1 }],
         picked: { band, plays: [], songs, concerts: [] },
       },
@@ -300,7 +311,8 @@ describe("myConcertsView", () => {
 
   it("shows no band with no concerts marked", () => {
     expect(
-      myConcertsView({ mine: { pickedConcerts: [], bands: [], picked: null }, t, tc }).band,
+      myConcertsView({ mine: { pickedConcerts: [], marked: [], bands: [], picked: null }, t, tc })
+        .band,
     ).toBeNull();
   });
 });

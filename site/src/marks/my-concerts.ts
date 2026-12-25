@@ -29,6 +29,8 @@ export interface SeenBand {
 
 export interface MyConcerts {
   pickedConcerts: BandConcert[];
+  /** Every concert the visitor marked, of every band. */
+  marked: BandConcert[];
   bands: MarkedBand[];
   picked: SeenBand | null;
 }

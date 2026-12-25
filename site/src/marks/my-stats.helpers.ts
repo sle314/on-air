@@ -161,3 +161,83 @@ export function heardTogether(plays: SeenBand["plays"], marked: Set<number>, son
 export function atEveryConcert(heard: Heard[], knownConcerts: number): Heard[] {
   return knownConcerts < 2 ? [] : heard.filter((found) => found.concerts === knownConcerts);
 }
+
+/** The longest stretch between two of the visitor's concerts in a row; null with fewer than two. */
+export function longestWait(dates: string[]): { from: string; to: string } | null {
+  const sorted = dates.toSorted();
+  let longest: { from: string; to: string; days: number } | null = null;
+  for (let index = 1; index < sorted.length; index++) {
+    const from = sorted[index - 1] ?? "";
+    const to = sorted[index] ?? "";
+    const days = (Date.parse(to) - Date.parse(from)) / 86_400_000;
+    if (longest === null || days > longest.days) longest = { from, to, days };
+  }
+  return longest && { from: longest.from, to: longest.to };
+}
+
+/** A stretch between two dates in the largest unit that reads well: days under two months,
+ * whole calendar months under two years, else whole years. */
+export function waitIn(wait: { from: string; to: string }): {
+  unit: "days" | "months" | "years";
+  count: number;
+} {
+  const [fromYear = 0, fromMonth = 0, fromDay = 0] = wait.from.split("-").map(Number);
+  const [toYear = 0, toMonth = 0, toDay = 0] = wait.to.split("-").map(Number);
+  const months = (toYear - fromYear) * 12 + toMonth - fromMonth - (toDay < fromDay ? 1 : 0);
+  if (months < 2) {
+    return { unit: "days", count: (Date.parse(wait.to) - Date.parse(wait.from)) / 86_400_000 };
+  }
+  return months < 24
+    ? { unit: "months", count: months }
+    : { unit: "years", count: Math.floor(months / 12) };
+}
+
+/** A tour the visitor saw, and at how many of their concerts. */
+export interface TourSeen {
+  name: string;
+  concerts: number;
+}
+
+/** The tours of the visitor's concerts, the most seen first, then the latest. */
+export function toursSeen(concerts: { tour: string | null; date: string }[]): TourSeen[] {
+  const found = new Map<string, { concerts: number; last: string }>();
+  for (const concert of concerts) {
+    if (concert.tour === null) continue;
+    const known = found.get(concert.tour);
+    found.set(concert.tour, {
+      concerts: (known?.concerts ?? 0) + 1,
+      last: known && known.last > concert.date ? known.last : concert.date,
+    });
+  }
+  return [...found]
+    .toSorted(([, a], [, b]) => b.concerts - a.concerts || b.last.localeCompare(a.last))
+    .map(([name, { concerts: count }]) => ({ name, concerts: count }))
+    .slice(0, BAND_LISTED);
+}
+
+/** A year of the visitor's concerts, the bands they saw in it by how often, and how many. */
+export interface YearSeen {
+  year: number;
+  bands: string[];
+  concerts: number;
+}
+
+/** The visitor's concerts of every band by year, the latest year first; years with none left out. */
+export function concertsByYear(concerts: { date: string; bandName: string }[]): YearSeen[] {
+  const years = new Map<number, Map<string, number>>();
+  for (const concert of concerts) {
+    const year = Number(concert.date.slice(0, 4));
+    const bands = years.get(year) ?? new Map<string, number>();
+    bands.set(concert.bandName, (bands.get(concert.bandName) ?? 0) + 1);
+    years.set(year, bands);
+  }
+  return [...years]
+    .toSorted(([a], [b]) => b - a)
+    .map(([year, bands]) => ({
+      year,
+      bands: [...bands]
+        .toSorted(([nameA, a], [nameB, b]) => b - a || nameA.localeCompare(nameB, locale))
+        .map(([name]) => name),
+      concerts: [...bands.values()].reduce((sum, count) => sum + count, 0),
+    }));
+}
