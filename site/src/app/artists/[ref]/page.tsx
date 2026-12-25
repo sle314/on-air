@@ -1,25 +1,20 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { Suspense } from "react";
 import { ArtistHeader } from "@/artist/artist-header";
 import { artistHubOf } from "@/artist/artist-hub";
 import { artistPageView } from "@/artist/artist-page.helpers";
 import { artistMetadata } from "@/artist/artist-seo";
 import { artistSongs } from "@/artist/queries";
 import { DrillList } from "@/drill/drill-list";
-import { ConcertPickers } from "@/live/concert-pickers";
-import { CONCERT_TABLE } from "@/live/live-page.helpers";
+import { ConcertTable } from "@/live/concert-table";
 import { HIDDEN, liveMetadata } from "@/live/live-seo";
 import { bandCities, bandTours, concertList, liveCoversOf } from "@/live/queries";
-import { keptToWent } from "@/marks/went";
 import { artistParams } from "@/routes/params";
 import { JsonLd } from "@/seo/json-ld";
-import { AddressScope } from "@/shared/address-scope";
 import { DetailPage } from "@/shared/detail-page";
 import { SectionHeading } from "@/shared/section-heading";
 import type { SearchParams } from "@/shared/urls";
-import { ShowTable, ShowTableLoading } from "@/show/show-table";
 
 interface Props {
   params: Promise<{ ref: string }>;
@@ -56,29 +51,11 @@ export default async function ArtistPage({ params, searchParams }: Props) {
       {view.jsonLd && <JsonLd data={view.jsonLd} />}
       <ArtistHeader hub={hub} tab={view.tab} />
       {concerts ? (
-        <Suspense fallback={<ShowTableLoading />}>
-          <AddressScope>
-            <ShowTable
-              filters={
-                <ConcertPickers
-                  searchParams={searchParams}
-                  pickers={concerts.pickers}
-                  toggle={concerts.toggle}
-                />
-              }
-              searchParams={searchParams}
-              rows={(_range, carried) => concertList(concerts.id, concerts.tourOf(carried))}
-              keep={keptToWent}
-              carry={concerts.carry}
-              spec={CONCERT_TABLE}
-              sortLabels={concerts.sortLabels}
-              base={concerts.base}
-              toRow={concerts.toRow}
-              emptyText={concerts.emptyText}
-              narrow={concerts.narrow}
-            />
-          </AddressScope>
-        </Suspense>
+        <ConcertTable
+          searchParams={searchParams}
+          rows={(carried) => concertList(concerts.id, concerts.tourOf(carried))}
+          view={concerts}
+        />
       ) : (
         <section>
           <SectionHeading>{t("artist.songs")}</SectionHeading>

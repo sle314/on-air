@@ -1,22 +1,17 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { Suspense } from "react";
 import { artistsWithPage } from "@/artist/queries";
 import { FavoriteStar } from "@/favorites/favorite-star";
 import { bandSongPageView } from "@/live/band-song-page.helpers";
 import { SongBandLink, SongLine, SongPageLink, WriterLink } from "@/live/band-song-page.style";
-import { ConcertPickers } from "@/live/concert-pickers";
-import { CONCERT_TABLE } from "@/live/live-page.helpers";
+import { ConcertTable } from "@/live/concert-table";
 import { bandSongMetadata } from "@/live/live-seo";
 import { bandSong, concertsPlaying, liveSeriesOf } from "@/live/queries";
-import { keptToWent } from "@/marks/went";
 import { bandSongParams } from "@/routes/params";
-import { AddressScope } from "@/shared/address-scope";
 import { DetailHeader, DetailPage } from "@/shared/detail-page";
 import { SectionHeading } from "@/shared/section-heading";
 import { decoded, type SearchParams } from "@/shared/urls";
-import { ShowTable, ShowTableLoading } from "@/show/show-table";
 import { SongPicture } from "@/song/song-picture";
 
 interface Props {
@@ -75,23 +70,11 @@ export default async function BandSongPage({ params, searchParams }: Props) {
       </DetailHeader>
       <section>
         <SectionHeading>{t("bandSong.concerts")}</SectionHeading>
-        <Suspense fallback={<ShowTableLoading />}>
-          <AddressScope>
-            <ShowTable
-              searchParams={searchParams}
-              filters={<ConcertPickers searchParams={searchParams} />}
-              rows={() => concertsPlaying(found.song.trackId, view.scope)}
-              keep={keptToWent}
-              carry={view.carry}
-              spec={CONCERT_TABLE}
-              sortLabels={view.sortLabels}
-              base={view.base}
-              toRow={view.toRow}
-              emptyText={view.emptyText}
-              narrow={view.narrow}
-            />
-          </AddressScope>
-        </Suspense>
+        <ConcertTable
+          searchParams={searchParams}
+          rows={() => concertsPlaying(found.song.trackId, view.scope)}
+          view={view}
+        />
       </section>
     </DetailPage>
   );
