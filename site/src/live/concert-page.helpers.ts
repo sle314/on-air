@@ -155,8 +155,11 @@ export function concertPageView({
     noSongs: songs.length === 0,
     sets: concertSets(songs, concert.artistSlug, pageSets(pages), t),
     mark: signIn ? { eventId: concert.id, labels: concertMarkLabels(t) } : null,
-    favorite: { kind: "concert", ref: concert.id } as const,
-    favoriteName: spoken(concert.bandName, date, place),
+    favorite: {
+      kind: "concert",
+      ref: concert.id,
+      name: spoken(concert.bandName, date, place),
+    } as const,
   };
 }
 

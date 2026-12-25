@@ -51,7 +51,7 @@ export default async function EpisodePage({ params }: Props) {
           view.show && <EpisodeShowLink href={view.show.href}>{view.show.name}</EpisodeShowLink>
         }
         title={episode.title}
-        action={<FavoriteStar favorite={view.favorite} name={view.favoriteName} />}
+        action={<FavoriteStar favorite={view.favorite} />}
       >
         <EpisodeFacts>
           <span>{view.aired}</span>

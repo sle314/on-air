@@ -65,7 +65,7 @@ export default async function ConcertPage({ params }: Props) {
         picture={null}
         above={<ConcertBandLink href={view.band.href}>{view.band.name}</ConcertBandLink>}
         title={view.title}
-        action={<FavoriteStar favorite={view.favorite} name={view.favoriteName} />}
+        action={<FavoriteStar favorite={view.favorite} />}
       >
         <ConcertFacts>
           <span>{view.date}</span>

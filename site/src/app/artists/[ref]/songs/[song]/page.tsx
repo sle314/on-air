@@ -53,7 +53,7 @@ export default async function BandSongPage({ params, searchParams }: Props) {
         picture={<Artwork src={view.image} alt="" sizes="160px" placement="pageHeader" />}
         above={<SongBandLink href={view.band.href}>{view.band.name}</SongBandLink>}
         title={view.title}
-        action={<FavoriteStar favorite={view.favorite} name={view.favoriteName} />}
+        action={<FavoriteStar favorite={view.favorite} />}
       >
         {view.writtenBy && (
           <SongLine>

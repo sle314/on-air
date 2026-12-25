@@ -22,7 +22,6 @@ const EVENT_OF_REF = `e.source = split_part(f.ref, ':', 1)
       .join(" ")} end`;
 
 type SlugKind = Exclude<FavoriteKind, EventFavoriteKind>;
-const SLUG_KINDS: SlugKind[] = ["song", "artist", "show"];
 
 /** Every slug of a kind that names something on the site now. */
 const SLUGS_ON_SITE: Record<SlugKind, string> = {
@@ -95,9 +94,9 @@ export async function isFavorite(
 export async function favoriteTargets(db: Queryable, person: string): Promise<FavoriteTarget[]> {
   const found = await db.query<{ kind: FavoriteKind; ref: string }>(
     `select f.kind, f.ref, f.favorited_at from favorites f
-     where f.person = $1 and (${SLUG_KINDS.map(
-       (kind) => `(f.kind = '${kind}' and f.ref in (${SLUGS_ON_SITE[kind]}))`,
-     ).join(" or ")})
+     where f.person = $1 and (${Object.entries(SLUGS_ON_SITE)
+       .map(([kind, slugs]) => `(f.kind = '${kind}' and f.ref in (${slugs}))`)
+       .join(" or ")})
      union all
      select f.kind, e.id::text, f.favorited_at from favorites f
      join events e on ${EVENT_OF_REF}

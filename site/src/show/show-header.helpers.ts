@@ -1,3 +1,4 @@
+import { showFavorite } from "@/favorites/favorites.helpers";
 import type { Translate } from "@/i18n/index";
 import type { SegmentTab } from "@/shared/segment-tabs.helpers";
 import { showPath, showSectionPath } from "@/shared/urls";
@@ -20,7 +21,7 @@ export function showHeaderView(show: ShowSummary, t: ShowHeaderText) {
     })),
   ];
   return {
-    favorite: { kind: "show", ref: show.slug } as const,
+    favorite: showFavorite(show),
     progress: showProgress(show, t),
     incomplete:
       show.incomplete > 0 ? ` · ${t("show.incomplete", { count: show.incomplete })}` : null,

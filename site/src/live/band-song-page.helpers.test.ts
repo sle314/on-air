@@ -60,7 +60,11 @@ describe("bandSongPageView", () => {
     // Every song a band played has its own page, and can be starred.
     expect([view.songHref, view.favorite]).toEqual([
       "/songs/own-song",
-      { kind: "song", ref: "own-song" },
+      {
+        kind: "song",
+        ref: "own-song",
+        name: 'favorites.songName {"title":"Own Song","artist":"The Band"}',
+      },
     ]);
     expect(view.scope).toEqual(liveScope(4, EVERY_DATE));
     const concert = (id: number, date: string) => ({

@@ -20,30 +20,37 @@ export function parseFavoriteKey(key: string): FavoriteTarget | null {
 export const showFavorite = (show: { slug: string; name: string }) =>
   ({ kind: "show", ref: show.slug, name: show.name }) as const;
 
-/** How a screen reader names a song's star: its title and credit. */
-export const songFavoriteName = (
-  song: { title: string; artist: string },
-  t: Translate<"favorites.songName">,
-) => t("favorites.songName", { title: song.title, artist: song.artist });
+/** An artist's favorite, named by the artist; a band's too, by its artist's slug. */
+export const artistFavorite = (artist: { slug: string; name: string }) =>
+  ({ kind: "artist", ref: artist.slug, name: artist.name }) as const;
 
 /** A song's favorite, named by its title and credit. */
 export const songFavorite = (
   song: { slug: string; title: string; artist: string },
   t: Translate<"favorites.songName">,
-) => ({ kind: "song", ref: song.slug, name: songFavoriteName(song, t) }) as const;
+) =>
+  ({
+    kind: "song",
+    ref: song.slug,
+    name: t("favorites.songName", { title: song.title, artist: song.artist }),
+  }) as const;
 
-/** How a screen reader names an episode's star: its show and air date, else its own title. */
-export const episodeFavoriteName = (
-  episode: { title: string; show: string | null | undefined; date: string },
+/** An episode's favorite, named by its show and air date, else its own title. */
+export const episodeFavorite = (
+  episode: { id: number; title: string; show: string | null | undefined; date: string },
   t: Translate<"favorites.episodeName">,
 ) =>
-  episode.show
-    ? t("favorites.episodeName", { show: episode.show, date: episode.date })
-    : episode.title;
+  ({
+    kind: "episode",
+    ref: episode.id,
+    name: episode.show
+      ? t("favorites.episodeName", { show: episode.show, date: episode.date })
+      : episode.title,
+  }) as const;
 
-export type StarFailure = "failed" | "refused" | "full" | "signedOut";
+type StarFailure = "failed" | "refused" | "full" | "signedOut";
 
-export type RemoveFailure = "failed" | "removeSignedOut";
+type RemoveFailure = "failed" | "removeSignedOut";
 
 /** What Remove says when a removal didn't go through, as a `favorites` message. */
 export function removeError(outcome: MarkOutcome): RemoveFailure | null {

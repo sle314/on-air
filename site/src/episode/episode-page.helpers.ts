@@ -1,5 +1,5 @@
 import type { Episode, TracklistEntry } from "@/episode/queries";
-import { episodeFavoriteName } from "@/favorites/favorites.helpers";
+import { episodeFavorite } from "@/favorites/favorites.helpers";
 import { airDate, duration } from "@/i18n/format";
 import type { Translate } from "@/i18n/index";
 import { type RowMessage, tracklistRow } from "@/list/rows";
@@ -21,9 +21,8 @@ export function episodePageView(
   const source = webUrl(episode.url);
   const aired = airDate(episode.airDate);
   return {
-    favorite: { kind: "episode", ref: episode.id } as const,
-    favoriteName: episodeFavoriteName(
-      { title: episode.title, show: episode.showName, date: aired },
+    favorite: episodeFavorite(
+      { id: episode.id, title: episode.title, show: episode.showName, date: aired },
       t,
     ),
     show:

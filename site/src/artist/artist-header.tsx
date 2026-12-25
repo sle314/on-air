@@ -36,7 +36,7 @@ export async function ArtistHeader({ hub, tab }: { hub: ArtistHub; tab: ArtistTa
           </>
         }
         title={view.name}
-        action={<FavoriteStar favorite={view.favorite} name={view.name} />}
+        action={<FavoriteStar favorite={view.favorite} />}
       >
         {view.countries && <ArtistCountries>{view.countries}</ArtistCountries>}
         {view.radioFacts && <DetailFacts>{view.radioFacts}</DetailFacts>}

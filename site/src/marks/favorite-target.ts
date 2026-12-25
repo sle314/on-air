@@ -5,6 +5,9 @@ export type FavoriteTarget =
 
 export type FavoriteKind = FavoriteTarget["kind"];
 
+/** A favorite with how a screen reader names its star. */
+export type NamedFavorite = FavoriteTarget & { name: string };
+
 /** Each kind of favorite that names an event, with the `events.kind` it names. */
 export const EVENT_KIND_OF_FAVORITE = { episode: "radio", concert: "concert" } as const;
 export type EventFavoriteKind = keyof typeof EVENT_KIND_OF_FAVORITE;

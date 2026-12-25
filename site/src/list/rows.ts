@@ -1,11 +1,16 @@
 import { ANY_SONG, type ChildScope } from "@/db/scope";
 import type { ArtistSummary, CreditedArtist, SongSummary, SongWithOptionalPlays } from "@/db/sql";
 import type { EpisodeShow, EpisodeSummary } from "@/episode/queries";
-import { episodeFavoriteName, showFavorite, songFavorite } from "@/favorites/favorites.helpers";
+import {
+  artistFavorite,
+  episodeFavorite,
+  showFavorite,
+  songFavorite,
+} from "@/favorites/favorites.helpers";
 import { airDate, approximateTime } from "@/i18n/format";
 import type { Translate } from "@/i18n/index";
 import { locale } from "@/i18n/index";
-import type { FavoriteTarget } from "@/marks/favorite-target";
+import type { NamedFavorite } from "@/marks/favorite-target";
 import { artistPath, episodePath, hostName, showPath, songPath, webUrl } from "@/shared/urls";
 import { showProgress } from "@/show/progress.helpers";
 import type { ShowSummary } from "@/show/queries";
@@ -48,9 +53,9 @@ export interface ListRow {
   /** A concert a signed-in visitor can mark: its event id and how a screen reader names it.
    * `unmark` only on the visitor's own list, which is never cached. */
   concert?: { id: number; name: string; unmark?: true };
-  /** What a signed-in visitor can star, and how a screen reader names it. `remove` only on
-   * the visitor's own list, which is never cached. */
-  favorite?: FavoriteTarget & { name: string; remove?: true };
+  /** What a signed-in visitor can star. `remove` only on the visitor's own list, which is
+   * never cached. */
+  favorite?: NamedFavorite & { remove?: true };
 }
 
 export type RowMessage =
@@ -139,7 +144,7 @@ export function artistRow(
     ),
     count: t("units.plays", { count: artist.plays }),
     node: { kind: "artist", id: artist.id, scope: scopeOf(options) },
-    favorite: { kind: "artist", ref: artist.slug, name: artist.name },
+    favorite: artistFavorite(artist),
   };
 }
 
@@ -199,11 +204,7 @@ export function episodeRow(
     node: episode.analysed
       ? { kind: "episode", id: episode.id, scope: scopeOf(options) }
       : undefined,
-    favorite: {
-      kind: "episode",
-      ref: episode.id,
-      name: episodeFavoriteName({ title: episode.title, show, date }, t),
-    },
+    favorite: episodeFavorite({ id: episode.id, title: episode.title, show, date }, t),
   };
 }
 

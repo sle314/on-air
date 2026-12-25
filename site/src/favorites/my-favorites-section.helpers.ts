@@ -18,7 +18,7 @@ import { LIVE_PATH } from "@/shared/urls";
 const SECTIONS = ["songs", "artists", "shows", "episodes", "concerts"] as const;
 type Section = (typeof SECTIONS)[number];
 
-export type MyFavoritesText = Translate<`favorites.${Section}`> &
+type MyFavoritesText = Translate<`favorites.${Section}`> &
   Translate<RowMessage> &
   LiveText &
   DeleteAccountText;

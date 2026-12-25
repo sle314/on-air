@@ -57,7 +57,7 @@ export default async function SongPage({ params }: Props) {
       <DetailHeader
         picture={<Artwork src={song.coverUrl} alt="" sizes="160px" placement="pageHeader" />}
         title={song.title}
-        action={<FavoriteStar favorite={view.favorite} name={view.favoriteName} />}
+        action={<FavoriteStar favorite={view.favorite} />}
       >
         <SongArtists>
           {view.artists

@@ -1,4 +1,5 @@
 import type { FormerText } from "@/countries/names";
+import { artistFavorite } from "@/favorites/favorites.helpers";
 import type { Translate } from "@/i18n/index";
 import type { ListRow } from "@/list/rows";
 import {
@@ -30,7 +31,7 @@ export function bandRow(band: LiveSeries, t: LiveText): ListRow {
     detail: liveFacts(band, t),
     image: band.imageUrl,
     portrait: true,
-    favorite: { kind: "artist", ref: band.artistSlug, name: band.name },
+    favorite: artistFavorite({ slug: band.artistSlug, name: band.name }),
   };
 }
 

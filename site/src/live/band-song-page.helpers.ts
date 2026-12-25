@@ -1,5 +1,5 @@
 import type { FormerText } from "@/countries/names";
-import { songFavoriteName } from "@/favorites/favorites.helpers";
+import { songFavorite } from "@/favorites/favorites.helpers";
 import { airDate } from "@/i18n/format";
 import type { Translate } from "@/i18n/index";
 import { joined } from "@/list/rows";
@@ -64,8 +64,7 @@ export function bandSongPageView({
     ),
     image: song.coverUrl,
     songHref: songPath(song.slug),
-    favorite: { kind: "song", ref: song.slug } as const,
-    favoriteName: songFavoriteName(song, t),
+    favorite: songFavorite(song, t),
     // Every date, so the cached list is one per song; the table keeps to the range asked for.
     scope: liveScope(band.id, EVERY_DATE),
     narrow: (rows: ConcertSummary[], range: DateRange) => keptConcerts(rows, range),

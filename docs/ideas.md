@@ -9,8 +9,9 @@ moves to a plan in `docs/tasks/` and is crossed off here.
   that one shared piece would serve, and shared pieces that grew special cases instead.
   Starting points already seen: the near-twin load-error components of concert marks and
   favorites (`marks/marks-load-error*`, `favorites/favorites-load-error*`), page stars and
-  row stars built in two shapes (being merged in the favorites cleanup), and row builders
-  in `list/rows.ts` and `live/*helpers.ts` that each assemble similar rows.
+  row stars built in two shapes (merged in the favorites cleanup: both take one named
+  favorite), and row builders in `list/rows.ts` and `live/*helpers.ts` that each assemble
+  similar rows.
 - Do it as a read-only review first (the /simplify lenses: reuse, simplification,
   efficiency, altitude), then pick what is worth changing; merging what only looks alike
   adds indirection, so each merge should name a concept.

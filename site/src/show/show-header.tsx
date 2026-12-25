@@ -26,7 +26,7 @@ export async function ShowHeader({ params }: { params: Promise<{ slug: string }>
       <DetailHeader
         picture={<Artwork src={show.imageUrl} alt="" sizes="160px" placement="pageHeader" />}
         title={show.name}
-        action={<FavoriteStar favorite={view.favorite} name={show.name} />}
+        action={<FavoriteStar favorite={view.favorite} />}
       >
         {show.description && <ShowDescription>{show.description}</ShowDescription>}
         <DetailFacts>
