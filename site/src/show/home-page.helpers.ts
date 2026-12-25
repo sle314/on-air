@@ -1,3 +1,4 @@
+import { showFavorite } from "@/favorites/favorites.helpers";
 import type { Translate } from "@/i18n/index";
 import { showPath } from "@/shared/urls";
 import { showProgress } from "@/show/progress.helpers";
@@ -12,6 +13,7 @@ export function homePageView(shows: ShowSummary[], t: Translate<"show.progress">
       imageUrl: show.imageUrl,
       name: show.name,
       progress: showProgress(show, t),
+      favorite: showFavorite(show),
     })),
   };
 }

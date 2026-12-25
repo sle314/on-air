@@ -13,7 +13,7 @@ async function pagesWithStars(page: Page) {
   await page.getByRole("link", { name: "Texas Sun" }).first().click();
   await expect(page.getByRole("heading", { level: 1, name: "Texas Sun" })).toBeVisible();
   const song = new URL(page.url()).pathname;
-  return { show: "/shows/sample-show", episode, song, artist: "/artists/leon-bridges" };
+  return { home: "/", show: "/shows/sample-show", episode, song, artist: "/artists/leon-bridges" };
 }
 
 test("a visitor not signed in sees no star, the server draws none, and nothing is asked", async ({
@@ -50,6 +50,18 @@ test("a signed-in visitor stars an artist from a list, and its page shows it sta
   await expect(
     page.getByRole("button", { name: "Favorite: Texas Sun – Khruangbin & Leon Bridges" }),
   ).toHaveAttribute("aria-pressed", "false");
+});
+
+test("on a phone, a show's card star saves without opening the show", async ({ page, context }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await signInAs(context);
+  await page.goto("/");
+  const star = page.getByRole("button", { name: "Favorite: Sample Show", exact: true });
+  await clickAndSave(page, star);
+  await expect(star).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("heading", { level: 1, name: "Sample Show" })).toHaveCount(0);
+  await page.goto("/shows/sample-show");
+  await expect(page.locator("[data-favorite-star]")).toHaveAttribute("aria-pressed", "true");
 });
 
 test("on a phone, a row's star stays on screen, on the line of its count", async ({

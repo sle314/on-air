@@ -16,6 +16,10 @@ export function parseFavoriteKey(key: string): FavoriteTarget | null {
   return favoriteTarget(kind, kind === "episode" && /^\d+$/.test(ref) ? Number(ref) : ref);
 }
 
+/** A show's favorite, named by the show. */
+export const showFavorite = (show: { slug: string; name: string }) =>
+  ({ kind: "show", ref: show.slug, name: show.name }) as const;
+
 /** How a screen reader names a song's star: its title and credit. */
 export const songFavoriteName = (
   song: { title: string; artist: string },

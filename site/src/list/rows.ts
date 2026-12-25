@@ -1,7 +1,7 @@
 import { ANY_SONG, type ChildScope } from "@/db/scope";
 import type { ArtistSummary, CreditedArtist, SongSummary } from "@/db/sql";
 import type { EpisodeShow, EpisodeSummary } from "@/episode/queries";
-import { episodeFavoriteName, songFavoriteName } from "@/favorites/favorites.helpers";
+import { episodeFavoriteName, showFavorite, songFavoriteName } from "@/favorites/favorites.helpers";
 import { airDate, approximateTime } from "@/i18n/format";
 import type { Translate } from "@/i18n/index";
 import { locale } from "@/i18n/index";
@@ -154,7 +154,7 @@ export function showRow(show: ShowSummary, t: RowText): ListRow {
     title: show.name,
     image: show.imageUrl,
     detail: showProgress(show, t),
-    favorite: { kind: "show", ref: show.slug, name: show.name },
+    favorite: showFavorite(show),
   };
 }
 

@@ -28,6 +28,7 @@ describe("homePageView", () => {
           imageUrl: "https://example.com/a.jpg",
           name: "A show",
           progress: 'show.progress {"analysed":7,"listed":10}',
+          favorite: { kind: "show", ref: "a show", name: "A show" },
         },
       ],
     });
