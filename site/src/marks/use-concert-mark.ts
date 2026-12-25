@@ -1,22 +1,17 @@
-import { useState, useSyncExternalStore } from "react";
+import { useState } from "react";
 import { signInHere } from "@/account/use-signed-in";
 import { markHint } from "@/marks/mark-button.helpers";
 import { markedConcerts } from "@/marks/marked-concerts";
-import { hiddenOnServer, signedOutOnServer } from "@/marks/marked-store";
+import type { MarkOutcome } from "@/marks/marked-store";
 import { markError } from "@/marks/row-concert-mark.helpers";
+import { useMarkToggle } from "@/marks/use-mark-toggle";
+
+// The concert page's button tells only that a change failed: signed out, it offers sign-in.
+const failedOnly = (outcome: MarkOutcome) => markError(outcome) === "failed" || null;
 
 export function useConcertMark(eventId: number) {
-  const phase = useSyncExternalStore(
-    markedConcerts.subscribe,
-    markedConcerts.phase,
-    signedOutOnServer,
-  );
-  const state = useSyncExternalStore(
-    markedConcerts.subscribe,
-    () => markedConcerts.stateOf(eventId),
-    hiddenOnServer,
-  );
-  const [failed, setFailed] = useState(false);
+  const { state, phase, error, toggle } = useMarkToggle(markedConcerts, eventId, failedOnly);
+  const [signInFailed, setSignInFailed] = useState(false);
   // A failed load is told until the visitor tries again; marking repeats safely.
   const [tried, setTried] = useState(false);
 
@@ -25,16 +20,17 @@ export function useConcertMark(eventId: number) {
     marked: state === "marked",
     hint: markHint(state === "marked"),
     checking: state === "checking",
-    failed: failed || (phase === "failed" && !tried),
+    // Signed out, a failed toggle is moot: the button offers sign-in instead.
+    failed:
+      signInFailed || (error === true && phase !== "signed-out") || (phase === "failed" && !tried),
     signIn: async () => {
-      setFailed(false);
-      await signInHere().catch(() => setFailed(true));
+      setSignInFailed(false);
+      await signInHere().catch(() => setSignInFailed(true));
     },
     toggle: async () => {
       setTried(true);
-      setFailed(false);
-      const outcome = await markedConcerts.toggle(eventId);
-      setFailed(markError(outcome) === "failed");
+      setSignInFailed(false);
+      await toggle();
     },
   };
 }
