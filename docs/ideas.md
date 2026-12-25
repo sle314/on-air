@@ -3,13 +3,6 @@
 Work I'd like to do some day, not yet planned. Newest at the top. When one is picked up, it
 moves to a plan in `docs/tasks/` and is crossed off here.
 
-## Credit a band on its live-only songs — 2026-12-25
-
-- A song known only from setlists credits no artist, because a credit counts only for
-  identified artists (`COUNTED_CREDIT`) and a band seen only live has no external id, so its
-  song page shows the band as plain text. Counting a band's own credit on its live tracks
-  would link it, but touches how the radio counts credits too.
-
 ## Follow a favorite — 2026-12-24
 
 - ~~Keep favorites: songs, artists, bands, shows or episodes, starred from their pages and
