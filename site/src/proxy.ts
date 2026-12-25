@@ -1,8 +1,9 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { episodeAirDate } from "@/episode/episode-address";
 import { episodeAddressRedirect } from "@/episode/episode-page.helpers";
+import { EPISODES_PATH } from "@/shared/urls";
 
-const EPISODES = "/episodes/";
+const EPISODES = `${EPISODES_PATH}/`;
 
 /** Sends an episode asked for under another address to its own with a real 308: the page can
  * only redirect in the browser, as it streams its loading state first. */

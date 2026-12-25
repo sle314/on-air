@@ -91,7 +91,7 @@ test("a row left while loading shows its rows on coming back", async ({ page }) 
   const top = section(page, "Most played songs");
   await top.getByRole("button", { name: "What’s under Red Right Hand" }).click();
   await expect(top.locator('[aria-busy="true"]')).toBeVisible();
-  await page.getByRole("navigation").getByRole("link", { name: "Stats" }).click();
+  await page.getByRole("link", { name: "See its highlights" }).click();
   await expect(page).toHaveURL(/\/stats/);
   release();
   await page.goBack();

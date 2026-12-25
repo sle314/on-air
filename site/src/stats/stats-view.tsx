@@ -7,6 +7,7 @@ import { SectionHeading } from "@/shared/section-heading";
 import { TabLinks } from "@/shared/tab-links";
 import type { SearchParams } from "@/shared/urls";
 import { listShows } from "@/show/queries";
+import { RadioTabs } from "@/show/radio-tabs";
 import { ARTIST_TABLE, SONG_TABLE } from "@/show/table-specs";
 import { AppliedFilters } from "@/stats/applied-filters";
 import { FocusField } from "@/stats/focus-section";
@@ -42,11 +43,12 @@ interface Props {
   tab: StatsTab;
 }
 
-/** The stats page's own heading, with its tabs' content below once the filters are read. */
+/** The stats page's heading and Radio's tabs, with the chosen view below once the filters are read. */
 export function StatsPage({ searchParams, tab }: Props) {
   return (
     <StatsPageStack>
       <StatsHeading />
+      <RadioTabs open="stats" />
       <Suspense fallback={<OverviewListLoading />}>
         <StatsView searchParams={searchParams} tab={tab} />
       </Suspense>

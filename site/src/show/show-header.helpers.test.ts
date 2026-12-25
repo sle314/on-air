@@ -17,11 +17,13 @@ const show: ShowSummary = {
 };
 
 describe("showHeaderView", () => {
-  it("adds incomplete episodes to the progress line only when there are any, with a tab per section", () => {
+  it("fills in progress, a tab per section and, once an episode is analysed, a link to its stats", () => {
     expect(showHeaderView(show, t)).toMatchObject({
       progress: 'show.progress {"analysed":7,"listed":10}',
       incomplete: null,
+      highlightsHref: "/stats?show=a+show",
     });
+    expect(showHeaderView({ ...show, analysed: 0 }, t).highlightsHref).toBeNull();
     expect(showHeaderView({ ...show, incomplete: 2 }, t).incomplete).toBe(
       ' · show.incomplete {"count":2}',
     );

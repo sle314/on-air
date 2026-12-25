@@ -27,7 +27,11 @@
   "shows": {
     "title": "Radio",
     "intro": "Every radio show, with how many of its episodes have been analysed.",
-    "empty": "No shows yet."
+    "empty": "No shows yet.",
+    "tabs": {
+      "label": "Radio pages",
+      "shows": "Shows"
+    }
   },
   "show": {
     "progress": "{analysed, number} of {listed, plural, one {# episode} other {# episodes}} analysed",
@@ -166,7 +170,7 @@
     "seeAll": "All possibly incomplete episodes"
   },
   "stats": {
-    "title": "Stats",
+    "title": "Show stats",
     "intro": "Highlights and the most played songs and artists for a show, over any stretch of air dates, or for episodes you pick.",
     "show": "Show",
     "from": "From",
@@ -176,12 +180,12 @@
     "noSongs": "No songs found in these episodes.",
     "pickLeftOut": "Nothing by this pick is left under these filters.",
     "noEpisodes": "{range, select, set {No analysed episodes aired between these dates.} other {This show has no analysed episodes yet.}}",
-    "tabs": "Stats views",
+    "tabs": "Show stats views",
     "tab": {
       "played": "Most played",
       "highlights": "Highlights"
     },
-    "highlightsTitle": "Stats highlights",
+    "highlightsTitle": "Show stats: highlights",
     "seeHighlights": "See its highlights",
     "countries": "Countries",
     "episodes": "Episodes",
@@ -357,7 +361,6 @@
     "label": "Main",
     "home": "Home",
     "shows": "Radio",
-    "stats": "Stats",
     "live": "Live",
     "incomplete": "Incomplete"
   },
@@ -495,7 +498,7 @@
     "band": "Live",
     "episode": "Episode",
     "show": "Radio show",
-    "stats": "Stats",
+    "stats": "Show stats",
     "released": "Released {year}"
   },
   "seo": {

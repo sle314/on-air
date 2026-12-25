@@ -93,7 +93,7 @@ test("stats count a range's episodes or picked ones, and a new range drops the p
   page,
 }) => {
   await page.goto("/shows/sample-show");
-  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Stats" }).click();
+  await page.getByRole("link", { name: "See its highlights" }).click();
   await expect(page).toHaveURL(/\/stats\?show=sample-show$/);
   await page.goto("/stats/played?show=sample-show");
   await expect(page.getByLabel("Show", { exact: true })).toHaveValue("sample-show");
@@ -292,7 +292,7 @@ test("a box ticked while the last filter still loads applies when its dropdown c
   release();
   await expect(page.getByText("Counted from 3 analysed episodes")).toBeVisible();
   await page.unroute("**/stats/played?**");
-  await page.getByRole("heading", { level: 1, name: "Stats" }).click();
+  await page.getByRole("heading", { level: 1, name: "Show stats" }).click();
   await expect(page).toHaveURL(/\/stats\/played\?show=sample-show&from=2026-01-01&genre=Rock$/);
 });
 
@@ -328,7 +328,7 @@ test("stats wait for a show, and changing it drops the episodes picked in the la
   await page.goto("/stats");
   await expect(show).toHaveValue("");
   await expect(page.getByText("Select a show to see its stats.")).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "Stats views" })).toHaveCount(0);
+  await expect(page.getByRole("navigation", { name: "Show stats views" })).toHaveCount(0);
   await show.selectOption("sample-show");
   await expect(page).toHaveURL(/\/stats\?show=sample-show$/);
   await expect(page.getByText("Counted from 5 analysed episodes")).toBeVisible();
@@ -362,7 +362,7 @@ test("each filter clears on its own, and offers to only while set", async ({ pag
   await page.getByText("Any genre", { exact: true }).filter({ visible: true }).click();
   const rock = page.getByRole("checkbox", { name: "Rock", exact: true });
   await rock.check();
-  await page.getByRole("heading", { level: 1, name: "Stats" }).click();
+  await page.getByRole("heading", { level: 1, name: "Show stats" }).click();
   await expect(rock).toBeHidden();
   await expect(page).toHaveURL(/\/stats\/played\?show=sample-show&genre=Rock$/);
   await expect(
@@ -370,13 +370,17 @@ test("each filter clears on its own, and offers to only while set", async ({ pag
   ).toHaveCount(0);
 });
 
-test("on a phone, the menu reaches stats, and dropdowns open within an unscrolling page", async ({
+test("on a phone, Radio's tabs reach stats, and dropdowns open within an unscrolling page", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 375, height: 800 });
   await page.goto("/");
-  const stats = page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Stats" });
-  await stats.click();
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Radio" }).click();
+  await expect(page).toHaveURL(/\/shows$/);
+  await page
+    .getByRole("navigation", { name: "Radio pages" })
+    .getByRole("link", { name: "Show stats" })
+    .click();
   await expect(page).toHaveURL(/\/stats$/);
   await page.getByLabel("Show", { exact: true }).selectOption("sample-show");
   await expect(page.getByText("Counted from 5 analysed episodes")).toBeVisible();
@@ -408,7 +412,7 @@ test("highlights have their own tab, and both tabs keep the filters and a picked
   page,
 }) => {
   await page.goto("/stats/played?show=sample-show&country=RS");
-  const views = page.getByRole("navigation", { name: "Stats views" });
+  const views = page.getByRole("navigation", { name: "Show stats views" });
   await views.getByRole("link", { name: "Highlights" }).click();
   await expect(page).toHaveURL(/\/stats\?show=sample-show&country=RS$/);
   const highlights = page.getByRole("region", { name: "Highlights" });
@@ -457,6 +461,7 @@ test("highlights have their own tab, and both tabs keep the filters and a picked
 test("an artist's or song's page opens its own highlights", async ({ page }) => {
   await page.goto("/shows/sample-show/songs");
   await page.getByRole("main").getByRole("link", { name: "Red Right Hand" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Red Right Hand" })).toBeVisible();
   await page.getByRole("link", { name: "See its highlights" }).click();
   await expect(page).toHaveURL(/\/stats\?show=sample-show&artist=.*&song=/);
   const artist = page.getByLabel("Artist", { exact: true });

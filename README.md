@@ -396,8 +396,9 @@ Besides a page for each show, episode, song and artist, the site has:
   signed-out visit costs no request. The browser tests run with sign-in on, using the test
   keys in `e2e/sign-in.env`, and sign in by making the cookie themselves; none asks Google.
 
-- `/stats`, with two tabs: highlights (`/stats`, where it opens; the old `/stats/highlights`
-  redirects there) and most played (`/stats/played`). Filters
+- `/stats`, Show stats, a tab beside the show list under Radio (`/shows` · `/stats`; a
+  show's pages link to its stats), with two tabs of its own: highlights (`/stats`, where it
+  opens; the old `/stats/highlights` redirects there) and most played (`/stats/played`). Filters
   live in the address: `show`, `from` and `to` (air dates), `e` (picked episodes, repeated),
   `genre`, `rfrom` and `rto` (release years), `country` (repeated, with `except=1` to leave
   those out), and `artist` or `song`: most played keeps that artist's songs or that one

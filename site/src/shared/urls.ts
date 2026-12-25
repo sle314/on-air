@@ -9,12 +9,13 @@ function ref(id: number, slug: string): string {
 
 export const LIVE_PATH = "/live";
 export const SHOWS_PATH = "/shows";
+export const EPISODES_PATH = "/episodes";
 export const showPath = (slug: string) => `${SHOWS_PATH}/${encodeURIComponent(slug)}`;
 type ShowSection = "songs" | "artists" | "episodes";
 export const showSectionPath = (slug: string, section: ShowSection) =>
   `${showPath(slug)}/${section}`;
 export const episodePath = (id: number, airDate: string) =>
-  `/episodes/${encodeURIComponent(episodeRef(id, airDate))}`;
+  `${EPISODES_PATH}/${encodeURIComponent(episodeRef(id, airDate))}`;
 export const songPath = (slug: string) => `/songs/${encodeURIComponent(slug)}`;
 export const artistPath = (slug: string) => `/artists/${encodeURIComponent(slug)}`;
 export const artistRadioPath = (slug: string) => `${artistPath(slug)}/radio`;

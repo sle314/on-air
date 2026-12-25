@@ -3,7 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { Artwork } from "@/artwork/artwork";
 import { FavoriteStar } from "@/favorites/favorite-star";
 import { SkeletonGrid } from "@/loading/skeleton-grid";
-import { DetailFacts, DetailHeader } from "@/shared/detail-page";
+import { DetailFacts, DetailHeader, DetailHighlightsLink } from "@/shared/detail-page";
 import { SegmentTabs } from "@/shared/segment-tabs";
 import { showFromParams } from "@/show/from-params";
 import { showHeaderView } from "@/show/show-header.helpers";
@@ -15,7 +15,7 @@ import {
   TabsLoadingRow,
 } from "@/show/show-header.style";
 
-/** A show's name, artwork and progress, with tabs for its sections. */
+/** A show's name, artwork and progress, a link to its stats, and tabs for its sections. */
 export async function ShowHeader({ params }: { params: Promise<{ slug: string }> }) {
   const show = await showFromParams(params);
   if (!show) notFound();
@@ -33,6 +33,11 @@ export async function ShowHeader({ params }: { params: Promise<{ slug: string }>
           {view.progress}
           {view.incomplete}
         </DetailFacts>
+        {view.highlightsHref && (
+          <DetailHighlightsLink href={view.highlightsHref}>
+            {t("stats.seeHighlights")}
+          </DetailHighlightsLink>
+        )}
       </DetailHeader>
       <SegmentTabs label={t("tabs.label")} tabs={view.tabs} />
     </>

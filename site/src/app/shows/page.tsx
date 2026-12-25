@@ -7,6 +7,7 @@ import { pageMetadata } from "@/seo/metadata";
 import { ListNote, ListPage, ListPageHeader } from "@/shared/list-page";
 import { SHOWS_PATH } from "@/shared/urls";
 import { listShows } from "@/show/queries";
+import { RadioTabs } from "@/show/radio-tabs";
 import { showsPageView } from "@/show/shows-page.helpers";
 import {
   ShowCard,
@@ -29,6 +30,7 @@ export default async function ShowsPage() {
   return (
     <ListPage>
       <ListPageHeader title={t("shows.title")} intro={t("shows.intro")} />
+      <RadioTabs open="shows" />
       {view.empty ? (
         <ListNote>{t("shows.empty")}</ListNote>
       ) : (

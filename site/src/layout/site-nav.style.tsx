@@ -1,4 +1,4 @@
-import { ChartColumn, CircleAlert, Guitar, House, Radio } from "lucide-react";
+import { CircleAlert, Guitar, House, Radio } from "lucide-react";
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
 import type { NavKey } from "@/layout/site-nav.helpers";
@@ -7,7 +7,6 @@ import { cn } from "@/shared/utils";
 const ICONS = {
   home: House,
   shows: Radio,
-  stats: ChartColumn,
   live: Guitar,
   incomplete: CircleAlert,
 } satisfies Record<NavKey, unknown>;

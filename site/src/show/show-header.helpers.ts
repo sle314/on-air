@@ -4,6 +4,7 @@ import type { SegmentTab } from "@/shared/segment-tabs.helpers";
 import { showPath, showSectionPath } from "@/shared/urls";
 import { showProgress } from "@/show/progress.helpers";
 import type { ShowSummary } from "@/show/queries";
+import { statsHref } from "@/stats/stats-query";
 
 const SECTIONS = ["songs", "artists", "episodes"] as const;
 
@@ -25,6 +26,7 @@ export function showHeaderView(show: ShowSummary, t: ShowHeaderText) {
     progress: showProgress(show, t),
     incomplete:
       show.incomplete > 0 ? ` · ${t("show.incomplete", { count: show.incomplete })}` : null,
+    highlightsHref: show.analysed > 0 ? statsHref({ show: show.slug }) : null,
     tabs,
   };
 }
