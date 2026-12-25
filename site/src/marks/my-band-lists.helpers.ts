@@ -12,7 +12,12 @@ import {
   setlistsOf,
   tourDebuts,
 } from "@/live/band-highlights";
-import { type BandEntry, type BandList, placeOfConcert } from "@/live/band-highlights.helpers";
+import {
+  type BandEntry,
+  type BandList,
+  bandConcertEntry,
+  bandSongEntry,
+} from "@/live/band-highlights.helpers";
 import { isOwnSong } from "@/live/live-songs-page.helpers";
 import type { BandConcert, ConcertSummary } from "@/live/queries";
 import type { SeenBand } from "@/marks/my-concerts";
@@ -29,7 +34,6 @@ import {
   stillToCatch,
   toursSeen,
 } from "@/marks/my-stats.helpers";
-import { bandSongPath, concertPath } from "@/shared/urls";
 import type { SongStat } from "@/stats/queries";
 
 type ListKey =
@@ -76,24 +80,14 @@ export function myBandLists({
   const heardRecordings = new Set(heard.map((found) => found.song.recording));
   const knownConcerts = concerts.filter((concert) => concert.songs > 0).length;
   const concertCount = (count: number) => t("myConcerts.concertCount", { count });
-  const entry = (song: SongStat, value: string, detail?: string): BandEntry => ({
-    key: song.recording,
-    href: bandSongPath(band.artistSlug, song.slug),
-    name: song.title,
-    detail,
-    value,
-  });
+  const entry = (song: SongStat, value: string, detail?: string) =>
+    bandSongEntry(band, song, value, detail);
   const heardEntry = (found: Heard, detail?: string) =>
     entry(found.song, concertCount(found.concerts), detail);
   const counted = (found: SongCount[]) =>
     found.map(({ song, count }) => entry(song, concertCount(count)));
-  const concertEntry = (concert: ConcertSummary, value: string): BandEntry => ({
-    key: String(concert.id),
-    href: concertPath(band.artistSlug, concert.id, concert.date, concert.city),
-    name: airDate(concert.date),
-    detail: placeOfConcert(concert),
-    value,
-  });
+  const concertEntry = (concert: ConcertSummary, value: string) =>
+    bandConcertEntry(band, concert, value);
 
   const setlists = setlistsOf(seen.plays);
   const mySetlists = setlistsOf(seen.plays.filter((play) => marked.has(play.concert)));

@@ -96,6 +96,33 @@ export interface BandEntry {
   value: string;
 }
 
+/** A ranked entry for a song of the band, linking its page of the band's plays. */
+export const bandSongEntry = (
+  band: LiveSeries,
+  song: SongStat,
+  value: string,
+  detail?: string,
+): BandEntry => ({
+  key: song.recording,
+  href: bandSongPath(band.artistSlug, song.slug),
+  name: song.title,
+  detail,
+  value,
+});
+
+/** A ranked entry for a concert of the band, by its date and place, linking its setlist. */
+export const bandConcertEntry = (
+  band: LiveSeries,
+  concert: ConcertSummary,
+  value: string,
+): BandEntry => ({
+  key: String(concert.id),
+  href: concertPath(band.artistSlug, concert.id, concert.date, concert.city),
+  name: airDate(concert.date),
+  detail: placeOfConcert(concert),
+  value,
+});
+
 export interface BandList {
   key: string;
   title: string;
@@ -123,17 +150,9 @@ export function bandHighlightsView({
   const setlists = setlistsOf(plays);
   const known = setlists.length;
   const own = (song: SongStat) => isOwnSong(song, band);
-  const songHref = (song: SongStat) => bandSongPath(band.artistSlug, song.slug);
-  const concertHref = (concert: { id: number; date: string; city: string | null }) =>
-    concertPath(band.artistSlug, concert.id, concert.date, concert.city);
   const byId = new Map(concerts.map((concert) => [concert.id, concert]));
-  const songEntry = (song: SongStat, value: string, detail?: string): BandEntry => ({
-    key: song.recording,
-    href: songHref(song),
-    name: song.title,
-    detail: detail ?? (own(song) ? undefined : song.artist),
-    value,
-  });
+  const songEntry = (song: SongStat, value: string, detail?: string): BandEntry =>
+    bandSongEntry(band, song, value, detail ?? (own(song) ? undefined : song.artist));
   const countedEntries = (found: SongCount[], of: number) =>
     found.map(({ song, count }) =>
       songEntry(song, t("bandHighlights.share", { count, ...percentOf(of > 0 ? count / of : 0) })),
@@ -226,13 +245,9 @@ export function bandHighlightsView({
       key: "longest",
       title: t("bandHighlights.longest"),
       note: t("bandHighlights.longestNote"),
-      entries: longestSetlists(concerts).map((concert) => ({
-        key: String(concert.id),
-        href: concertHref(concert),
-        name: airDate(concert.date),
-        detail: placeOfConcert(concert),
-        value: t("bandHighlights.songCount", { count: concert.songs }),
-      })),
+      entries: longestSetlists(concerts).map((concert) =>
+        bandConcertEntry(band, concert, t("bandHighlights.songCount", { count: concert.songs })),
+      ),
     },
     {
       key: "cities",
