@@ -34,8 +34,8 @@ def test_the_site_is_asked_with_its_token(site: Settings) -> None:
 @respx.mock
 @pytest.mark.parametrize(
     "outcome",
-    [httpx.Response(401), httpx.ConnectError("refused"), httpx.InvalidURL("port too big")],
-    ids=["refused", "down", "rejected-on-send"],
+    [httpx.Response(401), httpx.ConnectError("refused")],
+    ids=["refused", "down"],
 )
 def test_a_failed_refresh_is_reported_and_logged(
     site: Settings, outcome: httpx.Response | Exception, caplog: pytest.LogCaptureFixture

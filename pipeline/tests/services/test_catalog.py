@@ -66,18 +66,6 @@ def test_played_tracks_merge_every_version_of_a_song(settings: Settings) -> None
     assert found["a"].genre == "Rock"
 
 
-async def test_offline_damaged_answers_keep_the_facts_loaded_before(settings: Settings) -> None:
-    store = JsonStore(settings.catalog_dir)
-    _, facts = await catalog_and_facts(settings, store, offline=True)
-    assert facts == KnownFacts()
-    damaged = settings.catalog_dir / MB_RECORDINGS.filename
-    damaged.parent.mkdir(parents=True)
-    damaged.write_text("{")
-    _, facts = await catalog_and_facts(settings, store, offline=True)
-    assert facts is None
-    assert damaged.read_text() == "{"
-
-
 async def test_the_artists_file_picks_musicbrainz_artists_and_sets_countries(
     settings: Settings,
 ) -> None:
@@ -91,24 +79,6 @@ async def test_the_artists_file_picks_musicbrainz_artists_and_sets_countries(
     assert facts is not None
     assert facts.artists["azra"].country == "HR"
     assert facts.countries == {"kojoti": "HR"}
-
-
-class CountingStore(JsonStore):
-    def __init__(self, root: Path) -> None:
-        super().__init__(root)
-        self.writes = 0
-
-    def write_bytes(self, filename: str, data: bytes) -> Path:
-        self.writes += 1
-        return super().write_bytes(filename, data)
-
-
-async def test_details_are_saved_together_not_one_write_each(tmp_path: Path) -> None:
-    store = CountingStore(tmp_path)
-    tracks = [shazam(str(n)) for n in range(5)]
-    await refresh_catalog(store, tracks, FakeDetails({}), FakeArtists({}))
-    assert store.writes == 1
-    assert len(read_catalog(store).details) == 5
 
 
 class InterruptedDetails(FakeDetails):

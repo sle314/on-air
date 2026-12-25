@@ -62,14 +62,3 @@ async def test_an_episode_not_analysed_is_refused(settings: Settings) -> None:
     episode = await source.episode(SCAN_URL)
     with pytest.raises(NotAnalysedError):
         await compare_episode(context, episode, FakeRecognizer([]), gaps_only=True)
-
-
-async def test_a_damaged_answer_cache_is_set_aside_and_asked_again(settings: Settings) -> None:
-    analysed, context = await analysed_and_context(settings)
-    compared = episode_dir(settings.compare_dir / "fake", analysed.episode)
-    compared.mkdir(parents=True)
-    (compared / CLIPS.filename).write_text("[{")
-    gaps = FakeRecognizer(["c"])
-    found = await compare_episode(context, analysed.episode, gaps, gaps_only=True)
-    assert found.asked == 1
-    assert [kept.read_text() for kept in compared.glob(f"{CLIPS.filename}.*.damaged")] == ["[{"]

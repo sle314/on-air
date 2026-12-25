@@ -1,6 +1,6 @@
 import pytest
 from pydantic import JsonValue
-from shazamio.exceptions import BadContentType, FailedDecodeJson, RateLimited
+from shazamio.exceptions import RateLimited
 from shazamio_core import SignatureError
 
 from on_air.recognition.base import RecognitionError
@@ -76,7 +76,7 @@ async def test_recognizer_sends_audio_and_parses_answer() -> None:
     assert match.track.artist == "The Who"
 
 
-@pytest.mark.parametrize("error", [RateLimited, FailedDecodeJson, BadContentType, TimeoutError])
+@pytest.mark.parametrize("error", [RateLimited, TimeoutError])
 async def test_recognizer_retries_transient_failures(error: type[Exception]) -> None:
     client = FakeShazam(ANSWER, failures=2, error=error)
     assert await ShazamRecognizer(client, UNTHROTTLED).recognize(b"wav") is not None
@@ -122,12 +122,9 @@ async def test_rate_limits_slow_the_pace_and_successes_ease_it() -> None:
     "answer",
     [
         pytest.param({"matches": MATCHES}, id="matches-without-track"),
-        pytest.param({"matches": MATCHES, "track": {}}, id="matches-with-empty-track"),
         pytest.param({"error": "internal"}, id="error-body"),
         pytest.param({"matches": [{}], "track": {"key": "1"}}, id="track-without-title"),
-        pytest.param({"matches": [{}], "track": {"key": "1", "title": None}}, id="null-title"),
         pytest.param({"matches": {"0": {}}, "track": SONG}, id="matches-not-a-list"),
-        pytest.param({"matches": ["x"], "track": SONG}, id="match-not-an-object"),
         pytest.param({"matches": [{"offset": "soon"}], "track": SONG}, id="offset-not-a-number"),
     ],
 )

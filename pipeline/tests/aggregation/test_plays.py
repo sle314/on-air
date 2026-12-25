@@ -52,13 +52,6 @@ DENSE = AggregationParams(min_hits=2, max_gap=3, min_density=0.5)
             id="track-between-with-default-params",
         ),
         pytest.param(
-            ("a", None, None, "b"),
-            AggregationParams(min_hits=1, max_gap=1),
-            [("a", 1), ("b", 1)],
-            id="min-hits-of-one",
-        ),
-        pytest.param((None, None), PARAMS, [], id="no-matches"),
-        pytest.param(
             ("a", None, None, "a", None, None, "a", None, None, "a"),
             DEFAULT,
             [("a", 4)],

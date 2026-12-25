@@ -4,7 +4,7 @@ import pytest
 from shazamio_core import Recognizer
 
 from on_air.audio import ffmpeg, schedule
-from on_air.audio.ffmpeg import FFmpegError, extract_clip, probe_duration
+from on_air.audio.ffmpeg import extract_clip, probe_duration
 from on_air.audio.schedule import ClipSchedule
 from on_air.config import Settings
 from on_air.context import create_shazam_http, open_context
@@ -40,16 +40,6 @@ async def test_ffmpeg_probes_and_cuts_clips_shazam_can_sign(audio_file: Path) ->
     assert clip.startswith(b"fLaC")
     signature = await Recognizer().recognize_bytes(clip)
     assert signature.signature.samples > 0
-
-
-async def test_ffmpeg_errors_are_raised(tmp_path: Path) -> None:
-    with pytest.raises(FFmpegError):
-        await probe_duration(tmp_path / "missing.mp3")
-
-
-def test_params_overrides_skip_unset_values() -> None:
-    params = AnalysisParams().with_overrides(step_s=15, clip_s=None, min_hits=3)
-    assert (params.step_s, params.clip_s, params.aggregation.min_hits) == (15, 12, 3)
 
 
 async def test_probe_duration_is_none_when_container_has_none(

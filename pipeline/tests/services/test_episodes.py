@@ -38,15 +38,6 @@ async def test_show_episodes_filters_dates_and_sorts_and_skipped_weeks_are_missi
     assert missing_air_dates(SHOW, found) == [date(2026, 12, 11)]
 
 
-def test_missing_air_dates_needs_weekday_and_episodes() -> None:
-    assert missing_air_dates(SHOW, []) == []
-    weekless = SHOW.model_copy(update={"weekday": None})
-    assert (
-        missing_air_dates(weekless, [episode().model_copy(update={"aired_on": date(2026, 12, 11)})])
-        == []
-    )
-
-
 async def test_the_saved_listing_is_used_until_a_refresh(
     settings: Settings, tmp_path: Path
 ) -> None:

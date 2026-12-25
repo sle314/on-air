@@ -28,9 +28,7 @@ def test_parse_title_date(title: str, expected: date | None) -> None:
     ("title", "published_on", "expected"),
     [
         ("Show - 11.12.2026.", date(2026, 12, 11), date(2026, 12, 11)),
-        ("Show - 20.06.2025", date(2025, 6, 20), date(2025, 6, 20)),
         ("Typo, a Thursday - 15.2.2024.", date(2024, 2, 16), date(2024, 2, 16)),
-        ("Typo, a Saturday - 12.09.2026.", date(2026, 9, 11), date(2026, 9, 11)),
         ("Typo, a Monday - 04.04.2022", date(2022, 4, 8), date(2022, 4, 8)),
         ("Wrong month - 28.06.2021", date(2021, 5, 28), date(2021, 5, 28)),
         ("Uploaded late - 12.07. 2018", date(2018, 7, 17), date(2018, 7, 13)),

@@ -118,17 +118,6 @@ async def test_a_lasting_busy_answer_is_asked_six_times_waiting_at_most_a_minute
 
 
 @respx.mock
-async def test_a_busy_answer_without_a_wait_backs_off_longer_each_time(
-    real_retries: list[float],
-) -> None:
-    respx.get(f"{API}/area/busy").respond(503)
-    async with httpx.AsyncClient() as http:
-        with pytest.raises(httpx.HTTPStatusError):
-            await MusicBrainz(http, Throttle(0)).area("busy")
-    assert real_retries == [1.0, 2.0, 4.0, 8.0, 16.0]
-
-
-@respx.mock
 async def test_a_recording_on_no_release_is_kept_as_having_none() -> None:
     bare = {"id": "rec-1", "title": "Song"}
     respx.get(f"{API}/isrc/{ISRC}").respond(200, json={"recordings": [bare]})

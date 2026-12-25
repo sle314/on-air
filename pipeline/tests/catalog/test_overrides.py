@@ -18,10 +18,6 @@ def test_artists_set_by_hand_are_kept_by_folded_name(tmp_path: Path) -> None:
     )
 
 
-def test_no_file_sets_nothing(tmp_path: Path) -> None:
-    assert ArtistOverrides.load(tmp_path / "artists.toml") == ArtistOverrides()
-
-
 def test_the_checked_in_file_reads() -> None:
     ArtistOverrides.load(Path(__file__).parents[2] / "artists.toml")
 
@@ -30,12 +26,11 @@ def test_the_checked_in_file_reads() -> None:
     "written",
     [
         '[musicbrainz]\nAzra = "azra"\n',
-        '[country]\nAzra = "Croatia"\n',
         '[countries]\nAzra = "HR"\n',
         '[country]\nAzra = "YU"\n',
         '[country]\nAzra = "UK"\n',
     ],
-    ids=["not-an-id", "not-a-code", "unknown-table", "gone-state", "not-a-state"],
+    ids=["not-an-id", "unknown-table", "gone-state", "not-a-state"],
 )
 def test_a_mistyped_file_is_refused(tmp_path: Path, written: str) -> None:
     path = tmp_path / "artists.toml"

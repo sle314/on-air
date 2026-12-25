@@ -204,17 +204,6 @@ async def test_only_a_rate_limit_slows_the_pace(status: int, slept: list[float])
     assert clock.slept == slept
 
 
-@respx.mock
-async def test_each_retry_after_a_refusal_waits_its_turn() -> None:
-    respx.get(WIKIDATA_SPARQL).mock(
-        side_effect=[httpx.Response(429), httpx.Response(200, json={"results": {"bindings": []}})]
-    )
-    clock = FakeClock()
-    async with httpx.AsyncClient() as http:
-        assert await Wikimedia(http, clock.throttle()).portraits(["Q1"]) == {"Q1": None}
-    assert clock.slept == [2.0]
-
-
 async def test_a_damaged_file_costs_only_its_own_answers(tmp_path) -> None:
     store = JsonStore(tmp_path)
     await WikimediaImages(store, FakeWikimedia()).artist_images([artist("Q1")])

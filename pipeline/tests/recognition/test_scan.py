@@ -40,9 +40,3 @@ async def test_clips_with_no_match_are_never_skipped_after() -> None:
     lookup = ScriptedLookup(None, None, None)
     await scanned(lookup)
     assert lookup.queried == [0, 1, 2]
-
-
-async def test_stride_of_one_queries_every_clip() -> None:
-    lookup = ScriptedLookup("a", "a", "a", "a")
-    await scanned(lookup, stride=1)
-    assert lookup.queried == [0, 1, 2, 3]

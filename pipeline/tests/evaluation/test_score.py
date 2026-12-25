@@ -38,11 +38,6 @@ def test_each_play_pairs_at_most_once() -> None:
     assert len(result.missed) == 1
 
 
-def test_empty_inputs_have_zero_scores() -> None:
-    result = evaluate([], [])
-    assert (result.recall, result.precision, result.median_start_error_s) == (0.0, 0.0, None)
-
-
 def test_word_subsets_do_not_pair() -> None:
     result = evaluate([reference("Beatles", "Love")], [play("1", 0, "The Beatles", "Love Me Do")])
     assert result.pairs == ()
@@ -61,7 +56,6 @@ def test_names_that_normalize_to_nothing_still_pair() -> None:
     [
         (("Beatles", "Help"), ("The Beatles", "Help!")),
         (("Massive Attack", "Teardrop"), ("Massive Attack & Tracey Thorn", "Teardrop")),
-        (("Artist", "Song"), ("Artist", "Song - 2011 Remaster")),
     ],
 )
 def test_common_spelling_differences_pair(

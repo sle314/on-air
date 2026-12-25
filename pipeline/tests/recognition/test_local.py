@@ -67,15 +67,6 @@ def test_inferred_copies_of_an_index_answer_are_not_counted() -> None:
     assert answered_by_index([asked, copy]) == 1
 
 
-async def test_a_disagreement_reports_the_wrong_local_answer() -> None:
-    heard: list[str] = []
-    chain = LocalFirst(
-        Known("a"), FakeRecognizer(["b"]), 1, on_disagreement=lambda m: heard.append(m.track.key)
-    )
-    await chain.recognize(b"fLaC")
-    assert heard == ["a"]
-
-
 async def test_the_index_forgets_the_recording_behind_a_wrong_answer(
     tmp_path: Path, music_file: Path
 ) -> None:

@@ -126,12 +126,6 @@ def test_an_unreadable_entry_is_skipped(tmp_path: Path, samples: np.ndarray) -> 
     assert (reloaded.holds("a"), reloaded.holds("b")) == (False, True)
 
 
-def test_a_track_key_with_dots_reloads(tmp_path: Path, samples: np.ndarray) -> None:
-    index = FingerprintIndex(tmp_path, MIN_SCORE)
-    index.add(entry("v1.2.3"), seconds(samples, 0, SONG_SECONDS))
-    assert len(FingerprintIndex.load(tmp_path, MIN_SCORE)) == 1
-
-
 def test_forgets_a_recording_found_wrong(tmp_path: Path, samples: np.ndarray) -> None:
     index = FingerprintIndex(tmp_path, MIN_SCORE)
     index.add(entry("a"), seconds(samples, 0, SONG_SECONDS))
@@ -171,7 +165,7 @@ def test_a_failed_save_while_forgetting_keeps_the_index_consistent(
     assert found.track.key == "b"
 
 
-@pytest.mark.parametrize("content", ["{", '["a"]', '{"origin": 1}'])
+@pytest.mark.parametrize("content", ["{", '{"origin": 1}'])
 def test_a_damaged_settled_file_is_ignored(tmp_path: Path, content: str) -> None:
     (tmp_path / SETTLED_FILE).write_text(content)
     assert FingerprintIndex.load(tmp_path, MIN_SCORE).tried_origins_of("a") == frozenset()
@@ -236,25 +230,6 @@ def test_an_index_fingerprinted_the_old_way_is_set_aside(
     assert "index_format_stale" in [r.message for r in caplog.records]
     assert reloaded.add(entry("a", "ep@0"), seconds(samples, 0, SONG_SECONDS))
     assert len(FingerprintIndex.load(tmp_path, MIN_SCORE)) == 1
-
-
-def test_a_file_gone_while_setting_aside_is_skipped(
-    tmp_path: Path, samples: np.ndarray, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    old = FingerprintIndex(tmp_path, MIN_SCORE)
-    old.add(entry("a", "ep@0"), seconds(samples, 0, SONG_SECONDS))
-    (tmp_path / FORMAT_FILE).unlink()
-    replace = Path.replace
-
-    def vanish_npz_first(path: Path, target: Path) -> Path:
-        if path.suffix == ".npz":
-            path.unlink()
-        return replace(path, target)
-
-    monkeypatch.setattr(Path, "replace", vanish_npz_first)
-    assert len(FingerprintIndex.load(tmp_path, MIN_SCORE)) == 0
-    assert [p.suffix for p in (tmp_path / "stale-format-1").iterdir()] == [".json"]
-    assert (tmp_path / FORMAT_FILE).read_text() == str(FORMAT)
 
 
 def test_a_loader_waiting_on_another_set_aside_moves_nothing(

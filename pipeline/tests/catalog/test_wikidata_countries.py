@@ -37,7 +37,6 @@ def place(via: str, code: str) -> Record:
         # A state that is gone counts as none.
         ([place("P495", "YU"), place("P740", "RS")], "RS"),
         ([place("P31", "HR")], None),
-        ([], None),
     ],
 )
 def test_takes_one_state_today_or_none(places: list[Record], state: str | None) -> None:

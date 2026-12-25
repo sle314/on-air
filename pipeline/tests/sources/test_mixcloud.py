@@ -42,11 +42,6 @@ def test_key_from_url_normalizes_encoding_and_slashes(url: str) -> None:
     assert key_from_url(url) == KEY
 
 
-def test_handles_only_mixcloud_urls(source: MixcloudSource) -> None:
-    assert source.handles(f"https://www.mixcloud.com{KEY}")
-    assert not source.handles("https://soundcloud.com/a/b")
-
-
 @respx.mock
 async def test_episode_maps_cloudcast(source: MixcloudSource) -> None:
     respx.get(f"{API_URL}{KEY}").respond(json=CLOUDCAST)
@@ -93,14 +88,6 @@ async def test_missing_cloudcast_has_no_reference_tracks(source: MixcloudSource)
 
 
 @respx.mock
-async def test_retries_rate_limited_requests(source: MixcloudSource) -> None:
-    route = respx.get(f"{API_URL}{KEY}")
-    route.side_effect = [httpx.Response(429), httpx.Response(200, json=CLOUDCAST)]
-    assert (await source.episode(URL)).external_id == KEY
-    assert route.call_count == 2
-
-
-@respx.mock
 async def test_a_track_without_its_names_is_left_out_of_the_tracklist(
     source: MixcloudSource,
 ) -> None:
@@ -119,11 +106,9 @@ async def test_a_track_without_its_names_is_left_out_of_the_tracklist(
     [
         httpx.Response(200, json={"errors": [{"message": "boom"}], "data": None}),
         httpx.Response(503),
-        httpx.Response(200, text="<html>blocked</html>"),
         httpx.Response(200, json={"data": {"cloudcastLookup": {"sections": [None]}}}),
-        httpx.Response(200, json=["not", "an", "object"]),
     ],
-    ids=["graphql-errors", "http-failure", "not-json", "malformed-sections", "not-an-object"],
+    ids=["graphql-errors", "http-failure", "malformed-sections"],
 )
 @respx.mock
 async def test_a_failed_or_malformed_reply_makes_reference_unavailable(

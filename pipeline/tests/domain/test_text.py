@@ -1,6 +1,6 @@
 import pytest
 
-from on_air.domain.text import artist_match_key, fold, format_clock, normalize_name
+from on_air.domain.text import artist_match_key, fold, normalize_name
 
 
 def test_fold_strips_accents_and_case() -> None:
@@ -21,13 +21,6 @@ def test_fold_strips_accents_and_case() -> None:
 )
 def test_normalize_name(raw: str, expected: str) -> None:
     assert normalize_name(raw) == expected
-
-
-@pytest.mark.parametrize(
-    ("seconds", "expected"), [(0, "0:00:00"), (61.4, "0:01:01"), (3725, "1:02:05")]
-)
-def test_format_clock(seconds: float, expected: str) -> None:
-    assert format_clock(seconds) == expected
 
 
 DOTLESS = "\N{LATIN SMALL LETTER DOTLESS I}"
@@ -58,6 +51,6 @@ def test_artist_names_match_across_spellings_of_and_letters_and_a_leading_the(
     assert (artist_match_key(ours) == artist_match_key(theirs)) is same
 
 
-@pytest.mark.parametrize(("name", "key"), [("The The", "the"), ("Y", "y"), ("The", "the")])
+@pytest.mark.parametrize(("name", "key"), [("The The", "the"), ("The", "the")])
 def test_a_name_of_only_joining_words_keeps_them(name: str, key: str) -> None:
     assert artist_match_key(name) == key

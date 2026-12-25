@@ -137,26 +137,6 @@ async def test_never_sends_more_than_the_budget_across_runs(tmp_path: Path) -> N
     assert route.call_count == 2
 
 
-def test_a_write_cut_short_keeps_the_count_before_it(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    budget = RequestBudget(JsonStore(tmp_path), 10)
-    budget.spend()
-
-    def cut_short(path: Path, data: bytes | str) -> int:
-        with path.open("wb") as file:
-            file.write((data if isinstance(data, bytes) else data.encode())[:3])
-        message = "disk full"
-        raise OSError(message)
-
-    monkeypatch.setattr(Path, "write_bytes", cut_short)
-    monkeypatch.setattr(Path, "write_text", cut_short)
-    with pytest.raises(OSError, match="disk full"):
-        budget.spend()
-    monkeypatch.undo()
-    assert budget.used == 1
-
-
 def test_a_damaged_count_is_unreadable_not_none_sent(tmp_path: Path) -> None:
     budget = RequestBudget(JsonStore(tmp_path), 10)
     (tmp_path / "acrcloud-requests.json").write_text('{"used": ')

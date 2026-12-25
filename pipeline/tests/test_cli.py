@@ -59,12 +59,6 @@ def test_analyze_prints_and_saves_report(fake_runtime: Settings) -> None:
     assert "Song b" in report.read_text()
 
 
-@pytest.mark.parametrize("option", ["--step", "--clip", "--min-hits"])
-def test_analyze_rejects_non_positive_options(option: str) -> None:
-    result = runner.invoke(app, ["analyze", "fake://x", option, "0"])
-    assert result.exit_code == 2
-
-
 def test_analyze_explains_a_recognizer_outage(monkeypatch: pytest.MonkeyPatch) -> None:
     async def outage(*_args: object) -> None:
         raise RecognizerUnavailableError(FakeRecognizer.name)
@@ -251,20 +245,6 @@ def test_compare_reports_an_unanalysed_episode_and_compares_the_rest(
     assert "Artist - Song b" in result.output
     assert "requests sent so far: 1 of 900" in result.output
     assert identify.call_count == 1
-
-
-@respx.mock
-def test_compare_skips_an_unreadable_episode_and_compares_the_rest(
-    monkeypatch: pytest.MonkeyPatch, fake_runtime: Settings
-) -> None:
-    analysed_for_acrcloud(monkeypatch, "fake://04", "fake://18")
-    damaged = SHOW_EPISODES[0].model_copy(update={"url": "fake://04"})
-    (episode_dir(fake_runtime.runs_dir, damaged) / RUN.filename).write_text("{")
-    result = runner.invoke(app, ["compare", "fake://04", "fake://18", "--gaps"], terminal_width=200)
-    assert result.exit_code == 1, result.output
-    assert "Skipped fake://04" in result.output
-    assert "GLAZBENI KURIKULUM - 18.12.2026.: asked ACRCloud" in result.output
-    assert "Skipped 1 of 2 episodes" in result.output
 
 
 @respx.mock

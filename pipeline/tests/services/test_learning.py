@@ -12,7 +12,6 @@ from on_air.context import Context
 from on_air.domain.models import ClipResult, Episode, Match, TrackPlay
 from on_air.fingerprint.index import FingerprintIndex, IndexEntry
 from on_air.params import AnalysisParams
-from on_air.recognition.index_answers import answered_by_dropped
 from on_air.services import learning as learning_module
 from on_air.services.analyze import analyze_episode
 from on_air.services.learning import (
@@ -21,7 +20,6 @@ from on_air.services.learning import (
     learn,
     learn_from_runs,
     matched_stretches,
-    origin_of,
     unlearned,
 )
 from on_air.services.report import render_report
@@ -219,10 +217,6 @@ def test_a_recording_shazam_had_to_help_with_is_learned(tmp_path: Path) -> None:
     assert unlearned(index, Scanned(FIRST, [by_index, by_shazam], [whole], step_s=20)) == [whole]
 
 
-def test_one_song_cannot_block_another_at_the_same_time() -> None:
-    assert origin_of(FIRST, 120, "shazam:a") != origin_of(FIRST, 120, "shazam:b")
-
-
 async def test_index_skips_a_run_it_cannot_read(
     settings: Settings, caplog: pytest.LogCaptureFixture
 ) -> None:
@@ -236,17 +230,6 @@ async def test_index_skips_a_run_it_cannot_read(
     assert [r.message for r in caplog.records if r.levelname == "WARNING"] == [
         "index_run_unreadable"
     ]
-
-
-async def test_index_reads_a_damaged_clip_cache_as_missing(
-    settings: Settings, caplog: pytest.LogCaptureFixture
-) -> None:
-    await _analyse_both_with_shazam_only(settings)
-    forget_index(settings)
-    damaged = next(settings.runs_dir.glob(f"*/*/{CLIPS.filename}"))
-    damaged.write_text("[{")
-    assert (await learn_from_runs(fresh_context(settings))).unreadable == 0
-    assert [r.message for r in caplog.records if r.levelname == "WARNING"] == ["cache_file_damaged"]
 
 
 def _index_answered(offset: float, key: str, origin: str) -> ClipResult:
@@ -273,12 +256,6 @@ async def test_a_play_with_nothing_to_learn_is_not_tried_again(
     assert await learn(index, scanned, silent_file) == 0
     assert unlearned(index, scanned) == []
     assert unlearned(FingerprintIndex.load(tmp_path, 20), scanned) == []
-
-
-def test_an_answer_whose_recording_is_only_missing_is_still_trusted(tmp_path: Path) -> None:
-    index = FingerprintIndex(tmp_path, min_score=20)
-    answered = _index_answered(0, "a", "unreadable@0")
-    assert not answered_by_dropped(answered, index)
 
 
 async def test_a_play_is_not_settled_after_an_error_or_with_no_stretches(

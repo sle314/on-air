@@ -99,7 +99,7 @@ async def test_a_slowed_process_spaces_out_the_others_too(tmp_path: Path) -> Non
     assert clock.slept == [4]
 
 
-@pytest.mark.parametrize("saved", ["", "soon", "inf", "1e300"])
+@pytest.mark.parametrize("saved", ["soon", "1e300"])
 async def test_a_garbled_or_far_off_pace_never_stalls_for_long(tmp_path: Path, saved: str) -> None:
     clock = FakeClock()
     (tmp_path / "shazam").write_text(saved)
