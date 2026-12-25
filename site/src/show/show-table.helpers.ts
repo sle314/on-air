@@ -58,6 +58,7 @@ export function showTableView<Row, Sort extends string>(
     carried = {},
     narrow,
     ownFilters = false,
+    loaded = all.length,
   }: {
     raw: SearchParams;
     all: Row[];
@@ -69,6 +70,8 @@ export function showTableView<Row, Sort extends string>(
     narrow?: Narrow<Row>;
     /** Whether the page puts filters of its own in the panel. */
     ownFilters?: boolean;
+    /** How many rows loaded before a filter of the request's own kept `all`. */
+    loaded?: number;
   },
   tc: CountryText & Translate<"nothing">,
   t: Translate<"emptyDates" | "emptyLetter" | "noMatch">,
@@ -100,7 +103,7 @@ export function showTableView<Row, Sort extends string>(
   return {
     filtered: ownFilters || spec.dated === true || countries !== null,
     // Within a range, or with rows its filters left out, the controls stay to change them.
-    empty: narrow ? all.length === 0 : page.empty && !dated,
+    empty: narrow ? loaded === 0 : page.empty && !dated,
     range: spec.dated
       ? {
           from: state.from,

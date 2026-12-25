@@ -13,12 +13,11 @@ export async function isSignedIn(): Promise<boolean> {
  * every one, as no one else is offered the filter. Read per request: the lists are cached for
  * everyone, the marks are the visitor's. */
 export async function keptToWent<Row extends { id: number }>(
-  rows: Promise<Row[]>,
+  rows: Row[],
   carried: Carried,
 ): Promise<Row[]> {
   const signedIn = wentOnly(carried) ? await signedInVisitor() : null;
   if (!signedIn) return rows;
-  const [all, ids] = await Promise.all([rows, markedEventIds(signedIn.db, signedIn.person)]);
-  const went = new Set(ids);
-  return all.filter((concert) => went.has(concert.id));
+  const went = new Set(await markedEventIds(signedIn.db, signedIn.person));
+  return rows.filter((concert) => went.has(concert.id));
 }

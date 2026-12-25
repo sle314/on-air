@@ -2,7 +2,6 @@ import type { FormerText } from "@/countries/names";
 import { artistFavorite } from "@/favorites/favorites.helpers";
 import type { Translate } from "@/i18n/index";
 import type { ListRow } from "@/list/rows";
-import { PAGE_SIZES } from "@/list/table";
 import {
   keptConcerts,
   knownOnly,
@@ -70,8 +69,6 @@ export function liveIndexPageView({
   return {
     empty: bands.length === 0,
     emptyText: t("liveIndex.empty"),
-    // The first page, drawn ahead while the request's own page loads.
-    bandRows: bands.slice(0, PAGE_SIZES[0]).map((band) => bandRow(band, t)),
     concerts: {
       pickers:
         bands.length > 1

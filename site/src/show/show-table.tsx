@@ -40,6 +40,9 @@ interface Props<Row, Sort extends string> {
   narrow?: Narrow<Row>;
   /** The page's own filters, first in the panel with the table's dates and countries. */
   filters?: ReactNode;
+  /** Keeps the rows to a filter of the request's own, such as the visitor's marks, after the
+   * table knows it has rows at all, so keeping none reads as no match, not an empty table. */
+  keep?: (rows: Row[], carried: Carried) => Promise<Row[]>;
 }
 
 /** A sortable table of a show's rows, filtered by letter and paged, its state in the address. */
@@ -55,6 +58,7 @@ export async function ShowTable<Row, Sort extends string>({
   carry = [],
   narrow,
   filters,
+  keep,
 }: Props<Row, Sort>) {
   const [raw, t, tc] = await Promise.all([
     searchParams,
@@ -62,9 +66,21 @@ export async function ShowTable<Row, Sort extends string>({
     getTranslations("countries"),
   ]);
   const carried = carriedOf(raw, carry);
-  const all = await rows(tableRange(raw, spec), carried);
+  const loaded = await rows(tableRange(raw, spec), carried);
+  const all = keep ? await keep(loaded, carried) : loaded;
   const view = showTableView(
-    { raw, all, spec, sortLabels, base, toRow, carried, narrow, ownFilters: Boolean(filters) },
+    {
+      raw,
+      all,
+      loaded: loaded.length,
+      spec,
+      sortLabels,
+      base,
+      toRow,
+      carried,
+      narrow,
+      ownFilters: Boolean(filters),
+    },
     tc,
     t,
   );

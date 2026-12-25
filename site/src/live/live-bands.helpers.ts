@@ -6,7 +6,7 @@ import type { LiveSeries } from "@/live/queries";
 import { firstParam, LIVE_PATH, type SearchParams, withQuery } from "@/shared/urls";
 
 export type LiveBandsText = LiveText &
-  Translate<"table.perPage" | "liveIndex.bandPages" | "liveIndex.bandPagesAfter">;
+  Translate<"liveIndex.bandsPerPage" | "liveIndex.bandPages" | "liveIndex.bandPagesAfter">;
 
 /** One page of the bands, in the order given, with links to the others and to another page
  * size that keep the rest of the address, the concert table's state included. */
@@ -37,7 +37,7 @@ export function liveBandsView(bands: LiveSeries[], raw: SearchParams, t: LiveBan
     sizes:
       bands.length > PAGE_SIZES[0]
         ? {
-            label: t("table.perPage"),
+            label: t("liveIndex.bandsPerPage"),
             current: String(size),
             choices: PAGE_SIZES.map((choice) => ({
               value: String(choice),

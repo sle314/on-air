@@ -59,11 +59,16 @@ export default async function ArtistPage({ params, searchParams }: Props) {
         <Suspense fallback={<ShowTableLoading />}>
           <AddressScope>
             <ShowTable
-              filters={<ConcertPickers pickers={concerts.pickers} toggle={concerts.toggle} />}
-              searchParams={searchParams}
-              rows={(_range, carried) =>
-                keptToWent(concertList(concerts.id, concerts.tourOf(carried)), carried)
+              filters={
+                <ConcertPickers
+                  searchParams={searchParams}
+                  pickers={concerts.pickers}
+                  toggle={concerts.toggle}
+                />
               }
+              searchParams={searchParams}
+              rows={(_range, carried) => concertList(concerts.id, concerts.tourOf(carried))}
+              keep={keptToWent}
               carry={concerts.carry}
               spec={CONCERT_TABLE}
               sortLabels={concerts.sortLabels}

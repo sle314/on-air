@@ -79,10 +79,9 @@ export default async function BandSongPage({ params, searchParams }: Props) {
           <AddressScope>
             <ShowTable
               searchParams={searchParams}
-              filters={<ConcertPickers />}
-              rows={(_range, carried) =>
-                keptToWent(concertsPlaying(found.song.trackId, view.scope), carried)
-              }
+              filters={<ConcertPickers searchParams={searchParams} />}
+              rows={() => concertsPlaying(found.song.trackId, view.scope)}
+              keep={keptToWent}
               carry={view.carry}
               spec={CONCERT_TABLE}
               sortLabels={view.sortLabels}

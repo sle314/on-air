@@ -234,17 +234,23 @@ test("a signed-in visitor keeps Live and a band's concerts to those they went to
   context,
 }) => {
   const wentOnly = page.getByRole("link", { name: "Only concerts I went to" });
-  await page.goto("/live");
+  const concerts = page.locator("main").getByRole("link", { name: /^\w{3} \d{1,2}, \d{4}/ });
+  // Signed out, the filter is neither offered nor followed.
+  await page.goto("/live?went=1");
   await expect(
     page.getByRole("link", { name: "Only concerts with a known setlist" }),
   ).toBeVisible();
   await expect(wentOnly).toHaveCount(0);
+  await expect(concerts).toHaveCount(4);
 
   await signInAs(context);
+  await page.reload();
+  await expect(page.getByText("Nothing matches these filters.")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Concerts I didn't go to too" })).toBeVisible();
+  await expect(page.getByLabel("From", { exact: true })).toBeVisible();
   await openConcert(page);
   await clickAndSave(page, page.getByRole("button", { name: "I was there", exact: true }));
   await page.goto("/live");
-  const concerts = page.locator("main").getByRole("link", { name: /^\w{3} \d{1,2}, \d{4}/ });
   await expect(concerts).toHaveCount(4);
   await (await hydrated(wentOnly)).click();
   await expect(page).toHaveURL(/\/live\?went=1$/);

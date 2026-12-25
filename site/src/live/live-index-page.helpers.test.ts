@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { liveIndexPageView } from "@/live/live-index-page.helpers";
+import { bandRow, liveIndexPageView } from "@/live/live-index-page.helpers";
 import type { BandConcert, LiveSeries } from "@/live/queries";
 
 const t = (key: string, values?: Record<string, string | number>) =>
@@ -36,16 +36,16 @@ const concert: BandConcert = {
 
 describe("liveIndexPageView", () => {
   it("shows each band with its photo, linking its page", () => {
-    const view = liveIndexPageView({ bands: [band], t, tc });
-    expect(view.empty).toBe(false);
-    expect(view.bandRows[0]).toMatchObject({
+    expect(liveIndexPageView({ bands: [band], t, tc }).empty).toBe(false);
+    const row = bandRow(band, t);
+    expect(row).toMatchObject({
       href: "/artists/the-band",
       title: "The Band",
       image: "https://images.example/band.jpg",
       portrait: true,
       favorite: { kind: "artist", ref: "the-band", name: "The Band" },
     });
-    expect(view.bandRows[0]?.detail).toContain('units.concerts {"count":2}');
+    expect(row.detail).toContain('units.concerts {"count":2}');
   });
 
   it("titles each concert by its date and band, with the band's photo before its place and tour", () => {

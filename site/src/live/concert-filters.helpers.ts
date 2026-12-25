@@ -64,12 +64,3 @@ export function keptConcerts<Row extends ConcertSummary>(
       (!known || concert.songs > 0),
   );
 }
-
-/** A concert list's filter links: the page's own, then the went-to one when signed in. */
-export function concertPickersView(
-  toggle: ToggleChoice | null,
-  signedIn: boolean,
-  t: WentText,
-): ToggleChoice[] {
-  return [toggle, wentToggle(signedIn, t)].filter((choice) => choice !== null);
-}

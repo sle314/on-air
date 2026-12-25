@@ -1,19 +1,31 @@
 import { getTranslations } from "next-intl/server";
 import type { ToggleChoice } from "@/live/address.helpers";
 import { AddressPickers } from "@/live/address-picker";
-import { concertPickersView } from "@/live/concert-filters.helpers";
+import { concertPickersView } from "@/live/concert-pickers.helpers";
 import type { PickerChoice } from "@/live/use-address-picker";
+import { RefreshOnMarks } from "@/marks/refresh-on-marks";
 import { isSignedIn } from "@/marks/went";
+import type { SearchParams } from "@/shared/urls";
+
+const NO_FOCUS: readonly string[] = [];
 
 /** A concert list's pickers and filters, with one keeping to the concerts a signed-in visitor
  * went to. Rendered per request, inside the table, as only the visitor's session tells. */
 export async function ConcertPickers({
+  searchParams,
   pickers = [],
   toggle = null,
 }: {
+  searchParams: Promise<SearchParams>;
   pickers?: PickerChoice[];
   toggle?: ToggleChoice | null;
 }) {
-  const [t, signedIn] = await Promise.all([getTranslations(), isSignedIn()]);
-  return <AddressPickers pickers={pickers} toggles={concertPickersView(toggle, signedIn, t)} />;
+  const [raw, t, signedIn] = await Promise.all([searchParams, getTranslations(), isSignedIn()]);
+  const view = concertPickersView(toggle, signedIn, raw, t);
+  return (
+    <>
+      {view.followsMarks && <RefreshOnMarks focusIds={NO_FOCUS} />}
+      <AddressPickers pickers={pickers} toggles={view.toggles} />
+    </>
+  );
 }

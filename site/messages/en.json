@@ -639,6 +639,7 @@
     "bandLabel": "Band",
     "allBands": "Every band",
     "bandPages": "Pages of bands",
+    "bandsPerPage": "Bands per page",
     "bandPagesAfter": "Pages of bands, after the list",
     "empty": "No concerts are loaded yet."
   }

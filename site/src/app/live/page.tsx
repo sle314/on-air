@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
-import { DrillList } from "@/drill/drill-list";
 import { AddressScope } from "@/live/address-scope";
 import { ConcertPickers } from "@/live/concert-pickers";
-import { LiveBands } from "@/live/live-bands";
+import { LiveBands, LiveBandsAhead } from "@/live/live-bands";
 import { liveIndexPageView } from "@/live/live-index-page.helpers";
 import { CONCERT_TABLE } from "@/live/live-page.helpers";
 import { HIDDEN } from "@/live/live-seo";
@@ -43,7 +42,7 @@ export default async function LivePage({ searchParams }: Props) {
         <>
           <section>
             <SectionHeading>{t("liveIndex.bands")}</SectionHeading>
-            <Suspense fallback={<DrillList numbered={false} rows={view.bandRows} />}>
+            <Suspense fallback={<LiveBandsAhead bands={bands} />}>
               <LiveBands bands={bands} searchParams={searchParams} />
             </Suspense>
           </section>
@@ -52,11 +51,16 @@ export default async function LivePage({ searchParams }: Props) {
             <Suspense fallback={<ShowTableLoading />}>
               <AddressScope>
                 <ShowTable
-                  filters={<ConcertPickers pickers={concerts.pickers} toggle={concerts.toggle} />}
-                  searchParams={searchParams}
-                  rows={(_range, carried) =>
-                    keptToWent(everyConcert(concerts.bandOf(carried)), carried)
+                  filters={
+                    <ConcertPickers
+                      searchParams={searchParams}
+                      pickers={concerts.pickers}
+                      toggle={concerts.toggle}
+                    />
                   }
+                  searchParams={searchParams}
+                  rows={(_range, carried) => everyConcert(concerts.bandOf(carried))}
+                  keep={keptToWent}
                   carry={concerts.carry}
                   spec={CONCERT_TABLE}
                   sortLabels={concerts.sortLabels}
