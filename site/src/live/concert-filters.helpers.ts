@@ -1,4 +1,5 @@
 import type { Translate } from "@/i18n/index";
+import type { ToggleChoice } from "@/live/address.helpers";
 import type { ConcertSummary } from "@/live/queries";
 import type { DateRange } from "@/shared/date-range";
 import type { Carried } from "@/show/show-table.helpers";
@@ -8,6 +9,28 @@ export const SETLIST_PARAM = "setlist";
 export const KNOWN_SETLIST = "known";
 
 export type SetlistText = Translate<"live.knownOnly" | "live.everyConcert">;
+
+/** The address parameter keeping concerts to those the signed-in visitor went to. */
+export const WENT_PARAM = "went";
+const WENT = "1";
+
+export type WentText = Translate<"live.wentOnly" | "live.wentToo">;
+
+/** Whether the address asks for only the concerts the visitor went to. */
+export const wentOnly = (carried: Carried) => carried[WENT_PARAM] === WENT;
+
+/** A link turning the went-to filter on and off, for a signed-in visitor only. */
+export function wentToggle(signedIn: boolean, t: WentText): ToggleChoice | null {
+  return signedIn
+    ? {
+        offered: true,
+        param: WENT_PARAM,
+        value: WENT,
+        askText: t("live.wentOnly"),
+        clearText: t("live.wentToo"),
+      }
+    : null;
+}
 
 /** Whether the address keeps to concerts with a known setlist; any other value is ignored. */
 export const knownOnly = (carried: Carried) => carried[SETLIST_PARAM] === KNOWN_SETLIST;
@@ -40,4 +63,13 @@ export function keptConcerts<Row extends ConcertSummary>(
       (cityId === undefined || concert.cityId === cityId) &&
       (!known || concert.songs > 0),
   );
+}
+
+/** A concert list's filter links: the page's own, then the went-to one when signed in. */
+export function concertPickersView(
+  toggle: ToggleChoice | null,
+  signedIn: boolean,
+  t: WentText,
+): ToggleChoice[] {
+  return [toggle, wentToggle(signedIn, t)].filter((choice) => choice !== null);
 }

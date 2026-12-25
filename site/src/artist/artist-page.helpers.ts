@@ -11,6 +11,7 @@ import {
   SETLIST_PARAM,
   type SetlistText,
   setlistToggle,
+  WENT_PARAM,
 } from "@/live/concert-filters.helpers";
 import { concertTableView, type LiveText } from "@/live/live-page.helpers";
 import { type PlayedLiveText, playedLiveRows } from "@/live/played-live.helpers";
@@ -67,7 +68,7 @@ function concertFilters(
       (picker) => picker !== null,
     ),
     toggle: setlistToggle(band, t),
-    carry: [TOUR_PARAM, CITY_PARAM, SETLIST_PARAM],
+    carry: [TOUR_PARAM, CITY_PARAM, SETLIST_PARAM, WENT_PARAM],
     tourOf: (carried: Carried) => pickedTour(carried, tours),
     narrow: (rows: ConcertSummary[], range: DateRange, carried: Carried) =>
       keptConcerts(rows, range, { cityId: pickedCity(carried, cities), known: knownOnly(carried) }),

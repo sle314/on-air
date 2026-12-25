@@ -3,7 +3,7 @@ import { songFavorite } from "@/favorites/favorites.helpers";
 import { airDate } from "@/i18n/format";
 import type { Translate } from "@/i18n/index";
 import { joined } from "@/list/rows";
-import { keptConcerts } from "@/live/concert-filters.helpers";
+import { keptConcerts, WENT_PARAM } from "@/live/concert-filters.helpers";
 import { type Pages, pageSets } from "@/live/concert-page.helpers";
 import { concertRow, type LiveMessage } from "@/live/live-page.helpers";
 import { isOwnSong, linkedArtists, liveScope } from "@/live/live-songs-page.helpers";
@@ -68,6 +68,7 @@ export function bandSongPageView({
     favorite: songFavorite(song, t),
     // Every date, so the cached list is one per song; the table keeps to the range asked for.
     scope: liveScope(band.id, EVERY_DATE),
+    carry: [WENT_PARAM],
     narrow: (rows: ConcertSummary[], range: DateRange) => keptConcerts(rows, range),
     base: bandSongPath(band.artistSlug, song.slug),
     toRow: (concert: ConcertSummary) => concertRow(concert, band.artistSlug, t, tc),

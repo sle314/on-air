@@ -47,9 +47,9 @@ const rows = [
 const ANY: DateRange = { from: null, to: null };
 
 describe("artistPageView", () => {
-  it("keeps a band's concerts to the tour and town picked, carrying them and the setlist", () => {
+  it("keeps a band's concerts to the tour and town picked, carrying them, the setlist and the went filter", () => {
     const concerts = artistPageView({ hub, songs: [], tours, cities, t, tc }).concerts;
-    expect(concerts?.carry).toEqual(["tour", "city", "setlist"]);
+    expect(concerts?.carry).toEqual(["tour", "city", "setlist", "went"]);
     expect(concerts?.pickers.map((picker) => picker.param)).toEqual(["tour", "city"]);
     expect(concerts?.tourOf({ tour: "7" })).toBe(7);
     expect(concerts?.tourOf({ tour: "8" })).toBeUndefined();

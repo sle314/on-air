@@ -416,7 +416,10 @@ Besides a page for each show, episode, song and artist, the site has:
 - `/live`: every band whose concerts are loaded, with its photo, then every concert of them
   all in one paged table, newest or oldest first, kept to one band by a picker once there are
   several (`?band=`), to dates and countries, and to those with a known setlist
-  (`setlist=known`); each concert names its band and opens to its setlist.
+  (`setlist=known`); each concert names its band and opens to its setlist. A signed-in
+  visitor can keep it, a band's concerts and a band song's concerts to the ones they marked
+  (`went=1`): the lists stay cached for everyone, and only the table, already drawn per
+  request, reads the visitor's marks.
 - `/search?q=`: songs and artists by name, folded as described below, with the same country
   filter. While concerts are loaded it offers to search them instead (`in=live`): songs as
   each band played them, and bands by name.

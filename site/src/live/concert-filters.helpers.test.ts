@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { keptConcerts } from "@/live/concert-filters.helpers";
+import { concertPickersView, keptConcerts, setlistToggle } from "@/live/concert-filters.helpers";
 import type { ConcertSummary } from "@/live/queries";
 
 const concert = (id: number, date: string, cityId: number | null = 1): ConcertSummary => ({
@@ -40,6 +40,22 @@ describe("keptConcerts", () => {
     expect(ids(keptConcerts(concerts, ANY, { cityId: 1 }))).toEqual([2, 3]);
     expect(ids(keptConcerts(concerts, { from: "2025-04-12", to: null }, { cityId: 1 }))).toEqual([
       3,
+    ]);
+  });
+});
+
+describe("concertPickersView", () => {
+  const t = (key: string) => key;
+  const setlist = setlistToggle({ known: 1, concerts: 2 }, t);
+
+  it("offers the went-to filter after the page's own, to a signed-in visitor only", () => {
+    expect(concertPickersView(setlist, true, t).map((choice) => choice.param)).toEqual([
+      "setlist",
+      "went",
+    ]);
+    expect(concertPickersView(setlist, false, t)).toEqual([setlist]);
+    expect(concertPickersView(null, true, t)).toMatchObject([
+      { param: "went", value: "1", askText: "live.wentOnly", offered: true },
     ]);
   });
 });

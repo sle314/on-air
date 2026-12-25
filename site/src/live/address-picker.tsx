@@ -20,8 +20,8 @@ import {
 } from "@/live/use-address-picker";
 import { FilterPanel } from "@/shared/filter-panel";
 
-/** Each choice as a select with its name above it, then the toggle's link. */
-function PickerFields({ choices, pick, link }: AddressFields) {
+/** Each choice as a select with its name above it, then the toggles' links. */
+function PickerFields({ choices, pick, links }: AddressFields) {
   return (
     <>
       {choices.map((picker) => (
@@ -44,26 +44,26 @@ function PickerFields({ choices, pick, link }: AddressFields) {
           </PickerSelectBox>
         </PickerField>
       ))}
-      {link && (
-        <PickerToggleLink href={link.href} onClick={link.follow}>
+      {links.map((link) => (
+        <PickerToggleLink key={link.href} href={link.href} onClick={link.follow}>
           {link.text}
         </PickerToggleLink>
-      )}
+      ))}
     </>
   );
 }
 
-/** A page's choices, such as a tour and a town, and a filter a link turns on and off, kept in
+/** A page's choices, such as a tour and a town, and filters links turn on and off, kept in
  * address parameters, for a filter panel that holds more; marked pending while a choice loads,
  * so what follows the panel dims. */
 export function AddressPickers({
   pickers,
-  toggle = null,
+  toggles = [],
 }: {
   pickers: PickerChoice[];
-  toggle?: ToggleChoice | null;
+  toggles?: readonly ToggleChoice[];
 }) {
-  const fields = useAddressFilters(pickers, toggle);
+  const fields = useAddressFilters(pickers, toggles);
   return (
     <PickerGroup pending={fields.pending}>
       <PickerFields {...fields} />
@@ -75,14 +75,12 @@ export function AddressPickers({
  * marked busy while a choice loads. */
 export function AddressFilters({
   pickers,
-  toggle = null,
   children,
 }: {
   pickers: PickerChoice[];
-  toggle?: ToggleChoice | null;
   children?: ReactNode;
 }) {
-  const fields = useAddressFilters(pickers, toggle);
+  const fields = useAddressFilters(pickers);
   return (
     <PickerArea>
       {fields.hasControls && (

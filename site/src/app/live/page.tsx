@@ -2,11 +2,12 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { DrillList } from "@/drill/drill-list";
-import { AddressPickers } from "@/live/address-picker";
+import { ConcertPickers } from "@/live/concert-pickers";
 import { liveIndexPageView } from "@/live/live-index-page.helpers";
 import { CONCERT_TABLE } from "@/live/live-page.helpers";
 import { HIDDEN } from "@/live/live-seo";
 import { everyConcert, liveSeriesList } from "@/live/queries";
+import { keptToWent } from "@/marks/went";
 import { DetailPage } from "@/shared/detail-page";
 import { ListNote, ListPageHeader } from "@/shared/list-page";
 import { SectionHeading } from "@/shared/section-heading";
@@ -46,9 +47,11 @@ export default async function LivePage({ searchParams }: Props) {
             <SectionHeading>{t("liveIndex.concerts")}</SectionHeading>
             <Suspense fallback={<ShowTableLoading />}>
               <ShowTable
-                filters={<AddressPickers pickers={concerts.pickers} toggle={concerts.toggle} />}
+                filters={<ConcertPickers pickers={concerts.pickers} toggle={concerts.toggle} />}
                 searchParams={searchParams}
-                rows={(_range, carried) => everyConcert(concerts.bandOf(carried))}
+                rows={(_range, carried) =>
+                  keptToWent(everyConcert(concerts.bandOf(carried)), carried)
+                }
                 carry={concerts.carry}
                 spec={CONCERT_TABLE}
                 sortLabels={concerts.sortLabels}

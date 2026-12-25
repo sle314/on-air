@@ -40,7 +40,7 @@ export interface PickerChoice {
 }
 
 export interface AddressFields {
-  link: ReturnType<typeof toggleLink>;
+  links: NonNullable<ReturnType<typeof toggleLink>>[];
   pending: boolean;
   hasControls: boolean;
   choices: (PickerChoice & { id: string; shown: string })[];
@@ -48,18 +48,20 @@ export interface AddressFields {
 }
 
 /** Each picker with the choice it shows, which stays while the next page loads, as a
- * controlled select would otherwise undo it until the address changes; and the toggle's link. */
+ * controlled select would otherwise undo it until the address changes; and the toggles' links. */
 export function useAddressFilters(
   pickers: PickerChoice[],
-  toggle: ToggleChoice | null = null,
+  toggles: readonly ToggleChoice[] = [],
 ): AddressFields {
   const { query, loaded, pending, hrefOf, go } = useAddressQuery();
   const asked = new URLSearchParams(query);
-  const link = toggle ? toggleLink(toggle, asked, hrefOf, go) : null;
+  const links = toggles
+    .map((toggle) => toggleLink(toggle, asked, hrefOf, go))
+    .filter((link) => link !== null);
   return {
-    link,
+    links,
     pending,
-    hasControls: pickers.length > 0 || link !== null,
+    hasControls: pickers.length > 0 || links.length > 0,
     choices: pickers.map((picker) => ({
       ...picker,
       id: `pick-${picker.param}`,

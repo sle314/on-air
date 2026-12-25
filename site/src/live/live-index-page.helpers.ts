@@ -8,6 +8,7 @@ import {
   SETLIST_PARAM,
   type SetlistText,
   setlistToggle,
+  WENT_PARAM,
 } from "@/live/concert-filters.helpers";
 import { concertRow, type LiveText, liveFacts, spoken } from "@/live/live-page.helpers";
 import type { BandConcert, LiveSeries } from "@/live/queries";
@@ -79,7 +80,7 @@ export function liveIndexPageView({
           : [],
       toggle: setlistToggle(totals(bands), t),
       base: LIVE_PATH,
-      carry: [BAND_PARAM, SETLIST_PARAM],
+      carry: [BAND_PARAM, SETLIST_PARAM, WENT_PARAM],
       bandOf: (carried: Carried) => pickedBand(carried, bands),
       narrow: (rows: BandConcert[], range: DateRange, carried: Carried) =>
         keptConcerts(rows, range, { known: knownOnly(carried) }),

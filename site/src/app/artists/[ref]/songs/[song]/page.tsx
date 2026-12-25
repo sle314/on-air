@@ -6,9 +6,11 @@ import { artistsWithPage } from "@/artist/queries";
 import { FavoriteStar } from "@/favorites/favorite-star";
 import { bandSongPageView } from "@/live/band-song-page.helpers";
 import { SongBandLink, SongLine, SongPageLink, WriterLink } from "@/live/band-song-page.style";
+import { ConcertPickers } from "@/live/concert-pickers";
 import { CONCERT_TABLE } from "@/live/live-page.helpers";
 import { bandSongMetadata } from "@/live/live-seo";
 import { bandSong, concertsPlaying, liveSeriesOf } from "@/live/queries";
+import { keptToWent } from "@/marks/went";
 import { bandSongParams } from "@/routes/params";
 import { DetailHeader, DetailPage } from "@/shared/detail-page";
 import { SectionHeading } from "@/shared/section-heading";
@@ -75,7 +77,11 @@ export default async function BandSongPage({ params, searchParams }: Props) {
         <Suspense fallback={<ShowTableLoading />}>
           <ShowTable
             searchParams={searchParams}
-            rows={() => concertsPlaying(found.song.trackId, view.scope)}
+            filters={<ConcertPickers />}
+            rows={(_range, carried) =>
+              keptToWent(concertsPlaying(found.song.trackId, view.scope), carried)
+            }
+            carry={view.carry}
             spec={CONCERT_TABLE}
             sortLabels={view.sortLabels}
             base={view.base}

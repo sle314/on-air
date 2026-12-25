@@ -228,3 +228,31 @@ test("the privacy notice is a footer link away", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1, name: "Privacy" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Deleting it all" })).toBeVisible();
 });
+
+test("a signed-in visitor keeps Live and a band's concerts to those they went to", async ({
+  page,
+  context,
+}) => {
+  const wentOnly = page.getByRole("link", { name: "Only concerts I went to" });
+  await page.goto("/live");
+  await expect(
+    page.getByRole("link", { name: "Only concerts with a known setlist" }),
+  ).toBeVisible();
+  await expect(wentOnly).toHaveCount(0);
+
+  await signInAs(context);
+  await openConcert(page);
+  await clickAndSave(page, page.getByRole("button", { name: "I was there", exact: true }));
+  await page.goto("/live");
+  const concerts = page.locator("main").getByRole("link", { name: /^\w{3} \d{1,2}, \d{4}/ });
+  await expect(concerts).toHaveCount(4);
+  await (await hydrated(wentOnly)).click();
+  await expect(page).toHaveURL(/\/live\?went=1$/);
+  await expect(concerts).toHaveText(["Apr 12, 2025 · The Sample Band"]);
+
+  await page.goto(`${BAND}?went=1`);
+  await expect(concerts).toHaveText(["Apr 12, 2025"]);
+  await (await hydrated(page.getByRole("link", { name: "Concerts I didn't go to too" }))).click();
+  await expect(page).toHaveURL(new RegExp(`${BAND}$`));
+  await expect(concerts).toHaveCount(3);
+});

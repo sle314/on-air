@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { AddressFilters, AddressPicker } from "@/live/address-picker";
+import { AddressFilters, AddressPicker, AddressPickers } from "@/live/address-picker";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({}),
@@ -55,44 +55,42 @@ describe("AddressFilters", () => {
     );
   });
 
-  it("links the filter a link turns on, and off once the address has it", () => {
-    const toggle = {
-      param: "setlist",
-      value: "known",
-      askText: "Ask",
-      clearText: "Clear",
-      offered: true,
-    };
-    const off = renderToStaticMarkup(<AddressFilters pickers={[]} toggle={toggle} />);
+  it("leaves out the panel when there is nothing to pick", () => {
+    const html = renderToStaticMarkup(<AddressFilters pickers={[]}>{SHOWN}</AddressFilters>);
+    expect(html).not.toContain("<select");
+    expect(html).not.toContain("rounded-xl");
+    expect(html).toContain(SHOWN);
+  });
+});
+
+describe("AddressPickers", () => {
+  const toggle = {
+    param: "setlist",
+    value: "known",
+    askText: "Ask",
+    clearText: "Clear",
+    offered: true,
+  };
+
+  it("links each filter a link turns on, and off once the address has it", () => {
+    const off = renderToStaticMarkup(<AddressPickers pickers={[]} toggles={[toggle]} />);
     expect(off).toContain('href="/me?band=1&amp;setlist=known"');
     expect(off).toContain(">Ask</a>");
     const on = renderToStaticMarkup(
-      <AddressFilters pickers={[]} toggle={{ ...toggle, param: "band", value: "1" }} />,
+      <AddressPickers
+        pickers={[]}
+        toggles={[toggle, { ...toggle, param: "band", value: "1", clearText: "Every band" }]}
+      />,
     );
+    expect(on).toContain(">Ask</a>");
     expect(on).toContain('href="/me"');
-    expect(on).toContain(">Clear</a>");
+    expect(on).toContain(">Every band</a>");
   });
 
-  it("leaves out the picker line when there is nothing to pick", () => {
-    const html = renderToStaticMarkup(<AddressFilters pickers={[]}>{SHOWN}</AddressFilters>);
-    expect(html).not.toContain("<select");
-    expect(html).not.toContain('class="space-y-2"');
-    expect(html).toContain(SHOWN);
-    const idle = renderToStaticMarkup(
-      <AddressFilters
-        pickers={[]}
-        toggle={{
-          param: "setlist",
-          value: "known",
-          askText: "Ask",
-          clearText: "Clear",
-          offered: false,
-        }}
-      >
-        {SHOWN}
-      </AddressFilters>,
+  it("leaves out a filter that would keep every row or none", () => {
+    const html = renderToStaticMarkup(
+      <AddressPickers pickers={[]} toggles={[{ ...toggle, offered: false }]} />,
     );
-    expect(idle).not.toContain('class="space-y-2"');
-    expect(idle).not.toContain("Ask");
+    expect(html).not.toContain("Ask");
   });
 });
