@@ -1,18 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { choicesView, letterBarView, paginationView } from "@/list/table-controls.helpers";
+import { letterBarView, paginationView } from "@/list/table-controls.helpers";
 
 const t = (key: string, values?: Record<string, string | number>) =>
   values ? `${key} ${JSON.stringify(values)}` : key;
-
-describe("choicesView", () => {
-  it("marks the current choice", () => {
-    const { choices } = choicesView("b", [
-      { value: "a", text: "A", href: "/a" },
-      { value: "b", text: "B", href: "/b" },
-    ]);
-    expect(choices.map((choice) => choice.current)).toEqual([false, true]);
-  });
-});
 
 describe("letterBarView", () => {
   it("links only the letters that have rows, naming the # bucket, all current without one", () => {

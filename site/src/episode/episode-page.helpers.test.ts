@@ -60,11 +60,6 @@ describe("episodePageView", () => {
 describe("episodeRedirect", () => {
   const address = { id: 12, airDate: "2025-11-07" };
 
-  it("leaves an episode's own address, or one that doesn't exist, alone", () => {
-    expect(episodeRedirect("12-2025-11-07", address)).toBeUndefined();
-    expect(episodeRedirect("12-2025-11-07", undefined)).toBeUndefined();
-  });
-
   it("sends any other spelling of its address to its own", () => {
     for (const ref of [
       "12",

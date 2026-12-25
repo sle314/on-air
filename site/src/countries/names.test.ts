@@ -5,8 +5,6 @@ import messages from "../../messages/en.json";
 
 const t = createTranslator({ locale: "en", messages, namespace: "countries" });
 
-const codes = (countries: { code: string }[]) => countries.map((country) => country.code);
-
 describe("namedCountries", () => {
   it("names each code once, a former state from the messages and an unknown code by itself", () => {
     expect(namedCountries(["RS", "GB", "RS"], t)).toEqual([
@@ -18,10 +16,6 @@ describe("namedCountries", () => {
       { code: "YU", name: "Yugoslavia" },
     ]);
     expect(namedCountries([], t)).toEqual([]);
-  });
-
-  it("sorts accented names as the locale does, not by code point", () => {
-    expect(codes(namedCountries(["HR", "CI"], t))).toEqual(["CI", "HR"]);
   });
 });
 

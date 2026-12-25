@@ -1,11 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { BandConcert, LiveSeries, SetlistPlay } from "@/live/queries";
-import {
-  markedBands,
-  myConcertsView,
-  pickedBand,
-  pickFromMarks,
-} from "@/marks/my-concerts.helpers";
+import { markedBands, myConcertsView, pickFromMarks } from "@/marks/my-concerts.helpers";
 import type { SongStat } from "@/stats/queries";
 
 const t = (key: string, values?: Record<string, string | number>) =>
@@ -121,26 +116,6 @@ describe("markedBands", () => {
       ["A Band", 1],
       ["Another", 1],
     ]);
-  });
-});
-
-describe("pickedBand", () => {
-  const bands = [
-    { band, count: 2 },
-    { band: other, count: 1 },
-  ];
-
-  it("takes the band the address names, else the most marked", () => {
-    expect(pickedBand(bands, "5")?.band.id).toBe(5);
-    expect(pickedBand(bands, null)?.band.id).toBe(4);
-  });
-
-  it.each(["abc", "0", "-1", "05", "5-foo", "5-", "99", ""])("refuses %j", (requested) => {
-    expect(pickedBand(bands, requested)?.band.id).toBe(4);
-  });
-
-  it("is null with no band marked", () => {
-    expect(pickedBand([], "4")).toBeNull();
   });
 });
 

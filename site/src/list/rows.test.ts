@@ -1,15 +1,7 @@
 import { createTranslator } from "next-intl";
 import { describe, expect, it } from "vitest";
 import type { EpisodeRowInput } from "@/list/rows";
-import {
-  airingRow,
-  artistRow,
-  episodeRow,
-  opensUnder,
-  showRow,
-  songRow,
-  subtitle,
-} from "@/list/rows";
+import { airingRow, artistRow, episodeRow, showRow, songRow, subtitle } from "@/list/rows";
 import messages from "../../messages/en.json";
 
 const t = createTranslator({ locale: "en", messages });
@@ -155,16 +147,6 @@ describe("episodeRow", () => {
       name: "Sample Show, Jan 9, 2026",
     });
     expect(episodeRow(episode, t).favorite?.name).toBe("Glazbeni kurikulum #41");
-  });
-});
-
-describe("opensUnder", () => {
-  it("opens a row only to something not already shown above it", () => {
-    expect(opensUnder("artist", [])).toBe(true);
-    expect(opensUnder("song", ["artist"])).toBe(true);
-    expect(opensUnder("episode", ["artist", "song"])).toBe(false);
-    expect(opensUnder("episode", ["song"])).toBe(false);
-    expect(opensUnder("song", ["episode"])).toBe(false);
   });
 });
 

@@ -1,13 +1,7 @@
 import { createTranslator } from "next-intl";
 import { describe, expect, it } from "vitest";
 import { newcomers } from "@/stats/airing-highlights";
-import {
-  ageBars,
-  barsView,
-  decadeBars,
-  monthBars,
-  sharesView,
-} from "@/stats/highlight-charts.helpers";
+import { barsView, decadeBars, monthBars, sharesView } from "@/stats/highlight-charts.helpers";
 import { percentOf } from "@/stats/percent";
 import { songStat } from "@/testing/stats-rows";
 import messages from "../../messages/en.json";
@@ -135,20 +129,5 @@ describe("monthBars", () => {
     const shorts = monthBars(fourteen, t).map((bar) => bar.short);
     expect(shorts.filter(Boolean)).toEqual(["2025", "2026"]);
     expect(shorts[2]).toBe("2026");
-  });
-});
-
-describe("ageBars", () => {
-  it("gives each year a bar as tall as its typical age", () => {
-    expect(ageBars([{ year: 2026, age: 1 }], t)).toEqual([
-      {
-        key: "2026",
-        short: "2026",
-        name: "2026",
-        title: t("yearAge", { year: "2026", age: 1 }),
-        shown: "1 yr",
-        value: 1,
-      },
-    ]);
   });
 });

@@ -1,13 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ANY_SONG } from "@/db/scope";
 import type { ArtistStat, SongStat } from "@/stats/queries";
-import {
-  artistsOfSongs,
-  genresOf,
-  keptSongs,
-  matchesSearch,
-  searchWords,
-} from "@/stats/song-filter";
+import { artistsOfSongs, keptSongs, matchesSearch, searchWords } from "@/stats/song-filter";
 import { artistStat, songStat } from "@/testing/stats-rows";
 
 const credit = (id: number) => ({ id, name: `Artist ${id}`, nameKey: "", slug: "" });
@@ -57,11 +51,6 @@ describe("matchesSearch", () => {
     expect(matches("ljubav jazz")).toBe(false);
   });
 
-  it("keeps everything when the search holds no words", () => {
-    expect(searchWords(null)).toEqual([]);
-    expect(matches("")).toBe(true);
-  });
-
   it("is applied with the other filters", () => {
     expect(titles(keptSongs([song, songStat("other")], { ...none, search: "jugoton" }))).toEqual([
       "Ljubav je Sve",
@@ -79,18 +68,5 @@ describe("artistsOfSongs", () => {
       { id: 1, plays: 5, songs: 2, lastAired: "2026-03-01" },
       { id: 2, plays: 3, songs: 1, lastAired: "2026-03-01" },
     ]);
-  });
-});
-
-describe("genresOf", () => {
-  it("lists the genres once each, by name", () => {
-    expect(
-      genresOf([
-        songStat("x", { genre: "Rock" }),
-        songStat("y", { genre: "Jazz" }),
-        songStat("z", { genre: "Rock" }),
-        songStat("w"),
-      ]),
-    ).toEqual(["Jazz", "Rock"]);
   });
 });

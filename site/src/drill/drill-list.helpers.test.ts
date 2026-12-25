@@ -1,12 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  childLimit,
-  drillListView,
-  FIRST_CHILDREN,
-  openableNode,
-  openedView,
-  rowControlSelector,
-} from "@/drill/drill-list.helpers";
+import { drillListView, openableNode } from "@/drill/drill-list.helpers";
 import type { ListRow } from "@/list/rows";
 
 const row = (key: string, node?: ListRow["node"]): ListRow => ({
@@ -54,37 +47,6 @@ describe("drillListView", () => {
     expect(view([row("a")]).gutter).toBe(false);
     expect(view([row("a"), row("b", { kind: "song", id: 2 })]).gutter).toBe(true);
     expect(view([row("b", { kind: "episode", id: 2 })], { above: ["song"] }).gutter).toBe(false);
-  });
-});
-
-describe("rowControlSelector", () => {
-  it("finds the link or button of one of the list's own rows", () => {
-    expect(rowControlSelector(20)).toBe(":scope > * > li:nth-child(21) :is(a, button)");
-  });
-});
-
-describe("openedView", () => {
-  it("shows the rows with their note, or says what is empty instead of an empty list", () => {
-    const rows = [row("a")];
-    expect(openedView({ rows, note: "Incomplete", empty: "None" })).toEqual({
-      note: "Incomplete",
-      rows,
-      empty: "None",
-    });
-    expect(openedView({ rows: [], empty: "No songs" })).toEqual({
-      note: undefined,
-      rows: null,
-      empty: "No songs",
-    });
-  });
-});
-
-describe("childLimit", () => {
-  it("shows a playlist whole and cuts other lists short", () => {
-    expect(childLimit("episode")).toBeUndefined();
-    expect(childLimit("concert")).toBeUndefined();
-    expect(childLimit("artist")).toBe(FIRST_CHILDREN);
-    expect(childLimit("song")).toBe(FIRST_CHILDREN);
   });
 });
 

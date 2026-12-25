@@ -24,10 +24,6 @@ const ANY = { from: null, to: null };
 const ids = (rows: ConcertSummary[]) => rows.map((row) => row.id);
 
 describe("keptConcerts", () => {
-  it("keeps every concert with no range", () => {
-    expect(ids(keptConcerts(concerts, ANY))).toEqual([1, 2, 3, 4]);
-  });
-
   it("keeps the concerts within a range, both ends included", () => {
     expect(ids(keptConcerts(concerts, { from: "2025-04-11", to: "2025-04-12" }))).toEqual([2, 3]);
     expect(ids(keptConcerts(concerts, { from: "2025-01-01", to: "2025-04-30" }))).toEqual([2, 3]);

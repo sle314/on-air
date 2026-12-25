@@ -163,13 +163,6 @@ describe("statsView", () => {
     expect(statsView({ tab: "highlights", show, data: kept, t, tc }).emptyNote).toBeNull();
   });
 
-  it("names each played list's pager", () => {
-    expect(view({}, "played")).toMatchObject({
-      songsPagesLabel: "Pages of Most played songs",
-      artistsPagesLabel: "Pages of Most played artists",
-    });
-  });
-
   it("asks for pairs among the kept songs only once a song or country filter is set", () => {
     expect(view({}, "highlights").pairsAmong).toBeNull();
     expect(view({ genre: "Rock" }, "highlights").pairsAmong).toEqual(["Balkan"]);

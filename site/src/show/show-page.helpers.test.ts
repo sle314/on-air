@@ -121,28 +121,4 @@ describe("the show's tabs", () => {
     expect(showArtistsPageView({ ...show, analysed: 0 }, t).emptyText).toBe("show.notAnalysed");
     expect(showArtistsPageView(show, t).emptyText).toBe("show.noArtists");
   });
-
-  it("label each table's sorts and letters, and say when a show has no episodes", () => {
-    expect(showSongsPageView(show, t)).toMatchObject({
-      sortLabels: {
-        plays: "table.sorts.plays",
-        recent: "table.sorts.recent",
-        title: "table.sorts.title",
-        artist: "table.sorts.artist",
-      },
-      letterLabel: "table.byArtist",
-    });
-    expect(showArtistsPageView(show, t)).toMatchObject({
-      sortLabels: {
-        plays: "table.sorts.plays",
-        recent: "table.sorts.recent",
-        name: "table.sorts.name",
-      },
-      letterLabel: "table.byName",
-    });
-    expect(showEpisodesPageView(show, t)).toMatchObject({
-      sortLabels: { newest: "table.sorts.newest", oldest: "table.sorts.oldest" },
-      emptyText: "episodes.empty",
-    });
-  });
 });

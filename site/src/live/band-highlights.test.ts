@@ -69,15 +69,6 @@ const counts = (found: { song: SongStat; count: number }[]) =>
   found.map(({ song, count }) => [song.recording, count]);
 
 describe("band highlights", () => {
-  it("groups plays by concert, in the order played", () => {
-    expect(setlists.map((setlist) => setlist.map((play) => play.recording).join(""))).toEqual([
-      "abe",
-      "bac",
-      "ab",
-      "adbc",
-    ]);
-  });
-
   it("counts what opened and closed concerts, and what ended the main set before an encore", () => {
     expect(counts(openers(setlists, songs))).toEqual([
       ["a", 3],

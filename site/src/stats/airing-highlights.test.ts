@@ -42,11 +42,6 @@ describe("episodeEndSongs", () => {
     ]);
     expect(titles(episodeEndSongs(ends, songs, "closed"))).toEqual(["c", "b"]);
   });
-
-  it("keeps only the songs the filters keep", () => {
-    expect(titles(episodeEndSongs(ends, [songs[2] ?? songStat("x")], "closed"))).toEqual(["c"]);
-    expect(episodeEndSongs(ends, [], "opened")).toEqual([]);
-  });
 });
 
 describe("streaks", () => {

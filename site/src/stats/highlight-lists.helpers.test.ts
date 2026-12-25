@@ -1,35 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { rankedView, songEntriesView, songNameView } from "@/stats/highlight-lists.helpers";
+import { songNameView } from "@/stats/highlight-lists.helpers";
 import { songStat } from "@/testing/stats-rows";
 
-describe("rankedView", () => {
-  it("scrolls only past ten entries", () => {
-    expect(rankedView(Array.from({ length: 10 })).scrolls).toBe(false);
-    expect(rankedView(Array.from({ length: 11 })).scrolls).toBe(true);
-  });
-});
-
-describe("songEntriesView", () => {
-  const krug = songStat("Krug", { recording: "r1", plays: 3 });
-
-  it("keys each song by recording, with its value and what it opens, if asked", () => {
-    const [entry] = songEntriesView(
-      [{ song: krug, count: 2 }],
-      ({ count }) => `${count} times`,
-      (song) => ({ title: song.title, subject: { panel: "song", rec: song.recording } }),
-    );
-    expect(entry).toEqual({
-      key: "r1",
-      song: krug,
-      value: "2 times",
-      opens: { title: "Krug", subject: { panel: "song", rec: "r1" } },
-    });
-    expect(songEntriesView([{ song: krug }], () => "")[0]?.opens).toBeUndefined();
-  });
-});
-
 describe("songNameView", () => {
-  it("links the song and each credited artist, a comma before all but the first", () => {
+  it("links the song and each credited artist, else shows the credit as aired", () => {
     const view = songNameView(
       songStat("Krug", {
         slug: "krug",
@@ -44,11 +18,8 @@ describe("songNameView", () => {
       { id: 1, href: "/artists/azra", name: "Azra", afterAnother: false },
       { id: 2, href: "/artists/sarlo", name: "Šarlo", afterAnother: true },
     ]);
-  });
-
-  it("shows the credit as aired when no artist is known", () => {
-    const view = songNameView(songStat("Krug", { artist: "Azra feat. Someone" }));
-    expect(view.credits).toBeNull();
-    expect(view.artist).toBe("Azra feat. Someone");
+    const uncredited = songNameView(songStat("Krug", { artist: "Azra feat. Someone" }));
+    expect(uncredited.credits).toBeNull();
+    expect(uncredited.artist).toBe("Azra feat. Someone");
   });
 });

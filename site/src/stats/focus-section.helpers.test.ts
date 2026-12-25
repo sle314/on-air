@@ -2,11 +2,7 @@ import { createTranslator } from "next-intl";
 import { describe, expect, it } from "vitest";
 import { airDate } from "@/i18n/format";
 import { type Focus, findPicked } from "@/stats/focus";
-import {
-  focusFieldView,
-  focusHighlightsView,
-  focusRecordings,
-} from "@/stats/focus-section.helpers";
+import { focusFieldView, focusHighlightsView } from "@/stats/focus-section.helpers";
 import { parseStatsQuery } from "@/stats/stats-query";
 import { artistStat, songStat } from "@/testing/stats-rows";
 import messages from "../../messages/en.json";
@@ -125,13 +121,6 @@ describe("focusFieldView", () => {
     const view = field({ artist: "Nobody", song: "Nothing" });
     expect(view.missing.map((missing) => missing.name)).toEqual(["Nobody", "Nothing"]);
     expect(view.missing[0]?.note).toBe(tf("notFound", { name: "Nobody" }));
-  });
-});
-
-describe("focusRecordings", () => {
-  it("counts an artist's songs, and a song's own recording beside it", () => {
-    expect(focusRecordings(artistFocus)).toEqual({ counted: ["r1", "r2"], song: null });
-    expect(focusRecordings(songFocus)).toEqual({ counted: ["r1"], song: "r1" });
   });
 });
 

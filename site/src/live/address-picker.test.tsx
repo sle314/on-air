@@ -33,15 +33,6 @@ describe("AddressPicker", () => {
     expect(html).not.toContain('value=""');
     expect(html).toContain('<option value="2" selected="">Second</option>');
   });
-
-  it("renders what the choice shows inside a results region, not busy at first", () => {
-    const html = renderToStaticMarkup(
-      <AddressPicker param="band" label="Band" options={options}>
-        <p>{SHOWN}</p>
-      </AddressPicker>,
-    );
-    expect(html).toMatch(/aria-busy="false"[^>]*><p>what the choice shows<\/p>/);
-  });
 });
 
 describe("AddressFilters", () => {

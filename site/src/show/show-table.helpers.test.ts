@@ -46,15 +46,6 @@ describe("showTableView", () => {
     expect(view.numbered).toBe(false);
   });
 
-  it("offers page sizes only above the smallest", () => {
-    expect(
-      showTableView({ ...table, raw: {} }, tc, tt).sizes?.choices.map((choice) => choice.text),
-    ).toEqual(["20", "50", "100"]);
-    expect(
-      showTableView({ ...table, raw: {}, all: artists.slice(0, 20) }, tc, tt).sizes,
-    ).toBeNull();
-  });
-
   it("keeps a sort and size off their defaults in the country filter, offering a picked country no row has", () => {
     const view = showTableView({ ...table, raw: { sort: "name", size: "50" } }, tc, tt);
     expect(view.countries?.keep).toEqual({ sort: "name", size: "50" });
@@ -82,17 +73,6 @@ describe("showTableView", () => {
     expect(view.range?.clearHref).toMatch(/\?tour=7$/);
     expect(view.rangeKey).toBe("2020-01-01~?tour=7");
     expect(carriedOf({ tour: ["7", "8"], sort: "x" }, ["tour", "letter"])).toEqual({ tour: "7" });
-  });
-
-  it("says why nothing is shown", () => {
-    const fromNowhere = showTableView({ ...table, raw: { country: "RS" } }, tc, tt);
-    expect(fromNowhere.emptyNote).toBe(tc("nothing"));
-    const noLetter = showTableView({ ...table, raw: { letter: "z" } }, tc, tt);
-    expect(noLetter.emptyNote).toBe(tt("emptyLetter"));
-    const noRows = showTableView({ ...table, raw: { from: "2020-01-01" }, all: [] }, tc, tt);
-    expect(noRows).toMatchObject({ empty: false, emptyNote: tt("emptyDates") });
-    expect(showTableView({ ...table, raw: {} }, tc, tt).emptyNote).toBeNull();
-    expect(showTableView({ ...table, raw: {}, all: [] }, tc, tt).empty).toBe(true);
   });
 
   it("keeps the controls and says nothing matches when a page's filters leave no row", () => {

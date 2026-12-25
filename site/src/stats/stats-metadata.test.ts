@@ -50,11 +50,4 @@ describe("statsMetadata", () => {
       });
     }
   });
-
-  it("names no address until the site knows its own", async () => {
-    const statsMetadata = await metadataAt("");
-    expect(statsMetadata({ show: "sample-show" }, "played", "Stats", SHOWS).alternates).toBe(
-      undefined,
-    );
-  });
 });

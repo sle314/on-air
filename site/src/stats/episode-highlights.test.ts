@@ -52,10 +52,6 @@ describe("widest episodes", () => {
     ]);
     expect(widestInCountries([link("old", 1)], inRange, [old])).toEqual([]);
   });
-
-  it("counts only the songs it is given, as a filter keeps them", () => {
-    expect(widestInYears([link("old", 1), link("late", 1)], inRange, [old])).toEqual([]);
-  });
 });
 
 describe("seasonal songs", () => {

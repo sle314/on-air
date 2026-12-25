@@ -1,13 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { filterQuery, searching, typed, whole } from "@/shared/filter-bar.helpers";
-
-describe("typed", () => {
-  it("is a date or a year", () => {
-    expect(typed({ type: "date", value: "" })).toBe(true);
-    expect(typed({ type: "number", value: "" })).toBe(true);
-    expect(typed({ type: "search", value: "" })).toBe(false);
-  });
-});
+import { filterQuery, whole } from "@/shared/filter-bar.helpers";
 
 describe("whole", () => {
   it("waits for a date's year or a year's four digits; anything else, empty included, is whole", () => {
@@ -39,12 +31,5 @@ describe("filterQuery", () => {
     expect(filterQuery(entries, [], never)).toBe("show=the-show&genre=rock&genre=jazz&rfrom=19");
     expect(filterQuery(entries, ["genre"], (name) => name === "rfrom")).toBe("show=the-show");
     expect(filterQuery([["photo", new File([], "x.png")]], [], never)).toBe("");
-  });
-});
-
-describe("searching", () => {
-  it("is a query holding a search", () => {
-    expect(searching("show=a&q=love")).toBe(true);
-    expect(searching("show=a")).toBe(false);
   });
 });

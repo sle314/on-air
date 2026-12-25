@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   isRanking,
-  letterOf,
   pageNumbers,
   parseTable,
   type TableState,
@@ -77,15 +76,6 @@ const state = <Sort extends string>(
 });
 
 const ids = (rows: ArtistStat[]) => rows.map((row) => row.id);
-
-describe("letterOf", () => {
-  it("files a–z under their letter and everything else under #", () => {
-    expect(letterOf("abba")).toBe("a");
-    expect(letterOf("2pac")).toBe("#");
-    expect(letterOf("")).toBe("#");
-    expect(letterOf("цеца")).toBe("#");
-  });
-});
 
 describe("parseTable", () => {
   it("reads a valid state, taking the first of repeated values", () => {

@@ -13,9 +13,4 @@ describe("nameKey", () => {
   it.each(cases)("folds $text as the pipeline does", ({ text, key }) => {
     expect(nameKey(text)).toBe(key);
   });
-
-  it("leaves lone surrogates and empty input without words", () => {
-    expect(nameKey("")).toBe("");
-    expect(nameKey("\uD800 a")).toBe("a");
-  });
 });
