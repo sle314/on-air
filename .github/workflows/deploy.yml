@@ -3,6 +3,9 @@ name: deploy
 on:
   push:
     branches: [main]
+    # Notes change nothing that is checked or deployed. A push of only these runs nothing; an
+    # earlier push's run still deploys, as notes never count as changing the site.
+    paths-ignore: ["docs/**", "**/*.md"]
   workflow_dispatch:
 
 permissions:

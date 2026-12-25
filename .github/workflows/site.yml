@@ -2,7 +2,7 @@ name: site
 
 on:
   pull_request:
-    paths: ["site/**", "pipeline/**", ".github/workflows/site.yml", ".github/workflows/deploy.yml"]
+    paths: ["site/**", "pipeline/**", ".github/workflows/site.yml", ".github/workflows/deploy.yml", ".github/actions/setup-site/**"]
   workflow_call:
   # Weekly too, so a dependency or runner change that breaks the checks shows up in quiet weeks.
   schedule:
@@ -34,24 +34,7 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           persist-credentials: false
-      # The site's sample data is loaded through the pipeline's own `load`.
-      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7
-        with:
-          enable-cache: true
-          version-file: pipeline/pyproject.toml
-      - run: uv sync --locked
-        working-directory: pipeline
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-        with:
-          package_json_file: site/package.json
-          # Brings its own Node, so pnpm 12 never runs on the runner's older default.
-          standalone: true
-      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
-        with:
-          node-version-file: .node-version
-          cache: pnpm
-          cache-dependency-path: site/pnpm-lock.yaml
-      - run: pnpm install --frozen-lockfile
+      - uses: ./.github/actions/setup-site
       - run: pnpm db:check
       - name: Fold tables match the pipeline
         run: |
@@ -60,6 +43,26 @@ jobs:
       - run: pnpm exec biome ci
       - run: pnpm typecheck
       - run: pnpm test
+  # Apart from the checks above, so the browser tests, the longest part, start at once.
+  e2e:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: audio_scraper
+          POSTGRES_PASSWORD: audio_scraper
+          POSTGRES_DB: audio_scraper
+        ports: ["5440:5432"]
+        options: >-
+          --health-cmd "pg_isready -U audio_scraper"
+          --health-interval 2s
+          --health-retries 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-site
       - name: Sign-in for the browser tests' build, with test keys
         run: grep -v '^#' e2e/sign-in.env >> "$GITHUB_ENV"
       - run: pnpm db:fixtures

@@ -573,7 +573,8 @@ connects, neither of which survives the pooled address.
    Semgrep) and deploys it once they pass, if the push changes what the site is built from
    (`site/`, `.node-version` or the migrations; `scripts/deploy-is-current.sh`). A push of
    docs or pipeline code alone leaves the live site as it is, since every deployment starts
-   Vercel's page cache empty and refilling it is billed. Vercel's own Git deploys are off
+   Vercel's page cache empty and refilling it is billed; a push of only `docs/` and Markdown
+   files doesn't run the workflow at all. Vercel's own Git deploys are off
    (`site/vercel.json`). If the newest commit changing the site fails its checks, nothing
    deploys until a later push changing the site passes: an older commit that passed doesn't
    go live in its place. In GitHub, add an environment

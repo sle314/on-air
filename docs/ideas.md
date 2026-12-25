@@ -30,7 +30,7 @@ moves to a plan in `docs/tasks/` and is crossed off here.
   efficiency, altitude), then pick what is worth changing; merging what only looks alike
   adds indirection, so each merge should name a concept.
 
-## Shorter GitHub Actions runs — 2026-12-25
+## Shorter GitHub Actions runs — 2026-12-25 (partly done 2026-12-26: notes-only pushes skip the run; e2e runs in its own job. Still open: caching Playwright's browser, more workers)
 
 A push to main takes about 4 to 4.5 minutes to deploy: the checks run in parallel and
 `site / check` is the long one (about 2:50), then `newest`, `migrate` and `deploy` (the Vercel
