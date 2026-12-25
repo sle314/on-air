@@ -3,6 +3,12 @@
 Work I'd like to do some day, not yet planned. Newest at the top. When one is picked up, it
 moves to a plan in `docs/tasks/` and is crossed off here.
 
+## Your concerts by year — 2026-12-25
+
+- On Mine, the concerts you went to grouped by year, newest year first, with how many each
+  year had: a look back at your concert-going over time, beside the stats it already shows.
+  Mine is personal and noindex, so this stays off the public pages.
+
 ## Check how reusable the components are, and how DRY the code is — 2026-12-25
 
 - A pass over the whole site (and the pipeline) for components and logic written twice
