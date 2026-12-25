@@ -48,11 +48,11 @@ describe("liveIndexPageView", () => {
     expect(view.bandRows[0]?.detail).toContain('units.concerts {"count":2}');
   });
 
-  it("gives each concert its band's photo and link before its place and tour", () => {
+  it("titles each concert by its date and band, with the band's photo before its place and tour", () => {
     const row = liveIndexPageView({ bands: [band], t, tc }).concerts.toRow(concert);
     expect(row).toMatchObject({
       href: "/artists/the-band/live/9-2025-04-12-town",
-      artists: [{ href: "/artists/the-band", name: "The Band" }],
+      title: 'live.bandConcert {"date":"Apr 12, 2025","band":"The Band"}',
       detail: "Hall, Town · Big Tour",
       image: "https://images.example/band.jpg",
       portrait: true,

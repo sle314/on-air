@@ -535,6 +535,7 @@
     "playedOn": "played on {date}",
     "playedFrom": "played from {first} to {last}",
     "empty": "No concerts loaded yet.",
+    "bandConcert": "{date} · {band}",
     "setlistUnknown": "Setlist unknown",
     "knownOnly": "Only concerts with a known setlist",
     "everyConcert": "Concerts without a known setlist too",

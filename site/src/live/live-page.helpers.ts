@@ -12,6 +12,7 @@ export type LiveMessage =
   | "live.playedFrom"
   | "live.empty"
   | "live.setlistUnknown"
+  | "live.bandConcert"
   | "units.concerts"
   | "units.songs"
   | "table.sorts.newest"

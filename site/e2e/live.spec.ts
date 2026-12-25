@@ -151,8 +151,8 @@ test("every concert keeps to those with a known setlist, with the band picked", 
   await expect(concerts.getByRole("link", { name: "Apr 12, 2025" })).toBeVisible();
   await page.getByLabel("Band", { exact: true }).selectOption({ label: "Every band" });
   await expect(page).toHaveURL(/\?setlist=known$/);
-  await expect(concerts.getByRole("link", { name: "Nick Cave & The Bad Seeds" })).toHaveCount(1);
-  await expect(concerts.getByRole("link", { name: "The Sample Band" })).toHaveCount(2);
+  await expect(concerts.getByRole("link", { name: /· Nick Cave & The Bad Seeds$/ })).toHaveCount(1);
+  await expect(concerts.getByRole("link", { name: /· The Sample Band$/ })).toHaveCount(2);
 });
 
 test("every concert keeps to the dates asked for", async ({ page }) => {
