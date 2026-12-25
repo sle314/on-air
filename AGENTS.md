@@ -72,6 +72,8 @@ most training data: read `site/node_modules/next/dist/docs/` before using a Next
   per behaviour, a flow over many tiny tests, no unlikely edge cases or trivial code. A suite
   that tests everything grows slow and unmaintainable; merge or drop tests that only repeat
   others.
+- **Test rows come from shared builders** in `site/src/testing/` (`songStat`, `liveSeries`,
+  `concertSummary`, …): the test names only the fields it checks, so a new column is one edit.
 
 ## Outside services
 
