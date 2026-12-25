@@ -1,11 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { bandHighlightsView } from "@/live/band-highlights.helpers";
-import {
-  BandCards,
-  BandHighlightsBox,
-  EntryDetail,
-  EntryLink,
-} from "@/live/band-highlights-section.style";
+import { BandCards, BandHighlightsBox } from "@/live/band-highlights-section.style";
+import { BandListCard } from "@/live/band-list-card";
 import { liveScope } from "@/live/live-songs-page.helpers";
 import { bandSetlists, concertList, type LiveSeries, type Tour } from "@/live/queries";
 import { EVERY_DATE, tourInAddress } from "@/live/tours.helpers";
@@ -15,7 +11,6 @@ import { ListNote } from "@/shared/list-page";
 import type { SearchParams } from "@/shared/urls";
 import { Bars, Shares } from "@/stats/highlight-charts";
 import { Card, Glance } from "@/stats/highlight-layout";
-import { Entry, Ranked } from "@/stats/highlight-lists";
 import { songStats } from "@/stats/queries";
 
 /** A band's live highlights, over every concert or the tour the address picks. */
@@ -69,26 +64,7 @@ export async function BandHighlights({
           />
         </Card>
         {view.lists.map((list) => (
-          <Card key={list.key} title={list.title} note={list.note}>
-            <Ranked>
-              {list.entries.map((entry) => (
-                <Entry
-                  key={entry.key}
-                  name={
-                    <>
-                      {entry.href ? (
-                        <EntryLink href={entry.href}>{entry.name}</EntryLink>
-                      ) : (
-                        entry.name
-                      )}
-                      {entry.detail && <EntryDetail>{entry.detail}</EntryDetail>}
-                    </>
-                  }
-                  value={entry.value}
-                />
-              ))}
-            </Ranked>
-          </Card>
+          <BandListCard key={list.key} list={list} />
         ))}
       </BandCards>
     </BandHighlightsBox>

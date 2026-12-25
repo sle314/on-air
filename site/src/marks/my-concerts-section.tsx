@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { DrillList } from "@/drill/drill-list";
 import { AddressPicker } from "@/live/address-picker";
+import { BandListCard } from "@/live/band-list-card";
 import { DeleteAccount } from "@/marks/delete-account";
 import { myConcerts } from "@/marks/my-concerts";
 import {
@@ -19,8 +20,7 @@ import { SignInPrompt } from "@/marks/sign-in-prompt";
 import { ListNote } from "@/shared/list-page";
 import { SectionHeading } from "@/shared/section-heading";
 import type { SearchParams } from "@/shared/urls";
-import { Card, Glance } from "@/stats/highlight-layout";
-import { Entry, Ranked } from "@/stats/highlight-lists";
+import { Glance } from "@/stats/highlight-layout";
 
 /** The signed-in visitor's concerts of one band and what they heard there; read per visitor,
  * never cached. */
@@ -71,19 +71,7 @@ function MarkedBandPart({ band }: { band: MarkedBandView }) {
       ) : (
         <MyCards>
           {band.lists.map((list) => (
-            <Card key={list.key} title={list.title} note={list.note}>
-              <Ranked>
-                {list.entries.map((entry) => (
-                  <Entry
-                    key={entry.key}
-                    name={
-                      entry.href ? <NameLink href={entry.href}>{entry.name}</NameLink> : entry.name
-                    }
-                    value={entry.value}
-                  />
-                ))}
-              </Ranked>
-            </Card>
+            <BandListCard key={list.key} list={list} />
           ))}
         </MyCards>
       )}
