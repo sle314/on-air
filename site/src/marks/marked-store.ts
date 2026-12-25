@@ -6,8 +6,9 @@ export type MarkState = "hidden" | "checking" | "marked" | "unmarked";
 export interface MarkSource<K extends string | number> {
   /** What the visitor marked; null when no one is signed in. */
   load(): Promise<K[] | null>;
-  /** Marks or unmarks; whether it is marked now, or null when no one is signed in. */
-  set(key: K, marked: boolean): Promise<boolean | null>;
+  /** Marks or unmarks; whether it is marked now, "full" when refused for holding the most
+   * one may keep, or null when no one is signed in. */
+  set(key: K, marked: boolean): Promise<boolean | "full" | null>;
   /** Whether the page's own cookie says someone is signed in. */
   hasHint(): boolean;
   /** Told when the server says no one is signed in. */
@@ -18,9 +19,9 @@ export interface MarkSource<K extends string | number> {
 export const hiddenOnServer = () => "hidden" as const;
 export const signedOutOnServer = () => "signed-out" as const;
 
-/** What became of a change: saved, failed, refused (as at the most marks one may keep), or
- * not made, as no one is signed in. */
-export type MarkOutcome = "saved" | "failed" | "refused" | "signed-out";
+/** What became of a change: saved, failed, refused by the server, full (the visitor holds the
+ * most marks one may keep), or not made, as no one is signed in. */
+export type MarkOutcome = "saved" | "failed" | "refused" | "full" | "signed-out";
 
 type Phase = "idle" | "loading" | "loaded" | "failed" | "signed-out";
 
@@ -108,6 +109,10 @@ export function createMarkedSet<K extends string | number>(source: MarkSource<K>
       if (now === null) {
         signedOut();
         return "signed-out";
+      }
+      if (now === "full") {
+        showIfNewest(false);
+        return "full";
       }
       showIfNewest(now);
       if (now !== wanted) return "refused";

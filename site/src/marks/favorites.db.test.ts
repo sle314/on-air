@@ -108,7 +108,9 @@ describe.skipIf(skipWithoutDatabase)("favorites", () => {
     const [song, artist] = await oneOfEach();
     if (!song || !artist) throw new Error("the sample needs a song and an artist");
     expect(await addFavorite(db, "busy fan", song)).toBe(true);
-    expect(await addFavorite(db, "busy fan", artist)).toBe(false);
+    expect(await addFavorite(db, "busy fan", artist)).toBe("full");
+    // Removing one wouldn't help a thing that isn't on the site.
+    expect(await addFavorite(db, "busy fan", { kind: "song", ref: "no-such-song" })).toBe(false);
   });
 
   it("lists the favorites that name something, the newest first, keeping the rest", async () => {

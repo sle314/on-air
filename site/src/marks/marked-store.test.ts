@@ -75,12 +75,17 @@ describe("a store keyed by id", () => {
     expect([marks.stateOf(1), marks.saved()]).toEqual(["marked", 0]);
   });
 
-  it("says when the server refused a mark, as at the most one may keep", async () => {
+  it("tells a refusal apart from holding the most one may keep", async () => {
     const marks = createMarkedSet(sourceWith({ set: async () => false }));
     marks.subscribe(() => {});
     await settle();
     expect(await marks.toggle(2)).toBe("refused");
     expect([marks.stateOf(2), marks.saved()]).toEqual(["unmarked", 0]);
+    const full = createMarkedSet(sourceWith({ set: async () => "full" as const }));
+    full.subscribe(() => {});
+    await settle();
+    expect(await full.toggle(2)).toBe("full");
+    expect([full.stateOf(2), full.saved()]).toEqual(["unmarked", 0]);
   });
 
   it("leaves every key usable as unmarked when the load fails", async () => {

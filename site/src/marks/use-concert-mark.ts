@@ -2,6 +2,7 @@ import { useState, useSyncExternalStore } from "react";
 import { signInHere } from "@/account/use-signed-in";
 import { markedConcerts } from "@/marks/marked-concerts";
 import { hiddenOnServer, signedOutOnServer } from "@/marks/marked-store";
+import { markError } from "@/marks/row-concert-mark.helpers";
 
 export function useConcertMark(eventId: number) {
   const phase = useSyncExternalStore(
@@ -31,7 +32,7 @@ export function useConcertMark(eventId: number) {
       setTried(true);
       setFailed(false);
       const outcome = await markedConcerts.toggle(eventId);
-      setFailed(outcome === "failed" || outcome === "refused");
+      setFailed(markError(outcome) === "failed");
     },
   };
 }

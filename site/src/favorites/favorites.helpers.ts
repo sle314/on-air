@@ -31,7 +31,7 @@ export const episodeFavoriteName = (
     ? t("favorites.episodeName", { show: episode.show, date: episode.date })
     : episode.title;
 
-export type StarFailure = "failed" | "refused" | "signedOut";
+export type StarFailure = "failed" | "refused" | "full" | "signedOut";
 
 export type RemoveFailure = "failed" | "removeSignedOut";
 
@@ -41,8 +41,8 @@ export function removeError(outcome: MarkOutcome): RemoveFailure | null {
   return outcome === "signed-out" ? "removeSignedOut" : "failed";
 }
 
-/** What the star says when a change didn't go through, as a `favorites` message: refused when
- * the server kept nothing, as at the most favorites one may keep. */
+/** What the star says when a change didn't go through, as a `favorites` message: full at the
+ * most favorites one may keep, refused when the server kept nothing for another reason. */
 export function starError(outcome: MarkOutcome): StarFailure | null {
   if (outcome === "saved") return null;
   return outcome === "signed-out" ? "signedOut" : outcome;

@@ -2,7 +2,8 @@ import "server-only";
 import type { FavoriteKind, FavoriteTarget } from "@/marks/favorite-target";
 import type { Queryable } from "@/marks/marks-database";
 
-/** Enough for anyone's favorites, and a limit on what a script could fill the table with. */
+/** Enough for anyone's favorites, and a limit on what a script could fill the table with. The
+ * `favorites.full` message names it. */
 export const MOST_FAVORITES = 2000;
 
 // An episode's favorite keeps its source and id, which a load keeps, rather than its row id.
@@ -32,12 +33,12 @@ const storedRefCondition = (kind: FavoriteKind) =>
   kind === "episode" ? `ref in (${storedRefQuery(kind)})` : "ref = $3";
 
 /** Keeps a favorite of something on the site, up to the most a visitor may keep. Returns
- * whether it is a favorite now. */
+ * whether it is a favorite now, or "full" when the visitor already keeps the most. */
 export async function addFavorite(
   db: Queryable,
   person: string,
   favorite: FavoriteTarget,
-): Promise<boolean> {
+): Promise<boolean | "full"> {
   const { kind, ref } = favorite;
   await db.query(
     `insert into favorites (person, kind, ref)
@@ -46,7 +47,14 @@ export async function addFavorite(
      on conflict do nothing`,
     [person, kind, ref, MOST_FAVORITES],
   );
-  return isFavorite(db, person, favorite);
+  if (await isFavorite(db, person, favorite)) return true;
+  // Full only when the thing is on the site; otherwise removing a favorite wouldn't help.
+  const why = await db.query<{ full: boolean }>(
+    `select exists (${storedRefQuery(kind)})
+       and (select count(*) from favorites where person = $1) >= $2 as full`,
+    [person, MOST_FAVORITES, ref],
+  );
+  return why.rows[0]?.full ? "full" : false;
 }
 
 export async function removeFavorite(

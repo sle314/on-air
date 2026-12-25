@@ -312,6 +312,7 @@
     "episodeName": "{show}, {date}",
     "failed": "Something went wrong. Try again.",
     "refused": "It couldn't be kept as a favorite.",
+    "full": "You can keep up to 2,000 favorites. Remove one to star another.",
     "signedOut": "You were signed out, so it wasn't saved. Sign in again to keep favorites.",
     "loadFailed": "Your favorites couldn't be loaded, so no star shows here. Reload the page to try again.",
     "listLoadFailed": "Your favorites couldn't be loaded, so no row here shows a star. Reload the page to try again.",

@@ -13,13 +13,14 @@ export async function favorites(): Promise<FavoriteTarget[] | null> {
   return favoriteTargets(signedIn.db, signedIn.person);
 }
 
-/** Keeps or drops a favorite; returns whether it is one now, or null when signed out. Throws on
- * what no page of the site sends, so a caller says it failed, not that it signed out. */
+/** Keeps or drops a favorite; returns whether it is one now, "full" when the visitor keeps
+ * the most one may, or null when signed out. Throws on what no page of the site sends, so a
+ * caller says it failed, not that it signed out. */
 export async function setFavorite(
   kind: FavoriteKind,
   ref: FavoriteTarget["ref"],
   on: boolean,
-): Promise<boolean | null> {
+): Promise<boolean | "full" | null> {
   const favorite = favoriteTarget(kind, ref);
   if (!favorite || typeof on !== "boolean") throw new Error("invalid_favorite");
   const signedIn = await signedInVisitor();

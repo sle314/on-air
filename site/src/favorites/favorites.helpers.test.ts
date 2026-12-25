@@ -31,9 +31,9 @@ describe("a star", () => {
 });
 
 describe("starError", () => {
-  it("says nothing when saved, and tells a refusal apart from a failure", () => {
+  it("says nothing when saved, and tells a refusal apart from a failure or a full list", () => {
     expect(
-      (["saved", "failed", "refused", "signed-out"] as const).map((o) => starError(o)),
-    ).toEqual([null, "failed", "refused", "signedOut"]);
+      (["saved", "failed", "refused", "full", "signed-out"] as const).map((o) => starError(o)),
+    ).toEqual([null, "failed", "refused", "full", "signedOut"]);
   });
 });
