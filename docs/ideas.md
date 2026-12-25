@@ -10,6 +10,10 @@ moves to a plan in `docs/tasks/` and is crossed off here.
 - Follow a favorite, hearing of a new episode of a show or a new concert of a band. It
   needs a way to tell the visitor (an email, a feed, a notice on their next visit) that the
   site doesn't have, and an email would be personal data the stateless sign-in keeps out.
+- **On hold (2026-12-25):** wait until favorites see real use; the site serves a handful of
+  people and the notice would cost a write per visit and a header that differs per visitor.
+  A cheaper first step, if wanted: sort Favorites by latest activity and show each row's last
+  date ("last aired Dec 19"), so what's new rises to the top with nothing new stored.
 - How it could tell the visitor without keeping anything about them but what it keeps now
   (2026-12-25):
   - **A notice on their next visit, first.** Each favorite row gets a `seen_at` time,
