@@ -158,8 +158,8 @@ test("every concert keeps to those with a known setlist, with the band picked", 
 test("every concert keeps to the dates asked for", async ({ page }) => {
   await page.goto("/live?from=2025-06-01");
   const concerts = section(page, "Concerts");
-  await expect(concerts.getByRole("link", { name: "Nick Cave & The Bad Seeds" })).toHaveCount(1);
-  await expect(concerts.getByRole("link", { name: "The Sample Band" })).toHaveCount(0);
+  await expect(concerts.getByRole("link", { name: /· Nick Cave & The Bad Seeds$/ })).toHaveCount(1);
+  await expect(concerts.getByRole("link", { name: /· The Sample Band$/ })).toHaveCount(0);
   await expect(page.getByLabel("From", { exact: true })).toHaveValue("2025-06-01");
 });
 
