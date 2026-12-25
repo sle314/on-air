@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 const LAYOUTS = {
   table: "space-y-4",
-  home: "space-y-6",
+  list: "space-y-6",
   search: "space-y-8",
   detail: "space-y-10",
 } as const;

@@ -385,9 +385,9 @@ Besides a page for each show, episode, song and artist, the site has:
   the address, the most marked by default, so songs of different bands never mix): figures, the
   songs heard most and the debuts and rarities caught. A star on a song's, artist's, show's,
   episode's or concert's page, on a song's, artist's, band's, episode's or concert's row in a
-  list, a setlist's songs included, or on a show's card on the home page keeps it as a favorite;
-  `/me/favorites`, the Favorites tab beside My concerts, lists them by kind, the most recently
-  aired or played first, those with no date last, each with Remove.
+  list, a setlist's songs included, or on a show's card on the Radio page (`/shows`) keeps it
+  as a favorite; `/me/favorites`, the Favorites tab beside My concerts, lists them by kind, the
+  most recently aired or played first, those with no date last, each with Remove.
   Both tabs end with a way to delete the account and every mark and favorite.
   `/privacy` says what is kept. Better Auth runs without a database (`src/account/`): the
   session is an encrypted cookie, and the visitor is known only by `PERSON_ID_SECRET`'s hash

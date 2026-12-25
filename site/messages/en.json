@@ -17,15 +17,16 @@
   "notFound": {
     "title": "Not found",
     "body": "There is nothing at this address.",
-    "home": "Back to the radio"
+    "home": "Go to the home page"
   },
   "error": {
     "title": "Something went wrong",
     "body": "The page could not be loaded. Try again in a moment.",
     "retry": "Try again"
   },
-  "home": {
+  "shows": {
     "title": "Radio",
+    "intro": "Every radio show, with how many of its episodes have been analysed.",
     "empty": "No shows yet."
   },
   "show": {
@@ -354,6 +355,7 @@
   },
   "nav": {
     "label": "Main",
+    "home": "Home",
     "shows": "Radio",
     "stats": "Stats",
     "live": "Live",

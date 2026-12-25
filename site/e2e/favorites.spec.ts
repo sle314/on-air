@@ -14,7 +14,14 @@ async function pagesWithStars(page: Page) {
   // lists once went nowhere in CI.
   const song = await page.getByRole("link", { name: "Texas Sun" }).first().getAttribute("href");
   if (!song) throw new Error("no song link on the show page");
-  return { home: "/", show: "/shows/sample-show", episode, song, artist: "/artists/leon-bridges" };
+  return {
+    home: "/",
+    shows: "/shows",
+    show: "/shows/sample-show",
+    episode,
+    song,
+    artist: "/artists/leon-bridges",
+  };
 }
 
 test("a visitor not signed in sees no star, the server draws none, and nothing is asked", async ({
@@ -56,7 +63,7 @@ test("a signed-in visitor stars an artist from a list, and its page shows it sta
 test("on a phone, a show's card star saves without opening the show", async ({ page, context }) => {
   await page.setViewportSize({ width: 375, height: 800 });
   await signInAs(context);
-  await page.goto("/");
+  await page.goto("/shows");
   const star = page.getByRole("button", { name: "Favorite: Sample Show", exact: true });
   await clickAndSave(page, star);
   await expect(star).toHaveAttribute("aria-pressed", "true");

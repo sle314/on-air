@@ -3,7 +3,7 @@ import { SkeletonGrid } from "@/loading/skeleton-grid";
 
 export default function Loading() {
   return (
-    <LoadingPage layout="home">
+    <LoadingPage layout="list">
       <SkeletonGrid variant="line" width="title" />
       <SkeletonGrid rows={2} cols={4} />
     </LoadingPage>

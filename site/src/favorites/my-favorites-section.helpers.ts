@@ -13,7 +13,7 @@ import { bandConcertRow, bandRow } from "@/live/live-index-page.helpers";
 import type { LiveText } from "@/live/live-page.helpers";
 import { type DeleteAccountText, deleteAccountLabels } from "@/marks/delete-account.helpers";
 import type { FavoriteArtist, FavoriteLists } from "@/marks/my-favorites.helpers";
-import { LIVE_PATH } from "@/shared/urls";
+import { LIVE_PATH, SHOWS_PATH } from "@/shared/urls";
 
 const SECTIONS = ["songs", "artists", "shows", "episodes", "concerts"] as const;
 type Section = (typeof SECTIONS)[number];
@@ -24,7 +24,7 @@ type MyFavoritesText = Translate<`favorites.${Section}`> &
   DeleteAccountText;
 
 /** Where an empty list sends the visitor to find something to star. */
-export const FIND_FAVORITES = { radio: "/", live: LIVE_PATH } as const;
+export const FIND_FAVORITES = { radio: SHOWS_PATH, live: LIVE_PATH } as const;
 
 const headingId = (section: Section) => `favorites-${section}`;
 

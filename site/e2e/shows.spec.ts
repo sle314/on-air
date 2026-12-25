@@ -1,8 +1,8 @@
 import { section, serveImages } from "./sections";
 import { expect, test } from "./test";
 
-test("the home page lists shows, and opens each with its episodes", async ({ page }) => {
-  await page.goto("/");
+test("the radio page lists shows, and opens each with its episodes", async ({ page }) => {
+  await page.goto("/shows");
   await expect(page.getByRole("main").getByRole("link")).toHaveText([/Empty Show/, /Sample Show/]);
   await page.getByRole("link", { name: /Empty Show/ }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Empty Show" })).toBeVisible();

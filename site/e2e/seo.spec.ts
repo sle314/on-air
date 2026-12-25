@@ -61,7 +61,7 @@ test("a song page describes the song, with a drawn preview, for search and shari
   });
 });
 
-test("the home page shares the site's picture, and shows and stats a drawn preview", async ({
+test("the home page shares the site's picture, and a show's page and stats a drawn preview", async ({
   request,
 }) => {
   const pictures = ["/share-image"];

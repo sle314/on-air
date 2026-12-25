@@ -8,7 +8,7 @@ import {
   ListPageSection,
 } from "@/shared/list-page.style";
 
-/** The body of a page that is mainly one list, such as the home page's shows. */
+/** The body of a page that is mainly one list, such as the Radio page's shows. */
 export function ListPage({ children }: { children: ReactNode }) {
   return <ListPageSection>{children}</ListPageSection>;
 }

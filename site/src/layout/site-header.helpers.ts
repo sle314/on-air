@@ -23,6 +23,7 @@ export function siteHeaderView(t: SiteHeaderText, signIn: boolean) {
   };
   return {
     navLabels: {
+      home: t("nav.home"),
       shows: t("nav.shows"),
       stats: t("nav.stats"),
       live: t("nav.live"),

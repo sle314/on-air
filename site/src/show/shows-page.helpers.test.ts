@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { homePageView } from "@/show/home-page.helpers";
 import type { ShowSummary } from "@/show/queries";
+import { showsPageView } from "@/show/shows-page.helpers";
 
 const t = (key: string, values?: Record<string, string | number>) =>
   values ? `${key} ${JSON.stringify(values)}` : key;
@@ -16,10 +16,10 @@ const show: ShowSummary = {
   incomplete: 0,
 };
 
-describe("homePageView", () => {
+describe("showsPageView", () => {
   it("links each show's card with its progress, empty without shows", () => {
-    expect(homePageView([], t)).toEqual({ empty: true, cards: [] });
-    expect(homePageView([show], t)).toEqual({
+    expect(showsPageView([], t)).toEqual({ empty: true, cards: [] });
+    expect(showsPageView([show], t)).toEqual({
       empty: false,
       cards: [
         {

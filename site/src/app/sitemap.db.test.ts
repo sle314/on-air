@@ -51,6 +51,7 @@ describe.skipIf(skipWithoutDatabase)("sitemap", () => {
     expect((await sitemapFor(`${site}/`)).toSorted()).toEqual(
       [
         `${site}/`,
+        `${site}/shows`,
         `${site}/stats`,
         `${site}/shows/empty-show`,
         `${site}/shows/sample-show`,
