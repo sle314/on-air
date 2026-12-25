@@ -1,8 +1,9 @@
 import type { ArtistSummary, SongWithOptionalPlays } from "@/db/sql";
 import type { EpisodeWithShow } from "@/episode/queries";
+import { latest } from "@/list/table";
 import type { BandConcert, LiveSeries } from "@/live/queries";
 import type { FavoriteTarget } from "@/marks/favorite-target";
-import type { ShowSummary } from "@/show/queries";
+import type { ShowWithLastAired } from "@/show/queries";
 
 /** What a visitor's favorites name, by kind, each in the order given. */
 export interface FavoriteRefs {
@@ -43,7 +44,7 @@ export function favoriteRefs(targets: readonly FavoriteTarget[]): FavoriteRefs {
 export interface FoundFavorites {
   songs: SongWithOptionalPlays[];
   artists: ArtistSummary[];
-  shows: ShowSummary[];
+  shows: ShowWithLastAired[];
   episodes: EpisodeWithShow[];
   concerts: BandConcert[];
   bands: LiveSeries[];
@@ -51,15 +52,16 @@ export interface FoundFavorites {
   artistPages: readonly string[];
 }
 
-/** A favorited artist: as aired on the radio, else as its band, which only its concerts
- * give a row. */
+/** A favorited artist: as aired on the radio, with its bands' latest concert when it has
+ * any, else as its band, which only its concerts give a row. */
 export type FavoriteArtist =
-  { kind: "artist"; artist: ArtistSummary } | { kind: "band"; band: LiveSeries };
+  | { kind: "artist"; artist: ArtistSummary; lastPlayed?: string }
+  | { kind: "band"; band: LiveSeries };
 
 export interface FavoriteLists {
   songs: SongWithOptionalPlays[];
   artists: FavoriteArtist[];
-  shows: ShowSummary[];
+  shows: ShowWithLastAired[];
   episodes: EpisodeWithShow[];
   concerts: BandConcert[];
 }
@@ -77,29 +79,56 @@ function inOrderOf<K, T>(keys: readonly K[], items: readonly T[], keyOf: (item: 
   });
 }
 
-/** Each kind of favorite, newest first. An artist lists once: as an artist when it aired on
- * the radio, else as its band. */
+/** Newest first, those with no date last: an empty date sorts below every other. */
+const newestFirst = <T>(dateOf: (item: T) => string | null | undefined) =>
+  latest((item: T) => dateOf(item) ?? "");
+
+const laterOf = (a: string | null | undefined, b: string | null | undefined) =>
+  !a ? b : !b || a > b ? a : b;
+
+/** Each kind of favorite, the most recently aired or played first and those with no date
+ * last, ties in the order given. An artist lists once: as an artist when it aired on the
+ * radio, else as its band. */
 export function favoriteLists(refs: FavoriteRefs, found: FoundFavorites): FavoriteLists {
   const aired = new Map(found.artists.map((artist) => [artist.slug, artist]));
   const withPage = new Set(found.artistPages);
   const bands = new Map<string, LiveSeries>();
+  const lastConcert = new Map<string, string>();
   // An artist with two series lists the lowest id's, as its page shows.
   for (const band of found.bands.toSorted((a, b) => a.id - b.id)) {
     if (!bands.has(band.artistSlug)) bands.set(band.artistSlug, band);
+    const newest = laterOf(lastConcert.get(band.artistSlug), band.lastDate);
+    if (newest) lastConcert.set(band.artistSlug, newest);
   }
   return {
-    // Then its whole credit shows as text.
-    songs: inOrderOf(refs.songs, found.songs, (song) => song.slug).map((song) =>
-      song.artists.every((artist) => withPage.has(artist.slug)) ? song : { ...song, artists: [] },
+    // A credit naming anyone without a page shows whole, as text.
+    songs: inOrderOf(refs.songs, found.songs, (song) => song.slug)
+      .map((song) =>
+        song.artists.every((artist) => withPage.has(artist.slug)) ? song : { ...song, artists: [] },
+      )
+      .toSorted(newestFirst((song) => laterOf(song.lastAired, song.lastPlayed))),
+    artists: refs.artists
+      .flatMap((slug): FavoriteArtist[] => {
+        const artist = aired.get(slug);
+        if (artist) return [{ kind: "artist", artist, lastPlayed: lastConcert.get(slug) }];
+        const band = bands.get(slug);
+        return band ? [{ kind: "band", band }] : [];
+      })
+      .toSorted(
+        newestFirst((favorite) =>
+          favorite.kind === "artist"
+            ? laterOf(favorite.artist.lastAired, favorite.lastPlayed)
+            : favorite.band.lastDate,
+        ),
+      ),
+    shows: inOrderOf(refs.shows, found.shows, (show) => show.slug).toSorted(
+      newestFirst((show) => show.lastAired),
     ),
-    artists: refs.artists.flatMap((slug): FavoriteArtist[] => {
-      const artist = aired.get(slug);
-      if (artist) return [{ kind: "artist", artist }];
-      const band = bands.get(slug);
-      return band ? [{ kind: "band", band }] : [];
-    }),
-    shows: inOrderOf(refs.shows, found.shows, (show) => show.slug),
-    episodes: inOrderOf(refs.episodes, found.episodes, (episode) => episode.id),
-    concerts: inOrderOf(refs.concerts, found.concerts, (concert) => concert.id),
+    episodes: inOrderOf(refs.episodes, found.episodes, (episode) => episode.id).toSorted(
+      newestFirst((episode) => episode.airDate),
+    ),
+    concerts: inOrderOf(refs.concerts, found.concerts, (concert) => concert.id).toSorted(
+      newestFirst((concert) => concert.date),
+    ),
   };
 }

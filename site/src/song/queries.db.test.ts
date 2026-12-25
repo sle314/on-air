@@ -115,6 +115,7 @@ describe.skipIf(skipWithoutDatabase)("songs", () => {
     const stat = (await songStats({})).find((song) => song.slug === texasSun);
     expect(found.find((song) => song.slug === liveOnly)).toMatchObject({
       title: "Sample Original",
+      lastPlayed: "2025-04-12",
     });
     expect(found.find((song) => song.slug === liveOnly)).not.toHaveProperty("plays");
     expect(found.filter((song) => song.slug !== liveOnly)).toEqual([

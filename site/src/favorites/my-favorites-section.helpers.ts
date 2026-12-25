@@ -36,7 +36,9 @@ const withRemove = (row: ListRow): ListRow =>
   row.favorite ? { ...row, favorite: { ...row.favorite, remove: true } } : row;
 
 function artistOrBandRow(favorite: FavoriteArtist, t: MyFavoritesText): ListRow {
-  return favorite.kind === "artist" ? artistRow(favorite.artist, t) : bandRow(favorite.band, t);
+  return favorite.kind === "artist"
+    ? artistRow({ ...favorite.artist, lastPlayed: favorite.lastPlayed }, t)
+    : bandRow(favorite.band, t);
 }
 
 function rowsOf(

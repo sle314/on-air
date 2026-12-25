@@ -47,8 +47,9 @@ against the hosted database), and speeding up `pipeline / check`, which isn't th
   site doesn't have, and an email would be personal data the stateless sign-in keeps out.
 - **On hold (2026-12-25):** wait until favorites see real use; the site serves a handful of
   people and the notice would cost a write per visit and a header that differs per visitor.
-  A cheaper first step, if wanted: sort Favorites by latest activity and show each row's last
-  date ("last aired Dec 19"), so what's new rises to the top with nothing new stored.
+  ~~A cheaper first step, if wanted: sort Favorites by latest activity and show each row's last
+  date ("last aired Dec 19"), so what's new rises to the top with nothing new stored.~~ —
+  done 2026-12-25.
 - How it could tell the visitor without keeping anything about them but what it keeps now
   (2026-12-25):
   - **A notice on their next visit, first.** Each favorite row gets a `seen_at` time,

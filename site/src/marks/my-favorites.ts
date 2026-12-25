@@ -8,9 +8,9 @@ import { signedInVisitor } from "@/marks/signed-in-visitor";
 import { showsBySlugs } from "@/show/queries";
 import { songsBySlugs } from "@/song/queries";
 
-/** The signed-in visitor's favorites that name something on the site, by kind, the newest
- * first; or null when no one is signed in. Only the favorites are the visitor's; the rest is
- * the site's data. */
+/** The signed-in visitor's favorites that name something on the site, by kind, in
+ * `favoriteLists`' order; or null when no one is signed in. Only the favorites are the
+ * visitor's; the rest is the site's data. */
 export async function myFavorites(): Promise<FavoriteLists | null> {
   const signedIn = await signedInVisitor();
   if (!signedIn) return null;

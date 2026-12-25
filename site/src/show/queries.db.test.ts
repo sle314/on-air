@@ -117,8 +117,8 @@ describe.skipIf(skipWithoutDatabase)("shows and their statistics", () => {
   it("finds the radio shows a list of addresses names, never a band's concerts", async () => {
     const found = await showsBySlugs(["sample-show", "empty-show", "the-sample-band", "no-such"]);
     expect(found.toSorted((a, b) => a.slug.localeCompare(b.slug))).toEqual([
-      await getShow("empty-show"),
-      await getShow("sample-show"),
+      { ...(await getShow("empty-show")), lastAired: null },
+      { ...(await getShow("sample-show")), lastAired: "2026-02-13" },
     ]);
     expect(await showsBySlugs([])).toEqual([]);
   });

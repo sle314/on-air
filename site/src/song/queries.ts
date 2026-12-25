@@ -110,11 +110,18 @@ export async function mostAiredSongSlugs(limit: number): Promise<string[]> {
 /** The songs with a page that have these addresses, in no order. Not cached: each visitor asks
  * for their own few. */
 export async function songsBySlugs(slugs: readonly string[]): Promise<SongWithOptionalPlays[]> {
-  const found = await rows<SongSummary & { plays: number; lastAired: string | null }>(sql`
+  const found = await rows<
+    SongSummary & { plays: number; lastAired: string | null; lastPlayed: string | null }
+  >(sql`
     select
         ${SONG_COLUMNS},
         count(e.id)::int as plays,
-        max(${airDate("e")})::text as "lastAired"
+        max(${airDate("e")})::text as "lastAired",
+        (
+            select max(le.aired_on)::text from live_plays p
+            join events le on le.id = p.event_id
+            where p.recording = r.recording
+        ) as "lastPlayed"
     from recording_slugs s
     join recordings r on r.recording = s.recording
     join tracks display on display.id = r.track_id
@@ -126,9 +133,11 @@ export async function songsBySlugs(slugs: readonly string[]): Promise<SongWithOp
     where ${inList(sql`s.slug`, slugs)}
     group by ${SONG_GROUP_BY}
     having count(e.id) > 0 or exists (select from live_plays p where p.recording = r.recording)`);
-  return found.map(({ plays, lastAired, ...song }) =>
-    plays === 0 || lastAired === null ? song : { ...song, plays, lastAired },
-  );
+  return found.map(({ plays, lastAired, lastPlayed, ...song }) => ({
+    ...song,
+    ...(plays === 0 || lastAired === null ? {} : { plays, lastAired }),
+    ...(lastPlayed === null ? {} : { lastPlayed }),
+  }));
 }
 
 export async function songArtists(recording: string): Promise<CreditedArtist[]> {

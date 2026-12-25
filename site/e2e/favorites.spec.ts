@@ -112,7 +112,7 @@ test("a visitor signs in to find what they starred on Favorites, and removes it 
   page,
   context,
 }) => {
-  const { song, artist } = await pagesWithStars(page);
+  const { song, artist, show } = await pagesWithStars(page);
   await page.goto("/me/favorites");
   await expect(page.getByText("Sign in to see your favorites.")).toBeVisible();
   await signInAs(context);
@@ -125,6 +125,7 @@ test("a visitor signs in to find what they starred on Favorites, and removes it 
   const stars = [
     { path: song, name: /^Favorite: Texas Sun – / },
     { path: artist, name: /^Favorite: Leon Bridges$/ },
+    { path: show, name: /^Favorite: Sample Show$/ },
   ];
   for (const { path, name } of stars) {
     await page.goto(path);
@@ -150,6 +151,9 @@ test("a visitor signs in to find what they starred on Favorites, and removes it 
   const artists = page.getByRole("region", { name: "Artists" });
   await expect(songs.getByRole("link", { name: "Texas Sun" })).toBeVisible();
   await expect(artists.getByRole("link", { name: "Leon Bridges" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Radio shows" })).toContainText(
+    /last Feb 13, 2026/,
+  );
   await expect(
     page.getByRole("region", { name: "Concerts" }).getByRole("link", { name: "Apr 12, 2025" }),
   ).toBeVisible();

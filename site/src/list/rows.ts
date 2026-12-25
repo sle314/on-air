@@ -13,7 +13,7 @@ import { locale } from "@/i18n/index";
 import type { NamedFavorite } from "@/marks/favorite-target";
 import { artistPath, episodePath, hostName, showPath, songPath, webUrl } from "@/shared/urls";
 import { showProgress } from "@/show/progress.helpers";
-import type { ShowSummary } from "@/show/queries";
+import type { ShowWithLastAired } from "@/show/queries";
 
 export type NodeKind = "artist" | "song" | "episode" | "concert";
 
@@ -62,6 +62,7 @@ export type RowMessage =
   | "units.plays"
   | "units.songs"
   | "show.lastAired"
+  | "show.lastPlayedLive"
   | "show.progress"
   | "song.guestMix"
   | "song.appearsAt"
@@ -102,7 +103,8 @@ export function songRow(
     detail: joined(
       song.edition ?? undefined,
       linked.length > 0 ? undefined : song.artist,
-      song.lastAired ? t("show.lastAired", { date: airDate(song.lastAired) }) : undefined,
+      lastAiredText(song.lastAired, t),
+      laterLivePlayText(song.lastPlayed, song.lastAired, t),
     ),
     count: song.plays === undefined ? undefined : t("units.plays", { count: song.plays }),
     image: song.coverUrl,
@@ -128,7 +130,7 @@ export const artistLinks = (artists: CreditedArtist[]) =>
   artists.map((artist) => ({ href: artistPath(artist.slug), name: artist.name }));
 
 export function artistRow(
-  artist: ArtistSummary,
+  artist: ArtistSummary & { lastPlayed?: string },
   t: RowText,
   options: Pick<RowOptions, "show" | "scope"> = {},
 ): ListRow {
@@ -140,7 +142,8 @@ export function artistRow(
     portrait: true,
     detail: joined(
       t("units.songs", { count: artist.songs }),
-      artist.lastAired ? t("show.lastAired", { date: airDate(artist.lastAired) }) : undefined,
+      lastAiredText(artist.lastAired, t),
+      laterLivePlayText(artist.lastPlayed, artist.lastAired, t),
     ),
     count: t("units.plays", { count: artist.plays }),
     node: { kind: "artist", id: artist.id, scope: scopeOf(options) },
@@ -148,13 +151,13 @@ export function artistRow(
   };
 }
 
-export function showRow(show: ShowSummary, t: RowText): ListRow {
+export function showRow(show: ShowWithLastAired, t: RowText): ListRow {
   return {
     key: `show-${show.id}`,
     href: showPath(show.slug),
     title: show.name,
     image: show.imageUrl,
-    detail: showProgress(show, t),
+    detail: joined(showProgress(show, t), lastAiredText(show.lastAired, t)),
     favorite: showFavorite(show),
   };
 }
@@ -262,6 +265,18 @@ function spellsDay(text: string, isoDay: string): boolean {
     (isYear(first) && same(second, month) && same(third, day))
   );
 }
+
+const lastAiredText = (date: string | null | undefined, t: Translate<"show.lastAired">) =>
+  date ? t("show.lastAired", { date: airDate(date) }) : undefined;
+
+const laterLivePlayText = (
+  lastPlayed: string | undefined,
+  lastAired: string | null | undefined,
+  t: Translate<"show.lastPlayedLive">,
+) =>
+  lastPlayed && (!lastAired || lastPlayed > lastAired)
+    ? t("show.lastPlayedLive", { date: airDate(lastPlayed) })
+    : undefined;
 
 export function joined(...parts: (string | undefined)[]): string | undefined {
   const present = parts.filter(Boolean);

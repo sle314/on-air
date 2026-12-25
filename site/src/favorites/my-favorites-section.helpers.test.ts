@@ -53,7 +53,11 @@ describe("myFavoritesView", () => {
         songs: [],
         artists: [
           { kind: "band", band },
-          { kind: "artist", artist },
+          {
+            kind: "artist",
+            artist: { ...artist, lastAired: "2026-01-09" },
+            lastPlayed: "2026-03-01",
+          },
         ],
         shows: [],
         episodes: [],
@@ -85,5 +89,8 @@ describe("myFavoritesView", () => {
       ],
       ["Leon Bridges", { kind: "artist", ref: "leon-bridges", name: "Leon Bridges", remove: true }],
     ]);
+    expect(view.sections[0]?.rows[1]?.detail).toBe(
+      "1 song · last Jan 9, 2026 · played live Mar 1, 2026",
+    );
   });
 });

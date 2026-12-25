@@ -60,6 +60,14 @@ describe("songRow", () => {
     const twin = { ...song, edition: "Živa Pička, 2009", lastAired: "2026-01-09" };
     expect(songRow(twin, t).detail).toBe("Živa Pička, 2009 · last Jan 9, 2026");
   });
+
+  it("dates its latest live play only when it is later than its last airing", () => {
+    const aired = { ...song, lastAired: "2026-01-09" };
+    expect(songRow({ ...aired, lastPlayed: "2026-03-01" }, t).detail).toBe(
+      "last Jan 9, 2026 · played live Mar 1, 2026",
+    );
+    expect(songRow({ ...aired, lastPlayed: "2025-03-01" }, t).detail).toBe("last Jan 9, 2026");
+  });
 });
 
 describe("artistRow", () => {
@@ -177,7 +185,7 @@ describe("subtitle", () => {
 });
 
 describe("showRow", () => {
-  it("links the show with its progress, and stars it by its address", () => {
+  it("links the show with its progress and last airing, and stars it by its address", () => {
     const show = {
       id: 3,
       slug: "sample-show",
@@ -187,13 +195,14 @@ describe("showRow", () => {
       listed: 4,
       analysed: 3,
       incomplete: 1,
+      lastAired: "2026-02-13",
     };
     expect(showRow(show, t)).toEqual({
       key: "show-3",
       href: "/shows/sample-show",
       title: "Sample Show",
       image: null,
-      detail: "3 of 4 episodes analysed",
+      detail: "3 of 4 episodes analysed · last Feb 13, 2026",
       favorite: { kind: "show", ref: "sample-show", name: "Sample Show" },
     });
   });
