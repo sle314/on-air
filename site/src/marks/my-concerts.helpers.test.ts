@@ -87,7 +87,10 @@ const ofOther = (marked: BandConcert): BandConcert => ({
   artistSlug: "another",
 });
 
-const marked = [concert(3, "2025-06-01", "Split"), concert(2, "2025-01-01", "Zagreb")];
+const marked = [
+  { ...concert(3, "2025-06-01", "Split"), tour: "Big Tour" },
+  { ...concert(2, "2025-01-01", "Zagreb"), tour: "Big Tour" },
+];
 const mine = {
   pickedConcerts: marked,
   marked,
@@ -172,6 +175,7 @@ describe("myConcertsView", () => {
       'myConcerts.coverageValue {"share":0.75,"under":"no"}',
       "1",
       "2",
+      "1",
       'myConcerts.waitMonths {"count":5}',
     ]);
   });
@@ -247,6 +251,10 @@ describe("myConcertsView", () => {
   it("lists the songs heard at every one of the visitor's concerts, and no pair heard just once", () => {
     expect(entries(view, "everyConcert")).toEqual([["Old", 'myConcerts.concertCount {"count":2}']]);
     expect(entries(view, "together")).toBeUndefined();
+  });
+
+  it("lists the tours of the visitor's concerts", () => {
+    expect(entries(view, "tours")).toEqual([["Big Tour", 'myConcerts.concertCount {"count":2}']]);
   });
 
   it("lists the band's songs not heard yet, and those heard at the fewest concerts", () => {

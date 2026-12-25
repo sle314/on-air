@@ -83,6 +83,8 @@ export function myBandLists({
     detail,
     value,
   });
+  const heardEntry = (found: Heard, detail?: string) =>
+    entry(found.song, concertCount(found.concerts), detail);
   const counted = (found: SongCount[]) =>
     found.map(({ song, count }) => entry(song, concertCount(count)));
   const concertEntry = (concert: ConcertSummary, value: string): BandEntry => ({
@@ -117,13 +119,11 @@ export function myBandLists({
   return [
     list(
       "heard",
-      heard.map((found) => entry(found.song, concertCount(found.concerts))),
+      heard.map((found) => heardEntry(found)),
     ),
     list(
       "everyConcert",
-      atEveryConcert(heard, knownConcerts).map((found) =>
-        entry(found.song, concertCount(found.concerts)),
-      ),
+      atEveryConcert(heard, knownConcerts).map((found) => heardEntry(found)),
     ),
     list(
       "together",
@@ -164,9 +164,7 @@ export function myBandLists({
     ),
     list(
       "least",
-      leastHeard(heard, knownConcerts).map((found) =>
-        entry(found.song, concertCount(found.concerts)),
-      ),
+      leastHeard(heard, knownConcerts).map((found) => heardEntry(found)),
     ),
     list("openers", counted(openers(mySetlists, seen.songs))),
     list("closers", counted(closers(mySetlists, seen.songs))),
@@ -175,7 +173,7 @@ export function myBandLists({
       "covers",
       heard
         .filter((found) => !isOwnSong(found.song, band))
-        .map((found) => entry(found.song, concertCount(found.concerts), found.song.artist)),
+        .map((found) => heardEntry(found, found.song.artist)),
     ),
     list(
       "longest",

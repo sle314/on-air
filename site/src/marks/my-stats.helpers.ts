@@ -68,8 +68,7 @@ export function rareLimit(knownConcerts: number): number {
 export function rarelyPlayed(songs: SongStat[], heard: Set<string>, limit: number): SongStat[] {
   return songs
     .filter((song) => song.episodes <= limit && heard.has(song.recording))
-    .toSorted((a, b) => a.episodes - b.episodes || b.lastAired.localeCompare(a.lastAired))
-    .slice(0, BAND_LISTED);
+    .toSorted((a, b) => a.episodes - b.episodes || b.lastAired.localeCompare(a.lastAired));
 }
 
 /** A song caught at one of the visitor's concerts: a debut, a tour debut or a rarity. */
@@ -162,7 +161,8 @@ export function atEveryConcert(heard: Heard[], knownConcerts: number): Heard[] {
   return knownConcerts < 2 ? [] : heard.filter((found) => found.concerts === knownConcerts);
 }
 
-/** The longest stretch between two of the visitor's concerts in a row; null with fewer than two. */
+/** The longest stretch between two of the visitor's concerts in a row; null with fewer than two
+ * days between any. */
 export function longestWait(dates: string[]): { from: string; to: string } | null {
   const sorted = dates.toSorted();
   let longest: { from: string; to: string; days: number } | null = null;
@@ -172,7 +172,7 @@ export function longestWait(dates: string[]): { from: string; to: string } | nul
     const days = (Date.parse(to) - Date.parse(from)) / 86_400_000;
     if (longest === null || days > longest.days) longest = { from, to, days };
   }
-  return longest && { from: longest.from, to: longest.to };
+  return longest && longest.days > 0 ? { from: longest.from, to: longest.to } : null;
 }
 
 /** A stretch between two dates in the largest unit that reads well: days under two months,

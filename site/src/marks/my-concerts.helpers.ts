@@ -1,5 +1,6 @@
 import { MINE_HEADING } from "@/account/mine.helpers";
 import type { FormerText } from "@/countries/names";
+import { allOfList } from "@/i18n/format";
 import type { Translate } from "@/i18n/index";
 import { locale } from "@/i18n/index";
 import type { ListRow } from "@/list/rows";
@@ -139,7 +140,7 @@ function allYears(mine: MyConcerts, t: MyConcertsText) {
       key: String(year.year),
       href: null,
       name: String(year.year),
-      detail: year.bands.join(", "),
+      detail: allOfList(year.bands),
       value: t("myConcerts.concertCount", { count: year.concerts }),
     })),
   };

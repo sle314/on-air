@@ -14,13 +14,13 @@ import {
 import type { DateRange } from "@/shared/date-range";
 import { firstParam, type SearchParams } from "@/shared/urls";
 
-/** Filters a page keeps beside the table's own state, named in its address, e.g. a tour. */
 /** The rows a request's own filter kept, and why it kept them all when it couldn't apply. */
 export interface Kept<Row> {
   rows: Row[];
   note: string | null;
 }
 
+/** Filters a page keeps beside the table's own state, named in its address, e.g. a tour. */
 export type Carried = Record<string, string>;
 
 /** Filters in memory what the cached rows weren't asked to filter: the table's range, or values
