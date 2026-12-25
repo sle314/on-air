@@ -234,6 +234,11 @@ describe("myConcertsView", () => {
     ]);
   });
 
+  it("lists the songs heard at every one of the visitor's concerts, and no pair heard just once", () => {
+    expect(entries(view, "everyConcert")).toEqual([["Old", 'myConcerts.concertCount {"count":2}']]);
+    expect(entries(view, "together")).toBeUndefined();
+  });
+
   it("lists the band's songs not heard yet, and those heard at the fewest concerts", () => {
     expect(entries(view, "toCatch")).toEqual([["Never", 'myConcerts.concertCount {"count":1}']]);
     expect(entries(view, "least")).toEqual([

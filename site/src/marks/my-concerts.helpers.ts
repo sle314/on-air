@@ -12,10 +12,12 @@ import type { BandConcert, LiveSeries } from "@/live/queries";
 import { type DeleteAccountText, deleteAccountLabels } from "@/marks/delete-account.helpers";
 import type { MyConcerts, SeenBand } from "@/marks/my-concerts";
 import {
+  atEveryConcert,
   type Find,
   findsHeard,
   type Heard,
   heardSongs,
+  heardTogether,
   leastHeard,
   luckiest,
   rareLimit,
@@ -40,6 +42,11 @@ type Key =
   | "tourDebutsNote"
   | "rarities"
   | "raritiesNote"
+  | "everyConcert"
+  | "everyConcertNote"
+  | "together"
+  | "togetherNote"
+  | "pair"
   | "luckiest"
   | "luckiestNote"
   | "findCount"
@@ -171,6 +178,25 @@ function bandView(mine: MyConcerts, seen: SeenBand, t: MyConcertsText, tc: Forme
       entries: heard
         .slice(0, BAND_LISTED)
         .map((found) => entry(found.song, t("myConcerts.concertCount", { count: found.concerts }))),
+    },
+    {
+      key: "everyConcert",
+      title: t("myConcerts.everyConcert"),
+      note: t("myConcerts.everyConcertNote"),
+      entries: atEveryConcert(heard, knownConcerts).map((found) =>
+        entry(found.song, t("myConcerts.concertCount", { count: found.concerts })),
+      ),
+    },
+    {
+      key: "together",
+      title: t("myConcerts.together"),
+      note: t("myConcerts.togetherNote"),
+      entries: heardTogether(seen.plays, marked, seen.songs).map((pair) => ({
+        key: `${pair.first.recording}|${pair.second.recording}`,
+        href: null,
+        name: t("myConcerts.pair", { first: pair.first.title, second: pair.second.title }),
+        value: t("myConcerts.concertCount", { count: pair.concerts }),
+      })),
     },
     {
       key: "debuts",

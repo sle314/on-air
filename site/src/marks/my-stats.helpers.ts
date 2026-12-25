@@ -114,3 +114,50 @@ export function luckiest<Concert extends { id: number; date: string }>(
     .toSorted((a, b) => b.finds - a.finds || b.concert.date.localeCompare(a.concert.date))
     .slice(0, BAND_LISTED);
 }
+
+/** Two songs heard at the same concerts of the visitor's, and at how many. */
+export interface Pair {
+  first: SongStat;
+  second: SongStat;
+  concerts: number;
+}
+
+/** The pairs of songs heard together at the most of the visitor's concerts, at least two; the
+ * pairs the band plays most first among equals. */
+export function heardTogether(plays: SeenBand["plays"], marked: Set<number>, songs: SongStat[]) {
+  const known = new Map(songs.map((song) => [song.recording, song]));
+  const setlists = new Map<number, Set<string>>();
+  for (const play of plays) {
+    if (!marked.has(play.concert) || !known.has(play.recording)) continue;
+    setlists.set(play.concert, (setlists.get(play.concert) ?? new Set()).add(play.recording));
+  }
+  const counts = new Map<string, number>();
+  for (const setlist of setlists.values()) {
+    const recordings = [...setlist].toSorted();
+    recordings.forEach((first, index) => {
+      for (const second of recordings.slice(index + 1)) {
+        const key = `${first}\n${second}`;
+        counts.set(key, (counts.get(key) ?? 0) + 1);
+      }
+    });
+  }
+  const pairs: Pair[] = [];
+  for (const [key, concerts] of counts) {
+    const [first, second] = key.split("\n").map((recording) => known.get(recording));
+    if (concerts >= 2 && first && second) pairs.push({ first, second, concerts });
+  }
+  return pairs
+    .toSorted(
+      (a, b) =>
+        b.concerts - a.concerts ||
+        b.first.episodes + b.second.episodes - (a.first.episodes + a.second.episodes) ||
+        a.first.title.localeCompare(b.first.title, locale) ||
+        a.second.title.localeCompare(b.second.title, locale),
+    )
+    .slice(0, BAND_LISTED);
+}
+
+/** The songs heard at every one of the visitor's concerts with a setlist, once there are two. */
+export function atEveryConcert(heard: Heard[], knownConcerts: number): Heard[] {
+  return knownConcerts < 2 ? [] : heard.filter((found) => found.concerts === knownConcerts);
+}
