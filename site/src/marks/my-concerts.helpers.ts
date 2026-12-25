@@ -21,6 +21,7 @@ import {
 } from "@/marks/my-stats.helpers";
 import { artistPath, LIVE_PATH } from "@/shared/urls";
 import type { Figure } from "@/stats/highlight-layout.helpers";
+import { percentOf } from "@/stats/percent";
 
 type Key =
   | "glance"
@@ -28,6 +29,9 @@ type Key =
   | "songs"
   | "countries"
   | "cities"
+  | "coverage"
+  | "coverageValue"
+  | "coverageNote"
   | "toursSeen"
   | "wait"
   | "waitDays"
@@ -172,7 +176,7 @@ function bandView(mine: MyConcerts, seen: SeenBand, t: MyConcertsText, tc: Forme
       shown: YOURS_SHOWN,
     },
     glanceTitle: t("myConcerts.glance"),
-    figures: figuresOf(concerts, heard, noSetlists, t),
+    figures: figuresOf(concerts, heard, seen.songs.length, noSetlists, t),
     years: yearsOf(concerts, t),
     noSetlists: noSetlists ? t("myConcerts.noSetlists", { band: band.name }) : null,
     lists: myBandLists({ seen, concerts, heard, t }),
@@ -188,6 +192,8 @@ function yourConcert(concert: BandConcert, t: LiveText, tc: FormerText): ListRow
 function figuresOf(
   concerts: BandConcert[],
   heard: Heard[],
+  /** How many songs the band has played live in all. */
+  catalogue: number,
   noSetlists: boolean,
   t: MyConcertsText,
 ): Figure[] {
@@ -197,7 +203,16 @@ function figuresOf(
   const wait = longestWait(concerts.map((concert) => concert.date));
   return [
     { label: t("myConcerts.concerts"), value: String(concerts.length) },
-    ...(noSetlists ? [] : [{ label: t("myConcerts.songs"), value: String(heard.length) }]),
+    ...(noSetlists
+      ? []
+      : [
+          { label: t("myConcerts.songs"), value: String(heard.length) },
+          {
+            label: t("myConcerts.coverage"),
+            value: t("myConcerts.coverageValue", percentOf(heard.length / catalogue)),
+            note: t("myConcerts.coverageNote", { count: catalogue }),
+          },
+        ]),
     { label: t("myConcerts.countries"), value: String(countries.size) },
     { label: t("myConcerts.cities"), value: String(cities.size) },
     ...(tours > 0 ? [{ label: t("myConcerts.toursSeen"), value: String(tours) }] : []),

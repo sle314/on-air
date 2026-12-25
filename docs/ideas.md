@@ -3,7 +3,15 @@
 Work I'd like to do some day, not yet planned. Newest at the top. When one is picked up, it
 moves to a plan in `docs/tasks/` and is crossed off here.
 
-## Your concerts by year — 2026-12-25
+## Album coverage on Mine — 2026-12-26
+
+- Per album of a band, how many of its songs you heard live, as a percentage. The database
+  has almost no albums for live songs (2 to 9 of about 100 per band have one), so this waits
+  for the pipeline to look up each recording's release (MusicBrainz release groups for the
+  band's studio albums) and load it. Mine already shows the share of the band's live songs
+  you heard.
+
+## ~~Your concerts by year — 2026-12-25~~ (done 2026-12-26: "All your concerts by year" on Mine)
 
 - On Mine, the concerts you went to grouped by year, newest year first, with how many each
   year had: a look back at your concert-going over time, beside the stats it already shows.

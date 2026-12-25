@@ -169,6 +169,7 @@ describe("myConcertsView", () => {
     expect(bandOf(view).figures.map((figure) => figure.value)).toEqual([
       "2",
       "3",
+      'myConcerts.coverageValue {"share":0.75,"under":"no"}',
       "1",
       "2",
       'myConcerts.waitMonths {"count":5}',
