@@ -94,6 +94,10 @@ most training data: read `site/node_modules/next/dist/docs/` before using a Next
   `site/lint/interface-text.grit` rejects literal words in JSX); light and dark
   themes; pages work on phones; loading states for anything fetched.
 - Ask before adding a dependency.
+- The site shares its setup with `~/dev/app-template` (github.com/sle314/app-template).
+  When you build something any app from it would want (a check, a lint rule, a component
+  pattern, a test helper, a rule in these docs), port it there too, as its own commit in that
+  repo, with nothing of on-air's data or names; say in your report what you ported or left.
 
 ## Site components
 
