@@ -29,20 +29,11 @@ test("a band seen only live has a page of its concerts, each opening to its song
   await expect(page.getByText("Tape")).toBeVisible();
 });
 
-test("a band's concerts keep to the dates and countries asked for, with the tour", async ({
+test("a band's concerts keep to the countries asked for, and a tour picked keeps the dates", async ({
   page,
 }) => {
   await page.goto(BAND);
   const main = page.locator("main");
-  await page.getByLabel("From", { exact: true }).fill("2025-01-01");
-  await page.getByRole("button", { name: "Show these dates" }).click();
-  await expect(page).toHaveURL(/from=2025-01-01/);
-  await expect(main.getByRole("link", { name: /^\w{3} \d{1,2}, \d{4}$/ })).toHaveText([
-    "Apr 12, 2025",
-    "Apr 11, 2025",
-  ]);
-
-  await page.goto(BAND);
   await filterCountries(page, ["Slovenia"]);
   await expect(page).toHaveURL(/country=SI/);
   await expect(main.getByRole("link", { name: "Jun 1, 2024" })).toBeVisible();

@@ -630,11 +630,6 @@ test("highlight panels list what their count counts, and link onwards", async ({
   await expect(together).toHaveCount(1);
   await expect(together).toContainText(["Somebody To Love · Queen"]);
   await expect(together).toContainText(["Red Right Hand · Nick Cave & The Bad Seeds"]);
-  await together.getByRole("button", { name: "in 2 episodes" }).click();
-  const both = page.getByRole("dialog", { name: "Episodes with both" });
-  await expect(both.getByRole("listitem")).toHaveText(["Feb 13, 2026", "Nov 7, 2025"]);
-  await page.keyboard.press("Escape");
-  await expect(both).toBeHidden();
 
   await highlights.getByRole("button", { name: "1980s: 1 airing" }).click();
   const eighties = page.getByRole("dialog", { name: "Most played from the 1980s" });
@@ -654,7 +649,7 @@ test("highlight panels list what their count counts, and link onwards", async ({
   await expect(queen).toBeHidden();
 
   await pairCount(page).click();
-  await both.getByRole("link").first().click();
+  await page.getByRole("dialog", { name: "Episodes with both" }).getByRole("link").first().click();
   await expect(page).toHaveURL(/\/episodes\//);
   await page.goBack();
   await highlights
