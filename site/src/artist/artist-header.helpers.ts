@@ -56,7 +56,7 @@ export function artistHeaderView(
   return {
     name: hub.name,
     favorite: artistFavorite(hub),
-    photo: radio?.photo ?? null,
+    photo: radio?.photo ?? live?.photo ?? null,
     songCover: radio?.photo ? null : (radio?.songCover ?? null),
     countries:
       radio && radio.countries.length > 0

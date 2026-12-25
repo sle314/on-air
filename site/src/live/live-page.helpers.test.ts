@@ -35,6 +35,7 @@ const series: LiveSeries = {
   firstDate: "2001-01-01",
   lastDate: "2025-04-12",
   imageUrl: null,
+  photo: null,
 };
 
 describe("concertRow", () => {

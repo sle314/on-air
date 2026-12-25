@@ -18,6 +18,7 @@ const band: LiveSeries = {
   firstDate: "2024-06-01",
   lastDate: "2025-04-12",
   imageUrl: null,
+  photo: null,
 };
 const hub = { slug: "the-band", name: "The Band", radio: undefined, live: band };
 const tours: Tour[] = [

@@ -17,6 +17,7 @@ const band: LiveSeries = {
   firstDate: "2024-01-01",
   lastDate: "2025-06-01",
   imageUrl: null,
+  photo: null,
 };
 
 const song = (recording: string, episodes: number, lastAired: string): SongStat => ({

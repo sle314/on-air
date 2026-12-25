@@ -26,6 +26,7 @@ const band = (id: number, artistSlug: string, lastDate: string | null = null): L
   firstDate: null,
   lastDate,
   imageUrl: null,
+  photo: null,
 });
 
 const song = (slug: string, lastAired = "2026-01-09"): SongWithPlays => ({

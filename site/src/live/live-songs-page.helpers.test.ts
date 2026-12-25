@@ -17,6 +17,7 @@ const band: LiveSeries = {
   firstDate: "2001-01-01",
   lastDate: "2025-04-12",
   imageUrl: null,
+  photo: null,
 };
 
 const theBand = { id: 1, name: "The Band", nameKey: "band", slug: "the-band" };

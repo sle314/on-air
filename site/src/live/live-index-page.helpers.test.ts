@@ -16,6 +16,7 @@ const band: LiveSeries = {
   firstDate: "2024-01-01",
   lastDate: "2025-04-12",
   imageUrl: "https://images.example/band.jpg",
+  photo: null,
 };
 
 const concert: BandConcert = {

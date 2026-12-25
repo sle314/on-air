@@ -34,6 +34,7 @@ const live: LiveSeries = {
   firstDate: "1980-01-01",
   lastDate: "1990-04-12",
   imageUrl: null,
+  photo: null,
 };
 
 const hub = (
@@ -59,6 +60,8 @@ describe("artistHeaderView", () => {
     expect(
       artistHeaderView(hub({ photo, songCover: "https://example.com/c.jpg" }), null, t, tc),
     ).toMatchObject({ photo, songCover: null });
+    // A band seen only live shows its photo too.
+    expect(artistHeaderView(hub(null, { ...live, photo }), null, t, tc).photo).toBe(photo);
     expect(artistHeaderView(hub({ countries: ["RS", "YU"] }), null, t, tc).countries).toBe(
       "Serbia · former.YU",
     );

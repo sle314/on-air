@@ -52,6 +52,8 @@ describe.skipIf(skipWithoutDatabase)("live queries", () => {
       firstDate: "2024-06-01",
       lastDate: "2025-04-12",
       imageUrl: "https://upload.wikimedia.org/sample/400px-sample-band.jpg",
+      // Credited, for the band's page header.
+      photo: expect.objectContaining({ author: "Sample Photographer", licence: "CC BY 4.0" }),
     });
     expect(await liveSeriesOf("queen")).toBeUndefined();
     expect(await liveArtistSlugs()).toEqual(["nick-cave-the-bad-seeds", BAND]);

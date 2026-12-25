@@ -28,6 +28,7 @@ const band: LiveSeries = {
   firstDate: null,
   lastDate: null,
   imageUrl: null,
+  photo: null,
 };
 
 const concert: BandConcert = {

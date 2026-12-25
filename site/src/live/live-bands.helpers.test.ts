@@ -13,6 +13,7 @@ const band = (id: number): LiveSeries => ({
   firstDate: "2025-01-01",
   lastDate: "2025-01-01",
   imageUrl: null,
+  photo: null,
 });
 const bands = Array.from({ length: 45 }, (_, index) => band(index + 1));
 

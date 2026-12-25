@@ -118,6 +118,7 @@ describe("searching concerts", () => {
     firstDate: "2024-01-01",
     lastDate: "2025-04-12",
     imageUrl: null,
+    photo: null,
   };
 
   it("reads the source from the address, the radio unless concerts are asked for", () => {

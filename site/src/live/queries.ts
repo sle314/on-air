@@ -3,7 +3,7 @@ import type { ArtistPhoto } from "@/artist/queries";
 import { cacheLoadedData } from "@/db/cache";
 import { rows } from "@/db/client";
 import type { StatsScope } from "@/db/scope";
-import { ARTIST_IMAGE, inScope, SONG_COLUMNS, SONG_PHOTO, type SongSummary } from "@/db/sql";
+import { ARTIST_IMAGE, inScope, PHOTO, SONG_COLUMNS, SONG_PHOTO, type SongSummary } from "@/db/sql";
 import { artistMatches, songMatches } from "@/search/queries";
 
 /** A band's concerts, as the series of its artist. */
@@ -19,6 +19,8 @@ export interface LiveSeries {
   lastDate: string | null;
   /** A photo of the band, or else a cover of its songs, or null. */
   imageUrl: string | null;
+  /** The band's photo with what crediting it takes, for its page's header. */
+  photo: ArtistPhoto | null;
 }
 
 export interface ConcertSummary {
@@ -73,7 +75,8 @@ select
         join events played on played.id = p.event_id where played.series_id = s.id) as songs,
     min(e.aired_on)::text as "firstDate",
     max(e.aired_on)::text as "lastDate",
-    ${ARTIST_IMAGE}
+    ${ARTIST_IMAGE},
+    (select ${PHOTO} from artist_images i where i.artist_id = ar.id) as photo
 from series s
 join artists ar on ar.id = s.artist_id
 left join events e on e.series_id = s.id and e.kind = 'concert'
