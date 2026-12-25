@@ -242,8 +242,8 @@ may add and remove them, read the events they name and the slugs a favorite name
 else. The read-only login can't read either table. A mark names its concert by source and id,
 not by row, so a load that rebuilds a concert keeps its marks; a favorite names a song or artist
 by its slug (kept through renames and never given to another; merged into one with a slug of its
-own, it names nothing until the gone one returns), a show by its slug and an episode by its
-source and id. The pipeline never writes them.
+own, it names nothing until the gone one returns), a show by its slug and an episode or concert
+by its source and id. The pipeline never writes them.
 
 ### Layout
 
@@ -384,9 +384,9 @@ Besides a page for each show, episode, song and artist, the site has:
   on a concert page) and sees them on Mine, the visitor's own pages (`app/me/layout.tsx`, a
   404 while sign-in is off): `/me`, My concerts, one marked band at a time (`band` in
   the address, the most marked by default, so songs of different bands never mix): figures, the
-  songs heard most and the debuts and rarities caught. A star on a song's, artist's, show's or
-  episode's page, on a song's, artist's, band's or episode's row in a list, or on a show's card
-  on the home page keeps it as a favorite; `/me/favorites`, the Favorites tab beside My
+  songs heard most and the debuts and rarities caught. A star on a song's, artist's, show's,
+  episode's or concert's page, on a song's, artist's, band's, episode's or concert's row in a
+  list, or on a show's card on the home page keeps it as a favorite; `/me/favorites`, the Favorites tab beside My
   concerts, lists them by kind, the newest first, each with Remove.
   Both tabs end with a way to delete the account and every mark and favorite.
   `/privacy` says what is kept. Better Auth runs without a database (`src/account/`): the

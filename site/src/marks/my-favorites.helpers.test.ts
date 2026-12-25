@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ArtistSummary, SongWithPlays } from "@/db/sql";
 import type { EpisodeWithShow } from "@/episode/queries";
-import type { LiveSeries } from "@/live/queries";
+import type { BandConcert, LiveSeries } from "@/live/queries";
 import { type FoundFavorites, favoriteLists, favoriteRefs } from "@/marks/my-favorites.helpers";
 import type { ShowSummary } from "@/show/queries";
 
@@ -64,7 +64,30 @@ const episode = (id: number): EpisodeWithShow => ({
   showName: null,
 });
 
-const nothing: FoundFavorites = { songs: [], artists: [], shows: [], episodes: [], bands: [] };
+const concert = (id: number): BandConcert => ({
+  id,
+  date: "2024-03-01",
+  dayOrder: 0,
+  venue: null,
+  city: null,
+  country: null,
+  cityId: null,
+  tour: null,
+  songs: 0,
+  seriesId: 1,
+  bandName: "The Sample Band",
+  artistSlug: "the-sample-band",
+  imageUrl: null,
+});
+
+const nothing: FoundFavorites = {
+  songs: [],
+  artists: [],
+  shows: [],
+  episodes: [],
+  concerts: [],
+  bands: [],
+};
 
 describe("favoriteLists", () => {
   it("lists what was found in the favorites' order, leaving out what wasn't", () => {
@@ -75,16 +98,19 @@ describe("favoriteLists", () => {
       { kind: "show", ref: "s" },
       { kind: "episode", ref: 9 },
       { kind: "episode", ref: 2 },
+      { kind: "concert", ref: 7 },
     ]);
     const lists = favoriteLists(refs, {
       ...nothing,
       songs: [song("older"), song("newer")],
       shows: [show("s")],
       episodes: [episode(2), episode(9)],
+      concerts: [concert(3), concert(7)],
     });
     expect(lists.songs.map((found) => found.slug)).toEqual(["newer", "older"]);
     expect(lists.shows.map((found) => found.slug)).toEqual(["s"]);
     expect(lists.episodes.map((found) => found.id)).toEqual([9, 2]);
+    expect(lists.concerts.map((found) => found.id)).toEqual([7]);
   });
 
   it("lists each artist once in the order favorited: as an artist if it aired, else as its band", () => {

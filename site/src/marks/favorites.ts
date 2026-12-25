@@ -1,17 +1,27 @@
 import "server-only";
-import type { FavoriteKind, FavoriteTarget } from "@/marks/favorite-target";
+import {
+  EVENT_KIND_OF_FAVORITE,
+  type EventFavoriteKind,
+  type FavoriteKind,
+  type FavoriteTarget,
+  isEventFavoriteKind,
+} from "@/marks/favorite-target";
 import type { Queryable } from "@/marks/marks-database";
 
 /** Enough for anyone's favorites, and a limit on what a script could fill the table with. The
  * `favorites.full` message names it. */
 export const MOST_FAVORITES = 2000;
 
-// An episode's favorite keeps its source and id, which a load keeps, rather than its row id.
-const EPISODE_REF = "e.source || ':' || e.external_id";
-const EPISODE_OF_REF = `e.kind = 'radio' and e.source = split_part(f.ref, ':', 1)
-    and e.external_id = substr(f.ref, length(split_part(f.ref, ':', 1)) + 2)`;
+// An episode's or concert's favorite keeps its source and id, which a load keeps, rather than
+// its row id.
+const EVENT_REF = "e.source || ':' || e.external_id";
+const EVENT_OF_REF = `e.source = split_part(f.ref, ':', 1)
+    and e.external_id = substr(f.ref, length(split_part(f.ref, ':', 1)) + 2)
+    and e.kind = case f.kind ${Object.entries(EVENT_KIND_OF_FAVORITE)
+      .map(([kind, event]) => `when '${kind}' then '${event}'`)
+      .join(" ")} end`;
 
-type SlugKind = Exclude<FavoriteKind, "episode">;
+type SlugKind = Exclude<FavoriteKind, EventFavoriteKind>;
 const SLUG_KINDS: SlugKind[] = ["song", "artist", "show"];
 
 /** Every slug of a kind that names something on the site now. */
@@ -23,14 +33,14 @@ const SLUGS_ON_SITE: Record<SlugKind, string> = {
 
 /** A query for the ref to store for `$3`, when it names something on the site now. */
 const storedRefQuery = (kind: FavoriteKind) =>
-  kind === "episode"
-    ? `select ${EPISODE_REF} from events e where e.kind = 'radio' and e.id = $3`
+  isEventFavoriteKind(kind)
+    ? `select ${EVENT_REF} from events e where e.kind = '${EVENT_KIND_OF_FAVORITE[kind]}' and e.id = $3`
     : `select slug from (${SLUGS_ON_SITE[kind]}) as on_site where slug = $3`;
 
 /** Matches the stored favorite of `$3`, even one whose thing has gone: a slug is its own ref,
- * an episode's id only names it while the episode is on the site. */
+ * an event's id only names it while the event is on the site. */
 const storedRefCondition = (kind: FavoriteKind) =>
-  kind === "episode" ? `ref in (${storedRefQuery(kind)})` : "ref = $3";
+  isEventFavoriteKind(kind) ? `ref in (${storedRefQuery(kind)})` : "ref = $3";
 
 /** Keeps a favorite of something on the site, up to the most a visitor may keep. Returns
  * whether it is a favorite now, or "full" when the visitor already keeps the most. */
@@ -90,13 +100,15 @@ export async function favoriteTargets(db: Queryable, person: string): Promise<Fa
      ).join(" or ")})
      union all
      select f.kind, e.id::text, f.favorited_at from favorites f
-     join events e on ${EPISODE_OF_REF}
-     where f.person = $1 and f.kind = 'episode'
+     join events e on ${EVENT_OF_REF}
+     where f.person = $1 and f.kind in (${Object.keys(EVENT_KIND_OF_FAVORITE)
+       .map((kind) => `'${kind}'`)
+       .join(", ")})
      order by favorited_at desc, kind, ref`,
     [person],
   );
   return found.rows.map((row) =>
-    row.kind === "episode"
+    isEventFavoriteKind(row.kind)
       ? { kind: row.kind, ref: Number(row.ref) }
       : { kind: row.kind, ref: row.ref },
   );

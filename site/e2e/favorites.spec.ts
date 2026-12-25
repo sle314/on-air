@@ -134,6 +134,14 @@ test("a visitor signs in to find what they starred on Favorites, and removes it 
     await page.reload();
     await expect(star).toHaveAttribute("aria-pressed", "true");
   }
+  await page.goto("/artists/the-sample-band");
+  await page.getByRole("link", { name: "Apr 12, 2025" }).click();
+  await expect(page).toHaveURL(/\/live\/\d+-2025-04-12-sampletown$/);
+  const concertStar = page.getByRole("button", {
+    name: /^Favorite: The Sample Band, Apr 12, 2025/,
+  });
+  await clickAndSave(page, concertStar);
+  await expect(concertStar).toHaveAttribute("aria-pressed", "true");
 
   await page.getByRole("link", { name: "Mine", exact: true }).click();
   await page.getByRole("link", { name: "Favorites", exact: true }).click();
@@ -141,6 +149,9 @@ test("a visitor signs in to find what they starred on Favorites, and removes it 
   const artists = page.getByRole("region", { name: "Artists" });
   await expect(songs.getByRole("link", { name: "Texas Sun" })).toBeVisible();
   await expect(artists.getByRole("link", { name: "Leon Bridges" })).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "Concerts" }).getByRole("link", { name: "Apr 12, 2025" }),
+  ).toBeVisible();
 
   await songs.getByRole("button", { name: /^Remove Texas Sun/ }).click();
   await expect(songs).toHaveCount(0);

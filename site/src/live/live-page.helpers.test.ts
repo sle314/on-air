@@ -48,6 +48,7 @@ describe("concertRow", () => {
       badge: undefined,
       node: { kind: "concert", id: 7 },
       concert: { id: 7, name: "Apr 12, 2025, Hall, Novi Sad, Serbia" },
+      favorite: { kind: "concert", ref: 7, name: "Apr 12, 2025, Hall, Novi Sad, Serbia" },
     });
   });
 

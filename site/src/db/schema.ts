@@ -241,7 +241,7 @@ export const favorites = pgTable("favorites", {
 	favoritedAt: timestamp("favorited_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
 	primaryKey({ columns: [table.ref, table.person, table.kind], name: "favorites_pkey"}),
-	check("favorites_kind_check", sql`kind = ANY (ARRAY['song'::text, 'artist'::text, 'show'::text, 'episode'::text])`),
+	check("favorites_kind_check", sql`kind = ANY (ARRAY['song'::text, 'artist'::text, 'show'::text, 'episode'::text, 'concert'::text])`),
 ]);
 
 export const livePlays = pgView("live_plays", {	// You can use { mode: "bigint" } if numbers are exceeding js number limitations

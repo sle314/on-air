@@ -70,15 +70,18 @@ test("a concert says so when the visitor's marks can't be loaded, and still mark
     refuse && isServerAction(route.request()) ? route.abort() : route.fallback(),
   );
   await openConcert(page);
-  await expect(page.locator("main").getByRole("alert")).toHaveText(
-    "Something went wrong. Try again.",
-  );
+  // The page's favorite star fails to load as well, with its own alert.
+  const marksAlert = page
+    .locator("main")
+    .getByRole("alert")
+    .filter({ hasText: "Something went wrong. Try again." });
+  await expect(marksAlert).toBeVisible();
   const mark = page.getByRole("button", { name: "I was there", exact: true });
   await expect(mark).toBeEnabled();
   refuse = false;
   await clickAndSave(page, mark);
   await expect(mark).toHaveAttribute("aria-pressed", "true");
-  await expect(page.locator("main").getByRole("alert")).toHaveCount(0);
+  await expect(marksAlert).toHaveCount(0);
 });
 
 test("a visitor unmarks a concert from My concerts, the page redrawing without it", async ({

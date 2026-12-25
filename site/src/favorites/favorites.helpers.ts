@@ -1,10 +1,10 @@
 import type { Translate } from "@/i18n/index";
 import { favoriteTarget } from "@/marks/action-input";
-import type { FavoriteTarget } from "@/marks/favorite-target";
+import { type FavoriteTarget, isEventFavoriteKind } from "@/marks/favorite-target";
 import { markButtonView } from "@/marks/mark-button.helpers";
 import type { MarkOutcome, MarkPhase, MarkState } from "@/marks/marked-store";
 
-/** A favorite as the page's store keys it: "song:<slug>", "episode:<id>". */
+/** A favorite as the page's store keys it: "song:<slug>", "episode:<id>", "concert:<id>". */
 export const favoriteKey = (favorite: FavoriteTarget): string => `${favorite.kind}:${favorite.ref}`;
 
 /** The favorite a key names, or null for a key no page makes. */
@@ -13,7 +13,7 @@ export function parseFavoriteKey(key: string): FavoriteTarget | null {
   if (colon < 0) return null;
   const kind = key.slice(0, colon);
   const ref = key.slice(colon + 1);
-  return favoriteTarget(kind, kind === "episode" && /^\d+$/.test(ref) ? Number(ref) : ref);
+  return favoriteTarget(kind, isEventFavoriteKind(kind) && /^\d+$/.test(ref) ? Number(ref) : ref);
 }
 
 /** A show's favorite, named by the show. */

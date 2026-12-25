@@ -1,5 +1,13 @@
-/** A favorite as the site names it: an episode by its event id, the rest by their slug. */
+/** A favorite as the site names it: an episode or a concert by its event id, the rest by their
+ * slug. */
 export type FavoriteTarget =
-  { kind: "episode"; ref: number } | { kind: "song" | "artist" | "show"; ref: string };
+  { kind: "episode" | "concert"; ref: number } | { kind: "song" | "artist" | "show"; ref: string };
 
 export type FavoriteKind = FavoriteTarget["kind"];
+
+/** Each kind of favorite that names an event, with the `events.kind` it names. */
+export const EVENT_KIND_OF_FAVORITE = { episode: "radio", concert: "concert" } as const;
+export type EventFavoriteKind = keyof typeof EVENT_KIND_OF_FAVORITE;
+
+export const isEventFavoriteKind = (kind: unknown): kind is EventFavoriteKind =>
+  typeof kind === "string" && Object.hasOwn(EVENT_KIND_OF_FAVORITE, kind);

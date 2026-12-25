@@ -35,6 +35,12 @@ async function oneOfEach(): Promise<FavoriteTarget[]> {
         await first("select id::text as ref from events where kind = 'radio' order by id"),
       ),
     },
+    {
+      kind: "concert",
+      ref: Number(
+        await first("select id::text as ref from events where kind = 'concert' order by id"),
+      ),
+    },
   ];
 }
 
@@ -70,11 +76,19 @@ describe.skipIf(skipWithoutDatabase)("favorites", () => {
     }
   });
 
-  it("keeps an episode by its source and id, which a load keeps", async () => {
+  it("keeps an episode or concert by its source and id, which a load keeps", async () => {
     const episode = await firstEvent("radio");
+    const concert = await firstEvent("concert");
     await addFavorite(db, "a fan", { kind: "episode", ref: episode.id });
-    const stored = await query(testAdminUrl(), "select ref from favorites where person = 'a fan'");
-    expect(stored).toEqual([{ ref: episode.ref }]);
+    await addFavorite(db, "a fan", { kind: "concert", ref: concert.id });
+    const stored = await query(
+      testAdminUrl(),
+      "select kind, ref from favorites where person = 'a fan' order by kind",
+    );
+    expect(stored).toEqual([
+      { kind: "concert", ref: concert.ref },
+      { kind: "episode", ref: episode.ref },
+    ]);
   });
 
   it("keeps nothing for a slug or event the site doesn't have as that kind", async () => {
@@ -91,6 +105,7 @@ describe.skipIf(skipWithoutDatabase)("favorites", () => {
       { kind: "show", ref: band.slug },
       { kind: "episode", ref: 2_000_000_000 },
       { kind: "episode", ref: concert.id },
+      { kind: "concert", ref: (await firstEvent("radio")).id },
     ];
     for (const favorite of refused) expect(await addFavorite(db, "a fan", favorite)).toBe(false);
     expect(await query(testAdminUrl(), "select * from favorites where person = 'a fan'")).toEqual(
@@ -125,7 +140,7 @@ describe.skipIf(skipWithoutDatabase)("favorites", () => {
     await query(
       testAdminUrl(),
       `update favorites set favorited_at = now() - (case kind when 'song' then 1 when 'artist' then 2
-         when 'show' then 3 else 4 end) * interval '1 minute'
+         when 'show' then 3 when 'episode' then 4 else 5 end) * interval '1 minute'
        where person in ('a fan', 'another fan')`,
     );
     const concert = await firstEvent("concert");

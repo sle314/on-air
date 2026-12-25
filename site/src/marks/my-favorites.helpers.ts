@@ -1,6 +1,6 @@
 import type { ArtistSummary, SongWithPlays } from "@/db/sql";
 import type { EpisodeWithShow } from "@/episode/queries";
-import type { LiveSeries } from "@/live/queries";
+import type { BandConcert, LiveSeries } from "@/live/queries";
 import type { FavoriteTarget } from "@/marks/favorite-target";
 import type { ShowSummary } from "@/show/queries";
 
@@ -10,10 +10,11 @@ export interface FavoriteRefs {
   artists: string[];
   shows: string[];
   episodes: number[];
+  concerts: number[];
 }
 
 export function favoriteRefs(targets: readonly FavoriteTarget[]): FavoriteRefs {
-  const refs: FavoriteRefs = { songs: [], artists: [], shows: [], episodes: [] };
+  const refs: FavoriteRefs = { songs: [], artists: [], shows: [], episodes: [], concerts: [] };
   for (const target of targets) {
     switch (target.kind) {
       case "song":
@@ -28,6 +29,9 @@ export function favoriteRefs(targets: readonly FavoriteTarget[]): FavoriteRefs {
       case "episode":
         refs.episodes.push(target.ref);
         break;
+      case "concert":
+        refs.concerts.push(target.ref);
+        break;
       default:
         target satisfies never;
     }
@@ -35,12 +39,13 @@ export function favoriteRefs(targets: readonly FavoriteTarget[]): FavoriteRefs {
   return refs;
 }
 
-/** What the site found for a visitor's favorites, in any order, and every band. */
+/** What the site found for a visitor's favorites, in any order, and every band and concert. */
 export interface FoundFavorites {
   songs: SongWithPlays[];
   artists: ArtistSummary[];
   shows: ShowSummary[];
   episodes: EpisodeWithShow[];
+  concerts: BandConcert[];
   bands: LiveSeries[];
 }
 
@@ -54,6 +59,7 @@ export interface FavoriteLists {
   artists: FavoriteArtist[];
   shows: ShowSummary[];
   episodes: EpisodeWithShow[];
+  concerts: BandConcert[];
 }
 
 /** The first item each key names, in the keys' order; a key naming none is left out. */
@@ -88,5 +94,6 @@ export function favoriteLists(refs: FavoriteRefs, found: FoundFavorites): Favori
     }),
     shows: inOrderOf(refs.shows, found.shows, (show) => show.slug),
     episodes: inOrderOf(refs.episodes, found.episodes, (episode) => episode.id),
+    concerts: inOrderOf(refs.concerts, found.concerts, (concert) => concert.id),
   };
 }

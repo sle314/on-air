@@ -1,7 +1,7 @@
 import "server-only";
 import { airedArtistsBySlugs } from "@/artist/queries";
 import { episodesByIds } from "@/episode/queries";
-import { liveSeriesList } from "@/live/queries";
+import { everyConcert, liveSeriesList } from "@/live/queries";
 import { favoriteTargets } from "@/marks/favorites";
 import { type FavoriteLists, favoriteLists, favoriteRefs } from "@/marks/my-favorites.helpers";
 import { signedInVisitor } from "@/marks/signed-in-visitor";
@@ -15,14 +15,16 @@ export async function myFavorites(): Promise<FavoriteLists | null> {
   const signedIn = await signedInVisitor();
   if (!signedIn) return null;
   const targets = await favoriteTargets(signedIn.db, signedIn.person);
-  if (targets.length === 0) return { songs: [], artists: [], shows: [], episodes: [] };
+  if (targets.length === 0)
+    return { songs: [], artists: [], shows: [], episodes: [], concerts: [] };
   const refs = favoriteRefs(targets);
-  const [songs, artists, shows, episodes, bands] = await Promise.all([
+  const [songs, artists, shows, episodes, concerts, bands] = await Promise.all([
     airedSongsBySlugs(refs.songs),
     airedArtistsBySlugs(refs.artists),
     showsBySlugs(refs.shows),
     episodesByIds(refs.episodes),
+    everyConcert(),
     liveSeriesList(),
   ]);
-  return favoriteLists(refs, { songs, artists, shows, episodes, bands });
+  return favoriteLists(refs, { songs, artists, shows, episodes, concerts, bands });
 }

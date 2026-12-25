@@ -57,6 +57,7 @@ export function concertRow(
   tc: FormerText,
 ): ListRow {
   const place = placeOf(concert, tc);
+  const name = spoken(airDate(concert.date), place);
   return {
     key: `concert-${concert.id}`,
     href: concertPath(artistSlug, concert.id, concert.date, concert.city),
@@ -66,7 +67,8 @@ export function concertRow(
     badge: concert.songs > 0 ? undefined : { text: t("live.setlistUnknown"), variant: "outline" },
     // Opens to its setlist, when its songs are known.
     node: concert.songs > 0 ? { kind: "concert", id: concert.id } : undefined,
-    concert: { id: concert.id, name: spoken(airDate(concert.date), place) },
+    concert: { id: concert.id, name },
+    favorite: { kind: "concert", ref: concert.id, name },
   };
 }
 

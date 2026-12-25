@@ -258,7 +258,7 @@
     },
     "marks": {
       "title": "Your marks and favorites",
-      "text": "Under that scrambled id the site keeps the concerts you marked and the songs, artists, shows and episodes you starred as favorites, each with when you did it, and nothing else: not what you look at, search for or click."
+      "text": "Under that scrambled id the site keeps the concerts you marked and the songs, artists, shows, episodes and concerts you starred as favorites, each with when you did it, and nothing else: not what you look at, search for or click."
     },
     "cookies": {
       "title": "Cookies",
@@ -319,11 +319,12 @@
     "title": "Favorites",
     "intro": "What you starred, the newest first.",
     "signIn": "Sign in to see your favorites.",
-    "empty": "You haven't starred anything yet. Star songs, artists, shows and episodes on <radio>Radio</radio>, or bands on <live>Live</live>.",
+    "empty": "You haven't starred anything yet. Star songs, artists, shows and episodes on <radio>Radio</radio>, or bands and concerts on <live>Live</live>.",
     "songs": "Songs",
     "artists": "Artists",
     "shows": "Radio shows",
     "episodes": "Episodes",
+    "concerts": "Concerts",
     "remove": "Remove",
     "removeRow": "Remove {name} from favorites",
     "removeSignedOut": "You were signed out, so it wasn't removed. Sign in again to remove it."

@@ -36,11 +36,13 @@ export function bandRow(band: LiveSeries, t: LiveText): ListRow {
 
 /** A concert among every band's: its band's photo and link before its place and tour. */
 export function bandConcertRow(concert: BandConcert, t: LiveText, tc: FormerText): ListRow {
-  const row = concertRow(concert, concert.artistSlug, t, tc);
+  const { concert: mark, favorite, ...row } = concertRow(concert, concert.artistSlug, t, tc);
+  // Two bands may play one place on one day.
+  const name = spoken(concert.bandName, mark?.name);
   return {
     ...row,
-    // Two bands may play one place on one day.
-    concert: row.concert && { ...row.concert, name: spoken(concert.bandName, row.concert.name) },
+    concert: mark && { ...mark, name },
+    favorite: favorite && { ...favorite, name },
     artists: [{ href: artistPath(concert.artistSlug), name: concert.bandName }],
     image: concert.imageUrl,
     portrait: true,

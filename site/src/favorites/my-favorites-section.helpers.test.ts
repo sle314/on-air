@@ -2,10 +2,11 @@ import { createTranslator } from "next-intl";
 import { describe, expect, it } from "vitest";
 import type { ArtistSummary } from "@/db/sql";
 import { myFavoritesView } from "@/favorites/my-favorites-section.helpers";
-import type { LiveSeries } from "@/live/queries";
+import type { BandConcert, LiveSeries } from "@/live/queries";
 import messages from "../../messages/en.json";
 
 const t = createTranslator({ locale: "en", messages });
+const tc = createTranslator({ locale: "en", messages, namespace: "countries" });
 
 const artist: ArtistSummary = {
   id: 1,
@@ -29,6 +30,22 @@ const band: LiveSeries = {
   imageUrl: null,
 };
 
+const concert: BandConcert = {
+  id: 7,
+  date: "2024-03-01",
+  dayOrder: 0,
+  venue: "Hall",
+  city: "Town",
+  country: null,
+  cityId: 1,
+  tour: null,
+  songs: 12,
+  seriesId: 4,
+  bandName: "The Sample Band",
+  artistSlug: "the-sample-band",
+  imageUrl: null,
+};
+
 describe("myFavoritesView", () => {
   it("lists only the kinds the visitor starred, each row to remove, artists and bands as one", () => {
     const view = myFavoritesView(
@@ -40,12 +57,26 @@ describe("myFavoritesView", () => {
         ],
         shows: [],
         episodes: [],
+        concerts: [concert],
       },
       t,
+      tc,
     );
     expect(view.empty).toBe(false);
     expect(view.sections.map((section) => [section.title, section.headingId])).toEqual([
       ["Artists", "favorites-artists"],
+      ["Concerts", "favorites-concerts"],
+    ]);
+    expect(view.sections[1]?.rows.map((row) => [row.concert, row.favorite])).toEqual([
+      [
+        undefined,
+        {
+          kind: "concert",
+          ref: 7,
+          name: "The Sample Band, Mar 1, 2024, Hall, Town",
+          remove: true,
+        },
+      ],
     ]);
     expect(view.sections[0]?.rows.map((row) => [row.title, row.favorite])).toEqual([
       [

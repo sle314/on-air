@@ -4,8 +4,8 @@ import { favoriteTarget, isEventId } from "@/marks/action-input";
 describe("favoriteTarget", () => {
   it("refuses what no page of the site sends", () => {
     const refused: [unknown, unknown][] = [
-      ["constructor", "x"],
-      ["toString", "x"],
+      ["constructor", 7],
+      ["toString", 7],
       ["song", 12],
       ["song", ""],
       ["artist", "x".repeat(1001)],

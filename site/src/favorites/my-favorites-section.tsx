@@ -15,9 +15,13 @@ import { SectionHeading } from "@/shared/section-heading";
 
 /** The signed-in visitor's favorites, one list per kind; read per visitor, never cached. */
 export async function MyFavoritesSection() {
-  const [t, lists] = await Promise.all([getTranslations(), myFavorites()]);
+  const [t, tc, lists] = await Promise.all([
+    getTranslations(),
+    getTranslations("countries"),
+    myFavorites(),
+  ]);
   if (!lists) return <SignInPrompt text={t("favorites.signIn")} label={t("account.signIn")} />;
-  const view = myFavoritesView(lists, t);
+  const view = myFavoritesView(lists, t, tc);
   return (
     <MyFavoritesBox>
       <RefreshOnFavorites focusIds={FOCUS_AFTER_REMOVE} />

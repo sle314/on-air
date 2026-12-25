@@ -4,6 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { signInOn } from "@/account/sign-in-settings";
 import { creditedArtistSlugs } from "@/artist/queries";
 import { DrillList } from "@/drill/drill-list";
+import { FavoriteStar } from "@/favorites/favorite-star";
 import { concertPageView, concertRedirect } from "@/live/concert-page.helpers";
 import {
   ConcertBandLink,
@@ -66,6 +67,7 @@ export default async function ConcertPage({ params }: Props) {
         picture={null}
         above={<ConcertBandLink href={view.band.href}>{view.band.name}</ConcertBandLink>}
         title={view.title}
+        action={<FavoriteStar favorite={view.favorite} name={view.favoriteName} />}
       >
         <ConcertFacts>
           <span>{view.date}</span>

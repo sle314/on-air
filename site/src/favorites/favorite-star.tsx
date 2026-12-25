@@ -5,8 +5,7 @@ import { StarButton, StarError, StarIcon, StarText } from "@/favorites/favorite-
 import { useFavoriteStar } from "@/favorites/use-favorite-star";
 import type { FavoriteTarget } from "@/marks/favorite-target";
 
-/** A signed-in visitor's star for keeping a song, artist, show or episode; nothing for anyone
- * else. */
+/** A signed-in visitor's star for keeping what the page is about; nothing for anyone else. */
 export function FavoriteStar({ favorite, name }: { favorite: FavoriteTarget; name: string }) {
   const t = useTranslations("favorites");
   const star = useFavoriteStar(favorite);

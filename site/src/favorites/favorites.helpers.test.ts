@@ -14,6 +14,7 @@ describe("favorite keys", () => {
       { kind: "artist", ref: "a:b" },
       { kind: "show", ref: "sample-show" },
       { kind: "episode", ref: 12 },
+      { kind: "concert", ref: 7 },
     ] as const) {
       const parsed = parseFavoriteKey(favoriteKey(favorite));
       expect(parsed).toEqual(favorite);

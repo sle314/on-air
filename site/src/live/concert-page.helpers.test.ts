@@ -175,6 +175,8 @@ describe("concertPageView", () => {
       noSongs: true,
       sets: [],
       mark: null,
+      favorite: { kind: "concert", ref: concert.id },
+      favoriteName: "The Band, Apr 12, 2025, Hall, Novi Sad, Serbia",
     });
   });
 

@@ -2,7 +2,7 @@ import type { FormerText } from "@/countries/names";
 import { airDate } from "@/i18n/format";
 import type { Translate } from "@/i18n/index";
 import { joined, type ListRow } from "@/list/rows";
-import { placeOf } from "@/live/live-page.helpers";
+import { placeOf, spoken } from "@/live/live-page.helpers";
 import type { Concert, ConcertSong } from "@/live/queries";
 import { concertMarkLabels } from "@/marks/concert-mark.helpers";
 import { artistPath, bandSongPath, concertPath, concertRef, decoded } from "@/shared/urls";
@@ -139,16 +139,19 @@ export function concertPageView({
   signIn: boolean;
 }) {
   const place = placeOf(concert, tc) ?? concert.title;
+  const date = airDate(concert.date);
   return {
     title: t("concert.title", { band: concert.bandName, place: concert.venue ?? place }),
     band: { href: artistPath(concert.artistSlug), name: concert.bandName },
-    date: airDate(concert.date),
+    date,
     place,
     tour: concert.tour,
     note: concert.note,
     noSongs: songs.length === 0,
     sets: concertSets(songs, concert.artistSlug, pageSets(pages), t),
     mark: signIn ? { eventId: concert.id, labels: concertMarkLabels(t) } : null,
+    favorite: { kind: "concert", ref: concert.id } as const,
+    favoriteName: spoken(concert.bandName, date, place),
   };
 }
 

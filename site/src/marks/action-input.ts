@@ -1,4 +1,4 @@
-import type { FavoriteTarget } from "@/marks/favorite-target";
+import { type FavoriteTarget, isEventFavoriteKind } from "@/marks/favorite-target";
 
 // Slugs have no set length: far above any real one, only to keep a script from sending a novel.
 const LONGEST_SLUG = 1000;
@@ -11,7 +11,7 @@ export const isEventId = (eventId: unknown): eventId is number =>
 
 /** The favorite the kind and ref name the way the site does, before any lookup; else null. */
 export function favoriteTarget(kind: unknown, ref: unknown): FavoriteTarget | null {
-  if (kind === "episode") return isEventId(ref) ? { kind, ref } : null;
+  if (isEventFavoriteKind(kind)) return isEventId(ref) ? { kind, ref } : null;
   if (kind === "song" || kind === "artist" || kind === "show") {
     return typeof ref === "string" && ref.length > 0 && ref.length <= LONGEST_SLUG
       ? { kind, ref }
