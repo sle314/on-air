@@ -10,7 +10,8 @@ import {
   PickerSelectArrow,
   PickerSelectBox,
   PickerSelectField,
-  PickerToggleLink,
+  PickerToggleBox,
+  PickerToggleLabel,
 } from "@/live/address-picker.style";
 import {
   type AddressFields,
@@ -19,8 +20,8 @@ import {
 } from "@/live/use-address-picker";
 import { FilterPanel } from "@/shared/filter-panel";
 
-/** Each choice as a select with its name above it, then the toggles' links. */
-function PickerFields({ choices, pick, links }: AddressFields) {
+/** Each choice as a select with its name above it, then the toggles' tick boxes. */
+function PickerFields({ choices, pick, boxes }: AddressFields) {
   return (
     <>
       {choices.map((picker) => (
@@ -43,16 +44,17 @@ function PickerFields({ choices, pick, links }: AddressFields) {
           </PickerSelectBox>
         </PickerField>
       ))}
-      {links.map((link) => (
-        <PickerToggleLink key={link.href} href={link.href} onClick={link.follow}>
-          {link.text}
-        </PickerToggleLink>
+      {boxes.map((box) => (
+        <PickerToggleLabel key={box.id}>
+          <PickerToggleBox id={box.id} checked={box.checked} onChange={box.flip} />
+          {box.label}
+        </PickerToggleLabel>
       ))}
     </>
   );
 }
 
-/** A page's choices, such as a tour and a town, and filters links turn on and off, kept in
+/** A page's choices, such as a tour and a town, and filters tick boxes turn on and off, kept in
  * address parameters, for a filter panel that holds more; inside an `AddressScope`, the table
  * they filter is busy while a choice loads. */
 export function AddressPickers({

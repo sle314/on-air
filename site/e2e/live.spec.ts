@@ -110,10 +110,10 @@ test("a band's concerts keep to those with a known setlist, through the town and
     await route.continue();
   });
   await town.selectOption({ label: "Sampletown, Croatia · 2 concerts" });
-  await page.getByRole("link", { name: "Only concerts with a known setlist" }).click();
+  await page.getByRole("checkbox", { name: "Only concerts with a known setlist" }).check();
   await expect(
-    page.getByRole("link", { name: "Concerts without a known setlist too" }),
-  ).toBeVisible();
+    page.getByRole("checkbox", { name: "Only concerts with a known setlist" }),
+  ).toBeChecked();
   release();
   await expect(page).toHaveURL(/\?city=\d+&setlist=known$/);
   await page.unroute(`**${BAND}?**`);
@@ -128,7 +128,7 @@ test("a band's concerts keep to those with a known setlist, through the town and
   await expect(page).toHaveURL(/country=HR/);
   await expect(page).toHaveURL(/setlist=known/);
   await expect(dates).toHaveText(["Apr 12, 2025"]);
-  await page.getByRole("link", { name: "Concerts without a known setlist too" }).click();
+  await page.getByRole("checkbox", { name: "Only concerts with a known setlist" }).uncheck();
   await expect(page).not.toHaveURL(/setlist=/);
   await expect(dates).toHaveText(["Apr 12, 2025", "Apr 11, 2025"]);
 });
@@ -142,7 +142,7 @@ test("every concert keeps to those with a known setlist, with the band picked", 
     label: "The Sample Band",
   });
   await expect(page).toHaveURL(/\?band=\d+$/);
-  await page.getByRole("link", { name: "Only concerts with a known setlist" }).click();
+  await page.getByRole("checkbox", { name: "Only concerts with a known setlist" }).check();
   await expect(page).toHaveURL(/\?band=\d+&setlist=known$/);
   await expect(concerts.getByText("Setlist unknown")).toHaveCount(0);
   await expect(concerts.getByRole("link", { name: "Apr 11, 2025" })).toHaveCount(0);

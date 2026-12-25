@@ -64,33 +64,23 @@ describe("AddressFilters", () => {
 });
 
 describe("AddressPickers", () => {
-  const toggle = {
-    param: "setlist",
-    value: "known",
-    askText: "Ask",
-    clearText: "Clear",
-    offered: true,
-  };
+  const toggle = { param: "setlist", value: "known", label: "Known only", offered: true };
 
-  it("links each filter a link turns on, and off once the address has it", () => {
-    const off = renderToStaticMarkup(<AddressPickers pickers={[]} toggles={[toggle]} />);
-    expect(off).toContain('href="/me?band=1&amp;setlist=known"');
-    expect(off).toContain(">Ask</a>");
-    const on = renderToStaticMarkup(
+  it("draws each filter as a tick box, ticked once the address has it", () => {
+    const html = renderToStaticMarkup(
       <AddressPickers
         pickers={[]}
-        toggles={[toggle, { ...toggle, param: "band", value: "1", clearText: "Every band" }]}
+        toggles={[toggle, { ...toggle, param: "band", value: "1", label: "This band" }]}
       />,
     );
-    expect(on).toContain(">Ask</a>");
-    expect(on).toContain('href="/me"');
-    expect(on).toContain(">Every band</a>");
+    expect(html).toMatch(/<input id="toggle-setlist" type="checkbox" class="[^"]*"\/>Known only/);
+    expect(html).toMatch(/<input id="toggle-band" type="checkbox"[^>]* checked=""\/>This band/);
   });
 
   it("leaves out a filter that would keep every row or none", () => {
     const html = renderToStaticMarkup(
       <AddressPickers pickers={[]} toggles={[{ ...toggle, offered: false }]} />,
     );
-    expect(html).not.toContain("Ask");
+    expect(html).not.toContain("Known only");
   });
 });

@@ -79,8 +79,7 @@ describe("liveIndexPageView", () => {
       offered: true,
       param: "setlist",
       value: "known",
-      askText: "live.knownOnly",
-      clearText: "live.everyConcert",
+      label: "live.knownOnly",
     });
     const unknown = { ...concert, id: 10, songs: 0 };
     const ids = (carried: Record<string, string>) =>

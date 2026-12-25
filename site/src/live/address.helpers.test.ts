@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { nextAddress, shownChoice, toggleLink } from "@/live/address.helpers";
+import { nextAddress, shownChoice, toggleBox } from "@/live/address.helpers";
 
 describe("nextAddress", () => {
   it("sets a filter, back on the first page, keeping the others, and clears one given no value", () => {
@@ -26,68 +26,24 @@ describe("shownChoice", () => {
   });
 });
 
-describe("toggleLink", () => {
-  const toggle = {
-    param: "setlist",
-    value: "known",
-    askText: "Ask",
-    clearText: "Clear",
-    offered: true,
-  };
-  const hrefOf = (param: string, value: string | null) => `/x?${param}=${value ?? ""}`;
-  const click = (
-    changes: Partial<{
-      button: number;
-      metaKey: boolean;
-      ctrlKey: boolean;
-      shiftKey: boolean;
-      altKey: boolean;
-    }> = {},
-  ) => ({
-    button: 0,
-    metaKey: false,
-    ctrlKey: false,
-    shiftKey: false,
-    altKey: false,
-    preventDefault: vi.fn(),
-    ...changes,
-  });
+describe("toggleBox", () => {
+  const toggle = { param: "setlist", value: "known", label: "Known only", offered: true };
 
-  it("follows a plain click through the shared query, turning the filter on or off", () => {
+  it("ticks the box while the address has the filter, flipping it through the shared query", () => {
     const go = vi.fn();
-    const off = toggleLink(toggle, new URLSearchParams(""), hrefOf, go);
-    expect(off).toMatchObject({ href: "/x?setlist=known", text: "Ask" });
-    const plain = click();
-    off?.follow(plain);
-    expect(plain.preventDefault).toHaveBeenCalled();
+    const off = toggleBox(toggle, new URLSearchParams(""), go);
+    expect(off).toMatchObject({ id: "toggle-setlist", label: "Known only", checked: false });
+    off?.flip();
     expect(go).toHaveBeenCalledWith("setlist", "known");
-    const on = toggleLink(toggle, new URLSearchParams("setlist=known"), hrefOf, go);
-    expect(on).toMatchObject({ href: "/x?setlist=", text: "Clear" });
-    on?.follow(click());
+    const on = toggleBox(toggle, new URLSearchParams("setlist=known"), go);
+    expect(on?.checked).toBe(true);
+    on?.flip();
     expect(go).toHaveBeenLastCalledWith("setlist", null);
   });
 
-  it("leaves a click opening a tab or a menu to the browser", () => {
-    const go = vi.fn();
-    const link = toggleLink(toggle, new URLSearchParams(""), hrefOf, go);
-    const openings = [
-      click({ metaKey: true }),
-      click({ ctrlKey: true }),
-      click({ shiftKey: true }),
-      click({ altKey: true }),
-      click({ button: 1 }),
-    ];
-    for (const opening of openings) {
-      link?.follow(opening);
-      expect(opening.preventDefault).not.toHaveBeenCalled();
-    }
-    expect(go).not.toHaveBeenCalled();
-  });
-
   it("offers a filter that wouldn't narrow anything only once it is on, to undo it", () => {
-    const go = vi.fn();
     const idle = { ...toggle, offered: false };
-    expect(toggleLink(idle, new URLSearchParams(""), hrefOf, go)).toBeNull();
-    expect(toggleLink(idle, new URLSearchParams("setlist=known"), hrefOf, go)?.text).toBe("Clear");
+    expect(toggleBox(idle, new URLSearchParams(""), vi.fn())).toBeNull();
+    expect(toggleBox(idle, new URLSearchParams("setlist=known"), vi.fn())?.checked).toBe(true);
   });
 });

@@ -55,23 +55,30 @@ export function PickerSelectArrow() {
   );
 }
 
-export function PickerToggleLink({
-  href,
-  onClick,
-  children,
+export function PickerToggleLabel({ children }: { children: ReactNode }) {
+  return (
+    // biome-ignore lint/a11y/noLabelWithoutControl: its tick box comes in as children
+    <label className="flex h-8 cursor-pointer items-center gap-2 text-sm">{children}</label>
+  );
+}
+
+export function PickerToggleBox({
+  id,
+  checked,
+  onChange,
 }: {
-  href: string;
-  onClick: (event: MouseEvent<HTMLAnchorElement>) => void;
-  children: string;
+  id: string;
+  checked: boolean;
+  onChange: () => void;
 }) {
   return (
-    <Link
-      href={href}
-      onClick={onClick}
-      className="flex h-8 items-center text-muted-foreground text-sm underline underline-offset-4 hover:text-foreground"
-    >
-      {children}
-    </Link>
+    <input
+      id={id}
+      type="checkbox"
+      checked={checked}
+      onChange={onChange}
+      className="size-4 accent-primary"
+    />
   );
 }
 

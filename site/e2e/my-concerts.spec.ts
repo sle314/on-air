@@ -233,12 +233,12 @@ test("a signed-in visitor keeps Live and a band's concerts to those they went to
   page,
   context,
 }) => {
-  const wentOnly = page.getByRole("link", { name: "Only concerts I went to" });
+  const wentOnly = page.getByRole("checkbox", { name: "Only concerts I went to" });
   const concerts = page.locator("main").getByRole("link", { name: /^\w{3} \d{1,2}, \d{4}/ });
   // Signed out, the filter is neither offered nor followed.
   await page.goto("/live?went=1");
   await expect(
-    page.getByRole("link", { name: "Only concerts with a known setlist" }),
+    page.getByRole("checkbox", { name: "Only concerts with a known setlist" }),
   ).toBeVisible();
   await expect(wentOnly).toHaveCount(0);
   await expect(concerts).toHaveCount(4);
@@ -246,19 +246,19 @@ test("a signed-in visitor keeps Live and a band's concerts to those they went to
   await signInAs(context);
   await page.reload();
   await expect(page.getByText("Nothing matches these filters.")).toBeVisible();
-  await expect(page.getByRole("link", { name: "Concerts I didn't go to too" })).toBeVisible();
+  await expect(wentOnly).toBeChecked();
   await expect(page.getByLabel("From", { exact: true })).toBeVisible();
   await openConcert(page);
   await clickAndSave(page, page.getByRole("button", { name: "I was there", exact: true }));
   await page.goto("/live");
   await expect(concerts).toHaveCount(4);
-  await (await hydrated(wentOnly)).click();
+  await (await hydrated(wentOnly)).check();
   await expect(page).toHaveURL(/\/live\?went=1$/);
   await expect(concerts).toHaveText(["Apr 12, 2025 · The Sample Band"]);
 
   await page.goto(`${BAND}?went=1`);
   await expect(concerts).toHaveText(["Apr 12, 2025"]);
-  await (await hydrated(page.getByRole("link", { name: "Concerts I didn't go to too" }))).click();
+  await (await hydrated(wentOnly)).uncheck();
   await expect(page).toHaveURL(new RegExp(`${BAND}$`));
   await expect(concerts).toHaveCount(3);
 });

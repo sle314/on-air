@@ -62,7 +62,7 @@ describe("artistPageView", () => {
 
   it("keeps to concerts with a known setlist when asked, offering it only when it narrows", () => {
     const concerts = artistPageView({ hub, songs: [], tours, cities, t, tc }).concerts;
-    expect(concerts?.toggle.askText).toBe("Only concerts with a known setlist");
+    expect(concerts?.toggle.label).toBe("Only concerts with a known setlist");
     const unknown = { ...concert(4, "2025-04-10", 1), songs: 0 };
     expect(
       concerts?.narrow([...rows, unknown], ANY, { setlist: "known" }).map((row) => row.id),

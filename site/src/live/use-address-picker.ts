@@ -1,6 +1,6 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { type ChangeEvent, createContext, use, useOptimistic, useTransition } from "react";
-import { nextAddress, shownChoice, type ToggleChoice, toggleLink } from "@/live/address.helpers";
+import { nextAddress, shownChoice, type ToggleChoice, toggleBox } from "@/live/address.helpers";
 import { withQuery } from "@/shared/urls";
 
 /** The query as the visitor last asked for it, with the address one filter's change leads to
@@ -51,7 +51,7 @@ export interface PickerChoice {
 }
 
 export interface AddressFields {
-  links: NonNullable<ReturnType<typeof toggleLink>>[];
+  boxes: NonNullable<ReturnType<typeof toggleBox>>[];
   pending: boolean;
   hasControls: boolean;
   choices: (PickerChoice & { id: string; shown: string })[];
@@ -59,7 +59,7 @@ export interface AddressFields {
 }
 
 /** Each picker with the choice it shows, which stays while the next page loads, as a
- * controlled select would otherwise undo it until the address changes; and the toggles' links. */
+ * controlled select would otherwise undo it until the address changes; and the toggles' tick boxes. */
 export function useAddressFilters(
   pickers: PickerChoice[],
   toggles: readonly ToggleChoice[] = [],
@@ -67,13 +67,11 @@ export function useAddressFilters(
   const own = useAddressQuery();
   const { query, loaded, pending, hrefOf, go } = use(AddressQueryContext) ?? own;
   const asked = new URLSearchParams(query);
-  const links = toggles
-    .map((toggle) => toggleLink(toggle, asked, hrefOf, go))
-    .filter((link) => link !== null);
+  const boxes = toggles.map((toggle) => toggleBox(toggle, asked, go)).filter((box) => box !== null);
   return {
-    links,
+    boxes,
     pending,
-    hasControls: pickers.length > 0 || links.length > 0,
+    hasControls: pickers.length > 0 || boxes.length > 0,
     choices: pickers.map((picker) => ({
       ...picker,
       id: `pick-${picker.param}`,

@@ -13,7 +13,7 @@ describe("concertPickersView", () => {
     ]);
     expect(concertPickersView(setlist, false, {}, t).toggles).toEqual([setlist]);
     expect(concertPickersView(null, true, {}, t).toggles).toMatchObject([
-      { param: "went", value: "1", askText: "live.wentOnly", offered: true },
+      { param: "went", value: "1", label: "live.wentOnly", offered: true },
     ]);
   });
 
