@@ -392,9 +392,9 @@ describe.skipIf(skipWithoutDatabase)("live queries", () => {
 
   it("list a band's albums oldest first, each song with the band's recordings of it played live", async () => {
     const albums = await bandAlbums((await liveSeriesOf(BAND))?.id ?? 0);
-    expect(albums.map(({ title, released }) => [title, released])).toEqual([
-      ["Sample Debut", "2019-03-01"],
-      ["Sample Return", "2023"],
+    expect(albums.map(({ title, kind, released }) => [title, kind, released])).toEqual([
+      ["Sample Debut", "album", "2019-03-01"],
+      ["Sample Return", "ep", "2023"],
     ]);
     const [debut, back] = albums;
     // The album's remastered title still finds the song played live.

@@ -16,11 +16,11 @@ from on_air.throttle import Throttle
 BAND = Band(slug="the-band", mbid="band-mbid")
 
 
-def group(gid: str, title: str, released: str, *secondary: str) -> Record:
+def group(gid: str, title: str, released: str, *secondary: str, primary: str = "Album") -> Record:
     return {
         "id": gid,
         "title": title,
-        "primary-type": "Album",
+        "primary-type": primary,
         "secondary-types": list(secondary),
         "first-release-date": released,
     }
@@ -39,15 +39,13 @@ def release(rid: str, date: str, *songs: str, film: bool = False) -> Record:
 
 
 @respx.mock
-async def test_takes_each_studio_album_oldest_first_with_its_songs_as_most_releases_list_them() -> (
-    None
-):
+async def test_takes_studio_albums_and_eps_oldest_first_with_songs_as_most_releases_list() -> None:
     groups = respx.get(f"{API}/release-group").mock(
         side_effect=[
             httpx.Response(
                 200,
                 json={
-                    "release-groups": [group("g2", "Second", "2020-05-01")],
+                    "release-groups": [group("g2", "Second", "2020-05-01", primary="EP")],
                     "release-group-count": 4,
                 },
             ),
@@ -86,7 +84,7 @@ async def test_takes_each_studio_album_oldest_first_with_its_songs_as_most_relea
     assert found.mbid == "band-mbid"
     assert found.albums == (
         Album(id="g1", title="First", released="2017-08-25", songs=("One", "Shit")),
-        Album(id="g2", title="Second", released="2020-05-01", songs=("Three",)),
+        Album(id="g2", title="Second", kind="ep", released="2020-05-01", songs=("Three",)),
     )
     # The second page starts after the first, until the count is reached.
     assert [call.request.url.params["offset"] for call in groups.calls] == ["0", "1"]

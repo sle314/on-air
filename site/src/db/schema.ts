@@ -3,6 +3,26 @@ import { sql } from "drizzle-orm"
 
 
 
+export const albumSongTracks = pgTable("album_song_tracks", {
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	albumId: bigint("album_id", { mode: "number" }).notNull(),
+	ord: integer().notNull(),
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	trackId: bigint("track_id", { mode: "number" }).notNull(),
+}, (table) => [
+	foreignKey({
+			columns: [table.trackId],
+			foreignColumns: [tracks.id],
+			name: "album_song_tracks_track_id_fkey"
+		}).onDelete("cascade"),
+	foreignKey({
+			columns: [table.albumId, table.ord],
+			foreignColumns: [albumSongs.albumId, albumSongs.ord],
+			name: "album_song_tracks_album_id_ord_fkey"
+		}).onDelete("cascade"),
+	primaryKey({ columns: [table.trackId, table.ord, table.albumId], name: "album_song_tracks_pkey"}),
+]);
+
 export const albumSongs = pgTable("album_songs", {
 	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
 	albumId: bigint("album_id", { mode: "number" }).notNull(),
@@ -27,6 +47,7 @@ export const albums = pgTable("albums", {
 	title: text().notNull(),
 	released: text(),
 	ord: integer().notNull(),
+	kind: text().default('album').notNull(),
 }, (table) => [
 	foreignKey({
 			columns: [table.seriesId],
@@ -34,6 +55,7 @@ export const albums = pgTable("albums", {
 			name: "albums_series_id_fkey"
 		}).onDelete("cascade"),
 	unique("albums_series_id_source_id_key").on(table.sourceId, table.seriesId),
+	check("albums_kind_check", sql`kind = ANY (ARRAY['album'::text, 'ep'::text])`),
 ]);
 
 export const analysisRuns = pgTable("analysis_runs", {

@@ -1,11 +1,23 @@
 import { relations } from "drizzle-orm/relations";
-import { albumSongs, albums, analysisRuns, artistCountries, artistExternalIds, artistImages, artists, cities, detections, eventSets, eventSongs, events, series, tours, trackArtists, trackExternalIds, tracks, venues } from "./schema";
+import { albumSongTracks, albumSongs, albums, analysisRuns, artistCountries, artistExternalIds, artistImages, artists, cities, detections, eventSets, eventSongs, events, series, tours, trackArtists, trackExternalIds, tracks, venues } from "./schema";
 
-export const albumSongsRelations = relations(albumSongs, ({one}) => ({
+export const albumSongTracksRelations = relations(albumSongTracks, ({one}) => ({
+	albumSong: one(albumSongs, {
+		fields: [albumSongTracks.albumId],
+		references: [albumSongs.albumId]
+	}),
+	track: one(tracks, {
+		fields: [albumSongTracks.trackId],
+		references: [tracks.id]
+	}),
+}));
+
+export const albumSongsRelations = relations(albumSongs, ({one, many}) => ({
 	album: one(albums, {
 		fields: [albumSongs.albumId],
 		references: [albums.id]
 	}),
+	albumSongTracks: many(albumSongTracks),
 }));
 
 export const albumsRelations = relations(albums, ({one, many}) => ({
@@ -141,6 +153,7 @@ export const trackExternalIdsRelations = relations(trackExternalIds, ({one}) => 
 }));
 
 export const tracksRelations = relations(tracks, ({many}) => ({
+	albumSongTracks: many(albumSongTracks),
 	detections: many(detections),
 	eventSongs: many(eventSongs),
 	trackArtists: many(trackArtists),

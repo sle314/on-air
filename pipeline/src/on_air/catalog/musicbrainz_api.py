@@ -62,8 +62,9 @@ class MusicBrainz:
         return _records(await self._get("artist", query=f"artist:{_phrase(name)}"), "artists")
 
     async def album_groups(self, mbid: str) -> list[Record]:
-        """The artist's release groups of the album type, live and compilations among them."""
-        return await self._browse("release-group", "release-groups", artist=mbid, type="album")
+        """The artist's release groups of the album and EP types, live and compilations among
+        them."""
+        return await self._browse("release-group", "release-groups", artist=mbid, type="album|ep")
 
     async def releases(self, group_id: str) -> list[Record]:
         """The group's official releases with their tracks."""

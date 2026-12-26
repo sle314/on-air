@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { BandConcert, LiveSeries, SetlistPlay } from "@/live/queries";
 import { markedBands, myConcertsView, pickFromMarks } from "@/marks/my-concerts.helpers";
-import { bandConcert, liveSeries } from "@/testing/live-rows";
+import { bandAlbum, bandConcert, liveSeries } from "@/testing/live-rows";
 import { songStat } from "@/testing/stats-rows";
 
 const t = (key: string, values?: Record<string, string | number>) =>
@@ -87,16 +87,15 @@ const mine = {
       { ...concert(3, "2025-06-01", "Split"), tour: "Big Tour" },
     ],
     albums: [
-      {
-        id: 1,
+      bandAlbum({
         title: "First Album",
         released: "2020-05-01",
         songs: [
           { title: "Old", recordings: ["Old"] },
           { title: "Never", recordings: ["Never"] },
         ],
-      },
-      { id: 2, title: "Announced", released: null, songs: [] },
+      }),
+      bandAlbum({ id: 2, title: "Announced" }),
     ],
   },
 };

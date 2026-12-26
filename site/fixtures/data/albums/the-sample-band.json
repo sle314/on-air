@@ -16,6 +16,7 @@
     {
       "id": "sample-album-2",
       "title": "Sample Return",
+      "kind": "ep",
       "released": "2023",
       "songs": ["Sample New"]
     }

@@ -58,7 +58,14 @@ type ListKey =
   | "tours";
 
 type Key =
-  ListKey | `${ListKey}Note` | "pair" | "findCount" | "songCount" | "concertCount" | "albumHeard";
+  | ListKey
+  | `${ListKey}Note`
+  | "pair"
+  | "findCount"
+  | "songCount"
+  | "concertCount"
+  | "albumHeard"
+  | "ep";
 
 export type MyListText = Translate<`myConcerts.${Key}`>;
 
@@ -173,6 +180,7 @@ export function myBandLists({
             total: album.songs.length,
             ...percentOf(covered / album.songs.length),
           }),
+          t("myConcerts.ep"),
         ),
       ),
     ),

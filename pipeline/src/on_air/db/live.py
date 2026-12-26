@@ -1,8 +1,9 @@
-from collections import Counter
+from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 
 from psycopg import Connection
 
+from on_air.catalog.album_matching import album_song_keys, played_keys
 from on_air.catalog.credits import plain_title
 from on_air.catalog.musicbrainz import SERVICE as MUSICBRAINZ
 from on_air.config import Settings
@@ -47,6 +48,17 @@ INSERT_SONG = (
 INSERT_ALBUM_SONG = (
     "insert into album_songs (album_id, ord, title, title_key) values (%s, %s, %s, %s)"
 )
+INSERT_ALBUM_SONG_TRACK = (
+    "insert into album_song_tracks (album_id, ord, track_id) values (%s, %s, %s)"
+)
+# Each song played at the band's concerts, by the title the setlist wrote and the one its
+# track carries, which for a song the radio aired is the radio's.
+PLAYED_TITLES = """
+select distinct t.id, s.title, t.title from event_songs s
+join events e on e.id = s.event_id
+join tracks t on t.id = s.track_id
+where e.series_id = %s and not s.tape
+"""
 # Songs once known only from concerts that no concert plays any more, such as one that now
 # joins a recording the radio aired.
 DROP_UNPLAYED_LIVE_TRACKS = """
@@ -235,17 +247,31 @@ def _load_albums(conn: Connection, series_id: int, saved: BandAlbums | None) -> 
                 "title": album.title,
                 "released": album.released,
                 "ord": position,
+                "kind": album.kind,
             }
             for position, album in enumerate(saved.albums)
         ],
     )
+    played: dict[str, set[int]] = defaultdict(set)
+    for track_id, *titles in conn.execute(PLAYED_TITLES, (series_id,)):
+        for key in {key for title in titles for key in played_keys(title)}:
+            played[key].add(track_id)
+    songs = [
+        (ids[series_id, album.id], position, title)
+        for album in saved.albums
+        for position, title in enumerate(album.songs)
+    ]
     with conn.cursor() as cursor:
         cursor.executemany(
             INSERT_ALBUM_SONG,
+            [(*song, plain_title(song[2]) or None) for song in songs],
+        )
+        cursor.executemany(
+            INSERT_ALBUM_SONG_TRACK,
             [
-                (ids[series_id, album.id], position, title, plain_title(title) or None)
-                for album in saved.albums
-                for position, title in enumerate(album.songs)
+                (album_id, position, track_id)
+                for album_id, position, title in songs
+                for track_id in set().union(*(played[k] for k in album_song_keys(title)))
             ],
         )
 

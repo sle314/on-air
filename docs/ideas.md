@@ -355,3 +355,9 @@ against the hosted database), and speeding up `pipeline / check`, which isn't th
 - Harness: `scripts/check.sh` runs everything CI runs, including loading the sample data
   through the pipeline and the browser tests.
 - Left for going remote: see the hosting idea above.
+
+## Drop album_songs.title_key — 2026-12-26
+
+Albums match their songs in load now (`album_song_tracks`); the site stopped reading
+`album_songs.title_key`. Once that site is live, a migration can drop the column and load can
+stop writing it.

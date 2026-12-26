@@ -83,6 +83,7 @@ type Key =
   | "albums"
   | "albumsNote"
   | "albumPlayed"
+  | "ep"
   | "concertCount"
   | "playCount"
   | "songCount"
@@ -127,12 +128,16 @@ export const bandConcertEntry = (
   value,
 });
 
-/** An entry for one of the band's albums, by its title and year, with how much of it counts. */
-export const albumEntry = (album: BandAlbum, value: string): BandEntry => ({
+/** An entry for one of the band's albums, by its title, year and whether it is an EP, with how
+ * much of it counts. */
+export const albumEntry = (album: BandAlbum, value: string, epLabel: string): BandEntry => ({
   key: String(album.id),
   href: null,
   name: album.title,
-  detail: album.released?.slice(0, 4),
+  detail:
+    [album.released?.slice(0, 4), album.kind === "ep" ? epLabel : undefined]
+      .filter(Boolean)
+      .join(" · ") || undefined,
   value,
 });
 
@@ -269,6 +274,7 @@ export function bandHighlightsView({
               total: album.songs.length,
               ...percentOf(covered / album.songs.length),
             }),
+            t("bandHighlights.ep"),
           ),
       ),
     },

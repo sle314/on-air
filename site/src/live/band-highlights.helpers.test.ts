@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { bandHighlightsView } from "@/live/band-highlights.helpers";
 import type { ConcertSummary, SetlistPlay } from "@/live/queries";
-import { concertSummary, liveSeries } from "@/testing/live-rows";
+import { bandAlbum, concertSummary, liveSeries } from "@/testing/live-rows";
 import { songStat } from "@/testing/stats-rows";
 
 const t = (key: string, values?: Record<string, string | number>) =>
@@ -39,9 +39,9 @@ describe("bandHighlightsView", () => {
     songs: [song("Own", "The Band"), song("Borrowed", "Someone")],
     concerts: [concert({}), concert({ id: 2, date: "2024-01-01", city: null, songs: 0 })],
     albums: [
-      {
-        id: 1,
+      bandAlbum({
         title: "Debut",
+        kind: "ep",
         released: "2019-03-01",
         songs: [
           { title: "Own", recordings: ["Own"] },
@@ -49,7 +49,7 @@ describe("bandHighlightsView", () => {
           { title: "Elsewhere", recordings: ["Elsewhere"] },
           { title: "Never", recordings: [] },
         ],
-      },
+      }),
     ],
     t,
     tc,
@@ -105,7 +105,7 @@ describe("bandHighlightsView", () => {
         key: "1",
         href: null,
         name: "Debut",
-        detail: "2019",
+        detail: "2019 · bandHighlights.ep",
         value:
           'bandHighlights.albumPlayed {"played":1,"total":3,"share":0.3333333333333333,"under":"no"}',
       },

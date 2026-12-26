@@ -7,6 +7,7 @@ from pydantic import Field
 from on_air.answers import Lenient, Record
 from on_air.domain.albums import Album
 
+_KINDS = frozenset(["Album", "EP"])
 # Media that hold no songs of the album as released: a bonus film.
 _FILM = frozenset(["DVD-Video", "Blu-ray", "VHS", "VCD", "SVCD", "HD-DVD"])
 
@@ -20,8 +21,9 @@ class ReleaseGroup(Lenient):
 
     @property
     def is_studio_album(self) -> bool:
-        """An album with no second type: not live, a compilation, a soundtrack or a remix."""
-        return self.primary_type == "Album" and not self.secondary_types
+        """An album or EP with no second type: not live, a compilation, a soundtrack or a
+        remix."""
+        return self.primary_type in _KINDS and not self.secondary_types
 
 
 class RecordingRef(Lenient):
@@ -82,6 +84,7 @@ def album_of(group: ReleaseGroup, releases: list[Record]) -> Album | None:
     return Album(
         id=group.id,
         title=group.title,
+        kind="ep" if group.primary_type == "EP" else "album",
         released=group.first_release_date or None,
         songs=first.songs,
     )

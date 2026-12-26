@@ -225,8 +225,8 @@ albums of each band whose albums were never fetched, were fetched for another id
 month ago, by the id in its band file, and writes `pipeline/data/albums/<band>.json`, again our
 own format: the band's id, when they were fetched, and the albums oldest first, each with its
 id, title, release date and songs in order. The first such load takes about 40 seconds a band;
-`--offline` uses the files as they are. An album is a release group of the album type with no
-second type (no live album, compilation, soundtrack or remix); its songs are those of
+`--offline` uses the files as they are. An album is a release group of the album or EP type with
+no second type (no live album, compilation, soundtrack or remix); its songs are those of
 its earliest official release with the song count most of its releases share, so a deluxe
 edition's extra songs don't count even when it came out the same day, and a bonus film's
 none; each song by its own title, not as a release may print it ("S***"). Albums saved by an
@@ -241,10 +241,11 @@ tape and songs nobody named are kept for the concert page but never counted. A c
 its band's file is deleted, but a load deletes no more than 5% of a band's concerts unless given
 `--accept-removals`, in case a sync went wrong. Concerts keep no address of any listing.
 
-`load` also replaces each band's albums (`albums`, `album_songs`) with those in its albums file;
-each album song carries its title without the parts naming a version, the title part of the
-`version_key` tracks carry, and matches the songs played at the band's concerts by it, however
-the version was spelled, a cover's included. A hosted load takes the albums of the bands it
+`load` also replaces each band's albums (`albums`, `album_songs`) with those in its albums file,
+and finds which songs played at the band's concerts are each album song (`album_song_tracks`):
+by title without the parts naming a version, however it was spelled, a cover's included, by the
+setlist's title or the radio's; each song of a medley ("Stronger / Crazy") on either side; and a
+part ("The Lord of Lightning, Pt. 1") also by the song played whole, never by another part. A hosted load takes the albums of the bands it
 loads, those with concerts written by hand.
 
 A load into a hosted database takes only the concerts written by hand, in

@@ -1,4 +1,4 @@
-import type { BandConcert, ConcertSummary, LiveSeries } from "@/live/queries";
+import type { BandAlbum, BandConcert, ConcertSummary, LiveSeries } from "@/live/queries";
 
 /** A band's concerts, none loaded yet, with `fields` over the defaults. */
 export const liveSeries = (fields: Partial<LiveSeries> = {}): LiveSeries => ({
@@ -12,6 +12,16 @@ export const liveSeries = (fields: Partial<LiveSeries> = {}): LiveSeries => ({
   lastDate: null,
   imageUrl: null,
   photo: null,
+  ...fields,
+});
+
+/** A studio album with no songs and no date, with `fields` over the defaults. */
+export const bandAlbum = (fields: Partial<BandAlbum> = {}): BandAlbum => ({
+  id: 1,
+  title: "Album",
+  kind: "album",
+  released: null,
+  songs: [],
   ...fields,
 });
 

@@ -337,6 +337,7 @@ def test_loaded_concerts_lose_their_address_and_service_keeping_their_ids(
             "0020_favorites.sql",
             "0021_favorite_concerts.sql",
             "0022_albums.sql",
+            "0023_album_song_tracks.sql",
         ]
         assert rows(conn, "select id, source, url from events") == [(before, "concerts", None)]
         assert (
@@ -422,8 +423,9 @@ def test_concert_notes_load_only_when_written_by_hand(
 
 ALBUM_SONGS = """
 select a.title, a.released, s.title, (
-    select string_agg(distinct t.key, ',') from tracks t
-    where split_part(t.version_key, '|', 2) = s.title_key
+    select string_agg(distinct t.key, ',')
+    from album_song_tracks m join tracks t on t.id = m.track_id
+    where (m.album_id, m.ord) = (s.album_id, s.ord)
 ) from albums a join album_songs s on s.album_id = a.id order by a.ord, s.ord
 """
 
@@ -438,32 +440,33 @@ def test_albums_load_with_their_songs_matched_to_the_band_s_recordings(
         id="g1",
         title="Debut",
         released="2020",
-        songs=("First Song - Remastered", "Borrowed Tune", "Unplayed"),
+        songs=("First Song - Remastered", "Borrowed Tune, Pt. 2", "Unplayed"),
     )
     store.write(
         albums_file("the-invented"),
         BandAlbums(
             mbid=MBID,
             synced_at=SYNCED_AT,
-            albums=(first, Album(id="g2", title="Next", songs=("New One",))),
+            albums=(first, Album(id="g2", title="Next", kind="ep", songs=("New One / Coda",))),
         ),
     )
     load_all(conn, settings)
     found = rows(conn, ALBUM_SONGS)
     assert [(album, song) for album, _, song, _ in found] == [
         ("Debut", "First Song - Remastered"),
-        ("Debut", "Borrowed Tune"),
+        ("Debut", "Borrowed Tune, Pt. 2"),
         ("Debut", "Unplayed"),
-        ("Next", "New One"),
+        ("Next", "New One / Coda"),
     ]
     keys = {song: key for _, _, song, key in found}
     # Matched by title however the version is spelled: to the radio's recording, to a song
-    # known only live, and to a cover, credited to its writer; a song never played, nothing.
+    # known only live from a medley, and to a part of a cover played whole, credited to its
+    # writer; a song never played, nothing.
     assert keys["First Song - Remastered"] == "first"
-    live_only = keys["New One"]
+    live_only = keys["New One / Coda"]
     assert isinstance(live_only, str)
     assert live_only.startswith("live:")
-    assert keys["Borrowed Tune"] is not None
+    assert keys["Borrowed Tune, Pt. 2"] is not None
     assert keys["Unplayed"] is None
 
     store.write(
