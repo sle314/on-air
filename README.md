@@ -63,7 +63,9 @@ An episode its site gives no date for keeps the date it was first listed or anal
 A show is a TOML file in [`pipeline/shows/`](pipeline/shows): the source and account, the title
 words that pick its episodes out of the account, and optionally the weekday it airs on, a
 `description` and an `image_url` (pages fall back to the latest episode's artwork). The
-backfill deletes audio it downloaded once an episode is done, never your own files. Episodes it
+backfill deletes audio it downloaded once an episode is done, never your own files. Its summary
+says why each episode was analysed: not analysed before, clips that failed last time, clips
+answered by a fingerprint the index has since found wrong, or changed settings. Episodes it
 can't download are listed at the end with their reason, and the command exits with an error.
 One that has failed 3 backfills, say a deleted upload, is left alone after that and listed as
 not tried, without the error; `--retry-given-up` tries it again (the tries are counted in

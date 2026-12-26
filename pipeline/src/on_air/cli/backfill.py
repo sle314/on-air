@@ -11,12 +11,12 @@ from on_air.config import Settings
 from on_air.context import Context
 from on_air.domain.models import Episode
 from on_air.domain.shows import Show
-from on_air.services.analyze import Analysis
 from on_air.services.backfill import (
     GIVE_UP_AFTER,
     Backfilled,
     BackfillOptions,
     SkippedEpisode,
+    Why,
 )
 from on_air.services.backfill import backfill as backfill_show
 from on_air.services.episodes import listed_episodes
@@ -58,7 +58,7 @@ def backfill_command(
             return await backfill_show(context, episodes, options, _Bars(bar))
 
         done = run(settings, work)
-    console.print(_summary(show, done.finished))
+    console.print(_summary(show, done))
     if done.given_up:
         console.print(
             f"Not tried: {len(done.given_up)} episodes that failed {GIVE_UP_AFTER} times or"
@@ -96,12 +96,34 @@ class _Bars:
         self._bar.update(self._clips, completed=done, total=total)
 
 
-def _summary(show: Show, results: list[Analysis]) -> Table:
-    table = Table(title=f"{show.name}: {len(results)} episodes analysed")
-    for column in ("Aired", "Songs", "Failed clips"):
+def _summary(show: Show, done: Backfilled) -> Table:
+    table = Table(title=f"{show.name}: {len(done.finished)} episodes analysed")
+    for column in ("Aired", "Why", "Songs", "Failed clips"):
         table.add_column(column)
-    for result in results:
+    for result in done.finished:
+        why = done.why.get(result.episode.url)
         table.add_row(
-            str(result.episode.aired_on), str(len(result.plays)), str(result.failed_clips)
+            str(result.episode.aired_on),
+            describe(why) if why else "",
+            str(len(result.plays)),
+            str(result.failed_clips),
         )
     return table
+
+
+def describe(why: Why) -> str:
+    """Why an episode was analysed, in a few words for the summary."""
+    if why.new:
+        return "not analysed before"
+    if why.unreadable:
+        return "its saved run couldn't be read"
+    reasons = [
+        *(["settings changed"] if why.settings_changed else []),
+        *([_clips(why.failed, "failed before")] if why.failed else []),
+        *([_clips(why.dropped, "relied on a fingerprint found wrong")] if why.dropped else []),
+    ]
+    return "; ".join(reasons)
+
+
+def _clips(count: int, what: str) -> str:
+    return f"{count} clip{'' if count == 1 else 's'} {what}"

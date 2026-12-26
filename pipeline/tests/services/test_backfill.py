@@ -18,6 +18,7 @@ from on_air.services.backfill import (
     BackfillOptions,
     FailedTries,
     FailureLog,
+    Why,
     backfill,
     newest_first,
 )
@@ -97,6 +98,7 @@ async def test_backfill_goes_newest_first_and_deletes_audio(settings: Settings) 
     assert all(not result.audio.exists() for result in results)
     assert all(len(result.plays) == 2 for result in results)
     assert [r.episode.aired_on.day for r in results if r.episode.aired_on] == [18, 11, 4]
+    assert set(done.why.values()) == {Why(new=True)}
 
 
 async def test_backfill_skips_finished_episodes_and_honours_limit(settings: Settings) -> None:
@@ -109,8 +111,9 @@ async def test_episode_with_failed_clips_keeps_audio_and_is_redone(settings: Set
     done, _ = await run(settings, ["a", FAIL, "a", "b", "b"], limit=1)
     (result,) = done.finished
     assert result.audio.exists()
-    _, recorder = await run(settings, [None], limit=1)
+    again, recorder = await run(settings, [None], limit=1)
     assert recorder.episodes == ["fake://18 1/1"]
+    assert again.why["fake://18"] == Why(failed=1)
 
 
 async def test_audio_that_cant_be_cut_is_dropped_to_be_downloaded_again(
@@ -142,8 +145,9 @@ async def test_changed_settings_redo_an_episode(settings: Settings) -> None:
     context = make_context(settings, FakeSource(EPISODES), FakeRecognizer(["a"] * 9))
     options = BackfillOptions(params=PARAMS.model_copy(update={"clip_s": 10}), limit=1)
     recorder = Recorder()
-    await backfill(context, EPISODES, options, recorder)
+    done = await backfill(context, EPISODES, options, recorder)
     assert recorder.episodes == ["fake://18 1/1"]
+    assert done.why["fake://18"] == Why(settings_changed=True)
 
 
 async def test_an_outage_keeps_the_episodes_finished_before_it(settings: Settings) -> None:
@@ -194,8 +198,9 @@ async def test_an_episode_with_an_unreadable_record_is_redone(
     done, _ = await run(settings, ["a"] * CLIPS_PER_EPISODE, limit=1)
     (result,) = done.finished
     (episode_dir(settings.runs_dir, result.episode) / RUN.filename).write_text("{")
-    _, recorder = await run(settings, ["a"] * CLIPS_PER_EPISODE, limit=1)
+    again, recorder = await run(settings, ["a"] * CLIPS_PER_EPISODE, limit=1)
     assert recorder.episodes == ["fake://18 1/1"]
+    assert again.why["fake://18"] == Why(unreadable=True)
     assert [r.message for r in caplog.records if r.levelname == "WARNING"] == ["run_unreadable"]
 
 
@@ -209,10 +214,15 @@ async def test_an_episode_holding_answers_since_dropped_asks_only_those_again(
     assert first.match
     wrong = first.match.model_copy(update={"recognized_by": "index", "index_origin": "dropped"})
     store.write(CLIPS, [first.model_copy(update={"match": wrong}), *rest])
+    # As a run that dropped the fingerprint itself saved it: that clip counted as failed too.
+    record = store.read(RUN)
+    assert record
+    store.write(RUN, record.model_copy(update={"failed": 1, "failed_at": (first.offset_s,)}))
     FingerprintIndex.load(settings.index_dir, settings.index_min_score).settle("dropped", "a")
     # One answer only: the clip asked again, which this time matches nothing.
-    _, recorder = await run(settings, [None], limit=1)
+    again, recorder = await run(settings, [None], limit=1)
     assert recorder.episodes == ["fake://18 1/1"]
+    assert again.why["fake://18"] == Why(dropped=1)
     _, recorder = await run(settings, ["a"] * CLIPS_PER_EPISODE, limit=1)
     assert recorder.episodes == ["fake://11 1/1"]
 

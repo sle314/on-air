@@ -11,6 +11,7 @@ from yt_dlp.utils import DownloadError
 
 from on_air.cli import analyze as analyze_cli
 from on_air.cli import app, runtime
+from on_air.cli.backfill import describe
 from on_air.cli.logs import ExtraFormatter
 from on_air.config import Settings
 from on_air.context import Context
@@ -19,6 +20,7 @@ from on_air.params import AnalysisParams
 from on_air.recognition.base import RecognizerUnavailableError
 from on_air.runs import RunRecord
 from on_air.services import backfill as backfill_service
+from on_air.services.backfill import Why
 from on_air.storage import CLIPS, EPISODE, PLAYS, RUN, JsonStore, episode_dir
 from tests.conftest import make_context
 from tests.factories import clips, episode, play, track
@@ -74,6 +76,7 @@ def test_backfill_analyses_newest_first_and_summarises(fake_runtime: Settings) -
     assert result.exit_code == 0, result.output
     assert "episodes analysed" in result.output
     assert "2026-12-18" in result.output
+    assert "not analysed before" in result.output
     assert (fake_runtime.listings_dir / "glazbeni-kurikulum" / "episodes.json").exists()
     assert "Indexed" not in result.output
 
@@ -147,6 +150,13 @@ def analysed_before_the_index(settings: Settings) -> None:
     )
     store.write(PLAYS, [play("a", 0).model_copy(update={"end_s": 32}), play("b", 60)])
     store.write(RUN, RunRecord(params=AnalysisParams(step_s=20), clips=4, failed=0))
+
+
+def test_backfill_says_why_an_episode_was_analysed_again() -> None:
+    assert describe(Why(failed=2, dropped=1)) == (
+        "2 clips failed before; 1 clip relied on a fingerprint found wrong"
+    )
+    assert describe(Why(settings_changed=True)) == "settings changed"
 
 
 def test_index_reports_recordings_it_added(

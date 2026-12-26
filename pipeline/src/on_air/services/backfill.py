@@ -105,9 +105,30 @@ class SkippedEpisode:
     reason: str
 
 
+@dataclass(frozen=True, slots=True)
+class Why:
+    """Why an episode is analysed: not analysed before, or what its saved run left unsure."""
+
+    new: bool = False
+    unreadable: bool = False
+    settings_changed: bool = False
+    failed: int = 0
+    """Clips that couldn't be checked last time, besides those counted in `dropped`."""
+    dropped: int = 0
+    """Clips answered by a fingerprint the index has since found to be wrong."""
+
+    @property
+    def needed(self) -> bool:
+        return (
+            self.new or self.unreadable or self.settings_changed or bool(self.failed + self.dropped)
+        )
+
+
 @dataclass
 class Backfilled:
     finished: list[Analysis] = field(default_factory=list)
+    why: dict[str, Why] = field(default_factory=dict)
+    """Why each episode found to analyse was due, by its URL."""
     skipped: list[SkippedEpisode] = field(default_factory=list)
     # Not tried this time: failed too often before, or no safe folder to save them in.
     given_up: list[SkippedEpisode] = field(default_factory=list)
@@ -115,11 +136,17 @@ class Backfilled:
     outage: RecognizerUnavailableError | None = None
 
 
+@dataclass(frozen=True, slots=True)
+class PendingEpisode:
+    episode: Episode
+    why: Why
+
+
 def pending(
     context: Context, episodes: Sequence[Episode], params: AnalysisParams
-) -> tuple[list[Episode], list[SkippedEpisode]]:
+) -> tuple[list[PendingEpisode], list[SkippedEpisode]]:
     """The episodes still to analyse, newest first, and those whose id names no safe folder."""
-    todo: list[Episode] = []
+    todo: list[PendingEpisode] = []
     unsafe: list[SkippedEpisode] = []
     for episode in newest_first(episodes):
         try:
@@ -128,24 +155,29 @@ def pending(
             LOG.warning("episode_id_unsafe", extra={"url": episode.url}, exc_info=True)
             unsafe.append(SkippedEpisode(episode, "its id names no safe folder to save it in"))
             continue
-        if _needs_analysis(store, params) or _holds_dropped_answers(store, context):
-            todo.append(episode)
+        why = _why(store, params, context)
+        if why.needed:
+            todo.append(PendingEpisode(episode, why))
     return todo, unsafe
 
 
-def _needs_analysis(store: JsonStore, params: AnalysisParams) -> bool:
+def _why(store: JsonStore, params: AnalysisParams, context: Context) -> Why:
     try:
         record = store.read(RUN)
     except UnreadableArtifactError:
         LOG.warning("run_unreadable", extra={"path": str(store.root)}, exc_info=True)
-        return True
-    return record is None or not record.completes(params)
-
-
-def _holds_dropped_answers(store: JsonStore, context: Context) -> bool:
-    """Its plays still rest on answers the index has since dropped as wrong; analysing it
-    again asks only those clips anew."""
-    return any(answered_by_dropped(clip, context.index) for clip in store.read_cache(CLIPS) or [])
+        return Why(unreadable=True)
+    if record is None:
+        return Why(new=True)
+    # Its plays still rest on these answers; analysing it again asks only those clips anew.
+    dropped = {
+        clip.offset_s
+        for clip in store.read_cache(CLIPS) or []
+        if answered_by_dropped(clip, context.index)
+    }
+    # Runs saved before failed_at was kept only have the count.
+    failed = len(set(record.failed_at) - dropped) if record.failed_at else record.failed
+    return Why(settings_changed=record.params != params, failed=failed, dropped=len(dropped))
 
 
 async def backfill(
@@ -162,7 +194,9 @@ async def backfill(
     pending_now, unsafe = pending(context, episodes, options.params)
     done = Backfilled(given_up=unsafe)
     todo: list[Episode] = []
-    for episode in pending_now:
+    for waiting in pending_now:
+        episode = waiting.episode
+        done.why[episode.url] = waiting.why
         tries = failed.get(episode.url)
         if tries and tries.tries >= GIVE_UP_AFTER and not options.retry_given_up:
             done.given_up.append(SkippedEpisode(episode, tries.reason))
