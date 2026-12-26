@@ -61,6 +61,11 @@ describe("artistHeaderView", () => {
     ).toMatchObject({ photo, songCover: null });
     // A band seen only live shows its photo too.
     expect(artistHeaderView(hub(null, { ...live, photo }), null, t, tc).photo).toBe(photo);
+    // With both, the live band's photo wins over the radio artist's.
+    const livePhoto = { ...photo, url: "https://example.com/live.jpg" };
+    expect(artistHeaderView(hub({ photo }, { ...live, photo: livePhoto }), null, t, tc).photo).toBe(
+      livePhoto,
+    );
     expect(artistHeaderView(hub({ countries: ["RS", "YU"] }), null, t, tc).countries).toBe(
       "Serbia · former.YU",
     );
