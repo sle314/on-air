@@ -16,7 +16,7 @@ import { firstParam, type SearchParams } from "@/shared/urls";
 
 export const NO_MATCHES: Matches<never> = { rows: [], total: 0 };
 
-export type SearchSource = "radio" | "live";
+type SearchSource = "radio" | "live";
 
 /** The address parameter choosing what to search: the radio's songs, or bands' concerts. */
 const SOURCE_PARAM = "in";
@@ -38,12 +38,7 @@ export function searchRequest(raw: SearchParams) {
 type SourceText = Translate<"search.source" | "search.radio" | "search.live">;
 
 /** The radio or live choice, offered only when some band's concerts are loaded. */
-export function sourceChoices(
-  query: string,
-  source: SearchSource,
-  offered: boolean,
-  t: SourceText,
-) {
+function sourceChoices(query: string, source: SearchSource, offered: boolean, t: SourceText) {
   if (!offered) return null;
   const href = (value: SearchSource) => {
     const search = new URLSearchParams({ q: query });
@@ -62,7 +57,7 @@ export function sourceChoices(
 }
 
 /** What bands played that matches, as songs under the band and bands by name. */
-export function liveSearchView({
+function liveSearchView({
   query,
   songs,
   bands,

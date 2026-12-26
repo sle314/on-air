@@ -24,7 +24,7 @@ export const artistHighlightsPath = (slug: string) => `${artistPath(slug)}/highl
 /** A song as one band played it live. */
 export const bandSongPath = (artistSlug: string, songSlug: string) =>
   `${artistSongsPath(artistSlug)}/${encodeURIComponent(songSlug)}`;
-export const livePath = (artistSlug: string) => `${artistPath(artistSlug)}/live`;
+const livePath = (artistSlug: string) => `${artistPath(artistSlug)}/live`;
 /** A concert's segment: its id, date and city, so the address reads as the concert. */
 export const concertRef = (id: number, date: string, city: string | null) =>
   ref(id, [date, nameKey(city ?? "").replaceAll(" ", "-")].filter(Boolean).join("-"));

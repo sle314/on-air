@@ -126,7 +126,7 @@ export function tracklistRow(
   });
 }
 
-export const artistLinks = (artists: CreditedArtist[]) =>
+const artistLinks = (artists: CreditedArtist[]) =>
   artists.map((artist) => ({ href: artistPath(artist.slug), name: artist.name }));
 
 export function artistRow(

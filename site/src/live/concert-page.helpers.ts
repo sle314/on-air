@@ -28,7 +28,7 @@ export interface PageSets {
   artists: ReadonlySet<string>;
 }
 
-export interface ConcertSet {
+interface ConcertSet {
   key: string;
   heading: string;
   /** The number of its first song, counting on from the sets before it. */
@@ -37,7 +37,7 @@ export interface ConcertSet {
 }
 
 /** A song as played at a concert, linking its page under the band when it counts. */
-export function concertSongRow(
+function concertSongRow(
   song: ConcertSong,
   bandSlug: string,
   pages: PageSets,

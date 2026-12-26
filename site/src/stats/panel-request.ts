@@ -25,13 +25,13 @@ export type PanelSubject =
   /** An episode's songs, with their release years or countries. */
   | { panel: "spread"; id: number; of: SpreadField };
 
-export const EPISODE_ENDS = ["opened", "closed"] as const;
+const EPISODE_ENDS = ["opened", "closed"] as const;
 export type EpisodeEnd = (typeof EPISODE_ENDS)[number];
 
-export const SHARE_FIELDS = ["country", "genre", "label"] as const;
+const SHARE_FIELDS = ["country", "genre", "label"] as const;
 export type ShareField = (typeof SHARE_FIELDS)[number];
 
-export const SPREAD_FIELDS = ["years", "countries"] as const;
+const SPREAD_FIELDS = ["years", "countries"] as const;
 export type SpreadField = (typeof SPREAD_FIELDS)[number];
 
 export interface PanelRequest {

@@ -50,7 +50,7 @@ export interface TablePage<Row> {
   empty: boolean;
 }
 
-export function letterOf(key: string): Letter {
+function letterOf(key: string): Letter {
   const first = key.charAt(0);
   return first >= "a" && first <= "z" ? (first as Letter) : "#";
 }
