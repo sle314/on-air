@@ -1,0 +1,23 @@
+{
+  "mbid": "00000000-0000-4000-8000-000000000001",
+  "synced_at": "2025-10-02T00:00:00Z",
+  "albums": [
+    {
+      "id": "sample-album-1",
+      "title": "Sample Debut",
+      "released": "2019-03-01",
+      "songs": [
+        "Sample Original - Remastered",
+        "Sample Rarity",
+        "Somebody to Love",
+        "Sample Deep Cut"
+      ]
+    },
+    {
+      "id": "sample-album-2",
+      "title": "Sample Return",
+      "released": "2023",
+      "songs": ["Sample New"]
+    }
+  ]
+}

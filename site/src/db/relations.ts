@@ -1,5 +1,20 @@
 import { relations } from "drizzle-orm/relations";
-import { analysisRuns, artistCountries, artistExternalIds, artistImages, artists, cities, detections, eventSets, eventSongs, events, series, tours, trackArtists, trackExternalIds, tracks, venues } from "./schema";
+import { albumSongs, albums, analysisRuns, artistCountries, artistExternalIds, artistImages, artists, cities, detections, eventSets, eventSongs, events, series, tours, trackArtists, trackExternalIds, tracks, venues } from "./schema";
+
+export const albumSongsRelations = relations(albumSongs, ({one}) => ({
+	album: one(albums, {
+		fields: [albumSongs.albumId],
+		references: [albums.id]
+	}),
+}));
+
+export const albumsRelations = relations(albums, ({one, many}) => ({
+	albumSongs: many(albumSongs),
+	series: one(series, {
+		fields: [albums.seriesId],
+		references: [series.id]
+	}),
+}));
 
 export const analysisRunsRelations = relations(analysisRuns, ({one}) => ({
 	event: one(events, {
@@ -90,6 +105,7 @@ export const eventsRelations = relations(events, ({one, many}) => ({
 }));
 
 export const seriesRelations = relations(series, ({one, many}) => ({
+	albums: many(albums),
 	artist: one(artists, {
 		fields: [series.artistId],
 		references: [artists.id]

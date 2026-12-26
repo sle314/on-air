@@ -13,6 +13,7 @@ from on_air.cli import app
 from on_air.config import Settings
 from on_air.db.load import load_all
 from on_air.db.migrate import migrate
+from on_air.domain.albums import Album, BandAlbums, albums_file
 from on_air.domain.concerts import (
     BandConcerts,
     Concert,
@@ -335,6 +336,7 @@ def test_loaded_concerts_lose_their_address_and_service_keeping_their_ids(
             "0019_concert_marks.sql",
             "0020_favorites.sql",
             "0021_favorite_concerts.sql",
+            "0022_albums.sql",
         ]
         assert rows(conn, "select id, source, url from events") == [(before, "concerts", None)]
         assert (
@@ -416,3 +418,57 @@ def test_concert_notes_load_only_when_written_by_hand(
         ("Sang along",),
         ("Tour debut",),
     ]
+
+
+ALBUM_SONGS = """
+select a.title, a.released, s.title, (
+    select string_agg(distinct t.key, ',') from tracks t
+    where split_part(t.version_key, '|', 2) = s.title_key
+) from albums a join album_songs s on s.album_id = a.id order by a.ord, s.ord
+"""
+
+
+def test_albums_load_with_their_songs_matched_to_the_band_s_recordings(
+    conn: psycopg.Connection, settings: Settings
+) -> None:
+    radio(settings)
+    save(settings, *two_concerts())
+    store = JsonStore(settings.albums_dir)
+    first = Album(
+        id="g1",
+        title="Debut",
+        released="2020",
+        songs=("First Song - Remastered", "Borrowed Tune", "Unplayed"),
+    )
+    store.write(
+        albums_file("the-invented"),
+        BandAlbums(
+            mbid=MBID,
+            synced_at=SYNCED_AT,
+            albums=(first, Album(id="g2", title="Next", songs=("New One",))),
+        ),
+    )
+    load_all(conn, settings)
+    found = rows(conn, ALBUM_SONGS)
+    assert [(album, song) for album, _, song, _ in found] == [
+        ("Debut", "First Song - Remastered"),
+        ("Debut", "Borrowed Tune"),
+        ("Debut", "Unplayed"),
+        ("Next", "New One"),
+    ]
+    keys = {song: key for _, _, song, key in found}
+    # Matched by title however the version is spelled: to the radio's recording, to a song
+    # known only live, and to a cover, credited to its writer; a song never played, nothing.
+    assert keys["First Song - Remastered"] == "first"
+    live_only = keys["New One"]
+    assert isinstance(live_only, str)
+    assert live_only.startswith("live:")
+    assert keys["Borrowed Tune"] is not None
+    assert keys["Unplayed"] is None
+
+    store.write(
+        albums_file("the-invented"),
+        BandAlbums(mbid=MBID, synced_at=SYNCED_AT, albums=(first,)),
+    )
+    load_all(conn, settings)
+    assert {album for album, *_ in rows(conn, ALBUM_SONGS)} == {"Debut"}

@@ -5,6 +5,7 @@ import shutil
 from datetime import UTC, date, datetime
 from pathlib import Path
 
+from on_air.domain.albums import Album, BandAlbums, albums_file
 from on_air.domain.concerts import (
     BandConcerts,
     City,
@@ -277,7 +278,9 @@ COMMONS_FILES = {
                 "extmetadata": {
                     "Artist": {"value": "Sample Photographer"},
                     "LicenseShortName": {"value": "CC BY 4.0"},
-                    "LicenseUrl": {"value": "https://creativecommons.org/licenses/by/4.0"},
+                    "LicenseUrl": {
+                        "value": "https://creativecommons.org/licenses/by/4.0"
+                    },
                 },
             }
         ],
@@ -300,7 +303,7 @@ COMMONS_FILES = {
                 },
             }
         ],
-    }
+    },
 }
 MB_AREAS_BY_ID = {
     "novi-sad": {
@@ -389,6 +392,31 @@ NICK_CAVE = BandConcerts(
     ),
 )
 BANDS = {"the-sample-band": SAMPLE_BAND, "nick-cave-the-bad-seeds": NICK_CAVE}
+# The Sample Band's albums: one with a song heard live under another spelling, a cover it
+# plays live and one never played, and a later one none of whose songs were played.
+SAMPLE_ALBUMS = BandAlbums(
+    mbid=SAMPLE_BAND.mbid or "",
+    synced_at=SYNCED_AT,
+    albums=(
+        Album(
+            id="sample-album-1",
+            title="Sample Debut",
+            released="2019-03-01",
+            songs=(
+                "Sample Original - Remastered",
+                "Sample Rarity",
+                "Somebody to Love",
+                "Sample Deep Cut",
+            ),
+        ),
+        Album(
+            id="sample-album-2",
+            title="Sample Return",
+            released="2023",
+            songs=("Sample New",),
+        ),
+    ),
+)
 
 
 def main() -> None:
@@ -404,6 +432,7 @@ def main() -> None:
     catalog.write(WIKIMEDIA_FILES, COMMONS_FILES)
     for slug, band in BANDS.items():
         JsonStore(DATA / "concerts").write(concerts_file(slug), band)
+    JsonStore(DATA / "albums").write(albums_file("the-sample-band"), SAMPLE_ALBUMS)
     for found, (plays, failed_at) in RUNS.items():
         store = JsonStore(episode_dir(DATA / "runs", found))
         store.write(EPISODE, found)

@@ -3,11 +3,22 @@ from dataclasses import dataclass, field
 
 from psycopg import Connection
 
+from on_air.catalog.credits import plain_title
 from on_air.catalog.musicbrainz import SERVICE as MUSICBRAINZ
 from on_air.config import Settings
 from on_air.db.catalog import TrackWriter
 from on_air.db.radio_songs import radio_songs
-from on_air.db.upsert import CITIES, LISTED_EPISODES, SHOWS, TOURS, VENUES, upsert, upsert_many
+from on_air.db.upsert import (
+    ALBUMS,
+    CITIES,
+    LISTED_EPISODES,
+    SHOWS,
+    TOURS,
+    VENUES,
+    upsert,
+    upsert_many,
+)
+from on_air.domain.albums import BandAlbums, read_band_albums
 from on_air.domain.bands import Band
 from on_air.domain.concerts import (
     BandConcerts,
@@ -32,6 +43,9 @@ INSERT_SET = "insert into event_sets (event_id, number, name, encore) values (%s
 INSERT_SONG = (
     "insert into event_songs (event_id, position, set_number, track_id, title, artist, tape,"
     " guest, note) values (%s, %s, %s, %s, %s, %s, %s, %s, %s)"
+)
+INSERT_ALBUM_SONG = (
+    "insert into album_songs (album_id, ord, title, title_key) values (%s, %s, %s, %s)"
 )
 # Songs once known only from concerts that no concert plays any more, such as one that now
 # joins a recording the radio aired.
@@ -100,13 +114,14 @@ def load_bands(
                 summary.unfetched.append(band.slug)
             continue
         summary.bands += 1
-        _load_band(
+        listing = Listing.of(band, saved)
+        series_id = _load_band(
+            conn, listing, radio, tracks, summary=summary, accept_removals=accept_removals
+        )
+        _load_albums(
             conn,
-            Listing.of(band, saved),
-            radio,
-            tracks,
-            summary=summary,
-            accept_removals=accept_removals,
+            series_id,
+            read_band_albums(JsonStore(settings.albums_dir), band.slug),
         )
     conn.execute(DROP_UNPLAYED_LIVE_TRACKS)
     return summary
@@ -129,12 +144,13 @@ def _load_band(  # noqa: PLR0913 - the parts of one load, handed down
     *,
     summary: LiveSummary,
     accept_removals: bool,
-) -> None:
+) -> int:
+    """The band's series id."""
     band, concerts = listing.band, listing.concerts
     series_id = upsert(conn, SHOWS, _series_row(band, listing.name))
     _remove_gone(conn, band, series_id, concerts, summary, accept_removals=accept_removals)
     if not concerts:
-        return
+        return series_id
     venue_ids = _places(conn, concerts)
     tour_ids = upsert_many(
         conn,
@@ -201,6 +217,37 @@ def _load_band(  # noqa: PLR0913 - the parts of one load, handed down
         cursor.executemany(INSERT_SET, sets)
         cursor.executemany(INSERT_SONG, songs)
     summary.concerts += len(concerts)
+    return series_id
+
+
+def _load_albums(conn: Connection, series_id: int, saved: BandAlbums | None) -> None:
+    """Replaces the band's albums with those saved; a band never fetched keeps none."""
+    conn.execute("delete from albums where series_id = %s", (series_id,))
+    if saved is None:
+        return
+    ids = upsert_many(
+        conn,
+        ALBUMS,
+        [
+            {
+                "series_id": series_id,
+                "source_id": album.id,
+                "title": album.title,
+                "released": album.released,
+                "ord": position,
+            }
+            for position, album in enumerate(saved.albums)
+        ],
+    )
+    with conn.cursor() as cursor:
+        cursor.executemany(
+            INSERT_ALBUM_SONG,
+            [
+                (ids[series_id, album.id], position, title, plain_title(title) or None)
+                for album in saved.albums
+                for position, title in enumerate(album.songs)
+            ],
+        )
 
 
 def _series_row(band: Band, name: str) -> dict[str, object]:

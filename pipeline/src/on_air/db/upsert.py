@@ -25,6 +25,7 @@ TRACKS = Table("tracks", ("key",))
 CITIES = Table("cities", ("source", "external_id"), replace=True)
 VENUES = Table("venues", ("source", "external_id"), replace=True)
 TOURS = Table("tours", ("series_id", "name"))
+ALBUMS = Table("albums", ("series_id", "source_id"), replace=True)
 ARTISTS = Table("artists", ("key",))
 ANALYSIS_RUNS = Table("analysis_runs", ("episode_id",), returning="episode_id", replace=True)
 

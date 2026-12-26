@@ -239,6 +239,12 @@ tape and songs nobody named are kept for the concert page but never counted. A c
 its band's file is deleted, but a load deletes no more than 5% of a band's concerts unless given
 `--accept-removals`, in case a sync went wrong. Concerts keep no address of any listing.
 
+`load` also replaces each band's albums (`albums`, `album_songs`) with those in its albums file;
+each album song carries its title without the parts naming a version, the title part of the
+`version_key` tracks carry, and matches the songs played at the band's concerts by it, however
+the version was spelled, a cover's included. A hosted load takes the albums of the bands it
+loads, those with concerts written by hand.
+
 A load into a hosted database takes only the concerts written by hand, in
 `<band>.local.json`, and leaves the synced ones out, since they may not be published. Never copy
 synced concerts into that file: everything in it reaches the public site. To take a band's
