@@ -19,7 +19,7 @@ describe("siteNavLinks", () => {
     expect(siteNavLinks("/", labels).map((link) => [link.key, link.label, link.href])).toEqual([
       ["home", "Home", "/"],
       ["live", "Live", "/live"],
-      ["stats", "Stats", "/stats"],
+      ["stats", "Stats", "/stats/live"],
       ["shows", "Radio", "/shows"],
       ["incomplete", "Incomplete", "/incomplete"],
     ]);

@@ -55,11 +55,7 @@
   "shows": {
     "title": "Radio",
     "intro": "Every radio show, with how many of its episodes have been analysed.",
-    "empty": "No shows yet.",
-    "tabs": {
-      "label": "Radio pages",
-      "shows": "Shows"
-    }
+    "empty": "No shows yet."
   },
   "show": {
     "progress": "{analysed, number} of {listed, plural, one {# episode} other {# episodes}} analysed",

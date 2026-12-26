@@ -372,14 +372,14 @@ test("each filter clears on its own, and offers to only while set", async ({ pag
   ).toHaveCount(0);
 });
 
-test("on a phone, the Radio show stats tab opens stats, and dropdowns open within an unscrolling page", async ({
+test("on a phone, the stats switch opens the radio's stats, and dropdowns open within an unscrolling page", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 375, height: 800 });
-  await page.goto("/shows");
+  await page.goto("/stats/live");
   await page
-    .getByRole("navigation", { name: "Radio pages" })
-    .getByRole("link", { name: "Radio show stats" })
+    .getByRole("navigation", { name: "Stats for" })
+    .getByRole("link", { name: "Radio shows" })
     .click();
   await expect(page).toHaveURL(/\/stats$/);
   await page.getByLabel("Show", { exact: true }).selectOption("sample-show");
