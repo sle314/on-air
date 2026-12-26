@@ -310,6 +310,11 @@ against the hosted database), and speeding up `pipeline / check`, which isn't th
 
 ## Spotify playlists for episodes — 2026-12-15
 
+- **Planned, on hold (2026-12-27):** a full plan, reviewed five times, is in
+  `docs/tasks/spotify-playlists.md` (kept locally, not in git): public playlists for episodes
+  and concerts made by the hosted load in a dedicated Spotify account, an "Open in Spotify"
+  link, and "Save to my Spotify" on every song list for up to five invited accounts, in seven
+  commits. Its decision forks are listed at the end, not yet put to the user. Nothing is built.
 - **On hold (2026-12-17):** wait until the site is released and people ask for it. A first
   version (song links plus a playlist per episode) is on the `spotify` branch, built on
   `main` as of 2026-12-16; it needs rebasing onto the reviewed pipeline and site first, and
