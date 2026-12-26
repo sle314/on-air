@@ -95,7 +95,14 @@ test("stats count a range's episodes or picked ones, and a new range drops the p
   page,
 }) => {
   await page.goto("/shows/sample-show");
-  await page.getByRole("link", { name: "See its highlights" }).click();
+  await page
+    .getByRole("navigation", { name: "Show sections" })
+    .getByRole("link", { name: "Highlights" })
+    .click();
+  await expect(page).toHaveURL(/\/shows\/sample-show\/highlights$/);
+  await expect(page.getByText("Counted from 5 analysed episodes")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Highlights" })).toBeVisible();
+  await page.getByRole("link", { name: "Filter them on the stats page" }).click();
   await expect(page).toHaveURL(/\/stats\?show=sample-show$/);
   await page.goto("/stats/played?show=sample-show");
   await expect(page.getByLabel("Show", { exact: true })).toHaveValue("sample-show");

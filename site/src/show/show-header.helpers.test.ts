@@ -6,13 +6,11 @@ import { t } from "@/testing/translate";
 const show = showSummary();
 
 describe("showHeaderView", () => {
-  it("fills in progress, a tab per section and, once an episode is analysed, a link to its stats", () => {
+  it("fills in progress and a tab per section", () => {
     expect(showHeaderView(show, t)).toMatchObject({
       progress: 'show.progress {"analysed":7,"listed":10}',
       incomplete: null,
-      highlightsHref: "/stats?show=a+show",
     });
-    expect(showHeaderView({ ...show, analysed: 0 }, t).highlightsHref).toBeNull();
     expect(showHeaderView({ ...show, incomplete: 2 }, t).incomplete).toBe(
       ' · show.incomplete {"count":2}',
     );
@@ -21,6 +19,7 @@ describe("showHeaderView", () => {
       { segment: "songs", href: "/shows/a%20show/songs", text: "tabs.songs" },
       { segment: "artists", href: "/shows/a%20show/artists", text: "tabs.artists" },
       { segment: "episodes", href: "/shows/a%20show/episodes", text: "tabs.episodes" },
+      { segment: "highlights", href: "/shows/a%20show/highlights", text: "tabs.highlights" },
     ]);
   });
 });

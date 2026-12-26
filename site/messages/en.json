@@ -71,6 +71,8 @@
     "allSongs": "All songs",
     "allArtists": "All artists",
     "songsTitle": "Songs on {show}",
+    "highlightsTitle": "Highlights of {show}",
+    "filterHighlights": "Filter them on the stats page",
     "artistsTitle": "Artists on {show}",
     "noArtists": "No artists have been credited in this show’s episodes yet."
   },
@@ -152,7 +154,8 @@
     "overview": "Overview",
     "songs": "Songs",
     "artists": "Artists",
-    "episodes": "Episodes"
+    "episodes": "Episodes",
+    "highlights": "Highlights"
   },
   "table": {
     "sortBy": "Sort by",
@@ -214,7 +217,6 @@
       "highlights": "Highlights"
     },
     "highlightsTitle": "Radio show stats: highlights",
-    "seeHighlights": "See its highlights",
     "seeRadioHighlights": "See its radio show highlights",
     "countries": "Countries",
     "episodes": "Episodes",

@@ -13,7 +13,7 @@ export const LIVE_STATS_PLAYED_PATH = "/stats/live/played";
 export const SHOWS_PATH = "/shows";
 export const EPISODES_PATH = "/episodes";
 export const showPath = (slug: string) => `${SHOWS_PATH}/${encodeURIComponent(slug)}`;
-type ShowSection = "songs" | "artists" | "episodes";
+type ShowSection = "songs" | "artists" | "episodes" | "highlights";
 export const showSectionPath = (slug: string, section: ShowSection) =>
   `${showPath(slug)}/${section}`;
 export const episodePath = (id: number, airDate: string) =>
