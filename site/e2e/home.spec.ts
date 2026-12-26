@@ -1,6 +1,6 @@
 import { expect, test } from "./test";
 
-test("the home page lists the latest episodes and leads to Radio, Live, Show stats and search, with no concert data", async ({
+test("the home page lists the latest episodes and leads to Radio, Live, Radio show stats and search, with no concert data", async ({
   page,
   request,
 }) => {
@@ -19,10 +19,10 @@ test("the home page lists the latest episodes and leads to Radio, Live, Show sta
   await main.getByRole("link", { name: /^Live/ }).click();
   await expect(page).toHaveURL(/\/live$/);
   await page.goBack();
-  await main.getByRole("link", { name: /^Show stats/ }).click();
+  await main.getByRole("link", { name: /^Radio show stats/ }).click();
   await expect(page).toHaveURL(/\/stats$/);
   await page.goBack();
-  const box = main.getByRole("searchbox", { name: "Find a song or artist" });
+  const box = main.getByRole("searchbox", { name: "Find an artist or song" });
   await box.fill("balasevic");
   await box.press("Enter");
   await expect(page).toHaveURL(/\/search\?q=balasevic$/);

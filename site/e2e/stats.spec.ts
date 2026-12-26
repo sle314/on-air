@@ -294,7 +294,7 @@ test("a box ticked while the last filter still loads applies when its dropdown c
   release();
   await expect(page.getByText("Counted from 3 analysed episodes")).toBeVisible();
   await page.unroute("**/stats/played?**");
-  await page.getByRole("heading", { level: 1, name: "Show stats" }).click();
+  await page.getByRole("heading", { level: 1, name: "Radio show stats" }).click();
   await expect(page).toHaveURL(/\/stats\/played\?show=sample-show&from=2026-01-01&genre=Rock$/);
 });
 
@@ -330,7 +330,7 @@ test("stats wait for a show, and changing it drops the episodes picked in the la
   await page.goto("/stats");
   await expect(show).toHaveValue("");
   await expect(page.getByText("Select a show to see its stats.")).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "Show stats views" })).toHaveCount(0);
+  await expect(page.getByRole("navigation", { name: "Radio show stats views" })).toHaveCount(0);
   await show.selectOption("sample-show");
   await expect(page).toHaveURL(/\/stats\?show=sample-show$/);
   await expect(page.getByText("Counted from 5 analysed episodes")).toBeVisible();
@@ -364,7 +364,7 @@ test("each filter clears on its own, and offers to only while set", async ({ pag
   await page.getByText("Any genre", { exact: true }).filter({ visible: true }).click();
   const rock = page.getByRole("checkbox", { name: "Rock", exact: true });
   await rock.check();
-  await page.getByRole("heading", { level: 1, name: "Show stats" }).click();
+  await page.getByRole("heading", { level: 1, name: "Radio show stats" }).click();
   await expect(rock).toBeHidden();
   await expect(page).toHaveURL(/\/stats\/played\?show=sample-show&genre=Rock$/);
   await expect(
@@ -372,14 +372,14 @@ test("each filter clears on its own, and offers to only while set", async ({ pag
   ).toHaveCount(0);
 });
 
-test("on a phone, the Show stats tab opens stats, and dropdowns open within an unscrolling page", async ({
+test("on a phone, the Radio show stats tab opens stats, and dropdowns open within an unscrolling page", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 375, height: 800 });
   await page.goto("/shows");
   await page
     .getByRole("navigation", { name: "Radio pages" })
-    .getByRole("link", { name: "Show stats" })
+    .getByRole("link", { name: "Radio show stats" })
     .click();
   await expect(page).toHaveURL(/\/stats$/);
   await page.getByLabel("Show", { exact: true }).selectOption("sample-show");
@@ -412,7 +412,7 @@ test("highlights have their own tab, and both tabs keep the filters and a picked
   page,
 }) => {
   await page.goto("/stats/played?show=sample-show&country=RS");
-  const views = page.getByRole("navigation", { name: "Show stats views" });
+  const views = page.getByRole("navigation", { name: "Radio show stats views" });
   await views.getByRole("link", { name: "Highlights" }).click();
   await expect(page).toHaveURL(/\/stats\?show=sample-show&country=RS$/);
   const highlights = page.getByRole("region", { name: "Highlights" });

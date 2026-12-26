@@ -3,8 +3,9 @@ import { siteNavLinks } from "@/layout/site-nav.helpers";
 
 const labels = {
   home: "Home",
-  shows: "Radio",
   live: "Live",
+  shows: "Radio",
+  stats: "Stats",
   incomplete: "Incomplete",
 };
 
@@ -14,17 +15,18 @@ const current = (pathname: string) =>
     .map((link) => link.key);
 
 describe("siteNavLinks", () => {
-  it("names each page in order, marking the page being read, show pages, stats and episodes under radio", () => {
+  it("names each page in order, marking the page being read, show pages, episodes under radio", () => {
     expect(siteNavLinks("/", labels).map((link) => [link.key, link.label, link.href])).toEqual([
       ["home", "Home", "/"],
-      ["shows", "Radio", "/shows"],
       ["live", "Live", "/live"],
+      ["shows", "Radio", "/shows"],
+      ["stats", "Stats", "/stats"],
       ["incomplete", "Incomplete", "/incomplete"],
     ]);
     expect(current("/")).toEqual(["home"]);
     expect(current("/shows")).toEqual(["shows"]);
     expect(current("/shows/the-show/songs")).toEqual(["shows"]);
-    expect(current("/stats/played")).toEqual(["shows"]);
+    expect(current("/stats/played")).toEqual(["stats"]);
     expect(current("/episodes/12-2026-12-01")).toEqual(["shows"]);
     expect(current("/incomplete")).toEqual(["incomplete"]);
     expect(current("/live")).toEqual(["live"]);

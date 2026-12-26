@@ -2,7 +2,7 @@ import { expect, test } from "./test";
 
 test("searching from the header finds songs and artists", async ({ page }) => {
   await page.goto("/");
-  const box = page.getByRole("searchbox", { name: "Search songs and artists" });
+  const box = page.getByRole("searchbox", { name: "Search artists and songs" });
   await box.fill("balasevic");
   await box.press("Enter");
   await expect(page).toHaveURL(/\/search\?q=balasevic$/);

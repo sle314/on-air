@@ -27,12 +27,12 @@
     "retry": "Try again"
   },
   "home": {
-    "searchLabel": "Find a song or artist",
+    "searchLabel": "Find an artist or song",
     "radioTitle": "Radio shows",
     "radioText": "Every radio show and its episodes",
     "liveTitle": "Live",
     "liveText": "Bands and the songs they played live",
-    "statsTitle": "Show stats",
+    "statsTitle": "Radio show stats",
     "statsText": "Highlights and the most played songs for any show",
     "empty": "No episode has been analysed yet."
   },
@@ -90,7 +90,7 @@
     "notAired": "Not played on the radio yet"
   },
   "search": {
-    "label": "Search songs and artists",
+    "label": "Search artists and songs",
     "searching": "Searching…",
     "title": "Search",
     "results": "Results for “{query}”",
@@ -182,7 +182,7 @@
     "seeAll": "All possibly incomplete episodes"
   },
   "stats": {
-    "title": "Show stats",
+    "title": "Radio show stats",
     "intro": "Highlights and the most played songs and artists for a show, over any stretch of air dates, or for episodes you pick.",
     "show": "Show",
     "from": "From",
@@ -192,12 +192,12 @@
     "noSongs": "No songs found in these episodes.",
     "pickLeftOut": "Nothing by this pick is left under these filters.",
     "noEpisodes": "{range, select, set {No analysed episodes aired between these dates.} other {This show has no analysed episodes yet.}}",
-    "tabs": "Show stats views",
+    "tabs": "Radio show stats views",
     "tab": {
       "played": "Most played",
       "highlights": "Highlights"
     },
-    "highlightsTitle": "Show stats: highlights",
+    "highlightsTitle": "Radio show stats: highlights",
     "seeHighlights": "See its highlights",
     "countries": "Countries",
     "episodes": "Episodes",
@@ -421,8 +421,9 @@
   "nav": {
     "label": "Main",
     "home": "Home",
-    "shows": "Radio",
     "live": "Live",
+    "shows": "Radio",
+    "stats": "Stats",
     "incomplete": "Incomplete"
   },
   "highlights": {
@@ -559,7 +560,7 @@
     "band": "Live",
     "episode": "Episode",
     "show": "Radio show",
-    "stats": "Show stats",
+    "stats": "Radio show stats",
     "released": "Released {year}"
   },
   "seo": {

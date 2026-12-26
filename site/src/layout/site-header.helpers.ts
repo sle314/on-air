@@ -27,8 +27,9 @@ export function siteHeaderView(t: SiteHeaderText, signIn: boolean) {
   return {
     navLabels: {
       home: t("nav.home"),
-      shows: t("nav.shows"),
       live: t("nav.live"),
+      shows: t("nav.shows"),
+      stats: t("nav.stats"),
       incomplete: t("nav.incomplete"),
     } satisfies Record<NavKey, string>,
     themeLabels: themes,

@@ -15,7 +15,7 @@ test("the main pages are a click away from anywhere, the current one marked", as
   await expect(nav.getByRole("link", { name: "Radio" })).not.toHaveAttribute("aria-current");
 });
 
-test("on a phone, Radio leads to the shows, whose tabs switch to their stats, Radio staying current", async ({
+test("on a phone, Radio leads to the shows, whose tabs switch to their stats, which the menu marks as Stats", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 375, height: 800 });
@@ -26,11 +26,11 @@ test("on a phone, Radio leads to the shows, whose tabs switch to their stats, Ra
   await expect(page).toHaveURL(/\/shows$/);
   await expect(nav.getByRole("link", { name: "Radio" })).toHaveAttribute("aria-current", "page");
   await expect(tabs.getByRole("link", { name: "Shows" })).toHaveAttribute("aria-current", "page");
-  await tabs.getByRole("link", { name: "Show stats" }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Show stats");
-  await expect(tabs.getByRole("link", { name: "Show stats" })).toHaveAttribute(
+  await tabs.getByRole("link", { name: "Radio show stats" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Radio show stats");
+  await expect(tabs.getByRole("link", { name: "Radio show stats" })).toHaveAttribute(
     "aria-current",
     "page",
   );
-  await expect(nav.getByRole("link", { name: "Radio" })).toHaveAttribute("aria-current", "page");
+  await expect(nav.getByRole("link", { name: "Stats" })).toHaveAttribute("aria-current", "page");
 });
