@@ -1,15 +1,16 @@
 import re
 from collections.abc import Iterable
+from collections.abc import Set as AbstractSet
 from dataclasses import dataclass
 
 from on_air.catalog.artist_names import display_name, is_various_artists
 from on_air.domain.models import Track
-from on_air.domain.text import fold, name_key, words
+from on_air.domain.text import artist_match_key, fold, name_key, words
 
 _ISRC = re.compile(r"^[A-Z]{2}[A-Z0-9]{3}\d{7}$")
 _NOT_ISRC = re.compile(r"[^A-Z0-9]")
 _MORE = re.compile(r"^\s*(?:,|&|(?:feat\.?|ft\.?|featuring)\s)", re.IGNORECASE)
-_BETWEEN = re.compile(r"\s*,\s*|\s+&\s+|\s+(?:feat\.?|ft\.?|featuring)\s+", re.IGNORECASE)
+_BETWEEN = re.compile(r"(\s*,\s*|\s+&\s+|\s+(?:feat\.?|ft\.?|featuring)\s+)", re.IGNORECASE)
 _INNER_BRACKETS = re.compile(r"(?:^|\s+|(?<=[)\]]))[(\[]([^()\[\]]*)[)\]](?=[\s()\[\]]|$)")
 _LAST_DASH_PART = re.compile(r"\s+[-\u2013\u2014]\s+((?:(?!\s[-\u2013\u2014]\s).)*)$")
 _VERSION_WORDS = frozenset(
@@ -132,34 +133,75 @@ def isrc_of(track: Track) -> str | None:
     return isrc if _ISRC.match(isrc) else None
 
 
-def credited(track: Track, primary_name: str | None) -> list[Credit]:
+def credited(
+    track: Track, primary_name: str | None, acts: AbstractSet[str] = frozenset()
+) -> list[Credit]:
     """Shazam names only the first credited artist by id. Further names are split off the
     credit only after that artist's own name: splitting on "&" alone would break "Nick Cave
-    & The Bad Seeds" in two."""
+    & The Bad Seeds" in two. Nor is a name split that acts holds, by match key, as one
+    artist ("Calexico & Iron & Wine" is Calexico and Iron & Wine). A credit with no id is
+    split only into artists acts holds."""
     if not track.apple_artist_id:
-        return _named([track.artist])
+        return _named(_known_artists(track.artist, acts))
     shown = display_name(primary_name or track.artist)
     if is_various_artists(shown):
         # One artist for every compilation, holding none of the store's ids: each id may
         # belong to one artist only, and the store gives compilations several.
-        primary = Credit(_name_credit_key(shown), shown)
+        primary = name_credit(shown)
     else:
         primary = Credit(f"apple:{track.apple_artist_id}", shown, track.apple_artist_id)
     if not primary_name:
         return [primary]
-    return [primary, *_named(_after(track.artist, primary_name))]
+    first, *more = _from_primary(track.artist, primary_name, acts)
+    if first != primary_name:
+        # A known artist the first one's name runs on into ("Joe Strummer & The Mescaleros"),
+        # by name: the store's id is the first artist's alone.
+        primary = name_credit(display_name(first))
+    return [primary, *_named(more)]
 
 
-def _after(credit: str, primary: str) -> list[str]:
+def _from_primary(credit: str, primary: str, acts: AbstractSet[str]) -> list[str]:
     if credit[: len(primary)].casefold() != primary.casefold():
-        return []
+        return [primary]
     rest = credit[len(primary) :]
-    return _BETWEEN.split(rest) if _MORE.match(rest) else []
+    if not _MORE.match(rest):
+        return [primary]
+    parts = _BETWEEN.split(rest)[1:]
+    return _grouped([primary, *parts[1::2]], ["", *parts[0::2]], acts)
+
+
+def _known_artists(credit: str, acts: AbstractSet[str]) -> list[str]:
+    parts = _BETWEEN.split(credit)
+    groups = _grouped(parts[0::2], ["", *parts[1::2]], acts)
+    return groups if all(artist_match_key(group) in acts for group in groups) else [credit]
+
+
+def _grouped(names: list[str], joiners: list[str], acts: AbstractSet[str]) -> list[str]:
+    """The names in order, each run of them that acts holds as one artist joined back
+    together, longest first; joiners[at] is what came before names[at]."""
+
+    def joined(start: int, end: int) -> str:
+        return names[start] + "".join(joiners[at] + names[at] for at in range(start + 1, end))
+
+    groups: list[str] = []
+    start = 0
+    while start < len(names):
+        longer = range(len(names), start + 1, -1)
+        end = next(
+            (end for end in longer if artist_match_key(joined(start, end)) in acts), start + 1
+        )
+        groups.append(joined(start, end))
+        start = end
+    return groups
 
 
 def _named(names: Iterable[str]) -> list[Credit]:
     shown = (display_name(name) for name in names if name_key(name))
-    return [Credit(_name_credit_key(name), name) for name in shown]
+    return [name_credit(name) for name in shown]
+
+
+def name_credit(name: str) -> Credit:
+    return Credit(_name_credit_key(name), name)
 
 
 def _name_credit_key(name: str) -> str:

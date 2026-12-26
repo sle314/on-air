@@ -2,6 +2,7 @@
 one can be swapped for another without touching the database or the site."""
 
 from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Set as AbstractSet
 from dataclasses import dataclass, field
 from typing import Protocol
 
@@ -60,6 +61,13 @@ class KnownFacts:
     countries: Mapping[str, str] = field(default_factory=dict)
     places: Mapping[str, str] = field(default_factory=dict)
 
+    @property
+    def acts(self) -> frozenset[str]:
+        """The artists songs' facts name, by match key: each one artist, whatever its name."""
+        return frozenset(
+            artist_match_key(artist.name) for song in self.songs.values() for artist in song.artists
+        )
+
 
 class SongFactsSource(Protocol):
     complete: bool
@@ -117,7 +125,7 @@ def id_keys(ids: Mapping[str, str]) -> list[str]:
 
 async def gather_facts(
     tracks: Iterable[Track],
-    credits_of: Callable[[Track], list[Credit]],
+    credits_of: Callable[[Track, AbstractSet[str]], list[Credit]],
     sources: FactSources,
     bands: Iterable[str],
 ) -> KnownFacts:
@@ -128,10 +136,10 @@ async def gather_facts(
     played = list(tracks)
     found = await sources.songs.song_facts(played)
     named = [artist for song in found.values() for artist in song.artists]
-    tied = {artist_match_key(artist.name) for artist in named}
+    tied = KnownFacts(songs=found).acts
     songs_of: dict[str, set[str]] = {name: set() for name in bands}
     for track in played:
-        for credit in credits_of(track):
+        for credit in credits_of(track, tied):
             songs_of.setdefault(credit.name, set()).add(track.title)
     untied = sorted(name for name in songs_of if artist_match_key(name) not in tied)
     by_name = await sources.artists.artist_facts(untied)

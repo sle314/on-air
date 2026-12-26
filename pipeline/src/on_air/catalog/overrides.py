@@ -33,16 +33,19 @@ class _OverridesFile(BaseModel):
 
     musicbrainz: dict[str, MusicBrainzId] = Field(default_factory=dict)
     country: dict[str, CountryCode] = Field(default_factory=dict)
+    same: dict[str, str] = Field(default_factory=dict)
 
 
 class ArtistOverrides(BaseModel):
     """What a person decided about artists matching gets wrong or can't place, by folded
-    name: their MusicBrainz artist, or their country outright."""
+    name: their MusicBrainz artist, their country outright, or the one artist several names
+    the store keeps apart mean."""
 
     model_config = ConfigDict(frozen=True)
 
     musicbrainz: Mapping[str, str] = Field(default_factory=dict)
     countries: Mapping[str, str] = Field(default_factory=dict)
+    same: Mapping[str, str] = Field(default_factory=dict)
 
     @classmethod
     def load(cls, path: Path) -> ArtistOverrides:
@@ -50,7 +53,11 @@ class ArtistOverrides(BaseModel):
         if not path.exists():
             return cls()
         written = _OverridesFile.model_validate(tomllib.loads(path.read_text()))
-        return cls(musicbrainz=_by_key(written.musicbrainz), countries=_by_key(written.country))
+        return cls(
+            musicbrainz=_by_key(written.musicbrainz),
+            countries=_by_key(written.country),
+            same=_by_key(written.same),
+        )
 
 
 def _by_key[T](by_name: Mapping[str, T]) -> dict[str, T]:

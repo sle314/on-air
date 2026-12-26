@@ -153,7 +153,7 @@ async def catalog_and_facts(
     bands = band_artists(settings, by_hand_only=by_hand_only)
     chosen = chosen_artists(bands.by_name, overrides.musicbrainz)
     if offline:
-        catalog = read_catalog(store)
+        catalog = replace(read_catalog(store), same=overrides.same)
         tracks = map(catalog.track, played_tracks(settings))
         sources = fact_sources(store, None, chosen)
         facts = await gather_facts(tracks, catalog.credits, sources, bands.looked_up)
@@ -162,11 +162,13 @@ async def catalog_and_facts(
         async with open_catalog(settings, store, chosen) as (details, artists, sources):
             played = played_tracks(settings)
             catalog, refreshed = await refresh_catalog(store, played, details, artists)
+            catalog = replace(catalog, same=overrides.same)
             facts = await gather_facts(
                 map(catalog.track, played), catalog.credits, sources, bands.looked_up
             )
         complete = refreshed and sources.complete
     facts = replace(facts, countries=overrides.countries)
+    catalog = replace(catalog, acts=facts.acts)
     if complete:
         _settle_damage(store)
     elif damaged := _unsettled_damage(store):

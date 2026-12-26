@@ -1,4 +1,5 @@
 from collections.abc import Mapping, Sequence
+from collections.abc import Set as AbstractSet
 
 import httpx
 import pytest
@@ -129,7 +130,7 @@ class Items:
 
 
 async def test_only_artists_no_other_source_knows_are_looked_up_and_then_placed() -> None:
-    def credits_of(song: Track) -> list[Credit]:
+    def credits_of(song: Track, _acts: AbstractSet[str]) -> list[Credit]:
         return [Credit(f"name:{song.artist}", song.artist)]
 
     others, items = NoFacts(), Items()

@@ -66,8 +66,30 @@ def test_names_after_the_primary_artist_are_credited_too(credit: str, names: lis
     assert all(c.apple_id is None for c in found[1:])
 
 
+@pytest.mark.parametrize(
+    ("credit", "names"),
+    [
+        # Known as one artist: not split.
+        ("Calexico & Iron & Wine", ["Calexico", "Iron & Wine"]),
+        # The first artist's name runs on into a known one, credited instead.
+        ("Calexico & Friends & Iron & Wine", ["Calexico & Friends", "Iron & Wine"]),
+        ("Calexico & Iron & Fire", ["Calexico", "Iron", "Fire"]),
+    ],
+)
+def test_names_known_as_one_artist_stay_together(credit: str, names: list[str]) -> None:
+    acts = {"iron wine", "calexico friends"}
+    found = credited(song(credit, "T", apple="9"), "Calexico", acts)
+    assert [c.name for c in found] == names
+    assert found[0].apple_id == ("9" if names[0] == "Calexico" else None)
+
+
 def test_without_an_artist_id_or_name_the_credit_is_one_artist() -> None:
     assert [c.key for c in credited(song("A & B", "T"), None)] == ["name:a b"]
+    # Unless every part is an artist known as one.
+    acts = {"a", "b", "a c", "d"}
+    assert [c.name for c in credited(song("A & B", "T"), None, acts)] == ["A", "B"]
+    assert [c.name for c in credited(song("A & C, D", "T"), None, acts)] == ["A & C", "D"]
+    assert [c.name for c in credited(song("A & E", "T"), None, acts)] == ["A & E"]
     unnamed = credited(song("A & B", "T", apple="5"), None)
     assert [(c.key, c.name) for c in unnamed] == [("apple:5", "A & B")]
     assert credited(song("", "T"), None) == []

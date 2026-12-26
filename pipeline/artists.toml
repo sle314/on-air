@@ -6,12 +6,27 @@
 # search finds no one or several of, and no song of theirs ties to MusicBrainz's.
 [musicbrainz]
 
+# Name = the one artist's name, for names the store keeps as different artists though they
+# are one.
+[same]
+"Pips" = "Pips, Chips & Videoclips"
+"chips" = "Pips, Chips & Videoclips"
+"Videoclips" = "Pips, Chips & Videoclips"
+"chips & Videoclips" = "Pips, Chips & Videoclips"
+"Pipschips&videoclips" = "Pips, Chips & Videoclips"
+"Cold Diamond" = "Cold Diamond & Mink"
+"Mink" = "Cold Diamond & Mink"
+"Cice" = "Cice & Mace"
+"Mace" = "Cice & Mace"
+
 # Name = ISO 3166 code of the artist's state today ("HR", "RS"), for an artist neither
 # MusicBrainz nor Wikidata places. It wins over what either says.
 [country]
 
 # --- Checked against a source ---
-"Pipschips&videoclips" = "HR"  # Zagreb band, 1992 | https://en.wikipedia.org/wiki/Pips,_Chips_%26_Videoclips
+"Neil Young & Crazy Horse" = "US"
+"Cargo Orkestar" = "HR"
+"Pips, Chips & Videoclips" = "HR"  # Zagreb band, 1992 | https://en.wikipedia.org/wiki/Pips,_Chips_%26_Videoclips
 "Kandžija" = "HR"  # rapper from Osijek | https://www.europavox.com/bands/kandzija
 "Valentino Boskovic" = "HR"  # duo from Brač | https://www.novilist.hr/mozaik/rif/bracki-astronaut-valentino-boskovic/
 "Durand Jones" = "US"  # Bloomington, Indiana | https://en.wikipedia.org/wiki/Durand_Jones_%26_the_Indications
@@ -38,13 +53,11 @@
 "Nada Knezevic" = "RS"  # Serbian jazz singer, died in Belgrade 2023 | https://n1info.rs/kultura/umrla-nada-knezevic/
 "Postolar Tripper" = "HR"  # Zadar band | https://en.wikipedia.org/wiki/Postolar_Tripper
 "Satan Panonski" = "HR"  # Vinkovci | https://en.wikipedia.org/wiki/Satan_Panonski
-"Sister Rose" = "US"  # split credit | https://en.wikipedia.org/wiki/Cornelius_Brothers_%26_Sister_Rose
 "Zoran Simjanović" = "RS"  # Belgrade film composer | https://en.wikipedia.org/wiki/Zoran_Simjanovi%C4%87
 "Zoster" = "BA"  # Mostar | https://en.wikipedia.org/wiki/Zoster_(band)
 "nemanja" = "HR"  # Pula project of Luka Šipetić | https://www.psychedelicbabymag.com/?p=9886
 "All The People" = "US"  # Miami soul act | https://aboveboarddist.co.uk/all-the-people-cramp-your-style-whatcha-gonna-do-about-it-blue-candle/
 "Almaz" = "BR"  # Brazilian trio with Seu Jorge | https://exclaim.ca/music/article/seu_jorge_teams_up_with_brazilian_trio_almaz_for_collaborative_album_plays_toronto_montreal_vancouver
-"Amadou" = "ML"  # split from Amadou & Mariam | https://en.wikipedia.org/wiki/Amadou_%26_Mariam
 "Aminé" = "US"  # Portland | https://en.wikipedia.org/wiki/Amin%C3%A9_(rapper)
 "Ana Stefok" = "HR"  # Discogs: Ana Štefok, Zagreb schlager singer (1940-2011) | https://www.discogs.com/artist/Ana-%C5%A0tefok
 "Apple & The Three Oranges" = "US"  # Discogs: 1970s soul group from Los Angeles | https://www.serendeepity.net/?p=10349
@@ -70,9 +83,9 @@
 "Celeste & Paul Weller" = "GB"  # both British | https://en.wikipedia.org/wiki/Celeste_(singer)
 "Central Problem" = "SI"  # Maribor band; Zagor their 1996 hit | https://www.last.fm/music/central+problem/+wiki
 "Charles Brown" = "US"  # Maryland folk singer with Sleepy Creek | https://shugarecords.com/collections/all/products/charles-brown-i-just-want-to-talk-to-you-new-lp-record-2024-numero-group-black-vinyl-country-rock-copy
-"Cice" = "RS"  # Cice-Mace, Belgrade girl group, 1980 Jugoton single | https://www.discogs.com/artist/954934-Cice-Mace
+"Cice & Mace" = "RS"  # Cice-Mace, Belgrade girl group, 1980 Jugoton single | https://www.discogs.com/artist/954934-Cice-Mace
 "Cloud 68" = "HR"  # Zagreb band | https://cloud68.bandcamp.com/
-"Cold Diamond" = "FI"  # Cold Diamond & Mink, Timmion house band, Helsinki | https://timmion.kudosrecords.co.uk/release/tr725/carlton-jumel-smith-cold-diamond-mink-this-is-what-love-looks-like
+"Cold Diamond & Mink" = "FI"  # Timmion house band, Helsinki | https://timmion.kudosrecords.co.uk/release/tr725/carlton-jumel-smith-cold-diamond-mink-this-is-what-love-looks-like
 "Connie Conway" = "US"  # 1950s Phoenix singer; label lists the song | https://fervor-records.com/connie-conway/
 "D. A. Kissick" = "CA"  # Foxwarren, Saskatchewan | https://en.wikipedia.org/wiki/Foxwarren
 "DJ Rogers" = "US"  # Los Angeles | https://en.wikipedia.org/wiki/D._J._Rogers
@@ -133,17 +146,14 @@
 "Ljetno Kino Big Band" = "HR"  # the band from Zagreb | https://www.festivalticker.de/news/exit_festival/33589/vlada_divljan_und_ljetno_kino_big_band/
 "Lucas/Heaven" = "US"  # Los Angeles project | https://kutx.org/song-of-the-day/lucas-heaven-every-city-has-a-rhythm-premiere
 "Maali" = "HR"  # Zagreb project; Apart is on his debut | https://intekmusic.bandcamp.com/album/maali
-"Mace" = "RS"  # split from Cice-Mace, a Serbian girl group | https://www.discogs.com/artist/954934-Cice-Mace
 "Maja Posavec" = "HR"  # Croatian singer | https://www.tportal.hr/kultura/clanak/leaving-a-lover-konceptualni-glazbeni-projekt-svestrane-umjetnice-nastao-pod-umjetnickim-imenom-poma-20250716
 "Manolis Lidakis" = "GR"  # Greek singer | https://en.wikipedia.org/wiki/Manolis_Lidakis
-"Mariam" = "ML"  # split from Amadou & Mariam | https://en.wikipedia.org/wiki/Amadou_%26_Mariam
 "Marinada" = "HR"  # Rijeka art-pop quartet | https://www.novilist.hr/?p=1578743
 "Mark Kozelek & Jimmy LaValle" = "US"  # both American | https://en.wikipedia.org/wiki/Mark_Kozelek
 "Mavis John" = "TT"  # Trinidad and Tobago soul singer | https://ecaroh.com/profiles/mavis_john.htm
 "Miki Solus" = "HR"  # Zagreb rapper and chansonnier | https://total-croatia-news.com/lifestyle/croatian-singer-melania-trump/
 "Mildred J. Hill & Patty Hill" = "US"  # Kentucky sisters | https://en.wikipedia.org/wiki/Patty_Hill
 "Minja Subota" = "RS"  # Discogs: born in Sarajevo, raised and worked in Belgrade | https://en.wikipedia.org/wiki/Minja_Subota
-"Mink" = "FI"  # Discogs: half of Cold Diamond & Mink, Finnish 2019 release | https://timmion.kudosrecords.co.uk/release/tr725/carlton-jumel-smith-cold-diamond-mink-this-is-what-love-looks-like
 "Miodrag Kostic" = "RS"  # born Belgrade | https://en.wikipedia.org/wiki/Ko_to_tamo_peva
 "Nasljednici" = "HR"  # Zagreb rock band, 2019 (Croatia Records) | https://www.youtube.com/watch?v=H7gkvH7mf9o
 "Nate Evans" = "US"  # soul singer from Gary, Indiana | https://www.sirshambling.com/artists_2012/E/nate_evans/index.php
@@ -190,7 +200,6 @@
 "The Furious Five" = "US"  # split credit, Bronx | https://en.wikipedia.org/wiki/Grandmaster_Flash_and_the_Furious_Five
 "The George Semper Orchestra" = "US"  # US-based | https://www.kcrw.com/music/shows/todays-top-tune/the-george-semper-orchestra-got-to-find-a-way-to-make-some-money
 "The Jets" = "US"  # Minneapolis | https://en.wikipedia.org/wiki/The_Jets_(band)
-"The Mescaleros" = "GB"  # split credit, British | https://en.wikipedia.org/wiki/Joe_Strummer_and_the_Mescaleros
 "The PLA Qianxian Chorus" = "CN"  # Chinese army chorus
 "The Philadelphia International All-Stars" = "US"  # Philadelphia | https://en.wikipedia.org/wiki/Let%27s_Clean_Up_the_Ghetto
 "The Precisions" = "US"  # Detroit | https://en.wikipedia.org/wiki/The_Precisions
@@ -250,7 +259,6 @@
 "Павел Михайлов" = "RU"  # Soviet singer, Moscow orchestra | https://kkre-34.narod.ru/mihailov_p.htm
 
 # --- Not found, or no single state: fill in the code and remove the leading # , or leave as is ---
-# "Cargo Orkestar" = ""  # Croatian, French and Swiss members: several states | 2 songs: Makedo; Ruke
 # "Alejo Arda" = ""  # nothing found; looks like a broken tag | 1 song: Test Invalid FLAC (Remix)
 # "Anđelko Majhen" = ""  # Discogs: Mala Čiči is by Gradišćani (1970); could be the Burgenland Croats of Austria | 1 song: Mala Čiči
 # "Artfonola" = ""  # Italian label's house act; base not stated | 1 song: Bella ciao
@@ -282,13 +290,9 @@
 
 # --- Not one artist with a state: leave out (wrong splits are a pipeline fix) ---
 # "Various Artists"  # one artist for every compilation: no state | 5 songs: Disko Par; Film - Kad Si Mlad; Neka Cijeli Svijet
-# "Neil Young & Crazy Horse"  # Neil Young (CA) & Crazy Horse (US): no single state | 3 songs: Don't Cry No Tears; Everybody Knows This Is Nowhere; Lotta L
-# "Iron"  # part of "Calexico & Iron & Wine" | 2 songs: Father Mountain; History of Lovers | credited as Calexico & Iron & Wine
-# "Pips"  # Pips, Chips & Videoclips, split apart (HR) | 2 songs: Nogomet; Zdenka i vanzemaljci | credited as Pips & chips & Videoclips
 # "War Child Records"  # a record label, not an artist | 2 songs: Fake the Aroma; Opening Night | credited as Arctic Monkeys & War Child Records
 # "Ameritz Tribute Club"  # karaoke label | 1 song: Purple Rain
 # "BJ rock DJ"  # bootleg remix uploader | 1 song: Weezer Island In the Sun Remix
-# "Fred again.. & Anderson .Paak & CHIKA"  # several artists in one credit | 1 song: Places To Be
 # "Karaoke Pro"  # karaoke label | 1 song: Happiness Is a Warm Gun (In the Style of the Beatles) [Karao
 # "Laci Healing Sounds"  # not an artist | 1 song: 1111Hz Healing Frequency
 # "MIDIFine Systems"  # karaoke label | 1 song: Redemption Song (Acoustic Version) [Karaoke Version Original
@@ -298,5 +302,3 @@
 # "The Beatles Appreciation Society"  # tribute act | 1 song: Here Comes the Sun
 # "Toto Bona Lokua"  # a trio from FR, CM and CD: no single state | 1 song: Ma Mama
 # "Unknown"  # placeholder credit | 1 song: I'm a Bad Luck Woman | credited as Memphis Minnie & Unknown
-# "chips"  # Pips, Chips & Videoclips, split apart (HR) | 1 song: Nogomet | credited as Pips & chips & Videoclips
-# "chips & Videoclips"  # Pips, Chips & Videoclips, split apart (HR) | 1 song: Zdenka i vanzemaljci | credited as chips & Videoclips & Pips

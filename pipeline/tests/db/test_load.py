@@ -363,6 +363,27 @@ def test_compilations_become_one_artist_beside_ones_loaded_under_store_ids(
     assert rows(conn, "select count(*) from artists") == [(1,)]
 
 
+def test_names_set_by_hand_as_one_artist_become_one(
+    conn: psycopg.Connection, settings: Settings
+) -> None:
+    band = "Pips, Chips & Videoclips"
+    plays = [
+        released("a", "Pips & chips & Videoclips", "Nogomet", apple_artist_id="1"),
+        released("b", "chips & Videoclips & Pips", "Zdenka", apple_artist_id="2"),
+    ]
+    write_run(settings, listed(11), plays)
+    names = {"1": "Pips", "2": "chips & Videoclips"}
+    same = {"pips": band, "chips": band, "videoclips": band, "chips videoclips": band}
+    load_all(conn, settings, Catalog(artist_names=names, same=same))
+    credited = rows(
+        conn,
+        "select t.key, a.name from tracks t join track_artists c on c.track_id = t.id"
+        " join artists a on a.id = c.artist_id order by 1",
+    )
+    assert credited == [("a", band), ("b", band)]
+    assert rows(conn, "select count(*) from artists") == [(1,)]
+
+
 @pytest.mark.usefixtures("migrated_env")
 def test_namesakes_become_one_artist_unless_musicbrainz_tells_them_apart(
     conn: psycopg.Connection, settings: Settings
