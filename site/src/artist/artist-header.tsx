@@ -31,7 +31,7 @@ export async function ArtistHeader({ hub, tab }: { hub: ArtistHub; tab: ArtistTa
         {view.liveFacts && <DetailFacts>{view.liveFacts}</DetailFacts>}
         {view.highlightsHref && (
           <DetailHighlightsLink href={view.highlightsHref}>
-            {t("stats.seeHighlights")}
+            {t("stats.seeRadioHighlights")}
           </DetailHighlightsLink>
         )}
       </DetailHeader>

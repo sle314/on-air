@@ -462,7 +462,7 @@ test("an artist's or song's page opens its own highlights", async ({ page }) => 
   await page.goto("/shows/sample-show/songs");
   await page.getByRole("main").getByRole("link", { name: "Red Right Hand" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Red Right Hand" })).toBeVisible();
-  await page.getByRole("link", { name: "See its highlights" }).click();
+  await page.getByRole("link", { name: "See its radio show highlights" }).click();
   await expect(page).toHaveURL(/\/stats\?show=sample-show&artist=.*&song=/);
   const artist = page.getByLabel("Artist", { exact: true });
   const song = page.getByLabel("Song", { exact: true });

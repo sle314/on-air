@@ -198,7 +198,7 @@ test("a band's highlights say how its concerts open and close, kept to the tour 
   await expect(openers.getByText("2 · 100%")).toBeVisible();
   await expect(section(page, "Encores").getByText("Sample Closer")).toBeVisible();
   await expect(section(page, "Covers").getByText("Queen")).toBeVisible();
-  await expect(section(page, "Where it played").getByText("Croatia")).toBeVisible();
+  await expect(section(page, "Where they played").getByText("Croatia")).toBeVisible();
   await expect(section(page, "Albums live")).toContainText("3 of 4 · 75%");
   await page.getByLabel("Tour").selectOption({ label: "Early Tour · 1 concert, 2024" });
   await expect(section(page, "Openers").getByText("1 · 100%")).toBeVisible();

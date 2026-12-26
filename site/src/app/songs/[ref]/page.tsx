@@ -81,7 +81,7 @@ export default async function SongPage({ params }: Props) {
         {view.origin && <DetailFacts>{view.origin}</DetailFacts>}
         {view.highlightsHref && (
           <DetailHighlightsLink href={view.highlightsHref}>
-            {t("stats.seeHighlights")}
+            {t("stats.seeRadioHighlights")}
           </DetailHighlightsLink>
         )}
       </DetailHeader>

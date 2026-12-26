@@ -38,7 +38,7 @@ test("song and artist addresses open as linked, the build's or not, and others a
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
     if (outsideShows) {
-      await expect(page.getByRole("link", { name: "See its highlights" })).toHaveCount(0);
+      await expect(page.getByRole("link", { name: /highlights/ })).toHaveCount(0);
     }
   }
 
