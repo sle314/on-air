@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const CSS = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
-const THEME_BLOCKS = { light: ":root", dark: ".dark" };
+const THEME_BLOCKS = { light: ":root", dark: ".dark", colorful: ".colorful" };
 // Each text colour with the background it is read on.
 const TEXT_ON = [
   ["foreground", "background"],

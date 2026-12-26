@@ -551,7 +551,8 @@ lists none.
 
 All interface text lives in `messages/en.json` as ICU messages read through next-intl; adding a
 language means adding a file with the same keys and choosing the locale in `src/i18n/request.ts`.
-The theme follows the system, with a toggle in the header.
+The theme follows the system, with a toggle in the header that also offers light, dark and a
+colorful one.
 
 
 ## Hosting

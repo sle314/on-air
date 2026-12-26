@@ -135,6 +135,57 @@
   --sidebar-ring: oklch(0.556 0 0);
 }
 
+/* Light underneath, so the dark: variants stay off; every colour picked to stay readable on its
+   background, which theme-contrast.test.ts checks. */
+.colorful {
+  --series-1: #7c3aed;
+  --series-2: #f97316;
+  --series-3: #059669;
+  --series-4: #eab308;
+  --series-5: #ec4899;
+  color-scheme: light;
+  --background: oklch(0.985 0.018 85);
+  --foreground: oklch(0.27 0.08 285);
+  --card: oklch(0.995 0.008 330);
+  --card-foreground: oklch(0.27 0.08 285);
+  --popover: oklch(0.995 0.008 330);
+  --popover-foreground: oklch(0.27 0.08 285);
+  --primary: oklch(0.52 0.24 330);
+  --primary-foreground: oklch(0.99 0.01 330);
+  --secondary: oklch(0.93 0.06 205);
+  --secondary-foreground: oklch(0.32 0.09 230);
+  --muted: oklch(0.95 0.035 300);
+  --muted-foreground: oklch(0.48 0.12 290);
+  --accent: oklch(0.93 0.08 150);
+  --accent-foreground: oklch(0.32 0.09 160);
+  --destructive: oklch(0.55 0.22 25);
+  --border: oklch(0.88 0.06 320);
+  --input: oklch(0.88 0.06 320);
+  --ring: oklch(0.65 0.2 330);
+  --chart-1: oklch(0.63 0.22 25);
+  --chart-2: oklch(0.75 0.17 65);
+  --chart-3: oklch(0.7 0.17 150);
+  --chart-4: oklch(0.6 0.15 240);
+  --chart-5: oklch(0.55 0.22 300);
+  --sidebar: oklch(0.97 0.03 300);
+  --sidebar-foreground: oklch(0.27 0.08 285);
+  --sidebar-primary: oklch(0.52 0.24 330);
+  --sidebar-primary-foreground: oklch(0.99 0.01 330);
+  --sidebar-accent: oklch(0.93 0.08 150);
+  --sidebar-accent-foreground: oklch(0.32 0.09 160);
+  --sidebar-border: oklch(0.88 0.06 320);
+  --sidebar-ring: oklch(0.65 0.2 330);
+  --rainbow: linear-gradient(
+    90deg,
+    oklch(0.63 0.22 25),
+    oklch(0.75 0.17 65),
+    oklch(0.85 0.17 95),
+    oklch(0.7 0.17 150),
+    oklch(0.6 0.15 240),
+    oklch(0.55 0.22 300)
+  );
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
@@ -145,6 +196,59 @@
   html {
     @apply font-sans;
   }
+  .colorful body {
+    background-image:
+      radial-gradient(at 0% 0%, oklch(0.94 0.07 350 / 60%), transparent 45%),
+      radial-gradient(at 100% 0%, oklch(0.94 0.07 210 / 60%), transparent 45%),
+      radial-gradient(at 100% 100%, oklch(0.95 0.08 140 / 60%), transparent 45%),
+      radial-gradient(at 0% 100%, oklch(0.95 0.09 85 / 70%), transparent 45%);
+    background-attachment: fixed;
+  }
+  .colorful body::before {
+    content: "";
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 50;
+    height: 4px;
+    background: var(--rainbow);
+  }
+  /* Darker stops than the stripe: a title is large text, read at 3:1 on the page. */
+  .colorful h1 {
+    background: linear-gradient(
+      90deg,
+      oklch(0.5 0.22 25),
+      oklch(0.5 0.2 330),
+      oklch(0.45 0.2 290),
+      oklch(0.45 0.15 240)
+    );
+    background-clip: text;
+    color: transparent;
+    /* The gradient spans the box, so the box hugs the words to show all of it. */
+    width: fit-content;
+  }
+  .colorful .text-center > h1 {
+    margin-inline: auto;
+  }
+  /* Bar charts in one colour each elsewhere run through the rainbow here, bar by bar. */
+  .colorful [data-bars] > :nth-child(6n + 1) {
+    --bar: oklch(0.63 0.22 25);
+  }
+  .colorful [data-bars] > :nth-child(6n + 2) {
+    --bar: oklch(0.72 0.17 60);
+  }
+  .colorful [data-bars] > :nth-child(6n + 3) {
+    --bar: oklch(0.8 0.16 95);
+  }
+  .colorful [data-bars] > :nth-child(6n + 4) {
+    --bar: oklch(0.68 0.17 150);
+  }
+  .colorful [data-bars] > :nth-child(6n + 5) {
+    --bar: oklch(0.6 0.15 240);
+  }
+  .colorful [data-bars] > :nth-child(6n + 6) {
+    --bar: oklch(0.55 0.22 300);
+  }
+
   /* Tailwind 4 leaves buttons with the arrow cursor; here they point like links. */
   button:not(:disabled),
   [role="button"]:not(:disabled),

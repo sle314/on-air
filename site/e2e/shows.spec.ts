@@ -43,7 +43,7 @@ test("song rows show their artwork and link each credited artist", async ({ page
   await expect(page.getByRole("heading", { level: 1, name: "Khruangbin" })).toBeVisible();
 });
 
-test("the theme toggle cycles system, light and dark", async ({ page }) => {
+test("the theme toggle cycles system, light, dark and colorful", async ({ page }) => {
   // A dark system, so choosing light has something to undo.
   await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/");
@@ -60,6 +60,15 @@ test("the theme toggle cycles system, light and dark", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "light" });
   await page.reload();
   await expect(html).toHaveClass(/dark/);
+  await toggle.click();
+  await expect(toggle).toHaveAccessibleName("Change theme: Colorful theme");
+  await expect(html).toHaveClass(/colorful/);
+  await expect(html).not.toHaveClass(/dark/);
+  // A dark system again: the colorful theme stays, from before the first paint.
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.reload();
+  await expect(html).toHaveClass(/colorful/);
+  await expect(html).not.toHaveClass(/dark/);
 });
 
 test("the episodes tab lists episodes either way round, each under its own address only", async ({

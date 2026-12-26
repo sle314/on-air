@@ -8,6 +8,7 @@ type SiteHeaderText = Translate<
   | "theme.system"
   | "theme.light"
   | "theme.dark"
+  | "theme.colorful"
   | "theme.toggle"
   | "account.signIn"
   | "account.signOut"
@@ -20,6 +21,7 @@ export function siteHeaderView(t: SiteHeaderText, signIn: boolean) {
     system: t("theme.system"),
     light: t("theme.light"),
     dark: t("theme.dark"),
+    colorful: t("theme.colorful"),
   };
   return {
     navLabels: {
@@ -33,6 +35,7 @@ export function siteHeaderView(t: SiteHeaderText, signIn: boolean) {
       system: t("theme.toggle", { current: themes.system }),
       light: t("theme.toggle", { current: themes.light }),
       dark: t("theme.toggle", { current: themes.dark }),
+      colorful: t("theme.toggle", { current: themes.colorful }),
     } satisfies ThemeLabels,
     accountLabels: signIn ? accountLabels(t) : null,
   };

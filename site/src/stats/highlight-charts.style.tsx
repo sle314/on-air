@@ -52,7 +52,11 @@ export function Swatch({ series }: { series: Series }) {
 }
 
 export function BarColumns({ children }: { children: ReactNode }) {
-  return <div className="flex h-28 items-end justify-center gap-0.5">{children}</div>;
+  return (
+    <div data-bars className="flex h-28 items-end justify-center gap-0.5">
+      {children}
+    </div>
+  );
 }
 
 export function BarTrack({ children }: { children: ReactNode }) {
@@ -62,7 +66,7 @@ export function BarTrack({ children }: { children: ReactNode }) {
 export function BarFill({ height }: { height: string }) {
   return (
     <span
-      className="mx-auto block w-full max-w-8 rounded-t bg-primary/70 group-hover:bg-primary group-data-popup-open:bg-primary"
+      className="mx-auto block w-full max-w-8 rounded-t bg-(--bar,var(--primary))/70 group-hover:bg-(--bar,var(--primary)) group-data-popup-open:bg-(--bar,var(--primary))"
       style={{ height }}
     />
   );

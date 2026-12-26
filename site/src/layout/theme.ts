@@ -1,12 +1,12 @@
-export const THEMES = ["system", "light", "dark"] as const;
+export const THEMES = ["system", "light", "dark", "colorful"] as const;
 export type Theme = (typeof THEMES)[number];
 
 const STORAGE_KEY = "theme";
 const DARK_QUERY = "(prefers-color-scheme: dark)";
 const THEME_CHANGED = "themechange";
 
-/** Runs in <head> before the first paint, so a stored or system dark theme never flashes light. */
-export const themeScript = `(function(){try{var t=localStorage.getItem("${STORAGE_KEY}");var d=t==="dark"||(t!=="light"&&matchMedia("${DARK_QUERY}").matches);document.documentElement.classList.toggle("dark",d)}catch(e){}})()`;
+/** Runs in <head> before the first paint, so a stored or system theme never flashes light. */
+export const themeScript = `(function(){try{var t=localStorage.getItem("${STORAGE_KEY}");var c=document.documentElement.classList;c.toggle("dark",t==="dark"||(t!=="light"&&t!=="colorful"&&matchMedia("${DARK_QUERY}").matches));c.toggle("colorful",t==="colorful")}catch(e){}})()`;
 
 // Where storage is refused (some private modes), the choice lasts for this page only.
 let unstored: Theme = "system";
@@ -14,7 +14,7 @@ let unstored: Theme = "system";
 export function storedTheme(): Theme {
   try {
     const stored = localStorage.getItem(STORAGE_KEY);
-    return stored === "light" || stored === "dark" ? stored : "system";
+    return THEMES.find((theme) => theme !== "system" && theme === stored) ?? "system";
   } catch {
     return unstored;
   }
@@ -23,6 +23,7 @@ export function storedTheme(): Theme {
 function paint(theme: Theme): void {
   const dark = theme === "dark" || (theme === "system" && matchMedia(DARK_QUERY).matches);
   document.documentElement.classList.toggle("dark", dark);
+  document.documentElement.classList.toggle("colorful", theme === "colorful");
 }
 
 export function applyTheme(theme: Theme): void {
