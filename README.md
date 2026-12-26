@@ -466,7 +466,7 @@ Besides a page for each show, episode, song and artist, the site has:
   keys in `e2e/sign-in.env`, and sign in by making the cookie themselves; none asks Google.
 
 - `/stats`, Radio show stats (a show's Highlights tab, `/shows/<slug>/highlights`, shows its
-  highlights, filtered by `from`, `to` and `country` as here; the other filters are here only; Stats in the menu opens the
+  highlights with every filter here but `show`; Stats in the menu opens the
   concert stats, whose switch leads here), with two tabs of its own: highlights (`/stats`, where it
   opens; the old `/stats/highlights` redirects there) and most played (`/stats/played`). Filters
   live in the address: `show`, `from` and `to` (air dates), `e` (picked episodes, repeated),

@@ -110,6 +110,9 @@ test("stats count a range's episodes or picked ones, and a new range drops the p
     .getByRole("link", { name: /^Remove/ })
     .click();
   await expect(page).toHaveURL(/\/shows\/sample-show\/highlights$/);
+  await pickEpisode(page, "All 5 episodes", /Jan 9, 2026/);
+  await expect(page).toHaveURL(/\/shows\/sample-show\/highlights\?e=\d+$/);
+  await expect(page.getByText("Counted from 1 picked episode")).toBeVisible();
   await page.goto("/stats/played?show=sample-show");
   await expect(page.getByLabel("Show", { exact: true })).toHaveValue("sample-show");
   await (await fromField(page)).fill("2026-01-01");

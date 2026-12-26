@@ -23,7 +23,7 @@ import type {
   SongStat,
   YearCount,
 } from "@/stats/queries";
-import { type StatsQuery, type StatsTab, statsHref } from "@/stats/stats-query";
+import type { StatsQuery } from "@/stats/stats-query";
 
 type FocusText = Awaited<ReturnType<typeof getTranslations<"highlights.focus">>>;
 type FigureText = Awaited<ReturnType<typeof getTranslations<"highlights.figure">>>;
@@ -33,7 +33,8 @@ const byName = (a: string, b: string) => a.localeCompare(b, locale);
 
 export function focusFieldView(
   query: StatsQuery,
-  tab: StatsTab,
+  /** The page's address with no artist or song picked, which a pick is added to. */
+  href: string,
   picked: Picked,
   songs: SongStat[],
   artists: ArtistStat[],
@@ -76,7 +77,7 @@ export function focusFieldView(
     artists: artistNames,
     songs: songOptions,
     songArtists: artists.filter((each) => songKeys.has(each.nameKey)).map((each) => each.name),
-    href: statsHref({ ...query, artist: null, song: null }, tab),
+    href,
     text: {
       artist: t("artist"),
       song: t("song"),

@@ -1,6 +1,5 @@
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
-import { CountryPicker } from "@/countries/country-filter";
 import { OverviewList } from "@/drill/overview-list";
 import { FilterBar } from "@/shared/filter-bar";
 import { FilterField } from "@/shared/filter-field";
@@ -13,19 +12,12 @@ import type { SearchParams } from "@/shared/urls";
 import { listShows } from "@/show/queries";
 import { ARTIST_TABLE, SONG_TABLE } from "@/show/table-specs";
 import { AppliedFilters } from "@/stats/applied-filters";
-import { FocusField } from "@/stats/focus-section";
 import { LISTED } from "@/stats/highlights";
 import { HighlightsTab } from "@/stats/highlights-tab";
 import { airedInTurn, playedTogether } from "@/stats/queries";
+import { RadioFilters } from "@/stats/radio-filters";
 import { loadScope, loadStats } from "@/stats/stats-data";
-import {
-  DateInput,
-  EpisodePicker,
-  GenrePicker,
-  SearchInput,
-  ShowSelect,
-  YearInput,
-} from "@/stats/stats-filters";
+import { ShowSelect } from "@/stats/stats-filters";
 import {
   StatsBody,
   StatsPage as StatsFrame,
@@ -35,7 +27,7 @@ import {
 import { STATS_PATHS, type StatsTab } from "@/stats/stats-query";
 import { statsSwitch } from "@/stats/stats-switch.helpers";
 import { CLEARS_ON_CHANGE, statsRequest, statsView } from "@/stats/stats-view.helpers";
-import { ReleasedYears, ShowPromptStack } from "@/stats/stats-view.style";
+import { ShowPromptStack } from "@/stats/stats-view.style";
 
 interface Props {
   searchParams: Promise<SearchParams>;
@@ -107,77 +99,19 @@ async function StatsView({ searchParams, tab }: Props) {
         clearsOnChange={CLEARS_ON_CHANGE}
         spacedRows
         filters={
-          <FilterPanel>
-            {/* The artist and song inputs have no name and navigate on their own, so the form carries
-                their picks as hidden fields. */}
-            {view.keptArtist && <input type="hidden" name="artist" value={view.keptArtist} />}
-            {view.keptSong && <input type="hidden" name="song" value={view.keptSong} />}
-            {view.keptArtistId && <input type="hidden" name="aid" value={view.keptArtistId} />}
-            {view.keptRecording && (
-              <input type="hidden" name="recording" value={view.keptRecording} />
-            )}
-            <FilterField id="stats-show" label={t("stats.show")}>
-              <ShowSelect
-                shows={shows}
-                picked={request.show.slug}
-                placeholder={t("stats.selectShow")}
-              />
-            </FilterField>
-            <FilterField id="stats-search" label={t("stats.search")} clear={view.searchClear}>
-              <SearchInput value={data.query.search} placeholder={t("stats.searchPlaceholder")} />
-            </FilterField>
-            <FilterField id="stats-from" label={t("stats.from")} clear={view.fromClear}>
-              <DateInput id="stats-from" name="from" value={data.query.from} />
-            </FilterField>
-            <FilterField id="stats-to" label={t("stats.to")} clear={view.toClear}>
-              <DateInput id="stats-to" name="to" value={data.query.to} />
-            </FilterField>
-            {view.episodes && (
-              <FilterField label={t("stats.episodes")} clear={view.episodes.clear}>
-                <EpisodePicker
-                  picked={data.query.episodes}
-                  episodes={data.inRange}
-                  summary={view.episodes.summary}
+          <RadioFilters
+            view={view}
+            data={data}
+            showField={
+              <FilterField id="stats-show" label={t("stats.show")}>
+                <ShowSelect
+                  shows={shows}
+                  picked={request.show.slug}
+                  placeholder={t("stats.selectShow")}
                 />
               </FilterField>
-            )}
-            {view.countries && (
-              <FilterField label={t("stats.countries")} clear={view.countries.clear}>
-                <CountryPicker filter={data.query} offered={view.countries.offered} t={tc} />
-              </FilterField>
-            )}
-            <GenrePicker
-              label={t("stats.genres")}
-              options={view.genres.options}
-              picked={data.query.genres}
-              summary={view.genres.summary}
-              search={t("stats.findGenre")}
-              clear={view.genres.clear}
-            />
-            <FilterField label={t("stats.released")} clear={view.releasedClear}>
-              <ReleasedYears>
-                <YearInput
-                  name="rfrom"
-                  value={data.query.releasedFrom}
-                  placeholder={t("stats.releasedFrom")}
-                  label={t("stats.releasedFromLabel")}
-                />
-                <YearInput
-                  name="rto"
-                  value={data.query.releasedTo}
-                  placeholder={t("stats.releasedTo")}
-                  label={t("stats.releasedToLabel")}
-                />
-              </ReleasedYears>
-            </FilterField>
-            <FocusField
-              query={data.query}
-              tab={tab}
-              picked={view.named}
-              songs={view.focusInput.songs}
-              artists={view.focusInput.artists}
-            />
-          </FilterPanel>
+            }
+          />
         }
       >
         <StatsResults

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { airDate } from "@/i18n/format";
 import { type Focus, findPicked } from "@/stats/focus";
 import { focusFieldView, focusHighlightsView } from "@/stats/focus-section.helpers";
-import { parseStatsQuery } from "@/stats/stats-query";
+import { parseStatsQuery, statsHref } from "@/stats/stats-query";
 import { episodeSummary } from "@/testing/radio-rows";
 import { artistStat, songStat } from "@/testing/stats-rows";
 import messages from "../../messages/en.json";
@@ -69,7 +69,7 @@ describe("focusFieldView", () => {
     const query = parseStatsQuery({ show: "sample-show", ...address });
     return focusFieldView(
       query,
-      tab,
+      statsHref({ ...query, artist: null, song: null }, tab),
       findPicked(query.artist, query.song, songs, offered),
       songs,
       offered,

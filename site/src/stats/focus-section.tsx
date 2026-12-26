@@ -29,24 +29,24 @@ import {
   type SongStat,
   type StatsScope,
 } from "@/stats/queries";
-import type { StatsQuery, StatsTab } from "@/stats/stats-query";
+import type { StatsQuery } from "@/stats/stats-query";
 
 /** The artist and song fields, and a word when a picked one didn't air. */
 export async function FocusField({
   query,
-  tab,
+  href,
   picked,
   songs,
   artists,
 }: {
   query: StatsQuery;
-  tab: StatsTab;
+  href: string;
   picked: Picked;
   songs: SongStat[];
   artists: ArtistStat[];
 }) {
   const t = await getTranslations("highlights.focus");
-  const view = focusFieldView(query, tab, picked, songs, artists, t);
+  const view = focusFieldView(query, href, picked, songs, artists, t);
   return (
     <FocusFieldStack>
       <FocusPicker

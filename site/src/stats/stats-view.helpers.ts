@@ -184,6 +184,7 @@ export function statsView({
           }
         : undefined,
     applied: appliedFilters(query, hrefOf, named, t, tc),
+    focusHref: without({ artist: null, song: null }),
     countedLine:
       inRange.length > 0
         ? query.episodes
