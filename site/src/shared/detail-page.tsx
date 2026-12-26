@@ -12,8 +12,15 @@ import {
   PageTitle,
 } from "@/shared/detail-page.style";
 
-export function DetailPage({ children }: { children: ReactNode }) {
-  return <PageBody>{children}</PageBody>;
+export function DetailPage({
+  tabbed,
+  children,
+}: {
+  /** A header over tabs, which sit closer below it than a page's own sections. */
+  tabbed?: boolean;
+  children: ReactNode;
+}) {
+  return <PageBody tabbed={tabbed}>{children}</PageBody>;
 }
 
 /** The header of a song, artist, episode or show page. */

@@ -1,16 +1,21 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-export function PageBody({ children }: { children: ReactNode }) {
-  return <div className="space-y-10">{children}</div>;
+export function PageBody({ tabbed = false, children }: { tabbed?: boolean; children: ReactNode }) {
+  return <div className={tabbed ? "space-y-8" : "space-y-10"}>{children}</div>;
 }
 
 export function PageHeader({ children }: { children: ReactNode }) {
-  return <header className="flex flex-col gap-6 sm:flex-row sm:items-end">{children}</header>;
+  return <header className="flex flex-col gap-6 sm:flex-row sm:items-start">{children}</header>;
 }
 
+// Ends level with the 160px picture beside it, not with a photo credit hanging below it.
 export function HeaderDetails({ children }: { children: ReactNode }) {
-  return <div className="flex flex-col items-start gap-2">{children}</div>;
+  return (
+    <div className="flex flex-col items-start gap-2 sm:justify-end sm:not-only:min-h-40">
+      {children}
+    </div>
+  );
 }
 
 /** Hidden while empty, as before a signed-in visitor's star is drawn. */
