@@ -27,11 +27,16 @@
 "De Chucho Navarro" = "by Chucho Navarro: the songwriter"
 
 # Name = ISO 3166 code of the artist's state today ("HR", "RS"), for an artist neither
-# MusicBrainz nor Wikidata places. It wins over what either says.
+# MusicBrainz nor Wikidata places, or a list of them (["FR", "CM"]) for a band whose members
+# come from several. It wins over what either says.
 [country]
 
 # --- Checked against a source ---
-"Neil Young & Crazy Horse" = "US"
+"Neil Young & Crazy Horse" = ["CA", "US"]  # Neil Young (CA) and Crazy Horse (US)
+"Toto Bona Lokua" = ["FR", "CM", "CD"]  # Gérald Toto, Richard Bona, Lokua Kanza
+"The Unrighteous Brothers" = ["US", "CA"]  # Paul Cauthen and Orville Peck
+"Golden Rules" = ["GB", "US"]  # Paul White and Eric Biddines
+"Daniela Pančetović" = ["MK", "RS"]  # Yugoslav-era singer, recorded in Macedonian and Serbo-Croatian
 "Cargo Orkestar" = "HR"
 "Caverna" = "BR"  # Brazilian band, by your source
 "ChAnGeR" = "IS"  # Icelandic band, by your source
@@ -293,18 +298,14 @@
 
 # --- Not found, or no single state: fill in the code and remove the leading # , or leave as is ---
 # "Alejo Arda" = ""  # nothing found; looks like a broken tag | 1 song: Test Invalid FLAC (Remix)
-# "Daniela Pančetović" = ""  # CHANGED: no source found | 1 song: Za Nas Počinuva Život
-# "Golden Rules" = ""  # GB and US duo | 1 song: Thievin' & Robbin'
 # "Highway 61" = ""  # Discogs: Highway61 is a Japanese band; the Dylan tribute act is unconfirmed | 1 song: Hurricane
 # "Latisha" = ""  # 1979 reggae cover; JM or GB unknown | 1 song: I'm Every Woman
 # "Lucky Simon" = ""  # library label name for several studio musicians | 1 song: On The Road
 # "Miki J" = ""  # nothing found | 1 song: Playing Games
 # "Mr. Bee" = ""  # nothing found | 1 song: Israelitas
 # "Murdazz" = ""  # nothing found | 1 song: Turkiye
-# "The Unrighteous Brothers" = ""  # CHANGED: Paul Cauthen (US) and Orville Peck (CA): two states | 1 song: You've Lost That Lovin' Feelin'
 
 # --- Not one artist with a state: leave out (wrong splits are a pipeline fix) ---
 # "Various Artists"  # one artist for every compilation: no state | 5 songs: Disko Par; Film - Kad Si Mlad; Neka Cijeli Svijet
 # "BJ rock DJ"  # bootleg remix uploader | 1 song: Weezer Island In the Sun Remix
-# "Toto Bona Lokua"  # a trio from FR, CM and CD: no single state | 1 song: Ma Mama
 # "Unknown"  # placeholder credit | 1 song: I'm a Bad Luck Woman | credited as Memphis Minnie & Unknown

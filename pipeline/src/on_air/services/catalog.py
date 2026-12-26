@@ -167,7 +167,7 @@ async def catalog_and_facts(
                 map(catalog.track, played), catalog.credits, sources, bands.looked_up
             )
         complete = refreshed and sources.complete
-    facts = replace(facts, countries=overrides.countries)
+    facts = replace(facts, countries=overrides.countries, also_in=overrides.also_in)
     catalog = replace(catalog, acts=facts.acts)
     if complete:
         _settle_damage(store)

@@ -1,5 +1,5 @@
 from collections import defaultdict
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from datetime import date
 
 from psycopg import Connection
@@ -36,7 +36,7 @@ RELEASES_OF_ARTISTS = """
     where first.released is not null
 """
 RECORDING_STATES = """
-    select t.recording, t.first_released, a.country from tracks t
+    select t.recording, t.first_released, a.id, a.country from tracks t
     left join track_artists ta on ta.track_id = t.id
     left join artists a on a.id = ta.artist_id
 """
@@ -76,13 +76,19 @@ def apply_facts(conn: Connection, facts: KnownFacts) -> None:
     artists = merge_namesakes(conn, artists)
     for artist_id, theirs in artists.items():
         _set_artist(conn, artist_id, theirs, _image_of(theirs, facts.images))
-    _set_recording_countries(conn)
+    names = dict(credited)
+    also_in = {
+        artist_id: more
+        for artist_id in artists
+        if (more := facts.also_in.get(name_key(names.get(artist_id, ""))))
+    }
+    _set_recording_countries(conn, also_in)
     began = {
         artist_id: day
         for artist_id, theirs in artists.items()
         if (day := release_day(theirs.began))
     }
-    _set_artist_countries(conn, began)
+    _set_artist_countries(conn, began, also_in)
 
 
 def _named_on_songs(facts: KnownFacts) -> dict[str, ArtistFacts]:
@@ -190,12 +196,13 @@ def _image_of(artist: ArtistFacts, images: Mapping[str, ArtistImage]) -> ArtistI
     return next((images[key] for key in id_keys(artist.ids) if key in images), None)
 
 
-def _set_recording_countries(conn: Connection) -> None:
+def _set_recording_countries(conn: Connection, also_in: Mapping[int, Sequence[str]]) -> None:
+    """also_in are more states of artists that belong to several, by artist."""
     states: defaultdict[str, set[str]] = defaultdict(set)
     released: dict[str, date] = {}
-    for recording, first_released, country in conn.execute(RECORDING_STATES).fetchall():
+    for recording, first_released, artist_id, country in conn.execute(RECORDING_STATES).fetchall():
         if country:
-            states[recording].add(country)
+            states[recording] |= {country, *also_in.get(artist_id, ())}
         day = release_day(first_released)
         if day and (recording not in released or day < released[recording]):
             released[recording] = day
@@ -212,9 +219,11 @@ def _set_recording_countries(conn: Connection) -> None:
         )
 
 
-def _set_artist_countries(conn: Connection, began: Mapping[int, date]) -> None:
-    """Each artist's state today, plus a former state it began in or released songs in: its
-    own state's, never a co-credited artist's."""
+def _set_artist_countries(
+    conn: Connection, began: Mapping[int, date], also_in: Mapping[int, Sequence[str]]
+) -> None:
+    """Each artist's states today, plus a former state it began in or released songs in: its
+    own states', never a co-credited artist's."""
     released: defaultdict[int, set[str]] = defaultdict(set)
     for artist_id, first_released in conn.execute(RELEASES_OF_ARTISTS).fetchall():
         released[artist_id].add(first_released)
@@ -223,11 +232,12 @@ def _set_artist_countries(conn: Connection, began: Mapping[int, date]) -> None:
     for artist_id, state in conn.execute(
         "select id, country from artists where country is not null"
     ).fetchall():
-        countries = song_countries({state}, began.get(artist_id))
+        states = {state, *also_in.get(artist_id, ())}
+        countries = song_countries(states, began.get(artist_id))
         for first_released in released[artist_id]:
             countries |= {
                 country: former
-                for country, former in song_countries({state}, release_day(first_released)).items()
+                for country, former in song_countries(states, release_day(first_released)).items()
                 if former
             }
         rows += [(artist_id, country, former) for country, former in countries.items()]

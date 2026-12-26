@@ -855,6 +855,8 @@ def test_countries_set_by_hand_win_and_the_artists_still_without_one_are_listed(
             "d": SongFacts(artists=(placeless,)),
         },
         countries={"azra": "HR", "kojoti": "HR"},
+        # Set by hand as a band of two states.
+        also_in={"azra": ("RS",)},
     )
     load_all(conn, settings, facts=facts)
     assert rows(conn, "select name, country from artists order by name") == [
@@ -866,7 +868,11 @@ def test_countries_set_by_hand_win_and_the_artists_still_without_one_are_listed(
     countries = """
         select t.key, rc.country from recording_countries rc
         join tracks t on t.recording = rc.recording order by 1, 2"""
-    assert rows(conn, countries) == [("a", "HR"), ("a", "YU"), ("b", "HR")]
+    assert rows(conn, countries) == [("a", "HR"), ("a", "RS"), ("a", "YU"), ("b", "HR")]
+    azra_countries = """
+        select ac.country from artist_countries ac join artists a on a.id = ac.artist_id
+        where a.name = 'Azra' order by 1"""
+    assert rows(conn, azra_countries) == [("HR",), ("RS",), ("YU",)]
     result = CliRunner().invoke(app, ["no-country"], terminal_width=200)
     assert result.exit_code == 0, result.output
     listed_rows = [

@@ -59,6 +59,8 @@ class KnownFacts:
     images: Mapping[str, ArtistImage] = field(default_factory=dict)
     artists: Mapping[str, ArtistFacts] = field(default_factory=dict)
     countries: Mapping[str, str] = field(default_factory=dict)
+    # More states set by hand, by folded name, for an artist that belongs to several.
+    also_in: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
     places: Mapping[str, str] = field(default_factory=dict)
 
     @property

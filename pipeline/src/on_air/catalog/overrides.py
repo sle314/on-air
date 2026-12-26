@@ -34,7 +34,10 @@ class _OverridesFile(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     musicbrainz: dict[str, MusicBrainzId] = Field(default_factory=dict)
-    country: dict[str, CountryCode] = Field(default_factory=dict)
+    # One state, or several for a band whose members come from more than one.
+    country: dict[str, CountryCode | Annotated[list[CountryCode], Field(min_length=1)]] = Field(
+        default_factory=dict
+    )
     same: dict[str, str] = Field(default_factory=dict)
     not_an_artist: dict[str, str] = Field(default_factory=dict)
 
@@ -48,6 +51,8 @@ class ArtistOverrides(BaseModel):
 
     musicbrainz: Mapping[str, str] = Field(default_factory=dict)
     countries: Mapping[str, str] = Field(default_factory=dict)
+    # The states after the first of an artist that belongs to several.
+    also_in: Mapping[str, tuple[str, ...]] = Field(default_factory=dict)
     same: Mapping[str, str] = Field(default_factory=dict)
     # Names credited beside artists that are none, such as a label.
     not_artists: frozenset[str] = frozenset()
@@ -62,12 +67,20 @@ class ArtistOverrides(BaseModel):
         if not path.exists():
             return cls()
         written = _OverridesFile.model_validate(tomllib.loads(path.read_text()))
+        by_key = _by_key(written.country)
         return cls(
             musicbrainz=_by_key(written.musicbrainz),
-            countries=_by_key(written.country),
+            countries={name: _states(given)[0] for name, given in by_key.items()},
+            also_in={
+                name: _states(given)[1:] for name, given in by_key.items() if _states(given)[1:]
+            },
             same=_by_key(written.same),
             not_artists=frozenset(written.not_an_artist),
         )
+
+
+def _states(given: str | list[str]) -> tuple[str, ...]:
+    return (given,) if isinstance(given, str) else tuple(given)
 
 
 def _by_key[T](by_name: Mapping[str, T]) -> dict[str, T]:
