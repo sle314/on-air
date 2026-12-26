@@ -3,6 +3,16 @@
 Work I'd like to do some day, not yet planned. Newest at the top. When one is picked up, it
 moves to a plan in `docs/tasks/` and is crossed off here.
 
+## Song pictures by the closest release — 2026-12-27
+
+- A song shows the first picture it has, in this order: the song's own image, its single's
+  cover, its album's cover, then its band's or artist's photo.
+- Today a song shows its recording's cover (`cover_url`, Apple's artwork for the track, often
+  from a compilation or an album) or else its first artist's photo (`SONG_COVER` in
+  `site/src/db/sql.ts`). There is no separate single cover: the pipeline would need to find the
+  song's single (MusicBrainz release groups of type single, or Apple's single release) and keep
+  its cover beside the album's.
+
 ## ~~A colorful theme beside light and dark — 2026-12-26~~ Done 2026-12-26
 
 - A third theme: many colors that fit together, vibrant, happy and rainbow-like, while
