@@ -62,20 +62,23 @@ describe("liveIndexPageView", () => {
     expect(view.concerts.bandOf({})).toBeUndefined();
   });
 
-  it("keeps every concert to those with a known setlist when asked, carrying it with the band", () => {
+  it("hides concerts with no known setlist unless asked, carrying it with the band", () => {
     const concerts = liveIndexPageView({ bands: [band], t, tc }).concerts;
     expect(concerts.carry).toEqual(["band", "setlist", "went", "bandpage", "bandsize"]);
     expect(concerts.toggle).toEqual({
       offered: true,
       param: "setlist",
-      value: "known",
-      label: "live.knownOnly",
+      value: "all",
+      label: "live.withUnknown",
     });
     const unknown = { ...concert, id: 10, songs: 0 };
     const ids = (carried: Record<string, string>) =>
       concerts.narrow([concert, unknown], { from: null, to: null }, carried).map((row) => row.id);
-    expect(ids({ setlist: "known" })).toEqual([9]);
-    expect(ids({ setlist: "yes" })).toEqual([9, 10]);
+    expect(ids({})).toEqual([9]);
+    expect(ids({ setlist: "all" })).toEqual([9, 10]);
+    expect(concerts.narrow([unknown], { from: null, to: null }, {}).map((row) => row.id)).toEqual([
+      10,
+    ]);
   });
 
   it("offers the setlist link only when it would leave out some concerts but not all", () => {

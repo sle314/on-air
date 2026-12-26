@@ -113,7 +113,7 @@ test("My concerts keeps to one marked band at a time, picked from those marked",
   context,
 }) => {
   await signInAs(context);
-  await page.goto("/live");
+  await page.goto("/live?setlist=all");
   for (const concert of [
     "The Sample Band, Apr 12, 2025, Sample Hall, Sampletown, Croatia",
     "The Sample Band, Apr 11, 2025, Sample Hall, Sampletown, Croatia",
@@ -179,7 +179,7 @@ test("My concerts keeps to one marked band at a time, picked from those marked",
 
 test("a band whose marked concerts have no known setlist says so", async ({ page, context }) => {
   await signInAs(context);
-  await page.goto("/live");
+  await page.goto("/live?setlist=all");
   await clickAndSave(
     page,
     page.getByRole("button", {
@@ -242,10 +242,10 @@ test("a signed-in visitor keeps Live and a band's concerts to those they went to
   // Signed out, the filter is neither offered nor followed.
   await page.goto("/live?went=1");
   await expect(
-    page.getByRole("checkbox", { name: "Only concerts with a known setlist" }),
+    page.getByRole("checkbox", { name: "Show concerts with no known setlist" }),
   ).toBeVisible();
   await expect(wentOnly).toHaveCount(0);
-  await expect(concerts).toHaveCount(4);
+  await expect(concerts).toHaveCount(3);
 
   await signInAs(context);
   await page.reload();
@@ -255,7 +255,7 @@ test("a signed-in visitor keeps Live and a band's concerts to those they went to
   await openConcert(page);
   await clickAndSave(page, page.getByRole("button", { name: "I was there", exact: true }));
   await page.goto("/live");
-  await expect(concerts).toHaveCount(4);
+  await expect(concerts).toHaveCount(3);
   await (await hydrated(wentOnly)).check();
   await expect(page).toHaveURL(/\/live\?went=1$/);
   await expect(concerts).toHaveText(["Apr 12, 2025 · The Sample Band"]);
@@ -264,5 +264,5 @@ test("a signed-in visitor keeps Live and a band's concerts to those they went to
   await expect(concerts).toHaveText(["Apr 12, 2025"]);
   await (await hydrated(wentOnly)).uncheck();
   await expect(page).toHaveURL(new RegExp(`${CONCERTS}$`));
-  await expect(concerts).toHaveCount(3);
+  await expect(concerts).toHaveCount(2);
 });

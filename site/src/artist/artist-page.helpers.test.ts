@@ -44,13 +44,14 @@ describe("artistPageView", () => {
     expect(ids({ city: "9" })).toEqual([1, 2, 3]);
   });
 
-  it("keeps to concerts with a known setlist when asked, offering it only when it narrows", () => {
+  it("hides concerts with no known setlist until asked, offering it only when it narrows", () => {
     const concerts = artistPageView({ hub, songs: [], tours, cities, t, tc }).concerts;
-    expect(concerts?.toggle.label).toBe("Only concerts with a known setlist");
+    expect(concerts?.toggle.label).toBe("Show concerts with no known setlist");
     const unknown = { ...concert(4, "2025-04-10", 1), songs: 0 };
-    expect(
-      concerts?.narrow([...rows, unknown], ANY, { setlist: "known" }).map((row) => row.id),
-    ).toEqual([1, 2, 3]);
+    const ids = (carried: Record<string, string>) =>
+      concerts?.narrow([...rows, unknown], ANY, carried).map((row) => row.id);
+    expect(ids({})).toEqual([1, 2, 3]);
+    expect(ids({ setlist: "all" })).toEqual([1, 2, 3, 4]);
     const view = (known: number) =>
       artistPageView({ hub: { ...hub, live: { ...band, known } }, songs: [], tours, t, tc });
     expect(view(3).concerts?.toggle.offered).toBe(false);

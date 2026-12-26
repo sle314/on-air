@@ -608,7 +608,7 @@
     "empty": "No concerts loaded yet.",
     "bandConcert": "{date} · {band}",
     "setlistUnknown": "Setlist unknown",
-    "knownOnly": "Only concerts with a known setlist",
+    "withUnknown": "Show concerts with no known setlist",
     "wentOnly": "Only concerts I went to",
     "wentFailed": "Your marks couldn't be loaded, so this list shows every concert. Reload the page to try again.",
     "lastPlayed": "last played {date}",

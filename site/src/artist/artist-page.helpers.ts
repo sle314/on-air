@@ -6,8 +6,8 @@ import type { Translate } from "@/i18n/index";
 import { type RowMessage, songRow } from "@/list/rows";
 import { CITY_PARAM, type CityText, cityPickerView, pickedCity } from "@/live/cities.helpers";
 import {
+  hidesUnknown,
   keptConcerts,
-  knownOnly,
   SETLIST_PARAM,
   type SetlistText,
   setlistToggle,
@@ -71,6 +71,9 @@ function concertFilters(
     carry: [TOUR_PARAM, CITY_PARAM, SETLIST_PARAM, WENT_PARAM],
     tourOf: (carried: Carried) => pickedTour(carried, tours),
     narrow: (rows: ConcertSummary[], range: DateRange, carried: Carried) =>
-      keptConcerts(rows, range, { cityId: pickedCity(carried, cities), known: knownOnly(carried) }),
+      keptConcerts(rows, range, {
+        cityId: pickedCity(carried, cities),
+        known: hidesUnknown(carried),
+      }),
   };
 }

@@ -3,8 +3,8 @@ import { artistFavorite } from "@/favorites/favorites.helpers";
 import type { Translate } from "@/i18n/index";
 import type { ListRow } from "@/list/rows";
 import {
+  hidesUnknown,
   keptConcerts,
-  knownOnly,
   SETLIST_PARAM,
   type SetlistText,
   setlistToggle,
@@ -84,7 +84,7 @@ export function liveIndexPageView({
       carry: [BAND_PARAM, SETLIST_PARAM, WENT_PARAM, BAND_PAGE_PARAM, BAND_SIZE_PARAM],
       bandOf: (carried: Carried) => pickedId(carried, BAND_PARAM, bands),
       narrow: (rows: BandConcert[], range: DateRange, carried: Carried) =>
-        keptConcerts(rows, range, { known: knownOnly(carried) }),
+        keptConcerts(rows, range, { known: hidesUnknown(carried) }),
       toRow: (concert: BandConcert) => bandConcertRow(concert, t, tc),
       sortLabels: { newest: t("table.sorts.newest"), oldest: t("table.sorts.oldest") },
       emptyText: t("live.empty"),

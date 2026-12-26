@@ -429,9 +429,10 @@ Besides a page for each show, episode, song and artist, the site has:
   one is picked (`tour` in the address, kept through sorting, paging and the rows opened).
   The Songs tab also keeps to one of the band's albums it played from (`album`).
   The Concerts tab also keeps to concert dates (`from`, `to`), countries (`country`) and one
-  town (`city`, picked beside the tour once the band played more than one), and with
-  `setlist=known` (a link below the pickers, offered when some setlists are known but not all)
-  to the concerts whose setlist is known, narrowing one
+  town (`city`, picked beside the tour once the band played more than one). It leaves out the
+  concerts whose setlist isn't known, unless none of those kept has one, and `setlist=all` (a tick
+  box below the pickers, offered when some setlists are known but not all) brings them back,
+  narrowing one
   cached list of the band's concerts rather than asking the database again. Its pickers and the
   setlist link share one pending address, so a second choice made while the first loads keeps
   both.
@@ -483,8 +484,8 @@ Besides a page for each show, episode, song and artist, the site has:
 - `/live`, Concerts in the menu (Home, Concerts, Stats, Radio, Incomplete): every band whose concerts are loaded, with its photo, paged on its own
   (`bandpage`, `bandsize`; each list's links keep the other's place), then every concert of
   them all in one paged table, newest or oldest first, kept to one band by a picker once there are
-  several (`?band=`), to dates and countries, and to those with a known setlist
-  (`setlist=known`); each concert names its band and opens to its setlist. A signed-in
+  several (`?band=`), to dates and countries, and, as a band's Concerts tab, to those with a known
+  setlist unless `setlist=all`; each concert names its band and opens to its setlist. A signed-in
   visitor can keep it, a band's concerts and a band song's concerts to the ones they marked
   (`went=1`): the lists stay cached for everyone, and only the table, already drawn per
   request, reads the visitor's marks.
