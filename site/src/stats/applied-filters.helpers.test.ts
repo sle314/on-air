@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { nameKey } from "@/search/fold";
 import { appliedFilters } from "@/stats/applied-filters.helpers";
 import { findPicked } from "@/stats/focus";
-import { parseStatsQuery } from "@/stats/stats-query";
+import { parseStatsQuery, statsHref } from "@/stats/stats-query";
 import { artistStat, songStat } from "@/testing/stats-rows";
 import { english as t, englishCountries as tc } from "@/testing/translate";
 
@@ -18,7 +18,7 @@ const applied = (
 ) => {
   const query = parseStatsQuery({ show: "sample-show", ...address });
   const picked = findPicked(query.artist, query.song, [balkan], [azra]);
-  return appliedFilters(query, tab, picked, t, tc);
+  return appliedFilters(query, (changed) => statsHref(changed, tab), picked, t, tc);
 };
 
 const params = (href: string | null) =>

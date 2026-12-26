@@ -18,6 +18,7 @@ import {
   parseStatsQuery,
   STATS_PATHS,
   STATS_TABS,
+  type StatsHref,
   type StatsTab,
   statsHref,
 } from "@/stats/stats-query";
@@ -80,15 +81,18 @@ export function statsView({
   data,
   t,
   tc,
+  hrefOf = (changed) => statsHref(changed, tab),
 }: {
   tab: StatsTab;
   show: ShowSummary;
   data: StatsData;
   t: StatsText;
   tc: CountryText;
+  /** Where the filters' clear and remove links go; the stats tab by default. */
+  hrefOf?: StatsHref;
 }) {
   const { query, inRange, countedEpisodes, scopeSongs, scopeArtists, songs, artists } = data;
-  const without = (cleared: Partial<typeof query>) => statsHref({ ...query, ...cleared }, tab);
+  const without = (cleared: Partial<typeof query>) => hrefOf({ ...query, ...cleared });
   const countries = namedCountries(
     [...countriesIn(songs, SONG_TABLE), ...countriesIn(artists, ARTIST_TABLE), ...query.countries],
     tc,
@@ -179,7 +183,7 @@ export function statsView({
             label: t("stats.clear.released"),
           }
         : undefined,
-    applied: appliedFilters(query, tab, named, t, tc),
+    applied: appliedFilters(query, hrefOf, named, t, tc),
     countedLine:
       inRange.length > 0
         ? query.episodes

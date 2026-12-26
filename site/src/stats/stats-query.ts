@@ -96,6 +96,9 @@ export function scopeParams(scope: ScopeFields): URLSearchParams {
   return search;
 }
 
+/** Where a page's filter links go for a changed query: a stats tab, or a show's own tab. */
+export type StatsHref = (query: Partial<StatsQuery>) => string;
+
 /** A stats tab's address for a query, leaving out what isn't set. */
 export function statsHref(query: Partial<StatsQuery>, tab: StatsTab = "highlights"): string {
   return withQuery(STATS_PATHS[tab], statsParams(query));

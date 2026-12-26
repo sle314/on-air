@@ -102,8 +102,14 @@ test("stats count a range's episodes or picked ones, and a new range drops the p
   await expect(page).toHaveURL(/\/shows\/sample-show\/highlights$/);
   await expect(page.getByText("Counted from 5 analysed episodes")).toBeVisible();
   await expect(page.getByRole("region", { name: "Highlights" })).toBeVisible();
-  await page.getByRole("link", { name: "Filter them on the stats page" }).click();
-  await expect(page).toHaveURL(/\/stats\?show=sample-show$/);
+  await (await fromField(page)).fill("2026-01-01");
+  await expect(page).toHaveURL(/\/shows\/sample-show\/highlights\?from=2026-01-01$/);
+  await expect(page.getByText("Counted from 3 analysed episodes")).toBeVisible();
+  await page
+    .getByRole("list", { name: "Filters in use" })
+    .getByRole("link", { name: /^Remove/ })
+    .click();
+  await expect(page).toHaveURL(/\/shows\/sample-show\/highlights$/);
   await page.goto("/stats/played?show=sample-show");
   await expect(page.getByLabel("Show", { exact: true })).toHaveValue("sample-show");
   await (await fromField(page)).fill("2026-01-01");

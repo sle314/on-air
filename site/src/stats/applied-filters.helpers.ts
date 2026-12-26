@@ -2,7 +2,7 @@ import { type CountryText, countrySummary } from "@/countries/names";
 import { airDate } from "@/i18n/format";
 import type { Translate } from "@/i18n/index";
 import { type Picked, songLabel } from "@/stats/focus";
-import { type StatsQuery, type StatsTab, statsHref } from "@/stats/stats-query";
+import type { StatsHref, StatsQuery } from "@/stats/stats-query";
 
 export type AppliedMessage =
   `stats.applied.${"from" | "to" | "episodes" | "released" | "artist" | "search" | "remove" | "removeArtist"}`;
@@ -41,12 +41,12 @@ function releasedText(query: StatsQuery, t: AppliedText) {
  * song are named as matched, falling back to the address's own text. */
 export function appliedFilters(
   query: StatsQuery,
-  tab: StatsTab,
+  hrefOf: StatsHref,
   picked: Picked,
   t: AppliedText,
   tc: CountryText,
 ) {
-  const without = (cleared: Partial<StatsQuery>) => statsHref({ ...query, ...cleared }, tab);
+  const without = (cleared: Partial<StatsQuery>) => hrefOf({ ...query, ...cleared });
   const filter = (
     key: string,
     text: string,

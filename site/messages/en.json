@@ -72,7 +72,6 @@
     "allArtists": "All artists",
     "songsTitle": "Songs on {show}",
     "highlightsTitle": "Highlights of {show}",
-    "filterHighlights": "Filter them on the stats page",
     "artistsTitle": "Artists on {show}",
     "noArtists": "No artists have been credited in this show’s episodes yet."
   },
