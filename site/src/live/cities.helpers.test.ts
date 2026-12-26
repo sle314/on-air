@@ -1,11 +1,7 @@
-import { createTranslator } from "next-intl";
 import { describe, expect, it } from "vitest";
 import { cityPickerView, pickedCity } from "@/live/cities.helpers";
 import type { BandCity } from "@/live/queries";
-import messages from "../../messages/en.json";
-
-const t = createTranslator({ locale: "en", messages });
-const tc = createTranslator({ locale: "en", messages, namespace: "countries" });
+import { english as t, englishCountries as tc } from "@/testing/translate";
 
 const city = (id: number, name: string, country: string | null, state: string | null = null) => ({
   id,

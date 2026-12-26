@@ -9,9 +9,7 @@ import {
 } from "@/show/show-page.helpers";
 import type { SongStat } from "@/stats/queries";
 import { artistStat } from "@/testing/stats-rows";
-
-const t = (key: string, values?: Record<string, string | number>) =>
-  values ? `${key} ${JSON.stringify(values)}` : key;
+import { t } from "@/testing/translate";
 
 const show: ShowSummary = {
   id: 1,

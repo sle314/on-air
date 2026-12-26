@@ -1,14 +1,10 @@
-import { createTranslator } from "next-intl";
 import { describe, expect, it } from "vitest";
 import { nameKey } from "@/search/fold";
 import { appliedFilters } from "@/stats/applied-filters.helpers";
 import { findPicked } from "@/stats/focus";
 import { parseStatsQuery } from "@/stats/stats-query";
 import { artistStat, songStat } from "@/testing/stats-rows";
-import messages from "../../messages/en.json";
-
-const t = createTranslator({ locale: "en", messages });
-const tc = createTranslator({ locale: "en", messages, namespace: "countries" });
+import { english as t, englishCountries as tc } from "@/testing/translate";
 
 const azra = artistStat("Azra", { nameKey: nameKey("Azra") });
 const balkan = songStat("Balkan", {

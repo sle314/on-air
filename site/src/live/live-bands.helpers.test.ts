@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { liveBandsView } from "@/live/live-bands.helpers";
 import { liveSeries } from "@/testing/live-rows";
+import { t } from "@/testing/translate";
 
-const t = (key: string) => key;
 const band = (id: number) =>
   liveSeries({
     id,

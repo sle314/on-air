@@ -4,10 +4,9 @@ import { artistRow } from "@/list/rows";
 import { carriedOf, showTableView } from "@/show/show-table.helpers";
 import { ARTIST_TABLE } from "@/show/table-specs";
 import { artistStat } from "@/testing/stats-rows";
+import { english as t, englishCountries as tc } from "@/testing/translate";
 import messages from "../../messages/en.json";
 
-const t = createTranslator({ locale: "en", messages });
-const tc = createTranslator({ locale: "en", messages, namespace: "countries" });
 const tt = createTranslator({ locale: "en", messages, namespace: "table" });
 
 const artists = Array.from({ length: 30 }, (_, index) =>

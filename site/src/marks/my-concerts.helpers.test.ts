@@ -3,10 +3,7 @@ import type { BandConcert, LiveSeries, SetlistPlay } from "@/live/queries";
 import { markedBands, myConcertsView, pickFromMarks } from "@/marks/my-concerts.helpers";
 import { bandAlbum, bandConcert, liveSeries } from "@/testing/live-rows";
 import { songStat } from "@/testing/stats-rows";
-
-const t = (key: string, values?: Record<string, string | number>) =>
-  values ? `${key} ${JSON.stringify(values)}` : key;
-const tc = (key: string) => key;
+import { t, tc } from "@/testing/translate";
 
 const band = liveSeries({
   concerts: 3,

@@ -1,4 +1,3 @@
-import { createTranslator } from "next-intl";
 import { describe, expect, it } from "vitest";
 import { artistShows } from "@/artist/queries";
 import { ANY_SONG, type ChildScope } from "@/db/scope";
@@ -28,10 +27,7 @@ import { nameKey } from "@/search/fold";
 import { artistStats, songStats } from "@/stats/queries";
 import { skipWithoutDatabase } from "@/testing/db";
 import { sampleArtistIds, sampleShowId } from "@/testing/sample";
-import messages from "../../messages/en.json";
-
-const t = createTranslator({ locale: "en", messages });
-const tc = createTranslator({ locale: "en", messages, namespace: "countries" });
+import { english as t, englishCountries as tc } from "@/testing/translate";
 
 const BAND = "the-sample-band";
 

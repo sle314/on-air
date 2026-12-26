@@ -1,4 +1,3 @@
-import { createTranslator } from "next-intl";
 import { describe, expect, it } from "vitest";
 import { nameKey } from "@/search/fold";
 import type { ShowSummary } from "@/show/queries";
@@ -8,10 +7,7 @@ import type { StatsData } from "@/stats/stats-data";
 import { parseStatsQuery } from "@/stats/stats-query";
 import { playedLists, statsRequest, statsView } from "@/stats/stats-view.helpers";
 import { artistStat, songStat } from "@/testing/stats-rows";
-import messages from "../../messages/en.json";
-
-const t = createTranslator({ locale: "en", messages });
-const tc = createTranslator({ locale: "en", messages, namespace: "countries" });
+import { english as t, englishCountries as tc } from "@/testing/translate";
 
 const show: ShowSummary = {
   id: 7,

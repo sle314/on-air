@@ -4,9 +4,7 @@ import { liveScope, liveSongRow, liveSongsPageView } from "@/live/live-songs-pag
 import type { SongStat } from "@/stats/queries";
 import { liveSeries } from "@/testing/live-rows";
 import { songStat } from "@/testing/stats-rows";
-
-const t = (key: string, values?: Record<string, string | number>) =>
-  values ? `${key} ${JSON.stringify(values)}` : key;
+import { t } from "@/testing/translate";
 
 const band = liveSeries({
   concerts: 3,

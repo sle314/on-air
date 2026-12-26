@@ -1,9 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { artistRadioPageView } from "@/artist/artist-radio-page.helpers";
 import type { ArtistShow, ArtistSong } from "@/artist/queries";
-
-const t = (key: string, values?: Record<string, string | number>) =>
-  values ? `${key} ${JSON.stringify(values)}` : key;
+import { t } from "@/testing/translate";
 
 const show = (id: number): ArtistShow => ({
   id,

@@ -7,6 +7,7 @@ import type { Kept } from "@/show/show-table.helpers";
 import { ARTIST_TABLE } from "@/show/table-specs";
 import type { ArtistStat } from "@/stats/queries";
 import { artistStat } from "@/testing/stats-rows";
+import { english as t } from "@/testing/translate";
 import messages from "../../messages/en.json";
 
 vi.mock("next-intl/server", () => ({
@@ -15,7 +16,6 @@ vi.mock("next-intl/server", () => ({
 }));
 
 const { ShowTable } = await import("@/show/show-table");
-const t = createTranslator({ locale: "en", messages });
 
 const artists: ArtistStat[] = Array.from({ length: 120 }, (_, index) =>
   artistStat(`Artist ${index + 1}`, {

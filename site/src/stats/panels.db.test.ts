@@ -1,4 +1,3 @@
-import { createTranslator } from "next-intl";
 import { beforeAll, describe, expect, it } from "vitest";
 import { searchParamsOf } from "@/shared/urls";
 import type { PanelSubject } from "@/stats/panel-request";
@@ -8,10 +7,8 @@ import { scopeEpisodes, songStats } from "@/stats/queries";
 import { parseStatsQuery } from "@/stats/stats-query";
 import { skipWithoutDatabase } from "@/testing/db";
 import { notLoaded, sampleArtistIds, sampleShowId } from "@/testing/sample";
-import messages from "../../messages/en.json";
+import { english as t, englishCountries as tc } from "@/testing/translate";
 
-const t = createTranslator({ locale: "en", messages });
-const tc = createTranslator({ locale: "en", messages, namespace: "countries" });
 const parse = (query: string) => parseStatsQuery(searchParamsOf(new URLSearchParams(query)));
 
 const rows = (subject: PanelSubject, query = "") =>

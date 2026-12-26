@@ -1,9 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ShowSummary } from "@/show/queries";
 import { showsPageView } from "@/show/shows-page.helpers";
-
-const t = (key: string, values?: Record<string, string | number>) =>
-  values ? `${key} ${JSON.stringify(values)}` : key;
+import { t } from "@/testing/translate";
 
 const show: ShowSummary = {
   id: 1,

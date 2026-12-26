@@ -5,9 +5,7 @@ import {
   episodeRedirect,
 } from "@/episode/episode-page.helpers";
 import type { Episode, TracklistEntry } from "@/episode/queries";
-
-const t = (key: string, values?: Record<string, string | number>) =>
-  values ? `${key} ${JSON.stringify(values)}` : key;
+import { t } from "@/testing/translate";
 
 const episode: Episode = {
   id: 1,

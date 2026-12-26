@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { privacyPageView } from "@/account/privacy-page.helpers";
-
-const t = (key: string) => key;
+import { t } from "@/testing/translate";
 
 describe("privacyPageView", () => {
   it("gives every section, Google's data among them", () => {

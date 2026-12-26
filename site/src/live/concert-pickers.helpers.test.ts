@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { setlistToggle } from "@/live/concert-filters.helpers";
 import { concertPickersView } from "@/live/concert-pickers.helpers";
+import { t } from "@/testing/translate";
 
-const t = (key: string) => key;
 const setlist = setlistToggle({ known: 1, concerts: 2 }, t);
 
 describe("concertPickersView", () => {

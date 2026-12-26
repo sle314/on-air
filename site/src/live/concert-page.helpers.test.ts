@@ -6,10 +6,7 @@ import {
   concertSongRows,
 } from "@/live/concert-page.helpers";
 import type { Concert, ConcertSong } from "@/live/queries";
-
-const t = (key: string, values?: Record<string, string | number>) =>
-  values ? `${key} ${JSON.stringify(values)}` : key;
-const tc = (key: string) => key;
+import { t, tc } from "@/testing/translate";
 
 const song = (position: number, fields: Partial<ConcertSong> = {}): ConcertSong => ({
   position,

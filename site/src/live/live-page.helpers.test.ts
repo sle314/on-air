@@ -8,10 +8,7 @@ import {
   placeOf,
 } from "@/live/live-page.helpers";
 import { concertSummary, liveSeries } from "@/testing/live-rows";
-
-const t = (key: string, values?: Record<string, string | number>) =>
-  values ? `${key} ${JSON.stringify(values)}` : key;
-const tc = (key: string) => key;
+import { t, tc } from "@/testing/translate";
 
 const concert = concertSummary({
   id: 7,

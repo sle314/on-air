@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { letterBarView, paginationView } from "@/list/table-controls.helpers";
-
-const t = (key: string, values?: Record<string, string | number>) =>
-  values ? `${key} ${JSON.stringify(values)}` : key;
+import { t } from "@/testing/translate";
 
 describe("letterBarView", () => {
   it("links only the letters that have rows, naming the # bucket, all current without one", () => {

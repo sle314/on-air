@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { playedLiveRows } from "@/live/played-live.helpers";
-
-const t = (key: string, values?: Record<string, string | number>) =>
-  values ? `${key} ${JSON.stringify(values)}` : key;
+import { t } from "@/testing/translate";
 
 const performance = {
   bandName: "The Band",

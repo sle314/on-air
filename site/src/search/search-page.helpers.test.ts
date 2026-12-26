@@ -9,10 +9,7 @@ import {
   searchView,
 } from "@/search/search-page.helpers";
 import { liveSeries } from "@/testing/live-rows";
-
-const t = (key: string, values?: Record<string, string | number>) =>
-  values ? `${key} ${JSON.stringify(values)}` : key;
-const tc = (key: string) => key;
+import { t, tc } from "@/testing/translate";
 
 const song: SongMatch = {
   trackId: 1,

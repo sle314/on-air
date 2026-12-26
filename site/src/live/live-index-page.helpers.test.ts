@@ -2,10 +2,7 @@ import { describe, expect, it } from "vitest";
 import { bandRow, liveIndexPageView } from "@/live/live-index-page.helpers";
 import type { LiveSeries } from "@/live/queries";
 import { bandConcert, liveSeries } from "@/testing/live-rows";
-
-const t = (key: string, values?: Record<string, string | number>) =>
-  values ? `${key} ${JSON.stringify(values)}` : key;
-const tc = (key: string) => key;
+import { t, tc } from "@/testing/translate";
 
 const band = liveSeries({
   concerts: 2,

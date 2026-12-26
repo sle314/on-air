@@ -1,10 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Song, SongEpisode, SongVersion } from "@/song/queries";
 import { songPageView } from "@/song/song-page.helpers";
-
-const t = (key: string, values?: Record<string, string | number>) =>
-  values ? `${key} ${JSON.stringify(values)}` : key;
-const tc = (key: string) => key;
+import { t, tc } from "@/testing/translate";
 
 const song: Song = {
   recording: "r1",

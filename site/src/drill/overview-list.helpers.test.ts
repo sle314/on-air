@@ -1,4 +1,3 @@
-import { createTranslator } from "next-intl";
 import { describe, expect, it } from "vitest";
 import {
   overviewCountryFilterView,
@@ -7,9 +6,7 @@ import {
 } from "@/drill/overview-list.helpers";
 import { ARTIST_TABLE } from "@/show/table-specs";
 import { artistStat } from "@/testing/stats-rows";
-import messages from "../../messages/en.json";
-
-const tc = createTranslator({ locale: "en", messages, namespace: "countries" });
+import { englishCountries as tc } from "@/testing/translate";
 
 describe("overviewHref", () => {
   it("moves one list, keeping the rest of the address and leaving out a first page", () => {

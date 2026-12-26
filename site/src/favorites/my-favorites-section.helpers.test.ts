@@ -1,12 +1,8 @@
-import { createTranslator } from "next-intl";
 import { describe, expect, it } from "vitest";
 import type { ArtistSummary } from "@/db/sql";
 import { myFavoritesView } from "@/favorites/my-favorites-section.helpers";
 import { bandConcert, liveSeries } from "@/testing/live-rows";
-import messages from "../../messages/en.json";
-
-const t = createTranslator({ locale: "en", messages });
-const tc = createTranslator({ locale: "en", messages, namespace: "countries" });
+import { english as t, englishCountries as tc } from "@/testing/translate";
 
 const artist: ArtistSummary = {
   id: 1,

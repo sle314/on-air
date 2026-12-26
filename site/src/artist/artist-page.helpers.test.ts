@@ -1,13 +1,9 @@
-import { createTranslator } from "next-intl";
 import { describe, expect, it } from "vitest";
 import { artistPageView } from "@/artist/artist-page.helpers";
 import type { BandCity, Tour } from "@/live/queries";
 import type { DateRange } from "@/shared/date-range";
 import { concertSummary, liveSeries } from "@/testing/live-rows";
-import messages from "../../messages/en.json";
-
-const t = createTranslator({ locale: "en", messages });
-const tc = createTranslator({ locale: "en", messages, namespace: "countries" });
+import { english as t, englishCountries as tc } from "@/testing/translate";
 
 const band = liveSeries({
   concerts: 3,

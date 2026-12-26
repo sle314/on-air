@@ -1,4 +1,3 @@
-import { createTranslator } from "next-intl";
 import { beforeAll, describe, expect, it } from "vitest";
 import { ANY_SONG, type ChildScope } from "@/db/scope";
 import { childrenOf } from "@/drill/children";
@@ -12,10 +11,7 @@ import {
   sampleShowId,
   sampleTrackIds,
 } from "@/testing/sample";
-import messages from "../../messages/en.json";
-
-const t = createTranslator({ locale: "en", messages });
-const tc = createTranslator({ locale: "en", messages, namespace: "countries" });
+import { english as t, englishCountries as tc } from "@/testing/translate";
 
 describe.skipIf(skipWithoutDatabase)("children of a row", () => {
   let showId = 0;

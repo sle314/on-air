@@ -3,10 +3,7 @@ import { bandHighlightsView } from "@/live/band-highlights.helpers";
 import type { ConcertSummary, SetlistPlay } from "@/live/queries";
 import { bandAlbum, concertSummary, liveSeries } from "@/testing/live-rows";
 import { songStat } from "@/testing/stats-rows";
-
-const t = (key: string, values?: Record<string, string | number>) =>
-  values ? `${key} ${JSON.stringify(values)}` : key;
-const tc = (key: string) => key;
+import { t, tc } from "@/testing/translate";
 
 const band = liveSeries({
   concerts: 2,

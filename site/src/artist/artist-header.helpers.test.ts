@@ -4,10 +4,7 @@ import type { ArtistHub } from "@/artist/artist-hub";
 import type { Artist } from "@/artist/queries";
 import type { LiveSeries } from "@/live/queries";
 import { liveSeries } from "@/testing/live-rows";
-
-const t = (key: string, values?: Record<string, string | number>) =>
-  values ? `${key} ${JSON.stringify(values)}` : key;
-const tc = (key: string) => key;
+import { t, tc } from "@/testing/translate";
 
 const artist: Artist = {
   id: 1,

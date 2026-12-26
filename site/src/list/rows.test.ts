@@ -1,10 +1,7 @@
-import { createTranslator } from "next-intl";
 import { describe, expect, it } from "vitest";
 import type { EpisodeRowInput } from "@/list/rows";
 import { airingRow, artistRow, episodeRow, showRow, songRow, subtitle } from "@/list/rows";
-import messages from "../../messages/en.json";
-
-const t = createTranslator({ locale: "en", messages });
+import { english as t } from "@/testing/translate";
 
 const song = {
   trackId: 7,

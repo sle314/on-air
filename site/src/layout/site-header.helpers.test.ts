@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { siteHeaderView } from "@/layout/site-header.helpers";
-
-const t = (key: string, values?: Record<string, string | number>) =>
-  values ? `${key} ${JSON.stringify(values)}` : key;
+import { t } from "@/testing/translate";
 
 describe("siteHeaderView", () => {
   it("offers sign-in only when it is configured", () => {

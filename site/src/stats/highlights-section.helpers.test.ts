@@ -12,12 +12,12 @@ import type {
   SongTurn,
 } from "@/stats/queries";
 import { artistStat, songStat } from "@/testing/stats-rows";
+import { englishCountries as tc } from "@/testing/translate";
 import messages from "../../messages/en.json";
 
 const t = createTranslator({ locale: "en", messages, namespace: "highlights" });
 const tf = createTranslator({ locale: "en", messages, namespace: "highlights.figure" });
 const tu = createTranslator({ locale: "en", messages, namespace: "units" });
-const tc = createTranslator({ locale: "en", messages, namespace: "countries" });
 
 const azra = artistStat("Azra", { id: 1, slug: "azra", plays: 5, songs: 2 });
 const queen = artistStat("Queen", { id: 2, slug: "queen", plays: 1, songs: 1 });

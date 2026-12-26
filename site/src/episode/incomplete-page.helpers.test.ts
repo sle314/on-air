@@ -1,9 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { incompletePageView } from "@/episode/incomplete-page.helpers";
 import type { IncompleteEpisode } from "@/episode/queries";
-
-const t = (key: string, values?: Record<string, string | number>) =>
-  values ? `${key} ${JSON.stringify(values)}` : key;
+import { t } from "@/testing/translate";
 
 const episode: IncompleteEpisode = {
   id: 1,
