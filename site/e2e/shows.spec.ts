@@ -66,6 +66,7 @@ test("the theme button switches to the next theme, and its menu to any", async (
   await expect(html).toHaveClass(/dark/);
   await page.getByRole("button", { name: "Choose a theme" }).click();
   await page.getByRole("menuitemradio", { name: "Colorful" }).click();
+  await expect(page.getByRole("menu")).toBeHidden();
   await expect(toggle).toHaveAccessibleName("Theme: Colorful. Switch to System");
   // Colorful is dark underneath, on a light system too, from before the first paint.
   await page.reload();

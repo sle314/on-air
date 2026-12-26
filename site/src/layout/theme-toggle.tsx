@@ -14,6 +14,7 @@ import {
   ThemeSwitcher,
 } from "@/layout/theme-toggle.style";
 import { useThemeToggle } from "@/layout/use-theme-toggle";
+import { Hint } from "@/shared/hint";
 
 /** A click switches to the next theme, which the button shows; the arrow lists them all. */
 export function ThemeToggle({
@@ -32,19 +33,23 @@ export function ThemeToggle({
   );
   return (
     <ThemeSwitcher>
-      <ThemeSwitchButton onClick={toggle} aria-label={switchLabel} title={switchLabel}>
-        <ThemeIcon theme={current} />
-        <ThemeSwitchArrow />
-        <ThemeIcon theme={next} upcoming />
-      </ThemeSwitchButton>
+      <Hint label={switchLabel}>
+        <ThemeSwitchButton onClick={toggle} aria-label={switchLabel}>
+          <ThemeIcon theme={current} />
+          <ThemeSwitchArrow />
+          <ThemeIcon theme={next} upcoming />
+        </ThemeSwitchButton>
+      </Hint>
       <Menu.Root>
-        <ThemeMenuTrigger aria-label={chooseLabel} title={chooseLabel} />
+        <Hint label={chooseLabel}>
+          <ThemeMenuTrigger aria-label={chooseLabel} />
+        </Hint>
         <Menu.Portal>
           <ThemeMenuPositioner sideOffset={6} align="end" collisionPadding={8}>
             <ThemeMenuPopup>
               <Menu.RadioGroup value={current} onValueChange={choose}>
                 {choices.map((choice) => (
-                  <ThemeMenuItem key={choice.theme} value={choice.theme}>
+                  <ThemeMenuItem key={choice.theme} value={choice.theme} closeOnClick>
                     <ThemeIcon theme={choice.theme} />
                     {choice.label}
                     <ThemeMenuCheck />
