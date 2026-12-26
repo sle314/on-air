@@ -7,7 +7,7 @@ from pydantic import JsonValue
 
 from on_air.answers import Record
 from on_air.catalog.musicbrainz_api import API, MusicBrainz
-from on_air.domain.albums import Album, BandAlbums, albums_file, read_band_albums
+from on_air.domain.albums import PICKED_BY, Album, BandAlbums, albums_file, read_band_albums
 from on_air.domain.bands import Band
 from on_air.services.albums import fetch_band_albums, refresh_albums
 from on_air.storage import JsonStore
@@ -27,14 +27,21 @@ def group(gid: str, title: str, released: str, *secondary: str) -> Record:
 
 
 def release(rid: str, date: str, *songs: str, film: bool = False) -> Record:
-    media: list[JsonValue] = [{"format": "CD", "tracks": [{"title": s} for s in songs]}]
+    """Each song printed as titled; "Printed=Song" prints it apart from the song's own title."""
+    tracks: list[JsonValue] = [
+        {"title": printed, "recording": {"title": own or printed}}
+        for printed, _, own in (song.partition("=") for song in songs)
+    ]
+    media: list[JsonValue] = [{"format": "CD", "tracks": tracks}]
     if film:
         media.append({"format": "DVD-Video", "tracks": [{"title": "Making Of"}]})
     return {"id": rid, "date": date, "media": media}
 
 
 @respx.mock
-async def test_takes_each_studio_album_oldest_first_with_its_songs_as_first_released() -> None:
+async def test_takes_each_studio_album_oldest_first_with_its_songs_as_most_releases_list_them() -> (
+    None
+):
     groups = respx.get(f"{API}/release-group").mock(
         side_effect=[
             httpx.Response(
@@ -60,10 +67,12 @@ async def test_takes_each_studio_album_oldest_first_with_its_songs_as_first_rele
 
     def releases(request: httpx.Request) -> httpx.Response:
         by_group = {
-            # A deluxe edition years later adds a song, which the album as released lacks.
+            # A deluxe edition out the same day adds a song, which most releases lack; the
+            # earliest of those prints a title censored.
             "g1": [
-                release("deluxe", "2019", "One", "Two", "Bonus"),
-                release("cd", "2017-08-25", "One", "Two"),
+                release("deluxe", "2017-08-25", "One", "Two", "Bonus"),
+                release("vinyl", "2018", "One", "Two"),
+                release("cd", "2017-08-25", "One", "S***=Shit"),
             ],
             "g2": [release("cd2", "2020-05-01", "Three", film=True)],
         }
@@ -76,7 +85,7 @@ async def test_takes_each_studio_album_oldest_first_with_its_songs_as_first_rele
 
     assert found.mbid == "band-mbid"
     assert found.albums == (
-        Album(id="g1", title="First", released="2017-08-25", songs=("One", "Two")),
+        Album(id="g1", title="First", released="2017-08-25", songs=("One", "Shit")),
         Album(id="g2", title="Second", released="2020-05-01", songs=("Three",)),
     )
     # The second page starts after the first, until the count is reached.
@@ -100,21 +109,29 @@ class FakeLookups:
         return [release(f"{group_id}-release", "2020", "Song")]
 
 
-async def test_a_load_fetches_only_albums_missing_stale_or_of_another_id(tmp_path: Path) -> None:
+async def test_a_load_fetches_only_albums_missing_stale_or_saved_another_way(
+    tmp_path: Path,
+) -> None:
     store = JsonStore(tmp_path)
     now = datetime(2026, 12, 26, tzinfo=UTC)
-    fresh = BandAlbums(mbid="fresh", synced_at=now - timedelta(days=29))
+
+    def saved(mbid: str, days_ago: int, picked_by: int = PICKED_BY) -> BandAlbums:
+        return BandAlbums(mbid=mbid, synced_at=now - timedelta(days=days_ago), picked_by=picked_by)
+
+    fresh = saved("fresh", 29)
     store.write(albums_file("fresh"), fresh)
-    store.write(albums_file("stale"), BandAlbums(mbid="stale", synced_at=now - timedelta(days=31)))
-    store.write(albums_file("moved"), BandAlbums(mbid="old-id", synced_at=now))
-    kept = BandAlbums(mbid="down", synced_at=now - timedelta(days=90))
+    store.write(albums_file("stale"), saved("stale", 31))
+    store.write(albums_file("moved"), saved("old-id", 0))
+    store.write(albums_file("old-way"), saved("old-way", 0, picked_by=PICKED_BY - 1))
+    kept = saved("down", 90)
     store.write(albums_file("down"), kept)
-    bands = [Band(slug=slug, mbid=slug) for slug in ("fresh", "stale", "moved", "new", "down")]
+    slugs = ("fresh", "stale", "moved", "old-way", "new", "down")
+    bands = [Band(slug=slug, mbid=slug) for slug in slugs]
     lookups = FakeLookups(failing=frozenset(["down"]))
 
     failed = await refresh_albums(lookups, store, bands, now=now)
 
-    assert lookups.asked == ["stale", "moved", "new", "down"]
+    assert lookups.asked == ["stale", "moved", "old-way", "new", "down"]
     assert failed == ["down"]
     assert read_band_albums(store, "fresh") == fresh
     assert read_band_albums(store, "down") == kept

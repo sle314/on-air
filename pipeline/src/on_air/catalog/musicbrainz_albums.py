@@ -1,5 +1,7 @@
 """A band's studio albums and their songs, picked from MusicBrainz's answers."""
 
+from collections import Counter
+
 from pydantic import Field
 
 from on_air.answers import Lenient, Record
@@ -22,8 +24,18 @@ class ReleaseGroup(Lenient):
         return self.primary_type == "Album" and not self.secondary_types
 
 
+class RecordingRef(Lenient):
+    title: str
+
+
 class Track(Lenient):
     title: str
+    recording: RecordingRef | None = None
+
+    @property
+    def song(self) -> str:
+        """The song's own title: a release may print it censored or abridged."""
+        return self.recording.title if self.recording else self.title
 
 
 class Medium(Lenient):
@@ -39,7 +51,7 @@ class Release(Lenient):
     @property
     def songs(self) -> tuple[str, ...]:
         return tuple(
-            track.title
+            track.song
             for medium in self.media
             if medium.format not in _FILM
             for track in medium.tracks
@@ -56,13 +68,17 @@ def studio_albums(groups: list[Record]) -> list[ReleaseGroup]:
 
 
 def album_of(group: ReleaseGroup, releases: list[Record]) -> Album | None:
-    """The album as first released: the songs of its earliest release, so a later deluxe
-    edition's extra songs don't count; among releases of one day, the one with most songs.
-    None when no release lists any song."""
+    """The album as most of its releases list it, so a deluxe edition's extra songs don't
+    count, even one out the same day: the earliest release with the song count most releases
+    share, the smaller count on a tie. None when no release lists any song."""
     listed = [r for r in map(Release.model_validate, releases) if r.songs]
     if not listed:
         return None
-    first = min(listed, key=lambda r: (r.date or "9999", -len(r.songs), r.id))
+    counts = Counter(len(r.songs) for r in listed)
+    usual = min(counts, key=lambda count: (-counts[count], count))
+    first = min(
+        (r for r in listed if len(r.songs) == usual), key=lambda r: (r.date or "9999", r.id)
+    )
     return Album(
         id=group.id,
         title=group.title,

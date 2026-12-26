@@ -16,12 +16,17 @@ class Album(Model):
     songs: tuple[str, ...] = ()
 
 
+# Raised when the way albums are picked changes, so files picked the old way are fetched again.
+PICKED_BY = 2
+
+
 class BandAlbums(Model):
     """A band's studio albums, oldest first."""
 
     # The band's MusicBrainz id, as its band file named it when they were fetched.
     mbid: str
     synced_at: datetime
+    picked_by: int = 1
     albums: tuple[Album, ...] = ()
 
 
