@@ -28,7 +28,6 @@ export const albumSongs = pgTable("album_songs", {
 	albumId: bigint("album_id", { mode: "number" }).notNull(),
 	ord: integer().notNull(),
 	title: text().notNull(),
-	titleKey: text("title_key"),
 }, (table) => [
 	foreignKey({
 			columns: [table.albumId],

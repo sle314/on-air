@@ -5,7 +5,6 @@ from dataclasses import dataclass, field
 from psycopg import Connection
 
 from on_air.catalog.album_matching import album_song_keys, played_keys
-from on_air.catalog.credits import plain_title
 from on_air.catalog.musicbrainz import SERVICE as MUSICBRAINZ
 from on_air.config import Settings
 from on_air.db.catalog import TrackWriter
@@ -48,9 +47,7 @@ INSERT_SONG = (
     "insert into event_songs (event_id, position, set_number, track_id, title, artist, tape,"
     " guest, note) values (%s, %s, %s, %s, %s, %s, %s, %s, %s)"
 )
-INSERT_ALBUM_SONG = (
-    "insert into album_songs (album_id, ord, title, title_key) values (%s, %s, %s, %s)"
-)
+INSERT_ALBUM_SONG = "insert into album_songs (album_id, ord, title) values (%s, %s, %s)"
 INSERT_ALBUM_SONG_TRACK = (
     "insert into album_song_tracks (album_id, ord, track_id) values (%s, %s, %s)"
 )
@@ -274,10 +271,7 @@ def _load_albums(conn: Connection, series_id: int, saved: BandAlbums | None) -> 
         for position, title in enumerate(album.songs)
     ]
     with conn.cursor() as cursor:
-        cursor.executemany(
-            INSERT_ALBUM_SONG,
-            [(*song, plain_title(song[2]) or None) for song in songs],
-        )
+        cursor.executemany(INSERT_ALBUM_SONG, songs)
         cursor.executemany(
             INSERT_ALBUM_SONG_TRACK,
             [
