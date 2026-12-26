@@ -6,7 +6,7 @@ import { getEpisode, tracklist } from "@/episode/queries";
 import type { Translate } from "@/i18n/index";
 import { airingRow, type ListRow, type RowMessage, songRow, tracklistRow } from "@/list/rows";
 import { type ConcertMessage, concertSongRows } from "@/live/concert-page.helpers";
-import { concertRow, type LiveMessage } from "@/live/concerts.helpers";
+import { type ConcertBand, concertRow, type LiveMessage } from "@/live/concerts.helpers";
 import { concertSongs, concertsPlaying, getConcert, liveSeriesById } from "@/live/queries";
 import { getShowById } from "@/show/queries";
 import { getSong, songEpisodes } from "@/song/queries";
@@ -96,7 +96,7 @@ export async function childrenOf(
 /** The concerts of a band's scope where a song was played, each opening to its setlist. */
 async function bandSongChildren(
   trackId: number,
-  band: { id: number; artistSlug: string },
+  band: { id: number } & ConcertBand,
   scope: ChildScope,
   t: Translate<ChildMessage>,
   tc: FormerText,
@@ -109,7 +109,7 @@ async function bandSongChildren(
   });
   // A song the band never played, or a made-up id, has nothing to open to.
   if (concerts.length === 0) return null;
-  return { rows: concerts.map((concert) => concertRow(concert, band.artistSlug, t, tc)) };
+  return { rows: concerts.map((concert) => concertRow(concert, band, t, tc)) };
 }
 
 const isPicked = (song: ArtistSong, { creditedWith, track }: PickedSongs) =>

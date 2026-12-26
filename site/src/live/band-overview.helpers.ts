@@ -46,7 +46,7 @@ export function bandOverviewView(
       title: concertsTitle,
       all: { href: artistConcertsPath(band.artistSlug), text: t("live.allConcerts") },
       pagesLabel: t("table.pagesOf", { list: concertsTitle }),
-      toRow: (concert: ConcertSummary) => concertRow(concert, band.artistSlug, t, tc),
+      toRow: (concert: ConcertSummary) => concertRow(concert, band, t, tc),
     },
   };
 }

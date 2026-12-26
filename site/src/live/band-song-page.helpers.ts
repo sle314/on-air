@@ -102,7 +102,7 @@ export function bandSongPageView({
     carry: [WENT_PARAM, SONG_BAND_PARAM],
     narrow: (rows: ConcertSummary[], range: DateRange) => keptConcerts(rows, range),
     base: songPath(song.slug),
-    toRow: (concert: ConcertSummary) => concertRow(concert, band.artistSlug, t, tc),
+    toRow: (concert: ConcertSummary) => concertRow(concert, band, t, tc),
     sortLabels: { newest: t("table.sorts.newest"), oldest: t("table.sorts.oldest") },
     emptyText: t("bandSong.noConcerts"),
   };

@@ -185,7 +185,7 @@ function bandView(mine: MyConcerts, seen: SeenBand, t: MyConcertsText, tc: Forme
 
 /** A concert on the visitor's own list: its row, unmarked from there. */
 function yourConcert(concert: BandConcert, t: LiveText, tc: FormerText): ListRow {
-  const row = concertRow(concert, concert.artistSlug, t, tc);
+  const row = concertRow(concert, concert, t, tc);
   return { ...row, concert: row.concert && { ...row.concert, unmark: true } };
 }
 

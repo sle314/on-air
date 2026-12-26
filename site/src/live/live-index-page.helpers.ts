@@ -40,9 +40,9 @@ export function bandRow(band: LiveSeries, t: LiveText): ListRow {
   };
 }
 
-/** A concert among every band's: titled by its date and band, with the band's photo. */
+/** A concert among every band's: titled by its date and band. */
 export function bandConcertRow(concert: BandConcert, t: LiveText, tc: FormerText): ListRow {
-  const { concert: mark, favorite, ...row } = concertRow(concert, concert.artistSlug, t, tc);
+  const { concert: mark, favorite, ...row } = concertRow(concert, concert, t, tc);
   // Two bands may play one place on one day.
   const name = spoken(concert.bandName, mark?.name);
   return {
@@ -50,8 +50,6 @@ export function bandConcertRow(concert: BandConcert, t: LiveText, tc: FormerText
     concert: mark && { ...mark, name },
     favorite: favorite && { ...favorite, name },
     title: t("live.bandConcert", { date: row.title, band: concert.bandName }),
-    image: concert.imageUrl,
-    portrait: true,
   };
 }
 

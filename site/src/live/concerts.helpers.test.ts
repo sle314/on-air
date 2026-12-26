@@ -30,12 +30,16 @@ const series = liveSeries({
   lastDate: "2025-04-12",
 });
 
+const band = { artistSlug: "the-band", imageUrl: "https://example.com/band.jpg" };
+
 describe("concertRow", () => {
-  it("is titled by its date, under the band, with its place, tour and songs", () => {
-    expect(concertRow(concert, "the-band", t, tc)).toEqual({
+  it("is titled by its date, under the band and with its photo, with its place, tour and songs", () => {
+    expect(concertRow(concert, band, t, tc)).toEqual({
       key: "concert-7",
       href: "/artists/the-band/live/7-2025-04-12-novi-sad",
       title: "Apr 12, 2025",
+      image: "https://example.com/band.jpg",
+      portrait: true,
       detail: "Hall, Novi Sad, Serbia · Tour",
       count: 'units.songs {"count":12}',
       badge: undefined,
@@ -46,7 +50,7 @@ describe("concertRow", () => {
   });
 
   it("says when a concert's songs aren't known", () => {
-    const row = concertRow({ ...concert, songs: 0, tour: null }, "the-band", t, tc);
+    const row = concertRow({ ...concert, songs: 0, tour: null }, band, t, tc);
     expect(row.count).toBeUndefined();
     expect(row.badge).toEqual({ text: "live.setlistUnknown", variant: "outline" });
     // Nothing to open.

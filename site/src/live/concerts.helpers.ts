@@ -51,9 +51,12 @@ export function placeOf(
 }
 
 /** Titled by its date, as an episode is; a concert whose songs aren't known says so. */
+/** The band a concert row links under and pictures. */
+export type ConcertBand = Pick<LiveSeries, "artistSlug" | "imageUrl">;
+
 export function concertRow(
   concert: ConcertSummary,
-  artistSlug: string,
+  band: ConcertBand,
   t: LiveText,
   tc: FormerText,
 ): ListRow {
@@ -61,8 +64,10 @@ export function concertRow(
   const name = spoken(airDate(concert.date), place);
   return {
     key: `concert-${concert.id}`,
-    href: concertPath(artistSlug, concert.id, concert.date, concert.city),
+    href: concertPath(band.artistSlug, concert.id, concert.date, concert.city),
     title: airDate(concert.date),
+    image: band.imageUrl,
+    portrait: true,
     detail: joined(place, concert.tour ?? undefined),
     count: concert.songs > 0 ? t("units.songs", { count: concert.songs }) : undefined,
     badge: concert.songs > 0 ? undefined : { text: t("live.setlistUnknown"), variant: "outline" },
@@ -93,7 +98,7 @@ export function liveFacts(series: LiveSeries, t: LiveText): string | undefined {
 export function concertTableView(series: LiveSeries, t: LiveText, tc: FormerText) {
   return {
     base: artistConcertsPath(series.artistSlug),
-    toRow: (concert: ConcertSummary) => concertRow(concert, series.artistSlug, t, tc),
+    toRow: (concert: ConcertSummary) => concertRow(concert, series, t, tc),
     sortLabels: { newest: t("table.sorts.newest"), oldest: t("table.sorts.oldest") },
     emptyText: t("live.empty"),
   };
