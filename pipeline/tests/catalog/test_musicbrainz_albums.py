@@ -3,12 +3,13 @@ from pathlib import Path
 
 import httpx
 import respx
-from pydantic import JsonValue
+from pydantic import JsonValue, TypeAdapter
 
 from on_air.answers import Record
 from on_air.catalog.musicbrainz_api import API, MusicBrainz
 from on_air.domain.albums import PICKED_BY, Album, BandAlbums, albums_file, read_band_albums
 from on_air.domain.bands import Band
+from on_air.failures import MAX_FAILURES_IN_A_ROW
 from on_air.services.albums import fetch_band_albums, refresh_albums
 from on_air.storage import JsonStore
 from on_air.throttle import Throttle
@@ -123,12 +124,17 @@ async def test_takes_albums_and_eps_oldest_first_with_every_song_any_release_has
 
 
 class FakeLookups:
-    def __init__(self, *, failing: frozenset[str] = frozenset()) -> None:
+    def __init__(
+        self, *, failing: frozenset[str] = frozenset(), unreadable: frozenset[str] = frozenset()
+    ) -> None:
         self.asked: list[str] = []
         self._failing = failing
+        self._unreadable = unreadable
 
     async def album_groups(self, mbid: str) -> list[Record]:
         self.asked.append(mbid)
+        if mbid in self._unreadable:
+            TypeAdapter(int).validate_python("not a number")
         if mbid in self._failing:
             message = "down"
             raise httpx.ConnectError(message)
@@ -169,3 +175,30 @@ async def test_a_load_fetches_only_albums_missing_damaged_stale_or_saved_another
     new = read_band_albums(store, "new")
     assert new is not None
     assert [album.title for album in new.albums] == ["Only"]
+
+
+async def test_an_outage_stops_the_albums_after_failures_in_a_row(tmp_path: Path) -> None:
+    slugs = [f"band-{n}" for n in range(MAX_FAILURES_IN_A_ROW + 1)]
+    lookups = FakeLookups(failing=frozenset(slugs))
+    bands = [Band(slug=slug, mbid=slug) for slug in slugs]
+    failed = await refresh_albums(lookups, JsonStore(tmp_path), bands, now=datetime.now(UTC))
+    assert lookups.asked == slugs[:MAX_FAILURES_IN_A_ROW]
+    assert failed == slugs
+
+
+async def test_a_band_fetched_between_failures_starts_the_count_again(tmp_path: Path) -> None:
+    down = [f"band-{n}" for n in range(2 * (MAX_FAILURES_IN_A_ROW - 1))]
+    slugs = [*down[: MAX_FAILURES_IN_A_ROW - 1], "good", *down[MAX_FAILURES_IN_A_ROW - 1 :]]
+    lookups = FakeLookups(failing=frozenset(down))
+    bands = [Band(slug=slug, mbid=slug) for slug in slugs]
+    failed = await refresh_albums(lookups, JsonStore(tmp_path), bands, now=datetime.now(UTC))
+    assert lookups.asked == slugs
+    assert failed == down
+
+
+async def test_bands_whose_answer_never_reads_do_not_stop_the_rest(tmp_path: Path) -> None:
+    broken = [f"broken-{n}" for n in range(MAX_FAILURES_IN_A_ROW)]
+    lookups = FakeLookups(unreadable=frozenset(broken))
+    bands = [Band(slug=slug, mbid=slug) for slug in [*broken, "good"]]
+    failed = await refresh_albums(lookups, JsonStore(tmp_path), bands, now=datetime.now(UTC))
+    assert failed == broken

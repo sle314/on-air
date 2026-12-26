@@ -14,7 +14,8 @@ from on_air.catalog.musicbrainz import (
 )
 from on_air.domain.models import Track
 from on_air.domain.text import name_key
-from on_air.services.musicbrainz import MAX_FAILURES_IN_A_ROW, MusicBrainzFacts, read_musicbrainz
+from on_air.failures import MAX_FAILURES_IN_A_ROW
+from on_air.services.musicbrainz import MusicBrainzFacts, read_musicbrainz
 from on_air.storage import MB_AREAS, MB_ARTISTS, MB_RECORDINGS, JsonStore
 from tests.factories import (
     EKV,

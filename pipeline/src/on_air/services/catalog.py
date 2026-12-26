@@ -1,5 +1,5 @@
 import logging
-from collections.abc import AsyncIterator, Iterable, Sequence
+from collections.abc import AsyncIterator, Iterable, Mapping, Sequence
 from dataclasses import replace
 from functools import partial
 from typing import NamedTuple, Protocol
@@ -9,11 +9,12 @@ import httpx
 from on_air.catalog.band_artists import band_artists, chosen_artists
 from on_air.catalog.facts import KnownFacts, gather_facts
 from on_air.catalog.overrides import ArtistOverrides
-from on_air.catalog.shazam import TrackDetailsError
+from on_air.catalog.shazam import TrackDetailsError, UnreadableDetailsError
 from on_air.catalog.store import Catalog, fill_missing, read_catalog
 from on_air.config import Settings
 from on_air.context import fact_sources, open_catalog
 from on_air.domain.models import Track
+from on_air.failures import FailureStreak
 from on_air.recognition.shazam_answer import SHAZAM_KEY
 from on_air.storage import (
     ARTIST_NAMES,
@@ -80,21 +81,37 @@ async def _fetch_details(
 ) -> Refreshed:
     fetched = dict(catalog.details)
     complete = True
+    failures = FailureStreak()
     with Autosave(partial(store.write, TRACK_DETAILS, fetched)) as autosave:
-        for track in tracks:
-            if track.key in fetched or not lacks_details(track):
-                continue
+        due = _lacking_details(tracks, fetched)
+        for index, track in enumerate(due):
             try:
                 found = await details.track(track.key)
-            except TrackDetailsError:
+            except TrackDetailsError as error:
                 LOG.warning("track_details_skipped", extra={"key": track.key}, exc_info=True)
                 complete = False
+                # Asked again every load, an answer that never parses mustn't count as an outage.
+                if isinstance(error, UnreadableDetailsError):
+                    failures.succeeded()
+                elif failures.failed():
+                    LOG.warning("track_details_stopped", extra={"not_asked": len(due) - index - 1})
+                    break
                 continue
+            failures.succeeded()
             # Kept even when nothing new came back, so the song is asked about once.
             fetched[track.key] = found or track
             autosave.changed()
             LOG.info("track_details_fetched", extra={"key": track.key})
     return Refreshed(replace(catalog, details=fetched), complete)
+
+
+def _lacking_details(tracks: Iterable[Track], fetched: Mapping[str, Track]) -> list[Track]:
+    """Each song not fetched yet that lacks details, once."""
+    due: dict[str, Track] = {}
+    for track in tracks:
+        if track.key not in fetched and lacks_details(track):
+            due.setdefault(track.key, track)
+    return list(due.values())
 
 
 async def _fetch_artist_names(

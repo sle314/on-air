@@ -4,6 +4,7 @@ from pathlib import Path
 
 from on_air.audio.ffmpeg import FFmpegError, extract_clip
 from on_air.domain.models import ClipResult, ClipStatus
+from on_air.failures import FailureStreak
 from on_air.recognition.base import (
     RecognitionError,
     Recognizer,
@@ -11,8 +12,6 @@ from on_air.recognition.base import (
 )
 
 LOG = logging.getLogger(__name__)
-
-MAX_FAILURES_IN_A_ROW = 3
 
 
 class ClipLookup:
@@ -27,7 +26,7 @@ class ClipLookup:
         self._clip_s = clip_s
         self._recognizer = recognizer
         self._known = known
-        self._failures_in_a_row = 0
+        self._failures = FailureStreak()
         self.undecodable = 0
 
     async def __call__(self, offset_s: float) -> ClipResult:
@@ -44,8 +43,9 @@ class ClipLookup:
             self.undecodable += 1
             return ClipResult(offset_s=offset_s, length_s=self._clip_s, status=ClipStatus.FAILED)
         result = await self._recognize(clip, offset_s)
-        self._failures_in_a_row = self._failures_in_a_row + 1 if result.failed else 0
-        if self._failures_in_a_row >= MAX_FAILURES_IN_A_ROW:
+        if not result.failed:
+            self._failures.succeeded()
+        elif self._failures.failed():
             raise RecognizerUnavailableError(self._recognizer.name)
         return result
 

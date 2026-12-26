@@ -5,7 +5,7 @@ from pathlib import Path
 import httpx
 
 from on_air.catalog.facts import ArtistFacts, ArtistImage, SongFacts
-from on_air.catalog.shazam import TrackDetailsError
+from on_air.catalog.shazam import TrackDetailsError, UnreadableDetailsError
 from on_air.domain.models import Episode, Match, ReferenceTrack, Track
 from on_air.recognition.base import RecognitionError
 from on_air.sources.base import ReferenceUnavailableError
@@ -95,14 +95,20 @@ class FakeRecognizer:
 
 class FakeDetails:
     def __init__(
-        self, found: dict[str, Track | None], failing: frozenset[str] = frozenset()
+        self,
+        found: dict[str, Track | None],
+        failing: frozenset[str] = frozenset(),
+        unreadable: frozenset[str] = frozenset(),
     ) -> None:
         self.found = found
         self.failing = failing
+        self.unreadable = unreadable
         self.asked: list[str] = []
 
     async def track(self, key: str) -> Track | None:
         self.asked.append(key)
+        if key in self.unreadable:
+            raise UnreadableDetailsError(key)
         if key in self.failing:
             raise TrackDetailsError(key)
         return self.found.get(key)

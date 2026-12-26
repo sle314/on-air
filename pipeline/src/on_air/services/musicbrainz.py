@@ -9,6 +9,7 @@ from on_air.catalog.facts import ArtistFacts, SongFacts
 from on_air.catalog.musicbrainz import MusicBrainzData, MusicBrainzLookups, search_key
 from on_air.domain.models import Track
 from on_air.domain.text import name_key
+from on_air.failures import FailureStreak
 from on_air.storage import (
     MB_AREAS,
     MB_ARTIST_SEARCHES,
@@ -21,8 +22,6 @@ from on_air.storage import (
 )
 
 LOG = logging.getLogger(__name__)
-
-MAX_FAILURES_IN_A_ROW = 3
 
 
 def read_musicbrainz(store: JsonStore, chosen: Mapping[str, str] | None = None) -> MusicBrainzData:
@@ -141,10 +140,9 @@ async def _ask_each[T](
     stop_at_failure: bool = False,
 ) -> bool:
     """Saves the answers as they come; a failed request is logged and skipped. False when
-    any failed. Several failing in a row, each after its retries, mean MusicBrainz is down:
-    the rest wait for the next load rather than each spending its retries too."""
+    any failed; stops once MusicBrainz keeps failing."""
     complete = True
-    failures_in_a_row = 0
+    failures = FailureStreak()
     with Autosave(partial(save, answers)) as autosave:
         for key, ask in asks:
             try:
@@ -153,12 +151,11 @@ async def _ask_each[T](
                 LOG.warning(
                     "musicbrainz_lookup_skipped", extra={"kind": kind, "key": key}, exc_info=True
                 )
-                failures_in_a_row += 1
-                if stop_at_failure or failures_in_a_row >= MAX_FAILURES_IN_A_ROW:
+                if failures.failed() or stop_at_failure:
                     return False
                 complete = False
                 continue
-            failures_in_a_row = 0
+            failures.succeeded()
             autosave.changed()
     return complete
 

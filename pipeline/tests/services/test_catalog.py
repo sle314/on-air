@@ -13,6 +13,7 @@ from on_air.catalog.store import read_catalog
 from on_air.config import Settings
 from on_air.domain.concerts import BandConcerts, concerts_file, local_concerts_file
 from on_air.domain.models import Track
+from on_air.failures import MAX_FAILURES_IN_A_ROW
 from on_air.services import catalog as catalog_service
 from on_air.services.catalog import catalog_and_facts, played_tracks, refresh_catalog
 from on_air.storage import ARTIST_NAMES, MB_ARTISTS, MB_RECORDINGS, PLAYS, JsonStore
@@ -54,6 +55,23 @@ async def test_failed_fetches_are_tried_again_next_time(tmp_path: Path) -> None:
     await refresh_catalog(store, tracks, retried, FakeArtists({"9": "Nine"}))
     assert retried.asked == ["shazam:1"]
     assert read_catalog(store).artist_names == {"9": "Nine"}
+
+
+async def test_an_outage_stops_the_details_after_failures_in_a_row(tmp_path: Path) -> None:
+    tracks = [shazam(str(n)) for n in range(MAX_FAILURES_IN_A_ROW + 1)]
+    down = FakeDetails({}, failing=frozenset(track.key for track in tracks))
+    _, complete = await refresh_catalog(JsonStore(tmp_path), tracks, down, FakeArtists({}))
+    assert not complete
+    assert down.asked == [track.key for track in tracks[:MAX_FAILURES_IN_A_ROW]]
+
+
+async def test_songs_shazam_answers_badly_do_not_stop_the_rest(tmp_path: Path) -> None:
+    unreadable = [shazam(f"gone-{n}") for n in range(MAX_FAILURES_IN_A_ROW)]
+    details = FakeDetails({}, unreadable=frozenset(track.key for track in unreadable))
+    await refresh_catalog(
+        JsonStore(tmp_path), [*unreadable, shazam("new")], details, FakeArtists({})
+    )
+    assert details.asked[-1] == "shazam:new"
 
 
 def test_played_tracks_merge_every_version_of_a_song(settings: Settings) -> None:

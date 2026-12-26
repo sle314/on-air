@@ -2,7 +2,12 @@ from typing import Protocol
 
 from on_air.domain.models import Track
 from on_air.recognition.shazam import FAILURES, ask_shazam
-from on_air.recognition.shazam_answer import SHAZAM_KEY, Answer, parse_track
+from on_air.recognition.shazam_answer import (
+    SHAZAM_KEY,
+    Answer,
+    UnexpectedAnswerError,
+    parse_track,
+)
 from on_air.throttle import Throttle
 
 
@@ -12,6 +17,10 @@ class ShazamTrackClient(Protocol):
 
 class TrackDetailsError(RuntimeError):
     """Shazam could not give a song's details this time; asking again later may."""
+
+
+class UnreadableDetailsError(TrackDetailsError):
+    """Shazam answered, but not with details that can be read."""
 
 
 class ShazamDetails:
@@ -28,5 +37,7 @@ class ShazamDetails:
         try:
             answer = await ask_shazam(self._throttle, lambda: self._client.track_about(int(number)))
             return parse_track(answer)
+        except UnexpectedAnswerError as error:
+            raise UnreadableDetailsError(key) from error
         except FAILURES as error:
             raise TrackDetailsError(key) from error

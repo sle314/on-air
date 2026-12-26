@@ -106,6 +106,8 @@ countries, photos and outside ids already in the database and exit with an error
 artist names are unknown that time keep their credits as they were. Before loading it
 fetches, once each, the details the recognition service left out of a scan and the names of
 credited artists (from a free music store lookup); both are cached in `pipeline/data/catalog/`.
+After three failed detail requests in a row the recognition service counts as down, and the
+songs left wait for the next load.
 It also asks an open music database (free, one request a second) about each song's ISRC, the artists credited on it and, for artists filed
 under a state that no longer exists, the places they started in; the answers are kept whole in
 `pipeline/data/catalog/musicbrainz/`. The first such load takes about 15 minutes; later ones ask
@@ -238,7 +240,9 @@ medley; nor is a song another album or EP has as its own (a live disc of old son
 live take there goes by the end of its title ("Millionaire"), nor a bonus film's. An EP whose
 songs are all on a studio album or an earlier EP (a reissue, a remix EP) is left out. Each song
 goes by its own title, not as a release may print it ("S***"). Albums saved by an older way of
-picking are fetched again. A band whose fetch fails keeps its saved file, and the load says so.
+picking are fetched again. A band whose fetch fails keeps its saved file, and the load says so;
+after three failures in a row MusicBrainz counts as down, and the bands not yet asked wait for
+the next load the same way.
 
 `load` turns every band into a series of concerts (`series.kind` `live`, linked to its artist),
 with venues, cities, tours, sets (`event_sets`) and songs in the order played (`event_songs`).

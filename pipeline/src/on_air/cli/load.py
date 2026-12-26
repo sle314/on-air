@@ -119,8 +119,8 @@ def _print_kept(summary: LoadSummary, *, facts_kept: bool, albums_failed: list[s
         )
     if albums_failed:
         console.print(
-            f"[red]Kept the saved albums of {', '.join(albums_failed)}: fetching them failed;"
-            " the log says why. The next load without --offline asks again.[/red]"
+            f"[red]Didn't fetch the albums of {', '.join(albums_failed)}; their saved albums,"
+            " if any, stay. The log says why; the next load without --offline asks again.[/red]"
         )
     if summary.skipped:
         console.print(
