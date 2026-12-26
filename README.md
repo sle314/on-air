@@ -97,11 +97,13 @@ all at once, so readers never see it half done, and two loads run one after the 
 files are damaged, or whose data the database rejects, is skipped with a warning and keeps what
 it had loaded before; the rest still lands, and the command then exits with an error. A damaged
 listing is skipped the same way: its episodes keep their show, and new ones join it on the next
-load with a good listing. A damaged cache file of saved answers reads as missing and is set aside
-as `<name>.<time>.damaged` instead of being written over. Until an online load gets an answer to
-everything it asks, loads keep the countries, photos and outside ids already in the database and
-exit with an error; songs whose artist names are unknown that time keep their credits as they
-were. Before loading it
+load with a good listing. A band whose concerts or albums file is damaged keeps those concerts
+or albums as the last load left them, and counts among the skipped; while it can't be named,
+the artists' countries, photos and outside ids stay as loaded too. A damaged cache file of
+saved answers reads as missing and is set aside as `<name>.<time>.damaged` instead of being
+written over. Until an online load gets an answer to everything it asks, loads keep the
+countries, photos and outside ids already in the database and exit with an error; songs whose
+artist names are unknown that time keep their credits as they were. Before loading it
 fetches, once each, the details the recognition service left out of a scan and the names of
 credited artists (from a free music store lookup); both are cached in `pipeline/data/catalog/`.
 It also asks an open music database (free, one request a second) about each song's ISRC, the artists credited on it and, for artists filed

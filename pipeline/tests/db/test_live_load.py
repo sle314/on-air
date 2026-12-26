@@ -475,3 +475,44 @@ def test_albums_load_with_their_songs_matched_to_the_band_s_recordings(
     )
     load_all(conn, settings)
     assert {album for album, *_ in rows(conn, ALBUM_SONGS)} == {"Debut"}
+
+
+def test_a_band_s_damaged_concerts_or_albums_stay_as_last_loaded(
+    conn: psycopg.Connection, settings: Settings
+) -> None:
+    radio(settings)
+    save(settings, *two_concerts())
+    JsonStore(settings.albums_dir).write(
+        albums_file("the-invented"),
+        BandAlbums(
+            mbid=MBID, synced_at=SYNCED_AT, albums=(Album(id="g1", title="Debut", songs=("A",)),)
+        ),
+    )
+    load_all(conn, settings)
+    (settings.albums_dir / "the-invented.json").write_text("{not json")
+    save(settings, two_concerts()[0])
+
+    summary = load_all(conn, settings, accept_removals=True)
+
+    assert summary.live.unreadable == ["the-invented"]
+    assert summary.skipped == 1
+    assert rows(conn, "select count(*) from events where kind = 'concert'") == [(1,)]
+    assert rows(conn, "select title from albums") == [("Debut",)]
+
+    (settings.concerts_dir / "the-invented.json").write_text("{not json")
+    summary = load_all(conn, settings)
+    assert summary.live.unreadable == ["the-invented"]
+    assert rows(conn, "select count(*) from events where kind = 'concert'") == [(1,)]
+
+
+def test_the_load_command_skips_a_band_whose_concerts_file_is_damaged(
+    database_url: str, settings: Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    save(settings, *two_concerts())
+    (settings.concerts_dir / "the-invented.json").write_text("{not json")
+    monkeypatch.setenv("AUDIO_SCRAPER_DATABASE_URL", database_url)
+    monkeypatch.setenv("AUDIO_SCRAPER_DATA_DIR", str(settings.data_dir))
+    monkeypatch.setenv("AUDIO_SCRAPER_SHOWS_DIR", str(settings.shows_dir))
+    result = CliRunner().invoke(app, ["load", "--offline"], terminal_width=200)
+    assert result.exit_code == 1, result.output
+    assert "Can't read the concerts or albums file of the-invented" in result.output

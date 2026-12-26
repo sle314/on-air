@@ -138,7 +138,7 @@ class FakeLookups:
         return [release(f"{group_id}-release", "2020", "Song")]
 
 
-async def test_a_load_fetches_only_albums_missing_stale_or_saved_another_way(
+async def test_a_load_fetches_only_albums_missing_damaged_stale_or_saved_another_way(
     tmp_path: Path,
 ) -> None:
     store = JsonStore(tmp_path)
@@ -154,16 +154,18 @@ async def test_a_load_fetches_only_albums_missing_stale_or_saved_another_way(
     store.write(albums_file("old-way"), saved("old-way", 0, picked_by=PICKED_BY - 1))
     kept = saved("down", 90)
     store.write(albums_file("down"), kept)
-    slugs = ("fresh", "stale", "moved", "old-way", "new", "down")
+    (tmp_path / "damaged.json").write_text("{not json")
+    slugs = ("fresh", "stale", "moved", "old-way", "damaged", "new", "down")
     bands = [Band(slug=slug, mbid=slug) for slug in slugs]
     lookups = FakeLookups(failing=frozenset(["down"]))
 
     failed = await refresh_albums(lookups, store, bands, now=now)
 
-    assert lookups.asked == ["stale", "moved", "old-way", "new", "down"]
+    assert lookups.asked == ["stale", "moved", "old-way", "damaged", "new", "down"]
     assert failed == ["down"]
     assert read_band_albums(store, "fresh") == fresh
     assert read_band_albums(store, "down") == kept
+    assert read_band_albums(store, "damaged") is not None
     new = read_band_albums(store, "new")
     assert new is not None
     assert [album.title for album in new.albums] == ["Only"]

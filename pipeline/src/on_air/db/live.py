@@ -1,3 +1,4 @@
+import logging
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 
@@ -31,7 +32,9 @@ from on_air.domain.models import Track
 from on_air.domain.text import name_key
 from on_air.setlists.matching import RadioSongs
 from on_air.setlists.songs import credit_of
-from on_air.storage import JsonStore
+from on_air.storage import JsonStore, UnreadableArtifactError
+
+LOG = logging.getLogger(__name__)
 
 # Concerts and their places are labelled by the files they load from, which name no service.
 SOURCE = "concerts"
@@ -100,6 +103,8 @@ class LiveSummary:
     played: int = 0
     # Bands in bands/ with no saved concerts yet.
     unfetched: list[str] = field(default_factory=list)
+    # Bands with a damaged concerts or albums file; what that file feeds stays as last loaded.
+    unreadable: list[str] = field(default_factory=list)
     # Concerts gone from a band's file but kept, being too many to delete unasked.
     kept_removed: dict[str, int] = field(default_factory=dict)
 
@@ -120,7 +125,12 @@ def load_bands(
     summary = LiveSummary()
     for path in sorted(settings.bands_dir.glob("*.toml")):
         band = Band.load(path)
-        saved = read(JsonStore(settings.concerts_dir), band.slug)
+        try:
+            saved = read(JsonStore(settings.concerts_dir), band.slug)
+        except UnreadableArtifactError:
+            LOG.warning("band_concerts_unreadable", extra={"band": band.slug}, exc_info=True)
+            summary.unreadable.append(band.slug)
+            continue
         if saved is None:
             if not by_hand_only:
                 summary.unfetched.append(band.slug)
@@ -130,11 +140,13 @@ def load_bands(
         series_id = _load_band(
             conn, listing, radio, tracks, summary=summary, accept_removals=accept_removals
         )
-        _load_albums(
-            conn,
-            series_id,
-            read_band_albums(JsonStore(settings.albums_dir), band.slug),
-        )
+        try:
+            albums = read_band_albums(JsonStore(settings.albums_dir), band.slug)
+        except UnreadableArtifactError:
+            LOG.warning("band_albums_unreadable", extra={"band": band.slug}, exc_info=True)
+            summary.unreadable.append(band.slug)
+            continue
+        _load_albums(conn, series_id, albums)
     conn.execute(DROP_UNPLAYED_LIVE_TRACKS)
     return summary
 

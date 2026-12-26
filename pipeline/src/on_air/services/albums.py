@@ -8,7 +8,7 @@ from pydantic import ValidationError
 
 from on_air.answers import Record
 from on_air.catalog.musicbrainz_albums import band_albums, picked_from, studio_albums
-from on_air.domain.albums import PICKED_BY, BandAlbums, albums_file, read_band_albums
+from on_air.domain.albums import PICKED_BY, BandAlbums, albums_file
 from on_air.domain.bands import Band
 from on_air.storage import JsonStore
 
@@ -49,7 +49,7 @@ async def refresh_albums(
     whose fetch failed, which keep what was saved."""
     failed = []
     for band in bands:
-        saved = read_band_albums(store, band.slug)
+        saved = store.read_cache(albums_file(band.slug))
         if (
             saved
             and saved.mbid == band.mbid

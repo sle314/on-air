@@ -118,32 +118,37 @@ async def _fetch_artist_names(
 
 
 async def catalog_and_facts(
-    settings: Settings, store: JsonStore, *, offline: bool
+    settings: Settings, store: JsonStore, *, offline: bool, by_hand_only: bool = False
 ) -> tuple[Catalog, KnownFacts | None]:
     """The catalog and outside facts for every played song; online, what is missing is
     fetched first. No facts while saved answers are damaged and not all asked again: facts
     drawn from part of them would clear the rest from the database."""
     overrides = ArtistOverrides.load(settings.artists_file)
-    bands = band_artists(settings)
-    chosen = chosen_artists(bands, overrides.musicbrainz)
+    bands = band_artists(settings, by_hand_only=by_hand_only)
+    chosen = chosen_artists(bands.by_name, overrides.musicbrainz)
     if offline:
         catalog = read_catalog(store)
         tracks = map(catalog.track, played_tracks(settings))
         sources = fact_sources(store, None, chosen)
-        facts = await gather_facts(tracks, catalog.credits, sources, bands)
+        facts = await gather_facts(tracks, catalog.credits, sources, bands.by_name)
         complete = False
     else:
         async with open_catalog(settings, store, chosen) as (details, artists, sources):
             played = played_tracks(settings)
             catalog, refreshed = await refresh_catalog(store, played, details, artists)
-            facts = await gather_facts(map(catalog.track, played), catalog.credits, sources, bands)
+            facts = await gather_facts(
+                map(catalog.track, played), catalog.credits, sources, bands.by_name
+            )
         complete = refreshed and sources.complete
     facts = replace(facts, countries=overrides.countries)
     if complete:
         _settle_damage(store)
-        return catalog, facts
-    if damaged := _unsettled_damage(store):
+    elif damaged := _unsettled_damage(store):
         LOG.warning("facts_kept_as_loaded", extra={"damaged": damaged})
+        return catalog, None
+    if bands.unnamed:
+        # Facts replace what is loaded, so an unnamed band's artist would lose its loaded facts.
+        LOG.warning("facts_kept_as_loaded", extra={"unnamed_bands": bands.unnamed})
         return catalog, None
     return catalog, facts
 

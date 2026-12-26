@@ -71,7 +71,9 @@ def load_command(
         raise typer.Exit(1)
     # No connection is held while fetching, so a slow fetch never holds the load lock either.
     with file_lock(settings.catalog_dir / FETCH_LOCK, on_wait=_waiting_for_fetch):
-        catalog, facts = asyncio.run(catalog_and_facts(settings, store, offline=offline))
+        catalog, facts = asyncio.run(
+            catalog_and_facts(settings, store, offline=offline, by_hand_only=not local)
+        )
         albums_failed = [] if offline else asyncio.run(_refresh_albums(settings))
     with load_connection(database_url) as conn:
         # Synced concerts stay local: their data may not be published.
@@ -106,9 +108,9 @@ def _print_kept(summary: LoadSummary, *, facts_kept: bool, albums_failed: list[s
     """What this load left as it was, and why."""
     if facts_kept:
         console.print(
-            "[red]Kept song and artist facts as they were: some saved answers are damaged;"
-            " the log says which. They stay as they were until a load without --offline"
-            " fetches everything it asks for.[/red]"
+            "[red]Kept song and artist facts as they were: some saved answers or a band's"
+            " concerts file are damaged; the log says which. They stay so until those concerts"
+            " can be read and a load without --offline fetches everything it asks for.[/red]"
         )
     if summary.kept_credits:
         console.print(
@@ -144,6 +146,11 @@ def _print_live(live: LiveSummary, *, local: bool) -> None:
     if live.bands:
         console.print(
             f"Loaded {live.bands} bands, {live.concerts} concerts and {live.played} songs played."
+        )
+    if live.unreadable:
+        console.print(
+            f"[red]Can't read the concerts or albums file of {', '.join(live.unreadable)}:"
+            " those concerts or albums stay as last loaded.[/red]"
         )
     if live.unfetched:
         console.print(

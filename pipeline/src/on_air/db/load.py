@@ -119,7 +119,7 @@ def load_all(  # noqa: PLR0913 - the load's inputs and its switches, all keyword
         episodes=len(listed),
         analysed=len(finished_runs) - loaded.count(None),
         plays=sum(plays for plays in loaded if plays is not None),
-        skipped=damaged_listings + loaded.count(None),
+        skipped=damaged_listings + loaded.count(None) + len(live.unreadable),
         changes=changes(before, after),
         kept_credits=len(tracks.kept_credits),
         live=live,

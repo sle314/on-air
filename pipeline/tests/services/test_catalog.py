@@ -11,7 +11,7 @@ from on_air.catalog.facts import (
 )
 from on_air.catalog.store import read_catalog
 from on_air.config import Settings
-from on_air.domain.concerts import BandConcerts, concerts_file
+from on_air.domain.concerts import BandConcerts, concerts_file, local_concerts_file
 from on_air.domain.models import Track
 from on_air.services import catalog as catalog_service
 from on_air.services.catalog import catalog_and_facts, played_tracks, refresh_catalog
@@ -97,6 +97,24 @@ async def test_a_band_that_never_aired_is_looked_up_by_its_own_id(settings: Sett
     assert facts is not None
     assert facts.artists["the invented"].ids["musicbrainz"] == band
     assert facts.artists["the invented"].country == "US"
+
+
+async def test_a_band_its_load_can_t_name_keeps_the_facts_as_loaded(settings: Settings) -> None:
+    band = "00000000-0000-4000-8000-000000000001"
+    settings.bands_dir.mkdir(parents=True, exist_ok=True)
+    settings.band_file("invented").write_text(f'slug = "invented"\nmbid = "{band}"\n')
+    concerts = JsonStore(settings.concerts_dir)
+    concerts.write(local_concerts_file("invented"), BandConcerts(band="The Invented"))
+    (settings.concerts_dir / concerts_file("invented").filename).write_text("{not json")
+    store = JsonStore(settings.catalog_dir)
+    artists: dict[str, Record | None] = {band: {"id": band, "country": "US", "relations": []}}
+    store.write(MB_ARTISTS, artists)
+    # A hosted load reads only concerts written by hand, so the damaged synced file is no matter.
+    _, hosted = await catalog_and_facts(settings, store, offline=True, by_hand_only=True)
+    assert hosted is not None
+    assert hosted.artists["the invented"].ids["musicbrainz"] == band
+    _, local = await catalog_and_facts(settings, store, offline=True)
+    assert local is None
 
 
 class InterruptedDetails(FakeDetails):
