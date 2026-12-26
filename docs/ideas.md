@@ -79,11 +79,11 @@ against the hosted database), and speeding up `pipeline / check`, which isn't th
     after `seen_at`, and the header's Mine link gets a dot when anything is new. Opening the
     favorite, or Favorites, sets `seen_at` to now. Nothing leaves the site, no contact
     details are stored, and the read stays per visitor and uncached, as favorites are now.
-  - **Public feeds for shows and bands, next.** An Atom feed per show
-    (`/shows/<slug>/feed.xml`) of its analysed episodes and their songs, and per band
-    (`/artists/<slug>/feed.xml`) of its concerts and their setlists, with a "Follow in a feed
-    reader" link on the show or band page and beside a starred one. The visitor's reader does
-    the following, so the site learns nothing about who follows.
+  - **Public feeds for shows, next.** An Atom feed per show (`/shows/<slug>/feed.xml`) of
+    its analysed episodes and their songs, with a "Follow in a feed reader" link on the show
+    page and beside a starred show. The visitor's reader does the following, so the site
+    learns nothing about who follows. Bands get no feed: the concert service's terms allow its
+    setlists only unpublished, so concert pages stay out of search engines and out of feeds.
   - **Not web push or email.** Both store something personal (an address, or a push
     endpoint at a browser maker's service) and need a sender that reads every visitor's
     favorites, which no login may do: the pipeline can't read them and the site reads only
