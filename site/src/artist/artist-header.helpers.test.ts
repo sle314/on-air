@@ -45,7 +45,7 @@ const hub = (
 
 describe("artistHeaderView", () => {
   it("shows a photo instead of a song cover, and lists its countries on one line, each only when it has some", () => {
-    expect(artistHeaderView(hub(), null, t, tc)).toMatchObject({ photo: null, countries: null });
+    expect(artistHeaderView(hub(), t, tc)).toMatchObject({ photo: null, countries: null });
     const photo = {
       url: "https://example.com/a.jpg",
       pageUrl: "https://commons.wikimedia.org/wiki/File:A.jpg",
@@ -54,54 +54,54 @@ describe("artistHeaderView", () => {
       licenceUrl: null,
     };
     expect(
-      artistHeaderView(hub({ photo, songCover: "https://example.com/c.jpg" }), null, t, tc),
+      artistHeaderView(hub({ photo, songCover: "https://example.com/c.jpg" }), t, tc),
     ).toMatchObject({ photo, songCover: null });
     // A band seen only live shows its photo too.
-    expect(artistHeaderView(hub(null, { ...live, photo }), null, t, tc).photo).toBe(photo);
+    expect(artistHeaderView(hub(null, { ...live, photo }), t, tc).photo).toBe(photo);
     // With both, the live band's photo wins over the radio artist's.
     const livePhoto = { ...photo, url: "https://example.com/live.jpg" };
-    expect(artistHeaderView(hub({ photo }, { ...live, photo: livePhoto }), null, t, tc).photo).toBe(
+    expect(artistHeaderView(hub({ photo }, { ...live, photo: livePhoto }), t, tc).photo).toBe(
       livePhoto,
     );
-    expect(artistHeaderView(hub({ countries: ["RS", "YU"] }), null, t, tc).countries).toBe(
+    expect(artistHeaderView(hub({ countries: ["RS", "YU"] }), t, tc).countries).toBe(
       "Serbia · former.YU",
     );
   });
 
   it("gives the radio's counts over the days it aired, one day once", () => {
-    expect(artistHeaderView(hub(), null, t, tc).radioFacts).toBe(
+    expect(artistHeaderView(hub(), t, tc).radioFacts).toBe(
       'units.plays {"count":3} · units.songs {"count":2} · units.episodes {"count":2} · ' +
         'artist.playedOn {"date":"Jan 5, 2026"}',
     );
-    expect(artistHeaderView(hub({ lastAired: "2026-03-01" }), null, t, tc).radioFacts).toContain(
+    expect(artistHeaderView(hub({ lastAired: "2026-03-01" }), t, tc).radioFacts).toContain(
       'artist.playedFrom {"first":"Jan 5, 2026","last":"Mar 1, 2026"}',
     );
   });
 
   it("opens the highlights of its main show, none when no show aired it", () => {
-    expect(artistHeaderView(hub(), null, t, tc).highlightsHref).toBeNull();
-    const href = artistHeaderView(hub({ mainShow: "sample" }), null, t, tc).highlightsHref;
+    expect(artistHeaderView(hub(), t, tc).highlightsHref).toBeNull();
+    const href = artistHeaderView(hub({ mainShow: "sample" }), t, tc).highlightsHref;
     const search = new URL(href ?? "", "https://x").searchParams;
     expect([search.get("show"), search.get("artist")]).toEqual(["sample", "Azra"]);
   });
 
   it("names the radio and live lines only when there are both, and gives a band tabs", () => {
-    expect(artistHeaderView(hub(), null, t, tc)).toMatchObject({ liveFacts: null, tabs: null });
-    const both = artistHeaderView(hub({}, live), "radio", t, tc);
+    expect(artistHeaderView(hub(), t, tc)).toMatchObject({ liveFacts: null, tabs: null });
+    const both = artistHeaderView(hub({}, live), t, tc);
     expect(both.radioFacts).toMatch(/^artist\.onRadio /);
     expect(both.liveFacts).toMatch(/^artist\.live /);
     expect(both.tabs).toEqual([
-      { href: "/artists/azra", text: "artist.tabs.concerts", current: false },
-      { href: "/artists/azra/songs", text: "artist.tabs.songs", current: false },
-      { href: "/artists/azra/highlights", text: "artist.tabs.highlights", current: false },
-      { href: "/artists/azra/radio", text: "artist.tabs.radio", current: true },
+      { segment: null, href: "/artists/azra", text: "artist.tabs.concerts" },
+      { segment: "songs", href: "/artists/azra/songs", text: "artist.tabs.songs" },
+      { segment: "highlights", href: "/artists/azra/highlights", text: "artist.tabs.highlights" },
+      { segment: "radio", href: "/artists/azra/radio", text: "artist.tabs.radio" },
     ]);
-    const liveOnly = artistHeaderView(hub(null, live), "songs", t, tc);
+    const liveOnly = artistHeaderView(hub(null, live), t, tc);
     expect(liveOnly).toMatchObject({ radioFacts: null, highlightsHref: null });
     expect(liveOnly.tabs).toEqual([
-      { href: "/artists/azra", text: "artist.tabs.concerts", current: false },
-      { href: "/artists/azra/songs", text: "artist.tabs.songs", current: true },
-      { href: "/artists/azra/highlights", text: "artist.tabs.highlights", current: false },
+      { segment: null, href: "/artists/azra", text: "artist.tabs.concerts" },
+      { segment: "songs", href: "/artists/azra/songs", text: "artist.tabs.songs" },
+      { segment: "highlights", href: "/artists/azra/highlights", text: "artist.tabs.highlights" },
     ]);
     expect(liveOnly.liveFacts).toMatch(/^units\.concerts /);
   });

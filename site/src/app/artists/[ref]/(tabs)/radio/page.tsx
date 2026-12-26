@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { ArtistHeader } from "@/artist/artist-header";
 import { artistHubOf } from "@/artist/artist-hub";
 import { artistRadioPageView } from "@/artist/artist-radio-page.helpers";
 import {
@@ -18,7 +17,6 @@ import { DrillList } from "@/drill/drill-list";
 import { HIDDEN } from "@/live/live-seo";
 import { liveParams } from "@/routes/params";
 import { pageMetadata } from "@/seo/metadata";
-import { DetailPage } from "@/shared/detail-page";
 import { ListNote } from "@/shared/list-page";
 import { artistRadioPath } from "@/shared/urls";
 
@@ -59,8 +57,7 @@ export default async function ArtistRadioPage({ params }: Props) {
   );
   const view = artistRadioPageView(parts, t);
   return (
-    <DetailPage>
-      <ArtistHeader hub={hub} tab="radio" />
+    <>
       {view.empty ? (
         <ListNote>{t("artist.showsEmpty")}</ListNote>
       ) : (
@@ -79,6 +76,6 @@ export default async function ArtistRadioPage({ params }: Props) {
           ))}
         </RadioShows>
       )}
-    </DetailPage>
+    </>
   );
 }

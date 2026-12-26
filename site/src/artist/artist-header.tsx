@@ -1,17 +1,20 @@
+import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { type ArtistTab, artistHeaderView } from "@/artist/artist-header.helpers";
+import { artistHeaderView } from "@/artist/artist-header.helpers";
 import { ArtistCountries } from "@/artist/artist-header.style";
-import type { ArtistHub } from "@/artist/artist-hub";
+import { artistHubOf } from "@/artist/artist-hub";
 import { ArtistPhoto } from "@/artist/artist-photo";
 import { Artwork } from "@/artwork/artwork";
 import { FavoriteStar } from "@/favorites/favorite-star";
 import { DetailFacts, DetailHeader, DetailHighlightsLink } from "@/shared/detail-page";
-import { TabLinks } from "@/shared/tab-links";
+import { SegmentTabs } from "@/shared/segment-tabs";
 
 /** The header of every page of an artist, with the tabs between them when there are some. */
-export async function ArtistHeader({ hub, tab }: { hub: ArtistHub; tab: ArtistTab | null }) {
+export async function ArtistHeader({ params }: { params: Promise<{ ref: string }> }) {
+  const hub = await artistHubOf(params);
+  if (!hub) notFound();
   const [t, tc] = await Promise.all([getTranslations(), getTranslations("countries")]);
-  const view = artistHeaderView(hub, tab, t, tc);
+  const view = artistHeaderView(hub, t, tc);
   return (
     <>
       <DetailHeader
@@ -35,7 +38,7 @@ export async function ArtistHeader({ hub, tab }: { hub: ArtistHub; tab: ArtistTa
           </DetailHighlightsLink>
         )}
       </DetailHeader>
-      {view.tabs && <TabLinks label={t("artist.tabs.label")} tabs={view.tabs} />}
+      {view.tabs && <SegmentTabs label={t("artist.tabs.label")} tabs={view.tabs} />}
     </>
   );
 }

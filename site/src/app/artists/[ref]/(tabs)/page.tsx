@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { ArtistHeader } from "@/artist/artist-header";
 import { artistHubOf } from "@/artist/artist-hub";
 import { artistPageView } from "@/artist/artist-page.helpers";
 import { artistMetadata } from "@/artist/artist-seo";
@@ -12,7 +11,6 @@ import { HIDDEN, liveMetadata } from "@/live/live-seo";
 import { bandCities, bandTours, concertList, liveCoversOf } from "@/live/queries";
 import { artistParams } from "@/routes/params";
 import { JsonLd } from "@/seo/json-ld";
-import { DetailPage } from "@/shared/detail-page";
 import { SectionHeading } from "@/shared/section-heading";
 import type { SearchParams } from "@/shared/urls";
 
@@ -47,9 +45,8 @@ export default async function ArtistPage({ params, searchParams }: Props) {
   const view = artistPageView({ hub, songs, tours, cities, covers, t, tc });
   const concerts = view.concerts;
   return (
-    <DetailPage>
+    <>
       {view.jsonLd && <JsonLd data={view.jsonLd} />}
-      <ArtistHeader hub={hub} tab={view.tab} />
       {concerts ? (
         <ConcertTable
           searchParams={searchParams}
@@ -68,6 +65,6 @@ export default async function ArtistPage({ params, searchParams }: Props) {
           <DrillList numbered={false} rows={view.coveredLive} />
         </section>
       )}
-    </DetailPage>
+    </>
   );
 }

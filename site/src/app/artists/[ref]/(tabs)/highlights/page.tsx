@@ -2,13 +2,11 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
-import { ArtistHeader } from "@/artist/artist-header";
 import { artistHubOf } from "@/artist/artist-hub";
 import { BandStats } from "@/live/band-stats";
 import { HIDDEN } from "@/live/live-seo";
 import { liveParams } from "@/routes/params";
 import { pageMetadata } from "@/seo/metadata";
-import { DetailPage } from "@/shared/detail-page";
 import { artistHighlightsPath, type SearchParams } from "@/shared/urls";
 import { StatsLoading } from "@/stats/stats-frame";
 
@@ -42,12 +40,9 @@ export default async function ArtistHighlightsPage({ params, searchParams }: Pro
   const hub = await bandHubOf(params);
   if (!hub) notFound();
   return (
-    <DetailPage>
-      <ArtistHeader hub={hub} tab="highlights" />
-      <Suspense fallback={<StatsLoading />}>
-        <HighlightsTab hub={hub} searchParams={searchParams} />
-      </Suspense>
-    </DetailPage>
+    <Suspense fallback={<StatsLoading />}>
+      <HighlightsTab hub={hub} searchParams={searchParams} />
+    </Suspense>
   );
 }
 
