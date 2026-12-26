@@ -25,7 +25,27 @@ def run_hook(script: str, payload: dict) -> subprocess.CompletedProcess[str]:
     )
 
 
-def guard_decision(command: str, cwd: Path | None = None) -> str:
+def load_guard() -> ModuleType:
+    spec = importlib.util.spec_from_file_location("guard_sql", HOOKS / "guard-sql.py")
+    assert spec
+    assert spec.loader
+    module = importlib.util.module_from_spec(spec)
+    # Dataclasses look their module up by name to read its postponed annotations.
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+GUARD = load_guard()
+
+
+def guard_decision(command: str, cwd: Path = ROOT) -> str:
+    """In-process: a subprocess per case is too slow."""
+    return "deny" if GUARD.judge(command, cwd) else "allow"
+
+
+def hook_decision(command: str, cwd: Path | None = None) -> str:
+    """The hook as Claude Code runs it: JSON in, a decision or nothing out."""
     payload = {"tool_input": {"command": command}, **({"cwd": str(cwd)} if cwd else {})}
     result = run_hook("guard-sql.py", payload)
     # A crash prints nothing, which would otherwise read as "allow".
@@ -488,18 +508,6 @@ def test_guard_allows_everyday_commands(command: str) -> None:
     assert guard_decision(command) == "allow"
 
 
-@pytest.fixture(scope="module")
-def guard() -> ModuleType:
-    spec = importlib.util.spec_from_file_location("guard_sql", HOOKS / "guard-sql.py")
-    assert spec
-    assert spec.loader
-    module = importlib.util.module_from_spec(spec)
-    # Dataclasses look their module up by name to read its postponed annotations.
-    sys.modules[spec.name] = module
-    spec.loader.exec_module(module)
-    return module
-
-
 def test_guard_blocks_nesting_too_deep_to_judge() -> None:
     assert guard_decision("eval " * 600 + "ls") == "deny"
     assert guard_decision("eval " * 21 + "ls") == "deny"
@@ -521,13 +529,13 @@ def test_guard_blocks_nesting_too_deep_to_judge() -> None:
     ],
 )
 def test_guard_fails_closed_only_near_the_database(
-    guard: ModuleType, monkeypatch: pytest.MonkeyPatch, command: str, decision: str
+    monkeypatch: pytest.MonkeyPatch, command: str, decision: str
 ) -> None:
     def crash(*_args: object) -> str | None:
         raise RecursionError
 
-    monkeypatch.setattr(guard, "denial", crash)
-    assert ("deny" if guard.judge(command, ROOT) else "allow") == decision
+    monkeypatch.setattr(GUARD, "denial", crash)
+    assert guard_decision(command) == decision
 
 
 LONG = 200_000
@@ -549,9 +557,23 @@ LONG = 200_000
 )
 def test_guard_judges_long_commands_quickly(command: str, decision: str) -> None:
     started = time.monotonic()
-    assert guard_decision(command) == decision
+    # Through the hook, so its own time limit is in play as it is for Claude Code.
+    assert hook_decision(command) == decision
     # Loose for slow CI runners: the quadratic scans this guards against took minutes here.
     assert time.monotonic() - started < 15
+
+
+@pytest.mark.parametrize(
+    ("command", "decision"),
+    [("ls", "allow"), (f'psql {DEV} -c "drop table plays"', "deny")],
+)
+def test_the_guard_hook_answers_claude_code(command: str, decision: str) -> None:
+    assert hook_decision(command) == decision
+
+
+def test_the_guard_hook_reads_files_from_the_folder_claude_code_names(sql_tree: Path) -> None:
+    # Allowed only when read from sql_tree: from anywhere else the file is missing, so denied.
+    assert hook_decision(f"psql {DEV} -c '\\i scripts/harmless.sql'", cwd=sql_tree) == "allow"
 
 
 def test_lint_hook_ignores_files_it_does_not_lint() -> None:
