@@ -361,3 +361,48 @@ against the hosted database), and speeding up `pipeline / check`, which isn't th
 Albums match their songs in load now (`album_song_tracks`); the site stopped reading
 `album_songs.title_key`. Once that site is live, a migration can drop the column and load can
 stop writing it.
+
+## Plug-and-play outside services — 2026-12-26
+
+From the codebase review; worth doing when the next outside service, source or recognizer
+comes in, since that is when one shared shape pays for itself.
+
+- **One service client.** Every client repeats `__init__(http, throttle)` plus a
+  `paced_request_json` wrapper, setlist.fm and MusicBrainz each turn a 404 into None by hand,
+  and MusicBrainz has its own stamina retry and calls `throttle.wait()` rather than `paced`.
+  An `http.ServiceClient(http, throttle, *, headers, retry_on)` with
+  `get_json(url, params, missing_ok=False)` would hold all of it; `paced_request_json` would
+  take `retry_on`. MusicBrainz's search markers (`SEARCHED_FOR`) belong in
+  `services/musicbrainz.py`, not in the client.
+- **Clients built in one place.** Clients and throttles are made in `context.py`, `cli/load.py`
+  (a second MusicBrainz client), `cli/setlists.py`, `cli/compare.py` and the yt-dlp source;
+  pacing intervals are half Settings, half constants. Every factory in `context.py`
+  (`open_musicbrainz`, `open_setlistfm`, `open_acrcloud`, `recognizer_from(settings)`), every
+  interval in one Settings group, and the `Context` dataclass in its own small module so
+  services stop importing the module that builds everything. The recognizer is wired to
+  Shazam there.
+- **One "ask what's missing" loop.** `_ask_each` (musicbrainz), `ask_in_batches` and its
+  copies (wikimedia, wikidata countries), the catalog's details and artist names, and the
+  albums refresh each hand-roll "ask the missing keys, autosave, say whether complete", and
+  each stops differently in an outage. One `storage.ask_missing(answers, keys, ask, save, *,
+  batch_size, errors, streak)`.
+- **Ids not tied to Apple.** `Track` has `apple_track_id`, `apple_album_id`,
+  `apple_artist_id`, which reach `db/rows.py`, `db/facts.py` (`provider <> APPLE_MUSIC`), the
+  catalog store and credits; `lacks_details` hard-codes the Shazam key. A `Track.ids` mapping
+  as `SongFacts.ids` already has (a before-validator reading the old keys), with the details
+  fetcher picked by key prefix. Needs a migration.
+- **The CLI only prints.** `cli/load.py` decides migrate-or-refuse, takes the fetch lock,
+  fetches, loads, refreshes the site and picks the exit code; `cli/setlists.py` and
+  `cli/compare.py` too. A `services/load.py: run_load(...) -> LoadOutcome`, and the same for
+  the others.
+- **The database layer only writes.** `db/load.py` and `db/live.py` read show and band files,
+  listings, runs, concerts and albums themselves; a `LoadInput` read in services would let
+  `load_all` only write and be tested without a data tree. `db/live._load_band` (~80 lines)
+  could hand its rows to a pure `concert_rows(listing, radio)`.
+- **Smaller.** One clip-scan helper for `services/analyze.py` and `services/compare.py`; one
+  `RequestBudget(store, artifact, limit, window_s)` for ACRCloud's lifetime and setlist.fm's
+  daily budgets; `storage.readable_runs()` and `bands.load_all()` for loops written four
+  times; `MusicBrainzData` parsing each id once rather than on every lookup; and the old
+  format shims (`setlists/fetch.py` converters run on every sync, `read_versions` used only by
+  tests, `fill_missing_keys` on every load, the `MB_PLAIN_SEARCHES` upgrade checks) removed
+  once every cache has been rewritten.
