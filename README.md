@@ -228,13 +228,15 @@ id, title, release date and songs in order. The first such load takes about 40 s
 `--offline` uses the files as they are. An album is a release group of the album or EP type with
 no second type (no live album, compilation, soundtrack or remix); its songs are first the
 tracklist most of its official releases share in length, each track by the title most of them
-give it (so a clean edition's title doesn't win), then every other song any of its releases
-adds, oldest release first: bonus songs, but not a version of a song (remix, acoustic or live
-take), nor a song another album or EP has as its own (a live disc of old songs), and none of a
-bonus film. An EP whose songs are all on a studio album or an earlier EP (a reissue, a remix EP)
-is left out. Each song goes by its own title, not as a release may print it ("S***"). Albums
-saved by an older way of picking are fetched again. A band whose fetch fails keeps its saved
-file, and the load says so.
+give it, then every other song any of its releases has, oldest release first: bonus songs and
+covers, and a song only remixed or played live there, by its title without the version. A remix,
+live take or other title of a song already there ("Millionaire", "Song for the Dead") isn't
+another song, matched by its MusicBrainz recording, by title without a leading article, or by
+the songs of a medley; nor is a song another album or EP has as its own (a live disc of old
+songs), nor a bonus film's. An EP whose songs are all on a studio album or an earlier EP (a
+reissue, a remix EP) is left out. Each song goes by its own title, not as a release may print it
+("S***"). Albums saved by an older way of picking are fetched again. A band whose fetch fails
+keeps its saved file, and the load says so.
 
 `load` turns every band into a series of concerts (`series.kind` `live`, linked to its artist),
 with venues, cities, tours, sets (`event_sets`) and songs in the order played (`event_songs`).

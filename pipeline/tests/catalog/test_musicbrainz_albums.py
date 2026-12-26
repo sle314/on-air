@@ -27,16 +27,9 @@ def group(gid: str, title: str, released: str, *secondary: str, primary: str = "
 
 
 def release(rid: str, date: str, *songs: str, film: bool = False) -> Record:
-    """Each song printed as titled; "Printed=Song" prints it apart from the song's own title,
-    and a leading "~" marks a recording made live."""
+    """Each song printed as titled; "Printed=Song" prints it apart from the song's own title."""
     tracks: list[JsonValue] = [
-        {
-            "title": printed.lstrip("~"),
-            "recording": {
-                "title": own or printed.lstrip("~"),
-                "disambiguation": "live, 2018-05-01" if printed.startswith("~") else "",
-            },
-        }
+        {"title": printed, "recording": {"id": own or printed, "title": own or printed}}
         for printed, _, own in (song.partition("=") for song in songs)
     ]
     media: list[JsonValue] = [{"format": "CD", "tracks": tracks}]
@@ -73,9 +66,10 @@ async def test_takes_albums_and_eps_oldest_first_with_every_song_any_release_has
 
     def releases(request: httpx.Request) -> httpx.Response:
         by_group = {
-            # Most releases have two songs, one printed censored or, on a clean edition, by
-            # another title. A deluxe edition adds a song of its own, a remix, a live take, and
-            # a song of another album, of which only its own song counts.
+            # Most releases have two songs, one printed censored, and one of them has a song
+            # of its own in its place. A deluxe edition adds a song of its own, a remix of one
+            # of them, a remix of a song on no album, which counts as that song, and a song of
+            # another album, which counts there.
             "g1": [
                 release(
                     "deluxe",
@@ -84,10 +78,10 @@ async def test_takes_albums_and_eps_oldest_first_with_every_song_any_release_has
                     "Shit",
                     "Bonus",
                     "Shit (Remix)",
-                    "~Encore Song",
+                    "B-Side (Remix)",
                     "Three",
                 ),
-                release("clean", "2017-08-25", "One", "Darn"),
+                release("uk", "2017-08-25", "One", "Swapped In"),
                 release("vinyl", "2018", "One", "S***=Shit"),
                 release("cd", "2018", "One", "Shit"),
             ],
@@ -104,7 +98,12 @@ async def test_takes_albums_and_eps_oldest_first_with_every_song_any_release_has
 
     assert found.mbid == "band-mbid"
     assert found.albums == (
-        Album(id="g1", title="First", released="2017-08-25", songs=("One", "Shit", "Bonus")),
+        Album(
+            id="g1",
+            title="First",
+            released="2017-08-25",
+            songs=("One", "Shit", "Bonus", "B-Side", "Swapped In"),
+        ),
         Album(id="g2", title="Second", kind="ep", released="2020-05-01", songs=("Three",)),
     )
     # The second page starts after the first, until the count is reached.

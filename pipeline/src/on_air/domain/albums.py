@@ -19,7 +19,7 @@ class Album(Model):
 
 
 # Raised when the way albums are picked changes, so files picked the old way are fetched again.
-PICKED_BY = 4
+PICKED_BY = 5
 
 
 class BandAlbums(Model):
