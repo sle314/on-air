@@ -2,7 +2,6 @@ import type { Translate } from "@/i18n/index";
 import type { LiveSeries, Tour } from "@/live/queries";
 import { type TourText, tourFilterView } from "@/live/tours.helpers";
 import { firstParam, LIVE_STATS_PATH, type SearchParams } from "@/shared/urls";
-import { type StatsSwitchText, statsSwitch } from "@/stats/stats-switch.helpers";
 
 /** The address parameter naming the band, by its artist's slug. */
 export const BAND_PARAM = "band";
@@ -22,19 +21,15 @@ export function pickedBand(raw: SearchParams, bands: LiveSeries[]): LiveSeries |
 }
 
 export type LiveStatsText = Translate<
-  | "liveStats.title"
-  | "liveStats.intro"
   | "liveStats.band"
   | "liveStats.findBand"
   | "liveStats.noBand"
   | "liveStats.pickBand"
   | "liveStats.everyBand"
 > &
-  StatsSwitchText &
   TourText;
 
-/** The live stats page: the switch to the radio's, every band to pick from by name, and the
- * picked band's tour filter. */
+/** The live stats page: every band to pick from by name, and the picked band's tour filter. */
 export function liveStatsView(
   bands: LiveSeries[],
   band: LiveSeries | null,
@@ -45,9 +40,6 @@ export function liveStatsView(
     .map((one) => ({ slug: one.artistSlug, name: one.name }))
     .sort((a, b) => a.name.localeCompare(b.name));
   return {
-    title: t("liveStats.title"),
-    intro: t("liveStats.intro"),
-    switched: statsSwitch("live", t),
     bands: choices,
     picked: choices.find((one) => one.slug === band?.artistSlug) ?? null,
     pickerText: {

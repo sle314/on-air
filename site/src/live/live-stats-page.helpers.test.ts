@@ -15,13 +15,9 @@ describe("live stats", () => {
     expect(pickedBand({}, bands)).toBeNull();
   });
 
-  it("offers every band by name, marks the one picked, and switches back to the radio", () => {
+  it("offers every band by name and marks the one picked", () => {
     const view = liveStatsView(bands, bands[0] ?? null, [], english);
     expect(view.bands.map((band) => band.name)).toEqual(["Abba", "Zebra"]);
     expect(view.picked).toEqual({ slug: "zebra", name: "Zebra" });
-    expect(view.switched.choices.map((choice) => [choice.href, choice.current])).toEqual([
-      ["/stats/live", true],
-      ["/stats", false],
-    ]);
   });
 });
