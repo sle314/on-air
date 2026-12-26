@@ -34,6 +34,7 @@ class ReleaseGroup(Lenient):
 class RecordingRef(Lenient):
     id: str = ""
     title: str
+    disambiguation: str = ""
 
 
 class Track(Lenient):
@@ -44,6 +45,10 @@ class Track(Lenient):
     def song(self) -> str:
         """The song's own title: a release may print it censored or abridged."""
         return self.recording.title if self.recording else self.title
+
+    @property
+    def is_live(self) -> bool:
+        return self.recording is not None and self.recording.disambiguation.startswith("live")
 
 
 class Medium(Lenient):
@@ -92,6 +97,7 @@ class Picked:
     main: tuple[str, ...]
     extra: tuple[str, ...]
     recordings: dict[str, set[str]]
+    live: frozenset[str]
 
     def keys(self, songs: Iterable[str]) -> set[str]:
         return set().union(*map(_song_keys, songs))
@@ -127,6 +133,7 @@ def picked_from(group: ReleaseGroup, releases: list[Record]) -> Picked | None:
         if track.recording and _song_keys(track.song) <= known:
             recordings.setdefault(track.recording.id, _song_keys(track.song))
     extra: list[str] = []
+    live: set[str] = set()
     for track in tracks:
         recording = track.recording.id if track.recording else ""
         keys = _song_keys(track.song)
@@ -135,12 +142,21 @@ def picked_from(group: ReleaseGroup, releases: list[Record]) -> Picked | None:
         recordings[recording] = keys
         known |= keys
         extra.append(search_title(track.song))
-    return Picked(group, main, tuple(extra), recordings)
+        if track.is_live:
+            live.add(extra[-1])
+    return Picked(group, main, tuple(extra), recordings, frozenset(live))
+
+
+def _ends_one_of(song: str, keys: set[str]) -> bool:
+    """Whether the song's title is how one of those songs' titles ends, as a live take of
+    "…but I Feel Like a Millionaire" is often called "Millionaire"."""
+    return any(key.endswith(f" {own}") for own in _song_keys(song) for key in keys)
 
 
 def band_albums(picked: list[Picked]) -> list[Album]:
     """Each album with the songs only some of its releases add, but none another album or EP
-    has as its own (a live disc of old songs), by title or recording, nor an earlier one's
+    has as its own (a live disc of old songs), by title, recording or the short title a live
+    take goes by, nor an earlier one's
     extras; an EP whose songs are all on a studio album or an earlier EP, as a reissue, is
     left out."""
     mains = [album.keys(album.main) for album in picked]
@@ -154,7 +170,9 @@ def band_albums(picked: list[Picked]) -> list[Album]:
             tuple(
                 song
                 for song in album.extra
-                if not _song_keys(song) & others and not album.heard_as([song]) & elsewhere
+                if not _song_keys(song) & others
+                and not album.heard_as([song]) & elsewhere
+                and not (song in album.live and _ends_one_of(song, others))
             )
         )
         taken |= album.keys(extras[-1])

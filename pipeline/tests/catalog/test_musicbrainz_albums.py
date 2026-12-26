@@ -27,9 +27,17 @@ def group(gid: str, title: str, released: str, *secondary: str, primary: str = "
 
 
 def release(rid: str, date: str, *songs: str, film: bool = False) -> Record:
-    """Each song printed as titled; "Printed=Song" prints it apart from the song's own title."""
+    """Each song printed as titled; "Printed=Song" prints it apart from the song's own title,
+    and a leading "~" marks a recording made live."""
     tracks: list[JsonValue] = [
-        {"title": printed, "recording": {"id": own or printed, "title": own or printed}}
+        {
+            "title": printed.lstrip("~"),
+            "recording": {
+                "id": own or printed,
+                "title": own or printed.lstrip("~"),
+                "disambiguation": "live, 2000-08-26" if printed.startswith("~") else "",
+            },
+        }
         for printed, _, own in (song.partition("=") for song in songs)
     ]
     media: list[JsonValue] = [{"format": "CD", "tracks": tracks}]
@@ -69,7 +77,7 @@ async def test_takes_albums_and_eps_oldest_first_with_every_song_any_release_has
             # Most releases have two songs, one printed censored, and one of them has a song
             # of its own in its place. A deluxe edition adds a song of its own, a remix of one
             # of them, a remix of a song on no album, which counts as that song, and a song of
-            # another album, which counts there.
+            # another album, and a live take of one by the end of its title, which count there.
             "g1": [
                 release(
                     "deluxe",
@@ -79,15 +87,16 @@ async def test_takes_albums_and_eps_oldest_first_with_every_song_any_release_has
                     "Bonus",
                     "Shit (Remix)",
                     "B-Side (Remix)",
-                    "Three",
+                    "Three Times a Coda",
+                    "~Coda",
                 ),
                 release("uk", "2017-08-25", "One", "Swapped In"),
                 release("vinyl", "2018", "One", "S***=Shit"),
                 release("cd", "2018", "One", "Shit"),
             ],
-            "g2": [release("cd2", "2020-05-01", "Three", film=True)],
+            "g2": [release("cd2", "2020-05-01", "Three Times a Coda", film=True)],
             # A reissue of the EP before it, adding only a remix, so it isn't kept.
-            "g3": [release("ep", "2021", "Three", "Three (Remix)")],
+            "g3": [release("ep", "2021", "Three Times a Coda", "Three Times a Coda (Remix)")],
         }
         found = by_group[request.url.params["release-group"]]
         return httpx.Response(200, json={"releases": found, "release-count": len(found)})
@@ -104,7 +113,9 @@ async def test_takes_albums_and_eps_oldest_first_with_every_song_any_release_has
             released="2017-08-25",
             songs=("One", "Shit", "Bonus", "B-Side", "Swapped In"),
         ),
-        Album(id="g2", title="Second", kind="ep", released="2020-05-01", songs=("Three",)),
+        Album(
+            id="g2", title="Second", kind="ep", released="2020-05-01", songs=("Three Times a Coda",)
+        ),
     )
     # The second page starts after the first, until the count is reached.
     assert [call.request.url.params["offset"] for call in groups.calls] == ["0", "1"]

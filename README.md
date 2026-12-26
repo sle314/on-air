@@ -230,13 +230,13 @@ no second type (no live album, compilation, soundtrack or remix); its songs are 
 tracklist most of its official releases share in length, each track by the title most of them
 give it, then every other song any of its releases has, oldest release first: bonus songs and
 covers, and a song only remixed or played live there, by its title without the version. A remix,
-live take or other title of a song already there ("Millionaire", "Song for the Dead") isn't
-another song, matched by its MusicBrainz recording, by title without a leading article, or by
-the songs of a medley; nor is a song another album or EP has as its own (a live disc of old
-songs), nor a bonus film's. An EP whose songs are all on a studio album or an earlier EP (a
-reissue, a remix EP) is left out. Each song goes by its own title, not as a release may print it
-("S***"). Albums saved by an older way of picking are fetched again. A band whose fetch fails
-keeps its saved file, and the load says so.
+live take or other title of a song already there ("Song for the Dead") isn't another song,
+matched by its MusicBrainz recording, by title without a leading article, or by the songs of a
+medley; nor is a song another album or EP has as its own (a live disc of old songs), also when a
+live take there goes by the end of its title ("Millionaire"), nor a bonus film's. An EP whose
+songs are all on a studio album or an earlier EP (a reissue, a remix EP) is left out. Each song
+goes by its own title, not as a release may print it ("S***"). Albums saved by an older way of
+picking are fetched again. A band whose fetch fails keeps its saved file, and the load says so.
 
 `load` turns every band into a series of concerts (`series.kind` `live`, linked to its artist),
 with venues, cities, tours, sets (`event_sets`) and songs in the order played (`event_songs`).
