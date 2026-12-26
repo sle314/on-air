@@ -6,7 +6,7 @@ test("a song links to its artists and the episodes that played it", async ({ pag
   await page.getByRole("link", { name: "Texas Sun" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Texas Sun" })).toBeVisible();
   await expect(page.getByText("2 plays · 1 episode")).toBeVisible();
-  const played = section(page, "Where it was played");
+  const played = section(page, "Aired on the radio");
   await expect(
     played.getByRole("link", { name: "Listen to Dec 5, 2025 on Mixcloud" }),
   ).toHaveAttribute("target", "_blank");

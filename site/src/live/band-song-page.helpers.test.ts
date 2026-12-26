@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bandSongPageView } from "@/live/band-song-page.helpers";
+import { bandSongPageView, bandSwitch, chosenPerformance } from "@/live/band-song-page.helpers";
 import { liveScope } from "@/live/live-songs-page.helpers";
 import type { BandSong } from "@/live/queries";
 import { EVERY_DATE } from "@/live/tours.helpers";
@@ -45,16 +45,7 @@ describe("bandSongPageView", () => {
     );
     // A role it never had is left out.
     expect(view.roles).toBe('bandSong.opened {"count":1} · bandSong.encores {"count":2}');
-    expect(view.base).toBe("/artists/the-band/songs/own-song");
-    // Every song a band played has its own page, and can be starred.
-    expect([view.songHref, view.favorite]).toEqual([
-      "/songs/own-song",
-      {
-        kind: "song",
-        ref: "own-song",
-        name: 'favorites.songName {"title":"Own Song","artist":"The Band"}',
-      },
-    ]);
+    expect(view.base).toBe("/songs/own-song");
     expect(view.scope).toEqual(liveScope(4, EVERY_DATE));
     const concert = (id: number, date: string) =>
       concertSummary({ id, date, cityId: id, songs: 1 });
@@ -84,5 +75,36 @@ describe("bandSongPageView", () => {
     const view = bandSongPageView({ band, song: once, pages: NO_PAGES, t, tc });
     expect(view.facts).toContain('live.playedOn {"date":"Apr 12, 2025"}');
     expect(view.roles).toBeUndefined();
+  });
+});
+
+describe("a song's bands", () => {
+  const played = (artistSlug: string) => ({
+    bandName: artistSlug,
+    artistSlug,
+    songSlug: "song",
+    title: "Song",
+    plays: 1,
+    concerts: 1,
+    lastDate: "2025-01-01",
+  });
+  const performances = [played("most"), played("other")];
+
+  it("opens at the band the address names, else the one that played it most", () => {
+    expect(chosenPerformance({ band: "other" }, performances)?.artistSlug).toBe("other");
+    expect(chosenPerformance({ band: "nobody" }, performances)?.artistSlug).toBe("most");
+    expect(chosenPerformance({}, [])).toBeUndefined();
+  });
+
+  it("switches between the bands only when more than one played it", () => {
+    const [most, other] = performances;
+    if (!most || !other) throw new Error("no performances");
+    expect(bandSwitch([most], most, t)).toBeNull();
+    expect(
+      bandSwitch(performances, other, t)?.choices.map((one) => [one.href, one.current]),
+    ).toEqual([
+      ["/songs/song?band=most", false],
+      ["/songs/song?band=other", true],
+    ]);
   });
 });

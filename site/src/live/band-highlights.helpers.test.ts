@@ -75,7 +75,7 @@ describe("bandHighlightsView", () => {
     expect(openers?.entries).toEqual([
       {
         key: "Own",
-        href: "/artists/the-band/songs/Own-slug",
+        href: "/songs/Own-slug?band=the-band",
         name: "Own",
         detail: undefined,
         value: 'bandHighlights.share {"count":1,"share":1,"under":"no"}',

@@ -100,7 +100,7 @@ describe("concertSets", () => {
     expect(set?.rows).toEqual([
       {
         key: "song-0",
-        href: "/artists/the-band/songs/somebody",
+        href: "/songs/somebody?band=the-band",
         title: "Song 0",
         artists: [{ href: "/artists/queen", name: "Queen" }],
         detail: undefined,
@@ -114,7 +114,7 @@ describe("concertSets", () => {
       },
       {
         key: "song-1",
-        href: "/artists/the-band/songs/song-1",
+        href: "/songs/song-1?band=the-band",
         title: "Song 1",
         artists: undefined,
         detail: "Nobody",
@@ -128,7 +128,7 @@ describe("concertSets", () => {
       // The band's own song names no artist: the page is the band's.
       {
         key: "song-2",
-        href: "/artists/the-band/songs/song-2",
+        href: "/songs/song-2?band=the-band",
         title: "Song 2",
         artists: undefined,
         detail: undefined,
@@ -157,7 +157,7 @@ describe("concertSets", () => {
     expect(set?.rows.map((row) => [row.href, row.favorite])).toEqual([
       [undefined, undefined],
       [undefined, undefined],
-      ["/artists/the-band/songs/song-2", expect.objectContaining({ ref: "song-2" })],
+      ["/songs/song-2?band=the-band", expect.objectContaining({ ref: "song-2" })],
     ]);
     expect(set?.rows.map((row) => [row.title, row.badge?.text, row.detail])).toEqual([
       ["Intro", "concert.tape", undefined],

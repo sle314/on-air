@@ -1,9 +1,17 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+export function SongLiveSection({ children }: { children: ReactNode }) {
+  return <section className="space-y-4">{children}</section>;
+}
+
+export function SongLiveFacts({ children }: { children: ReactNode }) {
+  return <div className="space-y-1">{children}</div>;
+}
+
 export function SongBandLink({ href, children }: { href: string; children: string }) {
   return (
-    <Link href={href} className="text-sm text-muted-foreground hover:underline">
+    <Link href={href} className="font-medium hover:underline">
       {children}
     </Link>
   );
@@ -20,14 +28,6 @@ export function SongLine({ children }: { children: ReactNode }) {
 export function WriterLink({ href, children }: { href: string; children: string }) {
   return (
     <Link href={href} className="font-medium text-foreground hover:underline">
-      {children}
-    </Link>
-  );
-}
-
-export function SongPageLink({ href, children }: { href: string; children: string }) {
-  return (
-    <Link href={href} className="text-sm underline-offset-4 hover:underline">
       {children}
     </Link>
   );

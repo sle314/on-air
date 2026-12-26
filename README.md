@@ -410,13 +410,15 @@ Besides a page for each show, episode, song and artist, the site has:
   setlist link share one pending address, so a second choice made while the first loads keeps
   both.
   Each concert has a page at `/artists/<slug>/live/<id>-<date>-<city>`, its
-  songs by set and encore, tape songs and covers marked. Every song it played has a page under
-  it, `/artists/<slug>/songs/<song>`, opened from a setlist or the Songs tab: how often and
-  over which years it was played, at what share of the concerts with a known setlist, how many
-  concerts it opened or closed and how often it was an encore, whose song a cover is, a link to
-  the song's own page, and the concerts it was played at, which keep to dates and countries
-  too. Concert data is kept for personal use only, so every page that lists concerts asks
-  search engines not to index it, and none is in the sitemap.
+  songs by set and encore, tape songs and covers marked. Every song it played opens the
+  song's own page at that band, `/songs/<song>?band=<slug>` (the old
+  `/artists/<slug>/songs/<song>` redirects there): how often and over which years the band
+  played it, at what share of its concerts with a known setlist, how many concerts it opened or
+  closed and how often it was an encore, whose song a cover is, and the concerts it was played
+  at, which keep to dates and countries too; a switch picks another band that played it.
+  Concert data is kept for personal use only, so the band, concert and Live pages ask search
+  engines not to index them and none is in the sitemap; the home page and song pages, which
+  also show concerts, are indexed.
 
 - Signing in, with Google, once its keys are set (see `.env.example`; without them the site
   shows no sign-in at all). A signed-in visitor marks the concerts they went to ("I was there"
@@ -460,10 +462,10 @@ Besides a page for each show, episode, song and artist, the site has:
   filter. While concerts are loaded it offers to search them instead (`in=live`): songs as
   each band played them, and bands by name.
 
-A song page and an artist page also list who played it live: the bands that played the song,
-and the artist's songs other bands played, each opening the song under the band. A song bands
-played but the radio never aired has a song page too, with its credit and those bands; known
-only from concerts, it is kept from search engines and the sitemap.
+A song page shows how the bands played it live, then its radio airings and other versions;
+an artist page lists the artist's songs other bands played, each opening the song at that
+band. A song bands played but the radio never aired has a song page too, left out of the
+sitemap.
 
 `src/` is arranged by feature, each folder holding its own components, queries and helpers:
 

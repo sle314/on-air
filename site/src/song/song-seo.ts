@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import type { CreditedArtist } from "@/db/sql";
 import { airDate } from "@/i18n/format";
-import { HIDDEN } from "@/live/live-seo";
 import { absolute, pageMetadata } from "@/seo/metadata";
 import type { PreviewFacts } from "@/seo/preview.helpers";
 import { airingsOf } from "@/shared/count";
@@ -33,8 +32,7 @@ export async function songMetadata(song: Song, episodes: SongEpisode[]): Promise
     image: song.coverUrl,
     drawn: true,
   });
-  // Known only from concerts, whose data is for personal use: kept from search engines.
-  return episodes.length > 0 ? metadata : { ...metadata, ...HIDDEN };
+  return metadata;
 }
 
 export async function songPreview(song: Song, episodes: SongEpisode[]): Promise<PreviewFacts> {

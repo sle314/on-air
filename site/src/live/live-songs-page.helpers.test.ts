@@ -39,7 +39,7 @@ describe("liveSongRow", () => {
   it("links the band's own song and its concerts, with a star", () => {
     expect(liveSongRow(song({}), band, pages, t, scope)).toEqual({
       key: "song-9",
-      href: "/artists/the-band/songs/own-song",
+      href: "/songs/own-song?band=the-band",
       title: "Own Song",
       artists: undefined,
       detail: 'live.lastPlayed {"date":"Apr 12, 2025"}',
@@ -59,7 +59,7 @@ describe("liveSongRow", () => {
     const cover = song({ slug: "borrowed", title: "Borrowed", artist: "Someone" });
     const linked = liveSongRow({ ...cover, artists: [writer] }, band, pages, t, scope);
     expect(linked).toMatchObject({
-      href: "/artists/the-band/songs/borrowed",
+      href: "/songs/borrowed?band=the-band",
       artists: [{ href: "/artists/someone", name: "Someone" }],
       badge: { text: "concert.cover" },
     });

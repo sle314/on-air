@@ -1,5 +1,4 @@
 import type { FormerText } from "@/countries/names";
-import { songFavorite } from "@/favorites/favorites.helpers";
 import { airDate } from "@/i18n/format";
 import type { Translate } from "@/i18n/index";
 import { joined } from "@/list/rows";
@@ -7,10 +6,17 @@ import { keptConcerts, WENT_PARAM } from "@/live/concert-filters.helpers";
 import { type Pages, pageSets } from "@/live/concert-page.helpers";
 import { concertRow, type LiveMessage } from "@/live/concerts.helpers";
 import { isOwnSong, linkedArtists, liveScope } from "@/live/live-songs-page.helpers";
-import type { BandSong, ConcertSummary, LiveSeries } from "@/live/queries";
+import type { BandSong, ConcertSummary, LivePerformance, LiveSeries } from "@/live/queries";
 import { EVERY_DATE } from "@/live/tours.helpers";
 import type { DateRange } from "@/shared/date-range";
-import { artistPath, bandSongPath, songPath } from "@/shared/urls";
+import type { SwitchChoice } from "@/shared/switch-links";
+import {
+  artistPath,
+  firstParam,
+  type SearchParams,
+  SONG_BAND_PARAM,
+  songPath,
+} from "@/shared/urls";
 import { percentOf } from "@/stats/percent";
 
 export type BandSongText = Translate<
@@ -22,11 +28,40 @@ export type BandSongText = Translate<
   | "bandSong.closed"
   | "bandSong.encores"
   | "bandSong.noConcerts"
-  | "favorites.songName"
+  | "bandSong.playedBy"
 >;
 
-/** The page of a song as one band played it live: whose song it is, how often and where in
- * a concert, and the concerts it was played at. */
+/** The band a song's page opens at: the one the address names, else the one that played it
+ * most. */
+export function chosenPerformance(
+  raw: SearchParams,
+  performances: LivePerformance[],
+): LivePerformance | undefined {
+  const slug = firstParam(raw, SONG_BAND_PARAM);
+  return performances.find((one) => one.artistSlug === slug) ?? performances[0];
+}
+
+/** A switch between the bands that played the song, when more than one did. */
+export function bandSwitch(
+  performances: LivePerformance[],
+  chosen: LivePerformance,
+  t: BandSongText,
+): { label: string; choices: SwitchChoice[] } | null {
+  if (performances.length < 2) return null;
+  return {
+    label: t("bandSong.playedBy"),
+    choices: performances.map((one) => ({
+      key: one.artistSlug,
+      icon: "live",
+      text: one.bandName,
+      href: `${songPath(one.songSlug)}?${new URLSearchParams({ [SONG_BAND_PARAM]: one.artistSlug })}`,
+      current: one === chosen,
+    })),
+  };
+}
+
+/** How one band played a song, on the song's page: whose song it is, how often and where in a
+ * concert, and the concerts it was played at. */
 export function bandSongPageView({
   band,
   song,
@@ -62,15 +97,11 @@ export function bandSongPageView({
       song.closed > 0 ? t("bandSong.closed", { count: song.closed }) : undefined,
       song.encores > 0 ? t("bandSong.encores", { count: song.encores }) : undefined,
     ),
-    image: song.coverUrl,
-    photo: song.photo,
-    songHref: songPath(song.slug),
-    favorite: songFavorite(song, t),
     // Every date, so the cached list is one per song; the table keeps to the range asked for.
     scope: liveScope(band.id, EVERY_DATE),
-    carry: [WENT_PARAM],
+    carry: [WENT_PARAM, SONG_BAND_PARAM],
     narrow: (rows: ConcertSummary[], range: DateRange) => keptConcerts(rows, range),
-    base: bandSongPath(band.artistSlug, song.slug),
+    base: songPath(song.slug),
     toRow: (concert: ConcertSummary) => concertRow(concert, band.artistSlug, t, tc),
     sortLabels: { newest: t("table.sorts.newest"), oldest: t("table.sorts.oldest") },
     emptyText: t("bandSong.noConcerts"),

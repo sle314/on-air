@@ -102,7 +102,7 @@ describe("searchView", () => {
     const [live, radio] = both.groups;
     // A song found in concerts opens under the band that played it.
     expect(live?.lists[1]?.rows[0]).toMatchObject({
-      href: "/artists/the-band/songs/balkan",
+      href: "/songs/balkan?band=the-band",
       title: "Balkan",
     });
     expect(radio?.lists[0]?.shown).toBe('search.shown {"count":1,"total":5}');

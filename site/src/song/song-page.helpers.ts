@@ -4,8 +4,6 @@ import { songFavorite } from "@/favorites/favorites.helpers";
 import type { Translate } from "@/i18n/index";
 import { locale } from "@/i18n/index";
 import { airingRow, type RowMessage, songRow } from "@/list/rows";
-import { type PlayedLiveText, playedLiveRows } from "@/live/played-live.helpers";
-import type { LivePerformance } from "@/live/queries";
 import { airingsOf, tally } from "@/shared/count";
 import { releaseYear } from "@/shared/dates";
 import { artistPath } from "@/shared/urls";
@@ -53,7 +51,6 @@ export function songPageView({
   artists,
   episodes,
   versions,
-  live = [],
   artistPages,
   t,
   tc,
@@ -64,9 +61,7 @@ export function songPageView({
   artistPages: readonly string[];
   episodes: SongEpisode[];
   versions: SongVersion[];
-  /** The bands that played it live, when concerts are loaded. */
-  live?: LivePerformance[];
-  t: SongPageText & PlayedLiveText;
+  t: SongPageText;
   tc: FormerText;
 }) {
   const plays = airingsOf(episodes);
@@ -79,7 +74,6 @@ export function songPageView({
   ];
   return {
     favorite: songFavorite(song, t),
-    playedLive: live.length > 0 ? playedLiveRows(live, "band", t) : null,
     artists:
       artists.length === 0
         ? null

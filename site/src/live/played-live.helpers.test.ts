@@ -17,7 +17,7 @@ describe("playedLiveRows", () => {
     const [byBand] = playedLiveRows([performance], "band", t);
     expect(byBand).toEqual({
       key: "the-band|a-song",
-      href: "/artists/the-band/songs/a-song",
+      href: "/songs/a-song?band=the-band",
       title: "The Band",
       detail: 'units.concerts {"count":2} · live.lastPlayed {"date":"Apr 12, 2025"}',
       count: 'units.plays {"count":3}',
