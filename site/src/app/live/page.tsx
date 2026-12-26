@@ -5,14 +5,15 @@ import { ConcertTable } from "@/live/concert-table";
 import { LiveBands, LiveBandsAhead } from "@/live/live-bands";
 import { liveIndexPageView } from "@/live/live-index-page.helpers";
 import { everyConcert, liveSeriesList } from "@/live/queries";
+import { pageMetadata } from "@/seo/metadata";
 import { DetailPage } from "@/shared/detail-page";
 import { ListNote, ListPageHeader } from "@/shared/list-page";
 import { SectionHeading } from "@/shared/section-heading";
-import type { SearchParams } from "@/shared/urls";
+import { LIVE_PATH, type SearchParams } from "@/shared/urls";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("liveIndex");
-  return { title: t("title") };
+  return pageMetadata({ title: t("title"), description: t("intro"), path: LIVE_PATH });
 }
 
 interface Props {
