@@ -20,6 +20,7 @@ import {
   toursSeen,
   waitIn,
 } from "@/marks/my-stats.helpers";
+import { tally } from "@/shared/count";
 import { artistPath, LIVE_PATH } from "@/shared/urls";
 import type { Figure } from "@/stats/highlight-layout.helpers";
 import { percentOf } from "@/stats/percent";
@@ -74,7 +75,7 @@ export interface MarkedBand {
 export function markedBands(series: LiveSeries[], concerts: BandConcert[]): MarkedBand[] {
   const counts = new Map<number, number>();
   for (const concert of concerts) {
-    counts.set(concert.seriesId, (counts.get(concert.seriesId) ?? 0) + 1);
+    tally(counts, concert.seriesId);
   }
   return series
     .flatMap((band) => {

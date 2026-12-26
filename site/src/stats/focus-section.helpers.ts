@@ -3,6 +3,7 @@ import { airDate } from "@/i18n/format";
 import type { Translate } from "@/i18n/index";
 import { locale } from "@/i18n/index";
 import { nameKey } from "@/search/fold";
+import { airingsOf } from "@/shared/count";
 import { artistPath } from "@/shared/urls";
 import { episodeEndSongs, type SongCountEntry, streaks } from "@/stats/airing-highlights";
 import { type Focus, type Picked, songLabel } from "@/stats/focus";
@@ -11,7 +12,7 @@ import { endPanel, songPanel, turnPanel } from "@/stats/highlight-cards.helpers"
 import type { Bar } from "@/stats/highlight-charts.helpers";
 import type { Figure } from "@/stats/highlight-layout.helpers";
 import type { HighlightText, Opened } from "@/stats/highlight-lists.helpers";
-import { airingsOf, decades, evergreens, yearSpan } from "@/stats/highlights";
+import { decades, evergreens, yearSpan } from "@/stats/highlights";
 import { percentOf } from "@/stats/percent";
 import type {
   ArtistStat,

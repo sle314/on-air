@@ -5,12 +5,13 @@ import { airDate } from "@/i18n/format";
 import { HIDDEN } from "@/live/live-seo";
 import { absolute, pageMetadata } from "@/seo/metadata";
 import type { PreviewFacts } from "@/seo/preview.helpers";
+import { airingsOf } from "@/shared/count";
 import { artistPath, imageUrl, songPath } from "@/shared/urls";
 import type { Song, SongEpisode } from "./queries";
 
 export async function songMetadata(song: Song, episodes: SongEpisode[]): Promise<Metadata> {
   const t = await getTranslations("seo");
-  const plays = episodes.reduce((sum, episode) => sum + episode.plays, 0);
+  const plays = airingsOf(episodes);
   const year = song.firstReleased?.slice(0, 4);
   const description = [
     episodes[0]
@@ -37,7 +38,7 @@ export async function songMetadata(song: Song, episodes: SongEpisode[]): Promise
 
 export async function songPreview(song: Song, episodes: SongEpisode[]): Promise<PreviewFacts> {
   const t = await getTranslations();
-  const plays = episodes.reduce((sum, episode) => sum + episode.plays, 0);
+  const plays = airingsOf(episodes);
   const year = song.firstReleased?.slice(0, 4);
   return {
     kicker: t("preview.song"),

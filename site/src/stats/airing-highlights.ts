@@ -1,4 +1,6 @@
 import { locale } from "@/i18n/index";
+import { tally } from "@/shared/count";
+import { yearOf } from "@/shared/dates";
 import { LISTED, releaseYear, weightedMedian } from "@/stats/highlights";
 import type { EpisodeLink, ScopeEpisode, SongEnds, SongStat } from "@/stats/queries";
 
@@ -109,7 +111,7 @@ export function newcomers(
   for (const song of songs) {
     if ((firstEver.get(song.recording) ?? song.firstAired) !== song.firstAired) continue;
     const month = song.firstAired.slice(0, 7);
-    counts.set(month, (counts.get(month) ?? 0) + 1);
+    tally(counts, month);
   }
   const months = [...counts.keys()].toSorted();
   const first = months[0];
@@ -123,7 +125,7 @@ export function newcomers(
 }
 
 function nextMonth(month: string): string {
-  const year = Number(month.slice(0, 4));
+  const year = yearOf(month);
   const next = Number(month.slice(5, 7)) + 1;
   return next > 12 ? `${year + 1}-01` : `${year}-${String(next).padStart(2, "0")}`;
 }
@@ -135,9 +137,7 @@ export function agesByYear(
   inRange: ScopeEpisode[],
   songs: SongStat[],
 ): YearAge[] {
-  const airedIn = new Map(
-    inRange.map((episode) => [episode.id, Number(episode.airDate.slice(0, 4))]),
-  );
+  const airedIn = new Map(inRange.map((episode) => [episode.id, yearOf(episode.airDate)]));
   const released = new Map(
     songs.flatMap((song) => {
       const year = releaseYear(song);

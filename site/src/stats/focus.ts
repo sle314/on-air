@@ -1,5 +1,6 @@
 import { nameKey } from "@/search/fold";
-import { airingsOf, byPlays } from "@/stats/highlights";
+import { airingsOf } from "@/shared/count";
+import { byPlays } from "@/stats/highlights";
 import type { ArtistStat, SongStat } from "@/stats/queries";
 
 /** Where an artist or song stands among all of them: 1 for the most played. */

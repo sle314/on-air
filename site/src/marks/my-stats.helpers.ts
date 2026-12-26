@@ -1,6 +1,8 @@
 import { locale } from "@/i18n/index";
 import { BAND_LISTED } from "@/live/band-highlights";
 import type { SeenBand } from "@/marks/my-concerts";
+import { tally } from "@/shared/count";
+import { daysBetween, yearOf } from "@/shared/dates";
 import type { SongStat } from "@/stats/queries";
 
 /** A song heard at the visitor's concerts, and at how many of them. */
@@ -135,7 +137,7 @@ export function heardTogether(plays: SeenBand["plays"], marked: Set<number>, son
     recordings.forEach((first, index) => {
       for (const second of recordings.slice(index + 1)) {
         const key = `${first}\n${second}`;
-        counts.set(key, (counts.get(key) ?? 0) + 1);
+        tally(counts, key);
       }
     });
   }
@@ -168,7 +170,7 @@ export function longestWait(dates: string[]): { from: string; to: string } | nul
   for (let index = 1; index < sorted.length; index++) {
     const from = sorted[index - 1] ?? "";
     const to = sorted[index] ?? "";
-    const days = (Date.parse(to) - Date.parse(from)) / 86_400_000;
+    const days = daysBetween(from, to);
     if (longest === null || days > longest.days) longest = { from, to, days };
   }
   return longest && longest.days > 0 ? { from: longest.from, to: longest.to } : null;
@@ -184,7 +186,7 @@ export function waitIn(wait: { from: string; to: string }): {
   const [toYear = 0, toMonth = 0, toDay = 0] = wait.to.split("-").map(Number);
   const months = (toYear - fromYear) * 12 + toMonth - fromMonth - (toDay < fromDay ? 1 : 0);
   if (months < 2) {
-    return { unit: "days", count: (Date.parse(wait.to) - Date.parse(wait.from)) / 86_400_000 };
+    return { unit: "days", count: daysBetween(wait.from, wait.to) };
   }
   return months < 24
     ? { unit: "months", count: months }
@@ -225,9 +227,9 @@ export interface YearSeen {
 export function concertsByYear(concerts: { date: string; bandName: string }[]): YearSeen[] {
   const years = new Map<number, Map<string, number>>();
   for (const concert of concerts) {
-    const year = Number(concert.date.slice(0, 4));
+    const year = yearOf(concert.date);
     const bands = years.get(year) ?? new Map<string, number>();
-    bands.set(concert.bandName, (bands.get(concert.bandName) ?? 0) + 1);
+    tally(bands, concert.bandName);
     years.set(year, bands);
   }
   return [...years]

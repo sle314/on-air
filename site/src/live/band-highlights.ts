@@ -1,5 +1,7 @@
 import { locale } from "@/i18n/index";
 import type { BandAlbum, ConcertSummary, SetlistPlay } from "@/live/queries";
+import { tally } from "@/shared/count";
+import { yearOf } from "@/shared/dates";
 import type { SongStat } from "@/stats/queries";
 
 /** The most entries a band highlight lists. */
@@ -75,7 +77,7 @@ function ranked(counts: Map<string, number>, songs: Map<string, SongStat>): Song
 
 function counted(recordings: string[], songs: Map<string, SongStat>): SongCount[] {
   const counts = new Map<string, number>();
-  for (const recording of recordings) counts.set(recording, (counts.get(recording) ?? 0) + 1);
+  for (const recording of recordings) tally(counts, recording);
   return ranked(counts, songs);
 }
 
@@ -96,8 +98,8 @@ export function typicalSet(setlists: Setlist[], songs: SongStat[]): SongCount[] 
     setlist.forEach((play, index) => {
       if (seen.has(play.recording)) return;
       seen.add(play.recording);
-      counts.set(play.recording, (counts.get(play.recording) ?? 0) + 1);
-      places.set(play.recording, (places.get(play.recording) ?? 0) + index / last);
+      tally(counts, play.recording);
+      tally(places, play.recording, index / last);
     });
   }
   const usualPlace = ({ song, count }: SongCount) => (places.get(song.recording) ?? 0) / count;
@@ -205,10 +207,7 @@ export function concertsPerYear(concerts: ConcertSummary[]): YearCount[] {
 
 function perYear(dates: string[]): YearCount[] {
   const counts = new Map<number, number>();
-  for (const date of dates) {
-    const year = Number(date.slice(0, 4));
-    counts.set(year, (counts.get(year) ?? 0) + 1);
-  }
+  for (const date of dates) tally(counts, yearOf(date));
   if (counts.size === 0) return [];
   const years = [...counts.keys()];
   const found: YearCount[] = [];

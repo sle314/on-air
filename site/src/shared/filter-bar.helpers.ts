@@ -1,3 +1,5 @@
+import { yearOf } from "@/shared/dates";
+
 /** How long typing in a search field pauses before its results load. */
 export const SEARCH_PAUSE_MS = 350;
 
@@ -19,7 +21,7 @@ export const typed = (field: Field) => field.type === "date" || field.type === "
  * its full year, not one still being typed. */
 export function whole(field: Field): boolean {
   if (field.value === "") return true;
-  if (field.type === "date") return Number.parseInt(field.value.slice(0, 4), 10) >= FIRST_YEAR;
+  if (field.type === "date") return yearOf(field.value) >= FIRST_YEAR;
   if (field.type === "number") return field.value.length === 4;
   return true;
 }

@@ -1,6 +1,7 @@
 import { type FormerText, localCountryName } from "@/countries/names";
 import { airDate } from "@/i18n/format";
 import { locale, type Translate } from "@/i18n/index";
+import { tally } from "@/shared/count";
 import { episodePath, songPath } from "@/shared/urls";
 import { listShows } from "@/show/queries";
 import { type AiredEpisode, type AiredIn, airedIn, sharedEpisodes } from "@/stats/aired-in";
@@ -208,7 +209,7 @@ function agedSongs(
   const plays = new Map<string, number>();
   for (const link of links) {
     if (inYear.has(link.episode)) {
-      plays.set(link.recording, (plays.get(link.recording) ?? 0) + link.plays);
+      tally(plays, link.recording, link.plays);
     }
   }
   return songs

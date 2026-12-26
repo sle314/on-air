@@ -6,6 +6,7 @@ import { locale } from "@/i18n/index";
 import { airingRow, type RowMessage, songRow } from "@/list/rows";
 import { type PlayedLiveText, playedLiveRows } from "@/live/played-live.helpers";
 import type { LivePerformance } from "@/live/queries";
+import { airingsOf, tally } from "@/shared/count";
 import { artistPath } from "@/shared/urls";
 import type { Song, SongEpisode, SongVersion } from "@/song/queries";
 import { songLabel } from "@/stats/focus";
@@ -26,8 +27,7 @@ type SongPageText = Translate<
 function mostPlayedShow(episodes: SongEpisode[]): string | null {
   const plays = new Map<string, number>();
   for (const episode of episodes) {
-    if (episode.showSlug)
-      plays.set(episode.showSlug, (plays.get(episode.showSlug) ?? 0) + episode.plays);
+    if (episode.showSlug) tally(plays, episode.showSlug, episode.plays);
   }
   return (
     [...plays].toSorted((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], locale))[0]?.[0] ?? null
@@ -68,9 +68,9 @@ export function songPageView({
   t: SongPageText & PlayedLiveText;
   tc: FormerText;
 }) {
-  const plays = episodes.reduce((sum, episode) => sum + episode.plays, 0);
+  const plays = airingsOf(episodes);
   const withPage = new Set(artistPages);
-  const allVersions = versions.reduce((sum, version) => sum + version.plays, plays);
+  const allVersions = plays + airingsOf(versions);
   const show = mostPlayedShow(episodes);
   const origin = [
     ...song.countries.map((code) => localCountryName(code, tc)),

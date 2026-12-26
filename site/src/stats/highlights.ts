@@ -1,4 +1,6 @@
 import { locale } from "@/i18n/index";
+import { airingsOf, tally } from "@/shared/count";
+import { daysBetween, yearOf } from "@/shared/dates";
 import type { ArtistStat, SongPair, SongStat } from "@/stats/queries";
 
 /** The most entries a highlight lists, all in a box that scrolls. */
@@ -95,7 +97,7 @@ export function heardOnce(artists: ArtistStat[], songs: SongStat[]): ArtistCount
   const once = new Map<number, number>();
   for (const song of songs) {
     if (song.plays !== 1) continue;
-    for (const { id } of song.artists) once.set(id, (once.get(id) ?? 0) + 1);
+    for (const { id } of song.artists) tally(once, id);
   }
   return artists
     .flatMap((artist) => {
@@ -131,7 +133,7 @@ export function decades(songs: SongStat[]): Decade[] {
     const year = releaseYear(song);
     if (year === null) continue;
     const start = Math.floor(year / 10) * 10;
-    plays.set(start, (plays.get(start) ?? 0) + song.plays);
+    tally(plays, start, song.plays);
   }
   if (plays.size === 0) return [];
   const starts = [...plays.keys()];
@@ -196,7 +198,7 @@ export function shares(
   const plays = new Map<string, number>();
   for (const song of songs) {
     for (const value of new Set(valuesOf(song))) {
-      if (value) plays.set(value, (plays.get(value) ?? 0) + song.plays);
+      if (value) tally(plays, value, song.plays);
     }
   }
   return [...plays]
@@ -226,7 +228,8 @@ export function pairs<T extends SongPairing>(
 type SongPairing = Pick<SongPair, "first" | "second">;
 
 export function releaseYear(song: Pick<SongStat, "firstReleased">): number | null {
-  const year = Number.parseInt(song.firstReleased?.slice(0, 4) ?? "", 10);
+  if (!song.firstReleased) return null;
+  const year = yearOf(song.firstReleased);
   return Number.isNaN(year) ? null : year;
 }
 
@@ -239,8 +242,3 @@ export function yearSpan(songs: SongStat[]): { first: number; last: number } | n
 /** Most played first, then by title. */
 export const byPlays = (a: SongStat, b: SongStat) =>
   b.plays - a.plays || a.title.localeCompare(b.title, locale);
-
-export const airingsOf = (songs: { plays: number }[]) =>
-  songs.reduce((sum, song) => sum + song.plays, 0);
-
-const daysBetween = (from: string, to: string) => (Date.parse(to) - Date.parse(from)) / 86_400_000;
