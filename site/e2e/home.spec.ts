@@ -30,8 +30,8 @@ test("the home page leads with the newest concerts and bands, then the radio, an
   await main.getByRole("link", { name: /^Radio shows/ }).click();
   await expect(page).toHaveURL(/\/shows$/);
   await page.goBack();
-  await main.getByRole("link", { name: /^Radio show stats/ }).click();
-  await expect(page).toHaveURL(/\/stats$/);
+  await main.getByRole("link", { name: /^Stats/ }).click();
+  await expect(page).toHaveURL(/\/stats\/live$/);
   await page.goBack();
   const box = main.getByRole("searchbox", { name: "Find an artist or song" });
   await box.fill("balasevic");

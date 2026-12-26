@@ -32,8 +32,8 @@
     "radioText": "Every radio show and its episodes",
     "liveTitle": "Concerts",
     "liveText": "Every band, their concerts and the songs they played",
-    "statsTitle": "Radio show stats",
-    "statsText": "Highlights and the most played songs for any show",
+    "statsTitle": "Stats",
+    "statsText": "Highlights of any band’s concerts or any radio show",
     "totalsLabel": "By the numbers",
     "totals": {
       "concerts": "{count, plural, one {concert} other {concerts}}",

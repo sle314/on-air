@@ -8,7 +8,7 @@ import type { LiveText } from "@/live/concerts.helpers";
 import { type BandTileText, bandTile } from "@/live/live-bands.helpers";
 import { bandConcertRow } from "@/live/live-index-page.helpers";
 import type { BandConcert, LiveSeries } from "@/live/queries";
-import { LIVE_PATH, SHOWS_PATH } from "@/shared/urls";
+import { LIVE_PATH, LIVE_STATS_PATH, SHOWS_PATH } from "@/shared/urls";
 import { SONG_TABLE } from "@/show/table-specs";
 import type { SongStat } from "@/stats/queries";
 import { STATS_PATHS } from "@/stats/stats-query";
@@ -63,13 +63,13 @@ export function homePageView({
         title: t("home.liveTitle"),
         text: t("home.liveText"),
       },
-      { key: "radio", href: SHOWS_PATH, title: t("home.radioTitle"), text: t("home.radioText") },
       {
         key: "stats",
-        href: STATS_PATHS.highlights,
+        href: LIVE_STATS_PATH,
         title: t("home.statsTitle"),
         text: t("home.statsText"),
       },
+      { key: "radio", href: SHOWS_PATH, title: t("home.radioTitle"), text: t("home.radioText") },
     ] as const,
     totals: [
       {

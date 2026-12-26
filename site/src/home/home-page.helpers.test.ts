@@ -19,8 +19,8 @@ const view = (changes: Partial<Parameters<typeof homePageView>[0]> = {}) =>
   });
 
 describe("homePageView", () => {
-  it("leads with Live, then the radio and its stats, and says how much the site holds", () => {
-    expect(view().entries.map((entry) => entry.key)).toEqual(["live", "radio", "stats"]);
+  it("leads with concerts and the stats, then the radio, and says how much the site holds", () => {
+    expect(view().entries.map((entry) => entry.key)).toEqual(["live", "stats", "radio"]);
     expect(view().totals.slice(0, 3)).toMatchObject([
       { value: "1,200", label: "concerts" },
       { value: "2", label: "bands" },
