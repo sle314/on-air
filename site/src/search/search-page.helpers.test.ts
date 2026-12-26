@@ -112,7 +112,7 @@ describe("searchView", () => {
 
   it("offers the sources only when bands are loaded, keeping the query", () => {
     const view = found({ in: "radio" }, { radio: noRadio });
-    expect(view.sources?.current).toBe("radio");
+    expect(view.sources?.choices.find((choice) => choice.current)?.key).toBe("radio");
     expect(view.sources?.choices.map((choice) => choice.href)).toEqual([
       "/search?q=azra",
       "/search?q=azra&in=live",

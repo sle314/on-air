@@ -635,6 +635,20 @@
     "writtenBy": "A cover of a song by",
     "concerts": "Played at"
   },
+  "statsSwitch": {
+    "label": "Stats for",
+    "live": "Concerts",
+    "radio": "Radio shows"
+  },
+  "liveStats": {
+    "title": "Live stats",
+    "intro": "How a band’s concerts open and close, what it plays most and where, over any tour.",
+    "band": "Band",
+    "findBand": "Find a band",
+    "noBand": "No band by that name",
+    "pickBand": "Pick a band to see its highlights.",
+    "everyBand": "Show every band"
+  },
   "albums": {
     "label": "Album",
     "all": "Every album",

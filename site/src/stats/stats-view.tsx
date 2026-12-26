@@ -5,6 +5,7 @@ import { FilterBar } from "@/shared/filter-bar";
 import { FilterPanel } from "@/shared/filter-panel";
 import { ListColumns, ListNote, ListPageHeader } from "@/shared/list-page";
 import { SectionHeading } from "@/shared/section-heading";
+import { SwitchLinks } from "@/shared/switch-links";
 import { TabLinks } from "@/shared/tab-links";
 import type { SearchParams } from "@/shared/urls";
 import { listShows } from "@/show/queries";
@@ -26,6 +27,7 @@ import {
   YearInput,
 } from "@/stats/stats-filters";
 import { STATS_PATHS, type StatsTab } from "@/stats/stats-query";
+import { statsSwitch } from "@/stats/stats-switch.helpers";
 import { CLEARS_ON_CHANGE, statsRequest, statsView } from "@/stats/stats-view.helpers";
 import {
   CountedLine,
@@ -57,8 +59,14 @@ export function StatsPage({ searchParams, tab }: Props) {
 }
 
 async function StatsHeading() {
-  const t = await getTranslations("stats");
-  return <ListPageHeader title={t("title")} intro={t("intro")} />;
+  const t = await getTranslations();
+  const switched = statsSwitch("radio", t);
+  return (
+    <>
+      <ListPageHeader title={t("stats.title")} intro={t("stats.intro")} />
+      <SwitchLinks label={switched.label} choices={switched.choices} />
+    </>
+  );
 }
 
 async function StatsView({ searchParams, tab }: Props) {

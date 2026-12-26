@@ -47,8 +47,13 @@ function sourceChoices(query: string, source: SearchSource, offered: boolean, t:
   };
   return {
     label: t("search.source"),
-    current: source,
-    choices: SOURCES.map((value) => ({ value, text: t(`search.${value}`), href: href(value) })),
+    choices: SOURCES.map((value) => ({
+      key: value,
+      icon: value,
+      text: t(`search.${value}`),
+      href: href(value),
+      current: value === source,
+    })),
   };
 }
 

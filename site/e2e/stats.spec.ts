@@ -898,3 +898,27 @@ test("a picked artist another filter leaves out isn't called missing", async ({ 
     await expect(section(page, "Most played songs").getByRole("link")).toHaveCount(0);
   }
 });
+
+test("live stats open a band's highlights by its name, kept to the tour picked", async ({
+  page,
+}) => {
+  await page.goto("/stats");
+  await page
+    .getByRole("navigation", { name: "Stats for" })
+    .getByRole("link", { name: "Concerts" })
+    .click();
+  await expect(page).toHaveURL(/\/stats\/live$/);
+  await expect(page.getByText("Pick a band to see its highlights.")).toBeVisible();
+  await page.getByRole("combobox", { name: "Band", exact: true }).fill("sample");
+  await page.getByRole("option", { name: "The Sample Band" }).click();
+  await expect(page).toHaveURL(/\/stats\/live\?band=the-sample-band$/);
+  await expect(section(page, "Openers").getByText("2 · 100%")).toBeVisible();
+  await page.getByLabel("Tour").selectOption({ label: "Early Tour · 1 concert, 2024" });
+  await expect(page).toHaveURL(/band=the-sample-band.*tour=\d+|tour=\d+.*band=the-sample-band/);
+  await expect(section(page, "Openers").getByText("1 · 100%")).toBeVisible();
+  await page
+    .getByRole("navigation", { name: "Stats for" })
+    .getByRole("link", { name: "Radio shows" })
+    .click();
+  await expect(page).toHaveURL(/\/stats$/);
+});

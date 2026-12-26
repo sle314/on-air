@@ -8,13 +8,11 @@ import {
   SearchGroupTitle,
   SearchPageStack,
   ShownNote,
-  SourceIcon,
-  SourceLink,
-  SourceSwitch,
 } from "@/search/search-page.style";
 import { searchResults } from "@/search/search-results";
 import { ListColumns, ListNote, ListPageTitle } from "@/shared/list-page";
 import { SectionHeading } from "@/shared/section-heading";
+import { SwitchLinks } from "@/shared/switch-links";
 import type { SearchParams } from "@/shared/urls";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -37,20 +35,7 @@ export default async function SearchPage({ searchParams }: Props) {
   return (
     <SearchPageStack>
       <ListPageTitle>{view.title}</ListPageTitle>
-      {view.sources && (
-        <SourceSwitch label={view.sources.label}>
-          {view.sources.choices.map((choice) => (
-            <SourceLink
-              key={choice.value}
-              href={choice.href}
-              current={choice.value === view.sources?.current}
-            >
-              <SourceIcon source={choice.value} />
-              {choice.text}
-            </SourceLink>
-          ))}
-        </SourceSwitch>
-      )}
+      {view.sources && <SwitchLinks label={view.sources.label} choices={view.sources.choices} />}
       {view.countryFilter && (
         <CountryFilterForm
           action="/search"
