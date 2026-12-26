@@ -333,6 +333,36 @@ def test_artists_are_credited_and_names_join_their_apple_artist(
     ]
 
 
+def test_compilations_become_one_artist_beside_ones_loaded_under_store_ids(
+    conn: psycopg.Connection, settings: Settings
+) -> None:
+    # As loaded before every compilation was one artist: each under its store id.
+    stale = rows(
+        conn,
+        "insert into artists (key, name, name_key) values ('apple:36270', 'Various Artists',"
+        " 'various artists') returning id",
+    )
+    conn.execute(
+        "insert into artist_external_ids (artist_id, provider, external_id)"
+        " values (%s, 'apple_music', '36270')",
+        (stale[0][0],),
+    )
+    plays = [
+        released("a", "Various Artists", "One", apple_artist_id="36270"),
+        released("b", "ExYu VA", "Two", apple_artist_id="1766528142"),
+    ]
+    write_run(settings, listed(11), plays)
+    names = {"36270": "Various Artists", "1766528142": "ExYu VA"}
+    load_all(conn, settings, Catalog(artist_names=names))
+    credited = rows(
+        conn,
+        "select t.key, a.name from tracks t join track_artists c on c.track_id = t.id"
+        " join artists a on a.id = c.artist_id order by 1",
+    )
+    assert credited == [("a", "Various Artists"), ("b", "Various Artists")]
+    assert rows(conn, "select count(*) from artists") == [(1,)]
+
+
 @pytest.mark.usefixtures("migrated_env")
 def test_namesakes_become_one_artist_unless_musicbrainz_tells_them_apart(
     conn: psycopg.Connection, settings: Settings

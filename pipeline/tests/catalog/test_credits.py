@@ -149,6 +149,7 @@ def test_every_compilation_is_credited_to_one_various_artists() -> None:
     ]
     assert {credit.key for line in found for credit in line} == {"name:various artists"}
     assert {credit.name for line in found for credit in line} == {"Various Artists"}
+    assert {credit.apple_id for line in found for credit in line} == {None}
 
 
 @pytest.mark.parametrize(

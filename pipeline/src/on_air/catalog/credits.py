@@ -139,9 +139,12 @@ def credited(track: Track, primary_name: str | None) -> list[Credit]:
     if not track.apple_artist_id:
         return _named([track.artist])
     shown = display_name(primary_name or track.artist)
-    # One artist for every compilation, whichever id the source gave it.
-    key = _name_credit_key(shown) if is_various_artists(shown) else f"apple:{track.apple_artist_id}"
-    primary = Credit(key, shown, track.apple_artist_id)
+    if is_various_artists(shown):
+        # One artist for every compilation, holding none of the store's ids: each id may
+        # belong to one artist only, and the store gives compilations several.
+        primary = Credit(_name_credit_key(shown), shown)
+    else:
+        primary = Credit(f"apple:{track.apple_artist_id}", shown, track.apple_artist_id)
     if not primary_name:
         return [primary]
     return [primary, *_named(_after(track.artist, primary_name))]
