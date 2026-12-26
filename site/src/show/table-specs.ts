@@ -88,4 +88,5 @@ export const EPISODE_TABLE: TableSpec<EpisodeSummary, "newest" | "oldest"> = {
     ),
   },
   ranks: false,
+  dated: true,
 };

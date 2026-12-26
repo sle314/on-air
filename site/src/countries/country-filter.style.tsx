@@ -1,5 +1,4 @@
-import Form from "next/form";
-import type { ComponentProps, ReactNode } from "react";
+import type { ReactNode } from "react";
 
 export function CountryFieldsBox({ children }: { children: ReactNode }) {
   return <div className="space-y-3 text-sm">{children}</div>;
@@ -42,12 +41,4 @@ export function ModeRadio({
       className="accent-primary"
     />
   );
-}
-
-export function CountryFilterRow({ children }: { children: ReactNode }) {
-  return <div className="flex items-center gap-2">{children}</div>;
-}
-
-export function CountryForm(props: Omit<ComponentProps<typeof Form>, "className">) {
-  return <Form {...props} className="space-y-3" />;
 }

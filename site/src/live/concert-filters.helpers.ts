@@ -1,7 +1,7 @@
 import type { Translate } from "@/i18n/index";
 import type { ToggleChoice } from "@/live/address.helpers";
 import type { ConcertSummary } from "@/live/queries";
-import type { DateRange } from "@/shared/date-range";
+import { type DateRange, withinRange } from "@/shared/date-range";
 import type { Carried } from "@/show/show-table.helpers";
 
 /** The address parameter keeping concerts to those with a known setlist. */
@@ -56,8 +56,7 @@ export function keptConcerts<Row extends ConcertSummary>(
 ): Row[] {
   return rows.filter(
     (concert) =>
-      (range.from === null || concert.date >= range.from) &&
-      (range.to === null || concert.date <= range.to) &&
+      withinRange(concert.date, range) &&
       (cityId === undefined || concert.cityId === cityId) &&
       (!known || concert.songs > 0),
   );

@@ -182,8 +182,9 @@
     "byName": "Name starts with",
     "from": "From",
     "to": "To",
-    "applyDates": "Show these dates",
-    "allDates": "All dates",
+    "clearFrom": "Clear the start date",
+    "clearTo": "Clear the end date",
+    "countries": "Countries",
     "emptyDates": "Nothing played between these dates.",
     "noMatch": "Nothing matches these filters."
   },
@@ -270,7 +271,7 @@
     "mode": "Keep",
     "onlyChoice": "Only these countries",
     "exceptChoice": "All but these countries",
-    "apply": "Filter",
+    "label": "Countries",
     "nothing": "Nothing from these countries.",
     "clear": "Clear countries"
   },

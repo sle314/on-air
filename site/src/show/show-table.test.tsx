@@ -10,6 +10,10 @@ import { artistStat } from "@/testing/stats-rows";
 import { english as t } from "@/testing/translate";
 import messages from "../../messages/en.json";
 
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+}));
+
 vi.mock("next-intl/server", () => ({
   getTranslations: async (namespace: "table") =>
     createTranslator({ locale: "en", messages, namespace }),
@@ -134,11 +138,12 @@ describe("ShowTable", () => {
     expect(html).toContain('name="from" value="2026-01-01"');
     expect(html).toContain('<input type="hidden" name="sort" value="name"/>');
     expect(html).toContain('<input type="hidden" name="letter" value="a"/>');
-    expect(html).toContain('<input type="hidden" name="from" value="2026-01-01"/>');
     expect(html).toContain(
       'href="/x?sort=name&amp;from=2026-01-01&amp;to=2026-03-01&amp;letter=a"',
     );
-    expect(html).toMatch(/href="\/x\?sort=name&amp;letter=a"[^>]*>All dates</);
+    expect(html).toMatch(
+      /aria-label="Clear the start date"[^>]*href="\/x\?sort=name&amp;to=2026-03-01&amp;letter=a"/,
+    );
   });
 
   it("keeps the date fields when nothing aired between the dates", async () => {

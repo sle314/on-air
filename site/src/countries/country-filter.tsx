@@ -1,8 +1,10 @@
-import { countryFieldsView, countryFilterFormView } from "@/countries/country-filter.helpers";
+import {
+  countryFieldsView,
+  countryFilterFormView,
+  countryPickerView,
+} from "@/countries/country-filter.helpers";
 import {
   CountryFieldsBox,
-  CountryFilterRow,
-  CountryForm,
   ModeFieldset,
   ModeLabel,
   ModeLegend,
@@ -12,9 +14,10 @@ import {
 import type { CountryFilter } from "@/countries/filter";
 import type { Country, CountryText } from "@/countries/names";
 import { ChoiceList } from "@/shared/choice-list";
-import { ClearLink } from "@/shared/clear-link";
 import { Dropdown } from "@/shared/dropdown";
-import { Button } from "@/shared/ui/button";
+import { FilterBar } from "@/shared/filter-bar";
+import { FilterField } from "@/shared/filter-field";
+import { FilterPanel } from "@/shared/filter-panel";
 
 /** Checkboxes for the offered countries and the choice of keeping or leaving out the checked
  * ones, for a GET form: they submit as `country` repeated and `except=1`. */
@@ -54,7 +57,8 @@ export function CountryFields({
   );
 }
 
-/** A form in a dropdown that filters a table by country, keeping the given fields. */
+/** The countries in a filter panel of their own, applied as the dropdown closes, keeping the
+ * given fields. */
 export function CountryFilterForm({
   action,
   keep,
@@ -63,7 +67,7 @@ export function CountryFilterForm({
   t,
 }: {
   action: string;
-  /** Other state the table keeps when the filter changes, e.g. its sort. */
+  /** Other state the page keeps when the filter changes, e.g. its sort. */
   keep: Record<string, string>;
   offered: Country[];
   filter: CountryFilter;
@@ -71,19 +75,39 @@ export function CountryFilterForm({
 }) {
   const view = countryFilterFormView(action, keep, filter, t);
   return (
-    <CountryFilterRow>
-      <Dropdown summary={view.summary}>
-        <CountryForm action={action}>
-          {view.kept.map((field) => (
-            <input key={field.name} type="hidden" name={field.name} value={field.value} />
-          ))}
-          <CountryFields offered={offered} filter={filter} t={t} />
-          <Button type="submit" size="sm">
-            {t("apply")}
-          </Button>
-        </CountryForm>
-      </Dropdown>
-      {view.clearHref && <ClearLink href={view.clearHref}>{t("clear")}</ClearLink>}
-    </CountryFilterRow>
+    <FilterPanel>
+      <FilterBar
+        action={action}
+        inline
+        filters={
+          <>
+            {view.kept.map((field) => (
+              <input key={field.name} type="hidden" name={field.name} value={field.value} />
+            ))}
+            <FilterField label={t("label")} clear={view.clear}>
+              <CountryPicker filter={filter} offered={offered} t={t} />
+            </FilterField>
+          </>
+        }
+      />
+    </FilterPanel>
+  );
+}
+
+/** Country tick boxes in a dropdown, applied as it closes. */
+export function CountryPicker({
+  filter,
+  offered,
+  t,
+}: {
+  filter: CountryFilter;
+  offered: Country[];
+  t: CountryText;
+}) {
+  const view = countryPickerView(filter, t);
+  return (
+    <Dropdown summary={view.summary}>
+      <CountryFields offered={offered} filter={filter} t={t} />
+    </Dropdown>
   );
 }

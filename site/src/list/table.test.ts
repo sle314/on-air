@@ -115,7 +115,9 @@ describe("parseTable", () => {
       from: null,
       to: null,
     });
-    expect(parseTable({ from: "2026-01-31" }, EPISODE_TABLE)).toMatchObject({ from: null });
+    expect(parseTable({ from: "2026-01-31" }, { ...EPISODE_TABLE, dated: false })).toMatchObject({
+      from: null,
+    });
   });
 
   it("reads every valid country once, sorted, and except only with countries, if the table has them", () => {

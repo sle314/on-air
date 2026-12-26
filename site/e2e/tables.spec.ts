@@ -39,8 +39,8 @@ test("the songs tab counts only the chosen air dates, keeping them while sorting
   await expect(page.getByRole("link", { name: "Texas Sun" })).toBeVisible();
 
   await page.getByLabel("From", { exact: true }).fill("2026-01-01");
+  await expect(page).toHaveURL(/from=2026-01-01/);
   await page.getByLabel("To", { exact: true }).fill("2026-01-31");
-  await page.getByRole("button", { name: "Show these dates" }).click();
   await expect(page).toHaveURL(/from=2026-01-01&to=2026-01-31/);
   await expect(page.getByRole("link", { name: "Texas Sun" })).toHaveCount(0);
   await expect(rows).toHaveCount(2);
@@ -49,7 +49,18 @@ test("the songs tab counts only the chosen air dates, keeping them while sorting
   await expect(page).toHaveURL(/sort=title&from=2026-01-01&to=2026-01-31$/);
   await expect(rows.first()).toContainText("Somebody To Love (Live)");
 
-  await page.getByRole("link", { name: "All dates" }).click();
+  await page.getByRole("link", { name: "Clear the start date" }).click();
+  await expect(page).toHaveURL(/\?sort=title&to=2026-01-31$/);
+  await page.getByRole("link", { name: "Clear the end date" }).click();
   await expect(page).toHaveURL(/\?sort=title$/);
   await expect(page.getByRole("link", { name: "Texas Sun" })).toBeVisible();
+});
+
+test("the episodes tab keeps to the chosen air dates", async ({ page }) => {
+  await page.goto("/shows/sample-show/episodes");
+  const main = page.getByRole("main");
+  await expect(main.getByRole("link", { name: "Nov 7, 2025", exact: true })).toBeVisible();
+  await page.getByLabel("From", { exact: true }).fill("2026-01-01");
+  await expect(page).toHaveURL(/\/episodes\?from=2026-01-01$/);
+  await expect(main.getByRole("link", { name: "Nov 7, 2025", exact: true })).toHaveCount(0);
 });

@@ -8,7 +8,7 @@ test("the songs tab keeps the songs from a former state, and they show where the
   await page.goto("/shows/sample-show/songs?sort=title");
   const rows = page.getByRole("main").getByRole("button", { name: /^What’s under/ });
   await filterCountries(page, ["Yugoslavia"]);
-  await expect(page).toHaveURL(/\?sort=title&country=YU&except=$/);
+  await expect(page).toHaveURL(/\?sort=title&country=YU$/);
   await expect(page.getByText("Only from Yugoslavia")).toBeVisible();
   await expect(rows).toHaveCount(1);
   await expect(rows.first()).toHaveAccessibleName("What’s under Ne lomite mi bagrenje");

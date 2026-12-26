@@ -3,7 +3,7 @@ import type { EpisodeSummary } from "@/episode/queries";
 import type { Translate } from "@/i18n/index";
 import { artistRow, episodeRow, type RowMessage, songRow } from "@/list/rows";
 import { countriesIn } from "@/list/table";
-import { ANY_DATE, type DateRange } from "@/shared/date-range";
+import { ANY_DATE, type DateRange, withinRange } from "@/shared/date-range";
 import { showPath, showSectionPath } from "@/shared/urls";
 import type { ShowSummary } from "@/show/queries";
 import { ARTIST_TABLE, SONG_TABLE } from "@/show/table-specs";
@@ -112,5 +112,7 @@ export function showEpisodesPageView(show: ShowSummary, t: ShowPageText) {
     toRow: showRows(show, t).episodeRow,
     emptyText: t("episodes.empty"),
     sortLabels: { newest: t("table.sorts.newest"), oldest: t("table.sorts.oldest") },
+    narrow: (episodes: EpisodeSummary[], range: DateRange) =>
+      episodes.filter((episode) => withinRange(episode.airDate, range)),
   };
 }

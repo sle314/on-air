@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 import { artistsWithPage } from "@/artist/queries";
+import { CountryPicker } from "@/countries/country-filter";
 import { OverviewList } from "@/drill/overview-list";
 import { BandHighlights } from "@/live/band-highlights-section";
 import { bandStatsQuery, bandStatsView, keptBandData } from "@/live/band-stats.helpers";
@@ -8,6 +9,7 @@ import { pageSets } from "@/live/concert-page.helpers";
 import { liveScope, liveSongRow } from "@/live/live-songs-page.helpers";
 import { bandAlbums, bandSetlists, bandTours, concertList, type LiveSeries } from "@/live/queries";
 import { FilterBar } from "@/shared/filter-bar";
+import { FilterField } from "@/shared/filter-field";
 import { FilterPanel } from "@/shared/filter-panel";
 import { ListNote } from "@/shared/list-page";
 import { TabLinks } from "@/shared/tab-links";
@@ -15,7 +17,7 @@ import type { SearchParams } from "@/shared/urls";
 import { SONG_TABLE } from "@/show/table-specs";
 import { AppliedFilters } from "@/stats/applied-filters";
 import { songStats } from "@/stats/queries";
-import { CountryPicker, DateInput, FilterField, FilterSelect } from "@/stats/stats-filters";
+import { DateInput, FilterSelect } from "@/stats/stats-filters";
 import { StatsBody, StatsResults } from "@/stats/stats-frame";
 
 /** The song table's spec without its country filter: here countries are where concerts were. */

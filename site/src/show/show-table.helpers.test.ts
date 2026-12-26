@@ -45,14 +45,18 @@ describe("showTableView", () => {
     expect(view.numbered).toBe(false);
   });
 
-  it("keeps a sort and size off their defaults in the country filter, offering a picked country no row has", () => {
+  it("keeps a sort and size off their defaults in the filter form, offering a picked country no row has", () => {
     const view = showTableView({ ...table, raw: { sort: "name", size: "50" } }, tc, tt);
-    expect(view.countries?.keep).toEqual({ sort: "name", size: "50" });
+    expect(view.keep).toEqual([
+      { name: "sort", value: "name" },
+      { name: "size", value: "50" },
+    ]);
     expect(view.countries?.offered.map((country) => country.code)).toEqual(["GB", "YU"]);
-    expect(showTableView({ ...table, raw: {} }, tc, tt).countries?.keep).toEqual({});
+    expect(showTableView({ ...table, raw: {} }, tc, tt).keep).toEqual([]);
     // A letter stays, as a link changing the countries keeps it too.
     const lettered = showTableView({ ...table, raw: { letter: "a", country: "GB" } }, tc, tt);
-    expect(lettered.countries?.keep).toEqual({ letter: "a" });
+    expect(lettered.keep).toEqual([{ name: "letter", value: "a" }]);
+    expect(lettered.countries?.clear?.href).toBe("/x?letter=a");
     const picked = showTableView({ ...table, raw: { country: "RS" } }, tc, tt);
     expect(picked.countries?.offered.map((country) => country.code)).toContain("RS");
   });
@@ -71,8 +75,8 @@ describe("showTableView", () => {
       tt,
     );
     expect(view.sorts.choices.every((choice) => choice.href.endsWith("tour=7"))).toBe(true);
-    expect(view.range?.keep).toContainEqual({ name: "tour", value: "7" });
-    expect(view.range?.clearHref).toMatch(/\?tour=7$/);
+    expect(view.keep).toContainEqual({ name: "tour", value: "7" });
+    expect(view.range?.fromClear?.href).toMatch(/\?tour=7$/);
     expect(view.rangeKey).toBe("2020-01-01~?tour=7");
     expect(carriedOf({ tour: ["7", "8"], sort: "x" }, ["tour", "letter"])).toEqual({ tour: "7" });
   });

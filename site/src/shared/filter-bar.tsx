@@ -15,6 +15,7 @@ export function FilterBar({
   clearsOnChange = CLEARS_NOTHING,
   children,
   spacedRows,
+  inline,
 }: {
   action: string;
   filters: ReactNode;
@@ -22,11 +23,19 @@ export function FilterBar({
   clearsOnChange?: Record<string, string[]>;
   children?: ReactNode;
   spacedRows?: boolean;
+  /** Its fields laid out among those of the panel around it, as if the form weren't there. */
+  inline?: boolean;
 }) {
   const { formRef, pending, submit } = useFilterBar(action, clearsOnChange);
   return (
     <>
-      <FilterForm ref={formRef} action={action} spacedRows={spacedRows} onSubmit={submit}>
+      <FilterForm
+        ref={formRef}
+        action={action}
+        spacedRows={spacedRows}
+        inline={inline}
+        onSubmit={submit}
+      >
         {filters}
       </FilterForm>
       {children !== undefined && <FilterResults pending={pending}>{children}</FilterResults>}

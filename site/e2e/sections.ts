@@ -15,15 +15,14 @@ export async function filterCountries(
   countries: string[],
   { except = false }: { except?: boolean } = {},
 ) {
-  await page.getByText("From any country").click();
+  await page.getByText("From any country").filter({ visible: true }).click();
   for (const name of countries) {
     await page.getByRole("checkbox", { name }).check();
   }
   if (except) await page.getByRole("radio", { name: "All but these countries" }).check();
-  const apply = page.getByRole("button", { name: "Filter" });
-  await apply.click();
-  // Applied in place, the dropdown closes rather than stay over the results.
-  await expect(apply).toBeHidden();
+  // The picks apply as the dropdown closes.
+  await page.keyboard.press("Escape");
+  await expect(page).toHaveURL(/country=/);
 }
 
 const PIXEL =

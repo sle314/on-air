@@ -3,11 +3,15 @@ import { cn } from "@/shared/utils";
 
 export function FilterForm({
   spacedRows = false,
+  inline = false,
   ...props
 }: Omit<ComponentProps<"form">, "className"> & {
   spacedRows?: boolean;
+  inline?: boolean;
 }) {
-  return <form {...props} className={cn("peer", spacedRows && "space-y-3")} />;
+  return (
+    <form {...props} className={cn("peer", spacedRows && "space-y-3", inline && "contents")} />
+  );
 }
 
 export function FilterResults({

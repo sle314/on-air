@@ -25,17 +25,16 @@ describe("countryFilterFormView", () => {
       { countries: ["RS"], except: false },
       t,
     );
-    expect(view.summary).toBe("Only from Serbia");
     expect(view.kept).toEqual([
       { name: "sort", value: "name" },
       { name: "size", value: "50" },
     ]);
-    expect(view.clearHref).toBe("/x?sort=name&size=50");
-    expect(countryFilterFormView("/x", {}, { countries: ["RS"], except: false }, t).clearHref).toBe(
-      "/x",
-    );
+    expect(view.clear?.href).toBe("/x?sort=name&size=50");
     expect(
-      countryFilterFormView("/x", {}, { countries: [], except: false }, t).clearHref,
-    ).toBeNull();
+      countryFilterFormView("/x", {}, { countries: ["RS"], except: false }, t).clear?.href,
+    ).toBe("/x");
+    expect(
+      countryFilterFormView("/x", {}, { countries: [], except: false }, t).clear,
+    ).toBeUndefined();
   });
 });

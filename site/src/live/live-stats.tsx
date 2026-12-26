@@ -4,11 +4,11 @@ import { BandPicker } from "@/live/band-picker";
 import { BandStats } from "@/live/band-stats";
 import { liveStatsView, pickedBand } from "@/live/live-stats-page.helpers";
 import { liveSeriesList } from "@/live/queries";
+import { FilterField } from "@/shared/filter-field";
 import { FilterPanel } from "@/shared/filter-panel";
 import { ListNote, ListPageHeader } from "@/shared/list-page";
 import { SwitchLinks } from "@/shared/switch-links";
 import { LIVE_STATS_PATH, LIVE_STATS_PLAYED_PATH, type SearchParams } from "@/shared/urls";
-import { FilterField } from "@/stats/stats-filters";
 import { StatsBody, StatsLoading, StatsPage } from "@/stats/stats-frame";
 import { statsSwitch } from "@/stats/stats-switch.helpers";
 

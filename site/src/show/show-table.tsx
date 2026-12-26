@@ -1,11 +1,10 @@
 import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
-import { CountryFilterForm } from "@/countries/country-filter";
 import { DrillList } from "@/drill/drill-list";
-import { DateRangeForm } from "@/list/date-range-form";
 import type { ListRow } from "@/list/rows";
 import type { TableSpec } from "@/list/table";
 import { Choices, LetterBar, Pagination } from "@/list/table-controls";
+import { TableFilters } from "@/list/table-filters";
 import { LoadingPage } from "@/loading/loading-page";
 import { SkeletonGrid } from "@/loading/skeleton-grid";
 import type { DateRange } from "@/shared/date-range";
@@ -101,23 +100,14 @@ export async function ShowTable<Row, Sort extends string>({
       {view.filtered && (
         <FilterPanel>
           {filters}
-          {view.range && (
-            <DateRangeForm
+          {(view.range || view.countries) && (
+            <TableFilters
               action={base}
-              keep={view.range.keep}
-              from={view.range.from}
-              to={view.range.to}
-              clearHref={view.range.clearHref}
+              keep={view.keep}
+              range={view.range}
+              countries={view.countries}
               t={t}
-            />
-          )}
-          {view.countries && (
-            <CountryFilterForm
-              action={base}
-              keep={view.countries.keep}
-              offered={view.countries.offered}
-              filter={view.countries.filter}
-              t={tc}
+              tc={tc}
             />
           )}
         </FilterPanel>

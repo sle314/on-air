@@ -44,6 +44,7 @@ export default async function ShowEpisodesPage({ params, searchParams }: Props) 
         base={view.base}
         toRow={view.toRow}
         emptyText={view.emptyText}
+        narrow={view.narrow}
       />
     </Suspense>
   );

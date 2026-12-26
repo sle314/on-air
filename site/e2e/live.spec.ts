@@ -82,7 +82,6 @@ test("a band's concerts keep to the town picked, through dates and countries", a
   await expect(page).toHaveURL(/\?city=\d+$/);
   await expect(dates).toHaveText(["Apr 12, 2025", "Apr 11, 2025"]);
   await page.getByLabel("From", { exact: true }).fill("2025-04-12");
-  await page.getByRole("button", { name: "Show these dates" }).click();
   await expect(page).toHaveURL(/from=2025-04-12/);
   await expect(page).toHaveURL(/city=\d+/);
   await expect(dates).toHaveText(["Apr 12, 2025"]);
@@ -142,7 +141,6 @@ test("a band's concerts keep to those with a known setlist, through the town and
   await page.unroute(`**${CONCERTS}?**`);
   await expect(dates).toHaveText(["Apr 12, 2025"]);
   await page.getByLabel("From", { exact: true }).fill("2025-01-01");
-  await page.getByRole("button", { name: "Show these dates" }).click();
   await expect(page).toHaveURL(/from=2025-01-01/);
   await expect(page).toHaveURL(/city=\d+/);
   await expect(page).toHaveURL(/setlist=known/);

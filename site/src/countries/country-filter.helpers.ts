@@ -15,9 +15,15 @@ export const countryFilterFormView = (
   filter: CountryFilter,
   t: CountryText,
 ) => ({
-  summary: countrySummary(filter, t),
   kept: Object.entries(keep).map(([name, value]) => ({ name, value })),
-  clearHref: filter.countries.length > 0 ? withQuery(action, new URLSearchParams(keep)) : null,
+  clear:
+    filter.countries.length > 0
+      ? { href: withQuery(action, new URLSearchParams(keep)), label: t("clear") }
+      : undefined,
+});
+
+export const countryPickerView = (filter: CountryFilter, t: CountryText) => ({
+  summary: countrySummary(filter, t),
 });
 
 /** The countries a filter offers: those of the rows and those already picked; null when there

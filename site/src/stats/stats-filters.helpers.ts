@@ -1,5 +1,3 @@
-import type { CountryFilter } from "@/countries/filter";
-import { type CountryText, countrySummary } from "@/countries/names";
 import { airDate } from "@/i18n/format";
 import type { ScopeEpisode } from "@/stats/queries";
 
@@ -12,10 +10,6 @@ export function genrePickerView(options: string[], picked: string[]) {
     cleared: picked.length > 0,
   };
 }
-
-export const countryPickerView = (filter: CountryFilter, t: CountryText) => ({
-  summary: countrySummary(filter, t),
-});
 
 export function episodePickerView(picked: number[] | null, episodes: ScopeEpisode[]) {
   const ticked = new Set(picked);

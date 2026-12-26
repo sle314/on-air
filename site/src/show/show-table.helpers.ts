@@ -93,7 +93,7 @@ export function showTableView<Row, Sort extends string>(
     loaded?: number;
   },
   tc: CountryText & Translate<"nothing">,
-  t: Translate<"emptyDates" | "emptyLetter" | "noMatch">,
+  t: Translate<"emptyDates" | "emptyLetter" | "noMatch" | "clearFrom" | "clearTo">,
 ) {
   const state = parseTable(raw, spec);
   const leftOut = narrow !== undefined || loaded !== undefined;
@@ -107,26 +107,19 @@ export function showTableView<Row, Sort extends string>(
     [...tableParams({ ...state, page: 1 }, spec)]
       .filter(([name]) => !omit.includes(name))
       .map(([name, value]) => ({ name, value }));
-  const choices = countryChoices(page.countries, state, tc);
-  const countries = choices && {
-    ...choices,
-    keep: {
-      ...Object.fromEntries(
-        formFieldsExcept(["country", "except"]).map((field) => [field.name, field.value]),
-      ),
-      ...carried,
-    },
-  };
+  const countries = countryChoices(page.countries, state, tc);
   return {
     filtered: ownFilters || spec.dated === true || countries !== null,
     // Within a range, or with rows its filters left out, the controls stay to change them.
     empty: leftOut ? (loaded ?? all.length) === 0 : page.empty && !dated,
+    /** The table's other state, kept by the filter form as it applies. */
+    keep: [...formFieldsExcept(["from", "to", "country", "except"]), ...carriedFields],
     range: spec.dated
       ? {
           from: state.from,
           to: state.to,
-          keep: [...formFieldsExcept(["from", "to"]), ...carriedFields],
-          clearHref: dated ? href({ from: null, to: null }) : null,
+          fromClear: state.from ? { href: href({ from: null }), label: t("clearFrom") } : undefined,
+          toClear: state.to ? { href: href({ to: null }), label: t("clearTo") } : undefined,
         }
       : null,
     sorts: {
@@ -148,7 +141,13 @@ export function showTableView<Row, Sort extends string>(
             })),
           }
         : null,
-    countries,
+    countries: countries && {
+      ...countries,
+      clear:
+        state.countries.length > 0
+          ? { href: href({ countries: [], except: false }), label: tc("clear") }
+          : undefined,
+    },
     letters: {
       current: state.letter,
       available: page.letters,

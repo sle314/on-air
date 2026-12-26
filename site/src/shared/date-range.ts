@@ -8,6 +8,10 @@ export interface DateRange {
 
 export const ANY_DATE: DateRange = { from: null, to: null };
 
+/** Whether a day, as "2026-01-31", falls within the range, either end open. */
+export const withinRange = (day: string, range: DateRange) =>
+  (range.from === null || day >= range.from) && (range.to === null || day <= range.to);
+
 function day(value: string | undefined): string | null {
   // Year 0000 is a valid JS date but Postgres refuses it.
   if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value) || value.startsWith("0000")) return null;

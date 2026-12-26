@@ -14,7 +14,7 @@ export type CountryText = Translate<
   | "mode"
   | "onlyChoice"
   | "exceptChoice"
-  | "apply"
+  | "label"
   | "clear"
 >;
 
