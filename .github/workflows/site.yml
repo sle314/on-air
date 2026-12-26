@@ -18,6 +18,7 @@ defaults:
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     services:
       postgres:
         image: postgres:18-alpine
@@ -47,6 +48,7 @@ jobs:
   e2e:
     name: e2e ${{ matrix.shard }}/2
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     # Two machines halve the tests, the slowest step before a deploy; each builds the site itself.
     strategy:
       fail-fast: false
@@ -90,3 +92,12 @@ jobs:
       - run: pnpm e2e --shard=${{ matrix.shard }}/2
         env:
           DATABASE_URL: postgres://audio_scraper_site:audio_scraper_site@localhost:5440/audio_scraper_fixtures
+      # Failed tests keep their traces (playwright.config.ts), but only on the runner, which is
+      # thrown away; a run with none uploads nothing.
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-traces-${{ matrix.shard }}
+          path: site/test-results/
+          if-no-files-found: ignore
+          retention-days: 7
