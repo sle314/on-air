@@ -20,7 +20,7 @@ export const albumSongTracks = pgTable("album_song_tracks", {
 			foreignColumns: [albumSongs.albumId, albumSongs.ord],
 			name: "album_song_tracks_album_id_ord_fkey"
 		}).onDelete("cascade"),
-	primaryKey({ columns: [table.trackId, table.ord, table.albumId], name: "album_song_tracks_pkey"}),
+	primaryKey({ columns: [table.albumId, table.ord, table.trackId], name: "album_song_tracks_pkey"}),
 ]);
 
 export const albumSongs = pgTable("album_songs", {
@@ -35,7 +35,7 @@ export const albumSongs = pgTable("album_songs", {
 			foreignColumns: [albums.id],
 			name: "album_songs_album_id_fkey"
 		}).onDelete("cascade"),
-	primaryKey({ columns: [table.ord, table.albumId], name: "album_songs_pkey"}),
+	primaryKey({ columns: [table.albumId, table.ord], name: "album_songs_pkey"}),
 ]);
 
 export const albums = pgTable("albums", {
@@ -54,7 +54,7 @@ export const albums = pgTable("albums", {
 			foreignColumns: [series.id],
 			name: "albums_series_id_fkey"
 		}).onDelete("cascade"),
-	unique("albums_series_id_source_id_key").on(table.sourceId, table.seriesId),
+	unique("albums_series_id_source_id_key").on(table.seriesId, table.sourceId),
 	check("albums_kind_check", sql`kind = ANY (ARRAY['album'::text, 'ep'::text])`),
 ]);
 
@@ -88,7 +88,7 @@ export const artistCountries = pgTable("artist_countries", {
 			foreignColumns: [artists.id],
 			name: "artist_countries_artist_id_fkey"
 		}).onDelete("cascade"),
-	primaryKey({ columns: [table.country, table.artistId], name: "artist_countries_pkey"}),
+	primaryKey({ columns: [table.artistId, table.country], name: "artist_countries_pkey"}),
 ]);
 
 export const artistExternalIds = pgTable("artist_external_ids", {
@@ -102,8 +102,8 @@ export const artistExternalIds = pgTable("artist_external_ids", {
 			foreignColumns: [artists.id],
 			name: "artist_external_ids_artist_id_fkey"
 		}).onDelete("cascade"),
-	primaryKey({ columns: [table.provider, table.artistId], name: "artist_external_ids_pkey"}),
-	unique("artist_external_ids_provider_external_id_key").on(table.provider, table.externalId),
+	primaryKey({ columns: [table.artistId, table.provider], name: "artist_external_ids_pkey"}),
+	unique("artist_external_ids_provider_external_id_key").on(table.externalId, table.provider),
 ]);
 
 export const artistImages = pgTable("artist_images", {
@@ -146,7 +146,7 @@ export const cities = pgTable("cities", {
 	source: text().notNull(),
 	externalId: text("external_id").notNull(),
 }, (table) => [
-	unique("cities_source_external_id_key").on(table.source, table.externalId),
+	unique("cities_source_external_id_key").on(table.externalId, table.source),
 ]);
 
 export const concertMarks = pgTable("concert_marks", {
@@ -155,7 +155,7 @@ export const concertMarks = pgTable("concert_marks", {
 	externalId: text("external_id").notNull(),
 	markedAt: timestamp("marked_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
-	primaryKey({ columns: [table.source, table.person, table.externalId], name: "concert_marks_pkey"}),
+	primaryKey({ columns: [table.externalId, table.person, table.source], name: "concert_marks_pkey"}),
 ]);
 
 export const countedEvents = pgView("counted_events", {	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
@@ -204,7 +204,7 @@ export const eventSets = pgTable("event_sets", {
 			foreignColumns: [events.id],
 			name: "event_sets_event_id_fkey"
 		}).onDelete("cascade"),
-	primaryKey({ columns: [table.number, table.eventId], name: "event_sets_pkey"}),
+	primaryKey({ columns: [table.eventId, table.number], name: "event_sets_pkey"}),
 	check("event_sets_encore_check", sql`encore > 0`),
 ]);
 
@@ -232,7 +232,7 @@ export const eventSongs = pgTable("event_songs", {
 			foreignColumns: [eventSets.eventId, eventSets.number],
 			name: "event_songs_event_id_set_number_fkey"
 		}).onDelete("cascade"),
-	primaryKey({ columns: [table.position, table.eventId], name: "event_songs_pkey"}),
+	primaryKey({ columns: [table.eventId, table.position], name: "event_songs_pkey"}),
 ]);
 export const recordings = pgView("recordings", {	recording: text(),
 	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
@@ -282,7 +282,7 @@ export const events = pgTable("events", {
 			foreignColumns: [tours.id],
 			name: "events_tour_id_fkey"
 		}).onDelete("set null"),
-	unique("events_source_external_id_key").on(table.source, table.externalId),
+	unique("events_source_external_id_key").on(table.externalId, table.source),
 	check("events_kind_check", sql`kind = ANY (ARRAY['radio'::text, 'concert'::text])`),
 	check("events_radio_check", sql`(kind <> 'radio'::text) OR ((published_at IS NOT NULL) AND (duration_s IS NOT NULL))`),
 	check("events_radio_url_check", sql`(kind <> 'radio'::text) OR (url IS NOT NULL)`),
@@ -295,7 +295,7 @@ export const favorites = pgTable("favorites", {
 	ref: text().notNull(),
 	favoritedAt: timestamp("favorited_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
-	primaryKey({ columns: [table.ref, table.person, table.kind], name: "favorites_pkey"}),
+	primaryKey({ columns: [table.kind, table.person, table.ref], name: "favorites_pkey"}),
 	check("favorites_kind_check", sql`kind = ANY (ARRAY['song'::text, 'artist'::text, 'show'::text, 'episode'::text, 'concert'::text])`),
 ]);
 
@@ -361,7 +361,7 @@ export const recordingCountries = pgTable("recording_countries", {
 	former: boolean().notNull(),
 }, (table) => [
 	index("recording_countries_country").using("btree", table.country.asc().nullsLast().op("text_ops")),
-	primaryKey({ columns: [table.recording, table.country], name: "recording_countries_pkey"}),
+	primaryKey({ columns: [table.country, table.recording], name: "recording_countries_pkey"}),
 ]);
 
 export const recordingSlugs = pgTable("recording_slugs", {
@@ -376,7 +376,7 @@ export const retiredSlugs = pgTable("retired_slugs", {
 	slug: text().notNull(),
 	was: text().notNull(),
 }, (table) => [
-	primaryKey({ columns: [table.slug, table.kind], name: "retired_slugs_pkey"}),
+	primaryKey({ columns: [table.kind, table.slug], name: "retired_slugs_pkey"}),
 	check("retired_slugs_kind_check", sql`kind = ANY (ARRAY['artist'::text, 'song'::text])`),
 ]);
 
@@ -416,7 +416,7 @@ export const tours = pgTable("tours", {
 			foreignColumns: [series.id],
 			name: "tours_series_id_fkey"
 		}).onDelete("cascade"),
-	unique("tours_series_id_name_key").on(table.seriesId, table.name),
+	unique("tours_series_id_name_key").on(table.name, table.seriesId),
 ]);
 
 export const trackArtists = pgTable("track_artists", {
@@ -437,7 +437,7 @@ export const trackArtists = pgTable("track_artists", {
 			foreignColumns: [artists.id],
 			name: "track_artists_artist_id_fkey"
 		}).onDelete("cascade"),
-	primaryKey({ columns: [table.trackId, table.artistId], name: "track_artists_pkey"}),
+	primaryKey({ columns: [table.artistId, table.trackId], name: "track_artists_pkey"}),
 ]);
 
 export const trackExternalIds = pgTable("track_external_ids", {
@@ -453,7 +453,7 @@ export const trackExternalIds = pgTable("track_external_ids", {
 			foreignColumns: [tracks.id],
 			name: "track_external_ids_track_id_fkey"
 		}).onDelete("cascade"),
-	primaryKey({ columns: [table.trackId, table.provider, table.kind], name: "track_external_ids_pkey"}),
+	primaryKey({ columns: [table.kind, table.provider, table.trackId], name: "track_external_ids_pkey"}),
 ]);
 
 export const tracks = pgTable("tracks", {
@@ -496,5 +496,5 @@ export const venues = pgTable("venues", {
 			foreignColumns: [cities.id],
 			name: "venues_city_id_fkey"
 		}),
-	unique("venues_source_external_id_key").on(table.source, table.externalId),
+	unique("venues_source_external_id_key").on(table.externalId, table.source),
 ]);

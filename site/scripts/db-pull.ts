@@ -43,6 +43,7 @@ function inOneOrder(pulled: string): string {
     .trimEnd()
     .split(/\n\n(?=export const )/)
     .map(withSortedRelations)
+    .map(withSortedKeyColumns)
     .toSorted();
   return `${header}${blocks.join("\n\n")}\n`;
 }
@@ -57,6 +58,22 @@ function withSortedRelations(block: string): string {
   // One level in, by tab or spaces: deeper lines continue the entry above them.
   const entries = body.split(/\n(?=(?:\t| {4})\w+: )/).toSorted();
   return `${opened[0]}${entries.join("\n")}${closing}`;
+}
+
+/** A table block with the columns of each composite primary key and unique constraint by
+ * name: drizzle-kit lists them in the order the database hands them over as well. The site
+ * reads through plain SQL, so the order in a key never reaches a query. */
+function withSortedKeyColumns(block: string): string {
+  const sorted = (columns: string) => columns.split(", ").toSorted().join(", ");
+  return block
+    .replace(
+      /primaryKey\(\{ columns: \[([^\]]*)\]/g,
+      (_, columns: string) => `primaryKey({ columns: [${sorted(columns)}]`,
+    )
+    .replace(
+      /(unique\("[^"]*"\)\.on)\(([^)]*)\)/g,
+      (_, unique: string, columns: string) => `${unique}(${sorted(columns)})`,
+    );
 }
 
 if (process.argv.includes("--check")) {
