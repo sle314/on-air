@@ -767,10 +767,52 @@ test("the highlights page sends no popover's list until it opens", async ({ page
   expect(picked).not.toContain("/episodes/");
 });
 
-test("a popover that fails says so, moving focus to Try again only if focus was in it", async ({
+test("a popover shows it is loading, says when it failed, and loads its list once on Try again", async ({
   page,
 }) => {
-  const { release, requests } = await holdPanelRequests(page, (route) => route.abort());
+  let answered = 0;
+  const { release, requests } = await holdPanelRequests(page, (route) =>
+    ++answered === 1 ? route.fulfill({ status: 500 }) : route.continue(),
+  );
+  await page.goto("/stats?show=sample-show");
+  const both = page.getByRole("dialog", { name: "Episodes with both" });
+  const reopen = async () => {
+    await page.keyboard.press("Escape");
+    await page.mouse.move(0, 0);
+    await expect(both).toBeHidden();
+    await pairCount(page).click();
+  };
+  await pairCount(page).click();
+  await expect(both.locator('[aria-busy="true"]')).toBeVisible();
+  await reopen();
+  await expect(both.locator('[aria-busy="true"]')).toBeVisible();
+  release();
+  await expect(both.getByText("This couldn’t be loaded.")).toBeVisible();
+  await both.getByRole("button", { name: "Try again" }).click();
+  await expect(both.getByRole("listitem")).toHaveText(["Feb 13, 2026", "Nov 7, 2025"]);
+  await expect(both.locator('[aria-busy="true"]')).toHaveCount(0);
+  await reopen();
+  await expect(both.getByRole("listitem")).toHaveText(["Feb 13, 2026", "Nov 7, 2025"]);
+  expect(requests()).toBe(2);
+});
+
+test("a popover opened from the keyboard keeps focus with what it shows, failed or loaded", async ({
+  page,
+}) => {
+  let pairAsked = 0;
+  let releaseLast = () => {};
+  const lastHeld = new Promise<void>((resolve) => {
+    releaseLast = resolve;
+  });
+  // The first three pair requests (open, Try again, hover reopen) and every other panel's fail;
+  // the fourth is held until the test has checked focus, then loads.
+  const { release, requests } = await holdPanelRequests(page, async (route) => {
+    if (!route.request().url().includes("/api/highlights/pair?") || ++pairAsked <= 3) {
+      return route.abort();
+    }
+    await lastHeld;
+    return route.continue();
+  });
   await page.goto("/stats?show=sample-show");
   await pairCount(page).focus();
   await page.keyboard.press("Enter");
@@ -788,6 +830,8 @@ test("a popover that fails says so, moving focus to Try again only if focus was 
   await expect(tryAgain).toBeVisible();
   await expect(pairCount(page)).toBeFocused();
   await expect(both.getByText("This couldn’t be loaded.")).toBeVisible();
+  await page.mouse.move(0, 0);
+  await expect(both).toBeHidden();
 
   const highlights = page.getByRole("region", { name: "Highlights" });
   for (const [open, title] of [
@@ -800,53 +844,13 @@ test("a popover that fails says so, moving focus to Try again only if focus was 
     await page.keyboard.press("Escape");
     await expect(panel).toBeHidden();
   }
-});
 
-test("a popover whose list failed loads it on Try again", async ({ page }) => {
-  let requests = 0;
-  await page.route("**/api/highlights/**", (route) =>
-    ++requests === 1 ? route.fulfill({ status: 500 }) : route.continue(),
-  );
-  await page.goto("/stats?show=sample-show");
-  await pairCount(page).click();
-  const both = page.getByRole("dialog", { name: "Episodes with both" });
-  await expect(both.getByText("This couldn’t be loaded.")).toBeVisible();
-  await both.getByRole("button", { name: "Try again" }).click();
-  await expect(both.getByRole("listitem")).toHaveText(["Feb 13, 2026", "Nov 7, 2025"]);
-  await page.keyboard.press("Escape");
-  await page.mouse.move(0, 0);
-  await expect(both).toBeHidden();
-  await pairCount(page).click();
-  await expect(both.getByRole("listitem")).toHaveText(["Feb 13, 2026", "Nov 7, 2025"]);
-  expect(requests).toBe(2);
-});
-
-test("a popover shows it is loading, and asks for its list once", async ({ page }) => {
-  const { release, requests } = await holdPanelRequests(page);
-  await page.goto("/stats?show=sample-show");
-  await pairCount(page).click();
-  const both = page.getByRole("dialog", { name: "Episodes with both" });
-  await expect(both.locator('[aria-busy="true"]')).toBeVisible();
-  await page.keyboard.press("Escape");
-  await page.mouse.move(0, 0);
-  await expect(both).toBeHidden();
-  await pairCount(page).click();
-  await expect(both.locator('[aria-busy="true"]')).toBeVisible();
-  release();
-  await expect(both.getByRole("listitem")).toHaveText(["Feb 13, 2026", "Nov 7, 2025"]);
-  await expect(both.locator('[aria-busy="true"]')).toHaveCount(0);
-  expect(requests()).toBe(1);
-});
-
-test("a popover opened from the keyboard reaches its list once loaded", async ({ page }) => {
-  const { release } = await holdPanelRequests(page);
-  await page.goto("/stats?show=sample-show");
   await pairCount(page).focus();
   await page.keyboard.press("Enter");
-  const both = page.getByRole("dialog", { name: "Episodes with both" });
   await expect(both).toBeFocused();
-  release();
+  releaseLast();
   await expect(both.getByRole("listitem")).toHaveCount(2);
+  await expect(both).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(both.getByRole("link", { name: "Feb 13, 2026" })).toBeFocused();
   await page.keyboard.press("Escape");
