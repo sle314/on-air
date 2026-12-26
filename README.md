@@ -136,7 +136,10 @@ states, plus Yugoslavia or Czechoslovakia when the song first came out while its
 was part of it; an artist takes such a former state only from its own state (an EKV song from
 1986 is Serbia and Yugoslavia; a song from 2015 by a Croatian band is only Croatia). Our artist
 is the one the music database credits on the same song under the same name, compared loosely (case,
-accents, "&" or "and", a leading "The"). An artist no song of its own ties that way, such as
+accents, "&" or "and", a leading "The"), or in the same place among as many credits when the two
+names may be one artist's: written in different scripts ("Екатарина Велика", "Ekatarina Velika")
+or sharing a word or its start ("Kae Tempest", "Kate Tempest"), never two unrelated names (a duo
+credited where the store names one of its members). An artist no song of its own ties that way, such as
 a singer credited only with their band or an artist known only from the songs a band covered live,
 is the one credited under its name on other songs found by ISRC when that name means one artist
 there, else the one a search by name finds, only when the database ranks it

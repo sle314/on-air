@@ -698,6 +698,50 @@ def test_an_outside_artist_matched_by_name_is_not_also_taken_by_place(
     ]
 
 
+def test_an_artist_named_otherwise_in_the_same_script_is_not_taken_by_place(
+    conn: psycopg.Connection, settings: Settings
+) -> None:
+    played = released("a", "Adrian Younge & CeeLo Green", "Questions", apple_artist_id="1")
+    write_run(settings, listed(11), [played])
+    # His duo, credited on the record in his place.
+    theirs = (
+        ArtistFacts(name="The Midnight Hour", ids={"musicbrainz": "duo"}, country="US"),
+        ArtistFacts(name="CeeLo Green", ids={"musicbrainz": "ceelo"}, country="US"),
+    )
+    load_all(
+        conn,
+        settings,
+        Catalog(artist_names={"1": "Adrian Younge"}),
+        KnownFacts(songs={"a": SongFacts(artists=theirs)}),
+    )
+    assert rows(conn, "select name, country from artists order by name") == [
+        ("Adrian Younge", None),
+        ("CeeLo Green", "US"),
+    ]
+
+
+def test_an_artist_named_much_alike_is_taken_by_place(
+    conn: psycopg.Connection, settings: Settings
+) -> None:
+    write_run(
+        settings, listed(11), [released("a", "Kae Tempest & Guest", "Song", apple_artist_id="1")]
+    )
+    theirs = (
+        ArtistFacts(name="Kate Tempest", ids={"musicbrainz": "kt"}, country="GB"),
+        ArtistFacts(name="Guest", ids={"musicbrainz": "guest"}, country="US"),
+    )
+    load_all(
+        conn,
+        settings,
+        Catalog(artist_names={"1": "Kae Tempest"}),
+        KnownFacts(songs={"a": SongFacts(artists=theirs)}),
+    )
+    assert rows(conn, "select name, country from artists order by name") == [
+        ("Guest", "US"),
+        ("Kae Tempest", "GB"),
+    ]
+
+
 def test_an_outside_artist_spelled_otherwise_is_still_matched_by_name(
     conn: psycopg.Connection, settings: Settings
 ) -> None:

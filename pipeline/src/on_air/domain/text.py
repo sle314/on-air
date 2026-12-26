@@ -55,3 +55,8 @@ def artist_match_key(text: str) -> str:
 
 def words(text: str) -> str:
     return " ".join(_NON_WORD.sub(" ", text).split())
+
+
+def written_in_latin(text: str) -> bool:
+    """Whether every letter is a Latin one, accented or not: "Đorđe" is, "Ђорђе" isn't."""
+    return all(unicodedata.name(char, "").startswith("LATIN") for char in text if char.isalpha())

@@ -10,8 +10,10 @@ from on_air.catalog.musicbrainz import SERVICE as MUSICBRAINZ
 from on_air.db.catalog import UPSERT_TRACK_ID
 from on_air.db.namesakes import merge_namesakes
 from on_air.db.rows import APPLE_MUSIC
-from on_air.domain.text import artist_match_key, name_key
+from on_air.domain.text import artist_match_key, name_key, written_in_latin
 
+# Shorter starts, such as "the" or "da", are shared by unrelated names.
+MIN_SHARED_START = 3
 CREDITS = """
     select t.id, t.key, a.id, a.name from tracks t
     join track_artists ta on ta.track_id = t.id
@@ -140,17 +142,41 @@ def _set_artist(
 
 def _matched(ours: list[tuple[int, str]], song: SongFacts) -> list[tuple[int, ArtistFacts]]:
     """Our credited artists with the outside artist each one is: by name, or by place in the
-    credits when both list as many artists (names written in another script differ) and no
-    other of ours took that one by name."""
+    credits when both list as many artists, no other of ours took that one by name, and the
+    two names may be one artist's."""
     place_of = {artist_match_key(a.name): place for place, a in enumerate(song.artists)}
     named = [place_of.get(artist_match_key(name)) for _, name in ours]
     by_place = len(ours) == len(song.artists)
+
     found = []
-    for place, ((artist_id, _), by_name) in enumerate(zip(ours, named, strict=True)):
-        theirs = place if by_name is None and by_place and place not in named else by_name
+    for place, ((artist_id, name), by_name) in enumerate(zip(ours, named, strict=True)):
+        theirs = by_name
+        if (
+            by_name is None
+            and by_place
+            and place not in named
+            and _may_be_one(name, song.artists[place].name)
+        ):
+            theirs = place
         if theirs is not None:
             found.append((artist_id, song.artists[theirs]))
     return found
+
+
+def _may_be_one(ours: str, theirs: str) -> bool:
+    """Names written in different scripts ("Молчат Дома", "Molchat Doma"), or sharing a word
+    or its start ("Kae Tempest", "Kate Tempest"; "Yaz", "Yazoo"): not two names in one script
+    with nothing in common, as a duo credited where the store names one of its members."""
+    if written_in_latin(ours) != written_in_latin(theirs):
+        return True
+    one, other = artist_match_key(ours).split(), artist_match_key(theirs).split()
+    if "".join(one) == "".join(other):
+        return True
+    return any(
+        min(len(a), len(b)) >= MIN_SHARED_START and (a.startswith(b) or b.startswith(a))
+        for a in one
+        for b in other
+    )
 
 
 def _place_of(artist: ArtistFacts | None, places: Mapping[str, str]) -> str | None:
