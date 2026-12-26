@@ -1,5 +1,6 @@
 import os
-from collections.abc import Iterator
+from collections.abc import Generator, Iterator
+from contextlib import contextmanager
 from uuid import uuid4
 
 import psycopg
@@ -23,20 +24,44 @@ def server_url() -> str:
     return url
 
 
-@pytest.fixture
-def database_url(server_url: str) -> Iterator[str]:
+@contextmanager
+def scratch_database(server_url: str, template: str | None = None) -> Generator[str]:
     name = f"test_{uuid4().hex[:12]}"
+    create = sql.SQL("create database {}").format(sql.Identifier(name))
+    if template is not None:
+        create += sql.SQL(" template {}").format(sql.Identifier(template))
     with psycopg.connect(server_url, autocommit=True) as admin:
-        admin.execute(sql.SQL("create database {}").format(sql.Identifier(name)))
+        admin.execute(create)
     try:
-        yield make_conninfo(server_url, dbname=name)
+        yield name
     finally:
         with psycopg.connect(server_url, autocommit=True) as admin:
             admin.execute(sql.SQL("drop database {} with (force)").format(sql.Identifier(name)))
 
 
 @pytest.fixture
-def conn(database_url: str) -> Iterator[psycopg.Connection]:
-    with psycopg.connect(database_url, autocommit=True) as connection:
-        migrate(connection)
+def database_url(server_url: str) -> Iterator[str]:
+    """An empty database, not migrated."""
+    with scratch_database(server_url) as name:
+        yield make_conninfo(server_url, dbname=name)
+
+
+@pytest.fixture(scope="session")
+def migrated_template(server_url: str) -> Iterator[str]:
+    """Migrated once per test process; each test copies it, far faster than migrating."""
+    with scratch_database(server_url) as name:
+        with psycopg.connect(make_conninfo(server_url, dbname=name), autocommit=True) as conn:
+            migrate(conn)
+        yield name
+
+
+@pytest.fixture
+def migrated_url(server_url: str, migrated_template: str) -> Iterator[str]:
+    with scratch_database(server_url, template=migrated_template) as name:
+        yield make_conninfo(server_url, dbname=name)
+
+
+@pytest.fixture
+def conn(migrated_url: str) -> Iterator[psycopg.Connection]:
+    with psycopg.connect(migrated_url, autocommit=True) as connection:
         yield connection

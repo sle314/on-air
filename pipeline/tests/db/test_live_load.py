@@ -3,6 +3,7 @@ from datetime import UTC, date, datetime
 import psycopg
 import pytest
 from pydantic import JsonValue
+from tests.db.commands import point_commands_at
 from tests.db.test_load import apply_migrations_before
 from tests.factories import dump, listed, play, rows, write_run
 from tests.setlists.test_fetch import MBID, setlist
@@ -270,17 +271,14 @@ def test_by_hand_only_skips_a_band_with_only_synced_concerts(
 
 def test_the_load_command_sends_a_hosted_database_no_synced_concerts(
     conn: psycopg.Connection,
-    database_url: str,
+    migrated_url: str,
     settings: Settings,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     save(settings, *two_concerts())
     write_by_hand(settings, Concert(id="the-invented-2024-05-01", date=date(2024, 5, 1)))
     conn.commit()
-    monkeypatch.setenv("AUDIO_SCRAPER_DATABASE_URL", database_url)
-    monkeypatch.setenv("AUDIO_SCRAPER_DATA_DIR", str(settings.data_dir))
-    monkeypatch.setenv("AUDIO_SCRAPER_SHOWS_DIR", str(settings.shows_dir))
-    monkeypatch.setenv("AUDIO_SCRAPER_BANDS_DIR", str(settings.bands_dir))
+    point_commands_at(migrated_url, settings, monkeypatch)
     monkeypatch.setattr("on_air.cli.load.is_local", lambda _conn: False)
     result = CliRunner().invoke(app, ["load", "--offline"], terminal_width=200)
     assert result.exit_code == 0, result.output
@@ -506,13 +504,11 @@ def test_a_band_s_damaged_concerts_or_albums_stay_as_last_loaded(
 
 
 def test_the_load_command_skips_a_band_whose_concerts_file_is_damaged(
-    database_url: str, settings: Settings, monkeypatch: pytest.MonkeyPatch
+    migrated_url: str, settings: Settings, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     save(settings, *two_concerts())
     (settings.concerts_dir / "the-invented.json").write_text("{not json")
-    monkeypatch.setenv("AUDIO_SCRAPER_DATABASE_URL", database_url)
-    monkeypatch.setenv("AUDIO_SCRAPER_DATA_DIR", str(settings.data_dir))
-    monkeypatch.setenv("AUDIO_SCRAPER_SHOWS_DIR", str(settings.shows_dir))
+    point_commands_at(migrated_url, settings, monkeypatch)
     result = CliRunner().invoke(app, ["load", "--offline"], terminal_width=200)
     assert result.exit_code == 1, result.output
     assert "Can't read the concerts or albums file of the-invented" in result.output

@@ -7,6 +7,7 @@ import httpx
 import psycopg
 import pytest
 import respx
+from tests.db.commands import point_commands_at
 from tests.factories import (
     EKV,
     IMAGE,
@@ -54,11 +55,13 @@ SLUG = "glazbeni-kurikulum"
 
 
 @pytest.fixture
-def load_env(database_url: str, settings: Settings, monkeypatch: pytest.MonkeyPatch) -> None:
-    """The load command reads its settings from the environment."""
-    monkeypatch.setenv("AUDIO_SCRAPER_DATABASE_URL", database_url)
-    monkeypatch.setenv("AUDIO_SCRAPER_DATA_DIR", str(settings.data_dir))
-    monkeypatch.setenv("AUDIO_SCRAPER_SHOWS_DIR", str(settings.shows_dir))
+def migrated_env(migrated_url: str, settings: Settings, monkeypatch: pytest.MonkeyPatch) -> None:
+    point_commands_at(migrated_url, settings, monkeypatch)
+
+
+@pytest.fixture
+def empty_env(database_url: str, settings: Settings, monkeypatch: pytest.MonkeyPatch) -> None:
+    point_commands_at(database_url, settings, monkeypatch)
 
 
 def test_migrations_apply_once(conn: psycopg.Connection) -> None:
@@ -138,7 +141,7 @@ def test_a_load_reports_what_it_added_or_changed(
     assert (third.listed, third.analysed) == ((), ())
 
 
-@pytest.mark.usefixtures("load_env")
+@pytest.mark.usefixtures("empty_env")
 def test_the_load_command_lists_changes_and_says_when_nothing_is_new(settings: Settings) -> None:
     episodes = [listed(day) for day in range(1, 13)]
     JsonStore(settings.listings_dir / SLUG).write(EPISODES, episodes)
@@ -329,7 +332,7 @@ def test_artists_are_credited_and_names_join_their_apple_artist(
     ]
 
 
-@pytest.mark.usefixtures("load_env")
+@pytest.mark.usefixtures("migrated_env")
 def test_namesakes_become_one_artist_unless_musicbrainz_tells_them_apart(
     conn: psycopg.Connection, settings: Settings
 ) -> None:
@@ -502,7 +505,7 @@ def test_an_episode_source_never_holds_the_colon_its_favorite_splits_on(
         conn.execute("update events set source = 'a:b' where kind = 'radio'")
 
 
-@pytest.mark.usefixtures("load_env")
+@pytest.mark.usefixtures("empty_env")
 def test_load_command_fetches_missing_details_first(
     database_url: str, settings: Settings, monkeypatch
 ) -> None:
@@ -655,7 +658,7 @@ def test_an_outside_artist_spelled_otherwise_is_still_matched_by_name(
     assert rows(conn, "select name, country from artists") == [("Ricchi & Poveri", "IT")]
 
 
-@pytest.mark.usefixtures("load_env")
+@pytest.mark.usefixtures("migrated_env")
 def test_a_place_from_another_source_fills_only_a_country_the_facts_leave_out(
     conn: psycopg.Connection, settings: Settings
 ) -> None:
@@ -696,7 +699,7 @@ def test_a_place_from_another_source_fills_only_a_country_the_facts_leave_out(
     assert ("a", "YU") in rows(conn, countries)
 
 
-@pytest.mark.usefixtures("load_env")
+@pytest.mark.usefixtures("migrated_env")
 def test_countries_set_by_hand_win_and_the_artists_still_without_one_are_listed(
     conn: psycopg.Connection, settings: Settings
 ) -> None:
@@ -746,7 +749,7 @@ def test_countries_set_by_hand_win_and_the_artists_still_without_one_are_listed(
     assert result.output.strip() == "Every artist has a country."
 
 
-@pytest.mark.usefixtures("load_env")
+@pytest.mark.usefixtures("migrated_env")
 def test_artists_without_a_country_are_listed_by_their_names_as_written(
     conn: psycopg.Connection, settings: Settings
 ) -> None:
@@ -1116,13 +1119,13 @@ def test_a_run_postgres_itself_rejects_keeps_the_plays_it_had(
 
 
 def test_any_other_database_error_rolls_back_the_whole_load(
-    conn: psycopg.Connection, database_url: str, settings: Settings
+    conn: psycopg.Connection, migrated_url: str, settings: Settings
 ) -> None:
     found = listed(11)
     JsonStore(settings.listings_dir / SLUG).write(EPISODES, [found])
     write_run(settings, found, [play("a")])
     conn.execute("set lock_timeout = '200ms'")
-    with psycopg.connect(database_url) as other, other.transaction():
+    with psycopg.connect(migrated_url) as other, other.transaction():
         # Only a run's own savepoint writes credits, so the load fails after writing others.
         other.execute("lock table track_artists in access exclusive mode")
         with pytest.raises(psycopg.errors.LockNotAvailable):
@@ -1133,9 +1136,9 @@ def test_any_other_database_error_rolls_back_the_whole_load(
 
 
 def test_loads_take_turns_and_a_failed_one_frees_the_lock(
-    conn: psycopg.Connection, database_url: str
+    conn: psycopg.Connection, migrated_url: str
 ) -> None:
-    with psycopg.connect(database_url, autocommit=True) as other:
+    with psycopg.connect(migrated_url, autocommit=True) as other:
         with exclusive_load(conn):
             assert rows(other, f"select pg_try_advisory_lock({LOAD_LOCK})") == [(False,)]
         with pytest.raises(RuntimeError), exclusive_load(conn):
@@ -1209,7 +1212,7 @@ def test_a_name_only_credit_stays_apart_from_two_identified_namesakes(
         assert credited == [("a", 2), ("b", 2), ("c", 0)]
 
 
-@pytest.mark.usefixtures("load_env")
+@pytest.mark.usefixtures("migrated_env")
 def test_the_load_command_fails_when_files_are_skipped(settings: Settings) -> None:
     write_run(settings, listed(11), [play("bad", title="Null \x00 byte")])
     result = CliRunner().invoke(app, ["load", "--offline"])
@@ -1217,7 +1220,7 @@ def test_the_load_command_fails_when_files_are_skipped(settings: Settings) -> No
     assert "Skipped 1 damaged or rejected files" in result.output
 
 
-@pytest.mark.usefixtures("load_env")
+@pytest.mark.usefixtures("migrated_env")
 def test_an_offline_load_with_damaged_answers_keeps_the_facts_it_had(
     conn: psycopg.Connection, settings: Settings
 ) -> None:
@@ -1233,7 +1236,7 @@ def test_an_offline_load_with_damaged_answers_keeps_the_facts_it_had(
 
 
 @respx.mock
-@pytest.mark.usefixtures("load_env")
+@pytest.mark.usefixtures("migrated_env")
 def test_the_load_command_fails_when_the_site_cannot_be_refreshed(monkeypatch) -> None:
     respx.post("https://site.example/api/refresh").mock(return_value=httpx.Response(401))
     monkeypatch.setenv("AUDIO_SCRAPER_SITE_URL", "https://site.example")
@@ -1259,7 +1262,7 @@ def test_a_failed_migration_keeps_the_earlier_ones_and_is_tried_again(
         assert migrate(conn) == ["0002_broken.sql"]
 
 
-@pytest.mark.usefixtures("load_env")
+@pytest.mark.usefixtures("empty_env")
 def test_the_migrate_command_applies_only_what_is_missing(database_url: str) -> None:
     first = CliRunner().invoke(app, ["migrate"])
     assert first.exit_code == 0, first.output
@@ -1271,7 +1274,7 @@ def test_the_migrate_command_applies_only_what_is_missing(database_url: str) -> 
     assert "No migrations to apply." in again.output
 
 
-@pytest.mark.usefixtures("load_env")
+@pytest.mark.usefixtures("empty_env")
 def test_the_migrate_command_gives_up_while_a_load_holds_the_database(
     database_url: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -1283,7 +1286,7 @@ def test_the_migrate_command_gives_up_while_a_load_holds_the_database(
         assert rows(loading, "select to_regclass('schema_migrations') is null") == [(True,)]
 
 
-@pytest.mark.usefixtures("load_env")
+@pytest.mark.usefixtures("empty_env")
 def test_a_load_never_migrates_a_hosted_database(
     database_url: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -1298,7 +1301,7 @@ def test_a_load_never_migrates_a_hosted_database(
     assert loaded.exit_code == 0, loaded.output
 
 
-@pytest.mark.usefixtures("load_env")
+@pytest.mark.usefixtures("empty_env")
 def test_code_older_than_the_database_neither_migrates_nor_loads(database_url: str) -> None:
     assert CliRunner().invoke(app, ["migrate"]).exit_code == 0
     with psycopg.connect(database_url, autocommit=True) as conn:
@@ -1419,7 +1422,7 @@ def credited_with_names(conn: psycopg.Connection, settings: Settings) -> None:
     assert rows(conn, CREDITED) == [("Azra", 0), ("Guest", 1)]
 
 
-@pytest.mark.usefixtures("load_env")
+@pytest.mark.usefixtures("migrated_env")
 def test_artists_stay_as_loaded_when_the_saved_names_are_damaged(
     conn: psycopg.Connection, settings: Settings
 ) -> None:
@@ -1433,7 +1436,7 @@ def test_artists_stay_as_loaded_when_the_saved_names_are_damaged(
     assert rows(conn, CREDITED) == [("Azra", 0), ("Guest", 1)]
 
 
-@pytest.mark.usefixtures("load_env")
+@pytest.mark.usefixtures("migrated_env")
 def test_artists_stay_as_loaded_when_their_names_cannot_be_fetched(
     conn: psycopg.Connection, settings: Settings, monkeypatch: pytest.MonkeyPatch
 ) -> None:
