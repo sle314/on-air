@@ -139,5 +139,14 @@ export function DateFieldInput({
   name: string;
   defaultValue: string;
 }) {
-  return <Input id={id} type="date" name={name} defaultValue={defaultValue} className="w-36" />;
+  return (
+    <Input
+      id={id}
+      type="date"
+      name={name}
+      defaultValue={defaultValue}
+      // Tab also stops on the calendar button inside, where only focus-within matches.
+      className="w-36 focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50"
+    />
+  );
 }

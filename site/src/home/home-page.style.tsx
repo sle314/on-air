@@ -45,8 +45,9 @@ export function EntryTitle({ children }: { children: string }) {
   return <span className="block font-medium">{children}</span>;
 }
 
+// Darker than muted text, which falls short of readable contrast on the tinted tiles.
 export function EntryText({ children }: { children: string }) {
-  return <span className="block text-sm text-muted-foreground">{children}</span>;
+  return <span className="block text-sm text-foreground/70">{children}</span>;
 }
 
 export function Totals({ label, children }: { label: string; children: ReactNode }) {
