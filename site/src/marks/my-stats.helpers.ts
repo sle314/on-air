@@ -40,8 +40,7 @@ export function stillToCatch(songs: SongStat[], heard: Set<string>): SongStat[] 
     .toSorted(
       (a, b) =>
         b.episodes - a.episodes || b.plays - a.plays || a.title.localeCompare(b.title, locale),
-    )
-    .slice(0, BAND_LISTED);
+    );
 }
 
 /** The songs heard at the fewest of the visitor's concerts, those the band plays most first;

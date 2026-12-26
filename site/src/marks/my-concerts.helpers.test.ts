@@ -168,6 +168,9 @@ describe("myConcertsView", () => {
       picker: null,
     });
     expect(bandOf(view).yours.title).toBe('myConcerts.yours {"band":"The Band"}');
+    // The years show for one band too, even within one year.
+    expect(view.years?.entries.map((entry) => entry.name)).toEqual(["2025"]);
+    expect(bandOf(view).years.bars.length).toBeGreaterThan(0);
   });
 
   it("offers every marked band, with its count, showing the one picked", () => {

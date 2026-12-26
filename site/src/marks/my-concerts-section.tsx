@@ -64,16 +64,14 @@ function MarkedBandPart({ band, t }: { band: MarkedBandView; t: HighlightText })
         title={band.glanceTitle}
         figures={band.figures}
         beside={
-          band.years && (
-            <Card title={band.years.title} note={band.years.note}>
-              <Bars
-                bars={band.years.bars}
-                column={band.years.column}
-                valueColumn={band.years.valueColumn}
-                t={t}
-              />
-            </Card>
-          )
+          <Card title={band.years.title} note={band.years.note}>
+            <Bars
+              bars={band.years.bars}
+              column={band.years.column}
+              valueColumn={band.years.valueColumn}
+              t={t}
+            />
+          </Card>
         }
       />
       <section aria-labelledby={band.yours.headingId}>

@@ -81,7 +81,7 @@ export function myBandLists({
   const knownConcerts = concerts.filter((concert) => concert.songs > 0).length;
   const concertCount = (count: number) => t("myConcerts.concertCount", { count });
   const entry = (song: SongStat, value: string, detail?: string) =>
-    bandSongEntry(band, song, value, detail);
+    bandSongEntry(band, song, value, detail ?? (isOwnSong(song, band) ? undefined : song.artist));
   const heardEntry = (found: Heard, detail?: string) =>
     entry(found.song, concertCount(found.concerts), detail);
   const counted = (found: SongCount[]) =>
@@ -103,12 +103,14 @@ export function myBandLists({
     ...caughtTourDebuts.map(asFind),
     ...findsHeard(seen.plays, marked, new Set(rare.map((song) => song.recording))),
   ];
-  const list = (key: ListKey, entries: BandEntry[], note?: string): BandList => ({
+  const whole = (key: ListKey, entries: BandEntry[], note?: string): BandList => ({
     key,
     title: t(`myConcerts.${key}`),
     note: note ?? t(`myConcerts.${key}Note`),
-    entries: entries.slice(0, BAND_LISTED),
+    entries,
   });
+  const list = (key: ListKey, entries: BandEntry[], note?: string) =>
+    whole(key, entries.slice(0, BAND_LISTED), note);
 
   return [
     list(
@@ -150,7 +152,7 @@ export function myBandLists({
         concertEntry(concert, t("myConcerts.findCount", { count })),
       ),
     ),
-    list(
+    whole(
       "toCatch",
       stillToCatch(seen.songs, heardRecordings).map((song) =>
         entry(song, concertCount(song.episodes)),
@@ -165,9 +167,7 @@ export function myBandLists({
     list("encores", counted(encores(mySetlists, seen.songs))),
     list(
       "covers",
-      heard
-        .filter((found) => !isOwnSong(found.song, band))
-        .map((found) => heardEntry(found, found.song.artist)),
+      heard.filter((found) => !isOwnSong(found.song, band)).map((found) => heardEntry(found)),
     ),
     list(
       "longest",

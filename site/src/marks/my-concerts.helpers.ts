@@ -128,10 +128,8 @@ export function myConcertsView({
   return { ...common, years: allYears(mine, t), band: bandView(mine, picked, t, tc) };
 }
 
-/** The visitor's concerts of every band by year, the latest first, with the bands of each; only
- * when they saw more than one band, as one band's years are in its own part. */
+/** The visitor's concerts of every band by year, the latest first, with the bands of each. */
 function allYears(mine: MyConcerts, t: MyConcertsText) {
-  if (mine.bands.length < 2) return null;
   return {
     key: "allYears",
     title: t("myConcerts.allYears"),
@@ -230,17 +228,13 @@ function waitText(wait: { from: string; to: string }, t: MyConcertsText): string
       : t("myConcerts.waitYears", { count });
 }
 
-/** The visitor's concerts of a band by year, as bars from their first year to their last; none
- * until they span two years. */
+/** The visitor's concerts of a band by year, as bars from their first year to their last. */
 function yearsOf(concerts: BandConcert[], t: MyConcertsText) {
-  const years = concertsPerYear(concerts);
-  return years.length < 2
-    ? null
-    : {
-        title: t("myConcerts.perYear"),
-        note: t("myConcerts.perYearNote"),
-        column: t("myConcerts.yearColumn"),
-        valueColumn: t("myConcerts.concertsColumn"),
-        bars: yearBars(years, (count) => t("myConcerts.concertCount", { count })),
-      };
+  return {
+    title: t("myConcerts.perYear"),
+    note: t("myConcerts.perYearNote"),
+    column: t("myConcerts.yearColumn"),
+    valueColumn: t("myConcerts.concertsColumn"),
+    bars: yearBars(concertsPerYear(concerts), (count) => t("myConcerts.concertCount", { count })),
+  };
 }
