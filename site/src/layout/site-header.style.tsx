@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { ComponentProps, CSSProperties, ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { MARK_BAR_WIDTH, MARK_BARS, MARK_SIZE } from "@/layout/site-mark";
 
 export function SiteHeaderBar({ children }: { children: ReactNode }) {
@@ -24,20 +24,12 @@ export function HomeLink(props: Omit<ComponentProps<typeof Link>, "className">) 
   );
 }
 
-export function SiteName({ children }: { children: string }) {
-  return (
-    <span className="colorful:bg-(image:--title-gradient) colorful:bg-clip-text colorful:text-transparent">
-      {children}
-    </span>
-  );
-}
-
 export function SiteMark() {
   return (
     <svg
       viewBox={`0 0 ${MARK_SIZE} ${MARK_SIZE}`}
       // Lifted so the bars stand on the name's baseline rather than hang below it.
-      className="size-7 shrink-0 -translate-y-[1.5px] fill-current"
+      className="size-7 shrink-0 -translate-y-[1.5px]"
       aria-hidden="true"
     >
       {MARK_BARS.map((bar) => (
@@ -48,8 +40,7 @@ export function SiteMark() {
           width={MARK_BAR_WIDTH}
           height={bar.height}
           rx={MARK_BAR_WIDTH / 2}
-          className="colorful:fill-(--bar)"
-          style={{ "--bar": bar.color } as CSSProperties}
+          fill={bar.color}
         />
       ))}
     </svg>
