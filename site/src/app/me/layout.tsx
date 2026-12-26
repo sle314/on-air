@@ -6,12 +6,12 @@ import { MINE_HEADING } from "@/account/mine.helpers";
 import { mineLayoutView } from "@/account/mine-page.helpers";
 import { MinePageBody } from "@/account/mine-page.style";
 import { signInSettings } from "@/account/sign-in-settings";
-import { HIDDEN } from "@/live/live-seo";
 import { DetailPage } from "@/shared/detail-page";
 import { ListPageHeader } from "@/shared/list-page";
 import { SegmentTabs } from "@/shared/segment-tabs";
 
-export const metadata: Metadata = HIDDEN;
+// A visitor's own pages are for them alone.
+export const metadata: Metadata = { robots: { index: false, follow: false } };
 
 /** The signed-in visitor's own pages; only their shell is prerendered. */
 export default async function MineLayout({ children }: { children: ReactNode }) {

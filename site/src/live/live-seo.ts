@@ -5,9 +5,6 @@ import type { Concert, LiveSeries } from "@/live/queries";
 import { pageMetadata } from "@/seo/metadata";
 import { artistPath, concertPath } from "@/shared/urls";
 
-// Concerts are kept locally only, never for search engines.
-export const HIDDEN = { robots: { index: false, follow: false } } satisfies Metadata;
-
 /** The page of a band seen only live. */
 export async function liveMetadata(series: LiveSeries): Promise<Metadata> {
   const t = await getTranslations();
@@ -17,7 +14,7 @@ export async function liveMetadata(series: LiveSeries): Promise<Metadata> {
     path: artistPath(series.artistSlug),
     drawn: true,
   });
-  return { ...metadata, ...HIDDEN };
+  return metadata;
 }
 
 export async function concertMetadata(concert: Concert): Promise<Metadata> {
@@ -28,5 +25,5 @@ export async function concertMetadata(concert: Concert): Promise<Metadata> {
     description: t("seo.concert", { band: concert.bandName, place, date: airDate(concert.date) }),
     path: concertPath(concert.artistSlug, concert.id, concert.date, concert.city),
   });
-  return { ...metadata, ...HIDDEN };
+  return metadata;
 }

@@ -6,7 +6,6 @@ import { ArtistHeader } from "@/artist/artist-header";
 import { artistHubOf } from "@/artist/artist-hub";
 import { AddressFilters } from "@/live/address-picker";
 import { BandHighlights, BandHighlightsLoading } from "@/live/band-highlights-section";
-import { HIDDEN } from "@/live/live-seo";
 import { bandTours } from "@/live/queries";
 import { tourFilterView } from "@/live/tours.helpers";
 import { liveParams } from "@/routes/params";
@@ -36,7 +35,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     description: title,
     path: artistHighlightsPath(hub.slug),
   });
-  return { ...metadata, ...HIDDEN };
+  return metadata;
 }
 
 /** A band's live highlights: how its concerts open, close and change over the years. */

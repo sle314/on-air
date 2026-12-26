@@ -388,8 +388,9 @@ From the repository root, `scripts/check.sh` runs everything CI runs (`pipeline`
 
 Besides a page for each show, episode, song and artist, the site has:
 
-- `/`, a short overview: a search box, links to Radio, Live and Show stats, and the latest
-  analysed episodes. It shows no concert data, so it stays indexed and in the sitemap.
+- `/`, an overview led by Live: a search box, links to Live, Radio and the stats, how much the
+  site holds, the newest concerts and the bands playing lately, then the radio's most aired
+  songs and its latest episodes.
 - For a band whose concerts are loaded, its artist page lists the concerts (newest or oldest
   first), each opening in place to its setlist, with tabs: Concerts, Songs
   (`/artists/<slug>/songs`: every song it played live, sorted and paged like a show's songs,
@@ -416,9 +417,6 @@ Besides a page for each show, episode, song and artist, the site has:
   played it, at what share of its concerts with a known setlist, how many concerts it opened or
   closed and how often it was an encore, whose song a cover is, and the concerts it was played
   at, which keep to dates and countries too; a switch picks another band that played it.
-  Concert data is kept for personal use only, so the band, concert and Live pages ask search
-  engines not to index them and none is in the sitemap; the home page and song pages, which
-  also show concerts, are indexed.
 
 - Signing in, with Google, once its keys are set (see `.env.example`; without them the site
   shows no sign-in at all). A signed-in visitor marks the concerts they went to ("I was there"
@@ -464,8 +462,7 @@ Besides a page for each show, episode, song and artist, the site has:
 
 A song page shows how the bands played it live, then its radio airings and other versions;
 an artist page lists the artist's songs other bands played, each opening the song at that
-band. A song bands played but the radio never aired has a song page too, left out of the
-sitemap.
+band. A song bands played but the radio never aired has a song page too.
 
 `src/` is arranged by feature, each folder holding its own components, queries and helpers:
 
@@ -549,7 +546,7 @@ schema.org structured data. Song, artist, episode, show and stats pages draw the
 title, a few figures and its artwork, shown as a large card; other pages use the cover or photo,
 or the site's own picture (`/share-image`). The artwork is fetched only when `SITE_URL` is set,
 so test and local builds draw without it. `robots.txt` keeps crawlers out of `/search` and
-`/api/`. The sitemap is split by kind (pages, episodes, songs, artists) and by 50,000
+`/api/`. The sitemap is split by kind (pages, episodes, songs, artists, concerts) and by 50,000
 addresses, as `/sitemap/<kind>-<n>.xml` (`src/seo/sitemaps.ts`), and `robots.txt` lists each
 part. Canonical links, full addresses in the cards and the sitemaps need the site's public
 address in `SITE_URL`; without it they are left out, the sitemaps are empty and `robots.txt`

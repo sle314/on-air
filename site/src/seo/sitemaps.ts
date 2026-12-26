@@ -2,17 +2,26 @@ import type { MetadataRoute } from "next";
 import { creditedArtistSlugs } from "@/artist/queries";
 import { cacheLoadedData } from "@/db/cache";
 import { episodeAddresses } from "@/episode/queries";
-import { liveArtistSlugs } from "@/live/queries";
+import { everyConcert, liveArtistSlugs } from "@/live/queries";
 import { absolute } from "@/seo/metadata";
-import { artistPath, episodePath, SHOWS_PATH, showPath, songPath } from "@/shared/urls";
+import {
+  artistPath,
+  concertPath,
+  episodePath,
+  LIVE_PATH,
+  LIVE_STATS_PATH,
+  SHOWS_PATH,
+  showPath,
+  songPath,
+} from "@/shared/urls";
 import { listShows } from "@/show/queries";
-import { airedSongSlugs } from "@/song/queries";
+import { songSlugs } from "@/song/queries";
 import { STATS_PATHS } from "@/stats/stats-query";
 
 /** Search engines read at most this many addresses from one sitemap. */
 const PER_SITEMAP = 50_000;
 
-const KINDS = ["pages", "episodes", "songs", "artists"] as const;
+const KINDS = ["pages", "episodes", "songs", "artists", "concerts"] as const;
 type Kind = (typeof KINDS)[number];
 
 async function pathsOf(kind: Kind): Promise<string[]> {
@@ -20,19 +29,24 @@ async function pathsOf(kind: Kind): Promise<string[]> {
     case "pages":
       return [
         "/",
+        LIVE_PATH,
         SHOWS_PATH,
         STATS_PATHS.highlights,
+        LIVE_STATS_PATH,
         ...(await listShows()).map((show) => showPath(show.slug)),
       ];
     case "episodes":
       return (await episodeAddresses()).map((episode) => episodePath(episode.id, episode.airDate));
     case "songs":
-      return (await airedSongSlugs()).map(songPath);
+      return (await songSlugs()).map(songPath);
     case "artists": {
-      // A band's page lists its concerts, which stay out of search engines.
       const [artists, bands] = await Promise.all([creditedArtistSlugs(), liveArtistSlugs()]);
-      return artists.filter((slug) => !bands.includes(slug)).map(artistPath);
+      return [...new Set([...artists, ...bands])].map(artistPath);
     }
+    case "concerts":
+      return (await everyConcert()).map((concert) =>
+        concertPath(concert.artistSlug, concert.id, concert.date, concert.city),
+      );
   }
 }
 
