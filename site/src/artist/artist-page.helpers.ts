@@ -13,7 +13,7 @@ import {
   setlistToggle,
   WENT_PARAM,
 } from "@/live/concert-filters.helpers";
-import { concertTableView, type LiveText } from "@/live/live-page.helpers";
+import { concertTableView, type LiveText } from "@/live/concerts.helpers";
 import { type PlayedLiveText, playedLiveRows } from "@/live/played-live.helpers";
 import type { BandCity, ConcertSummary, LivePerformance, LiveSeries, Tour } from "@/live/queries";
 import { pickedTour, TOUR_PARAM, type TourText, tourPickerView } from "@/live/tours.helpers";

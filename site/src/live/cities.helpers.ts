@@ -1,6 +1,6 @@
 import { type FormerText, localCountryName } from "@/countries/names";
 import { locale, type Translate } from "@/i18n/index";
-import { placeOf } from "@/live/live-page.helpers";
+import { placeOf } from "@/live/concerts.helpers";
 import type { BandCity } from "@/live/queries";
 import { type Carried, pickedId } from "@/show/show-table.helpers";
 

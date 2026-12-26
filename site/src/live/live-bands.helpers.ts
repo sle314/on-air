@@ -1,7 +1,7 @@
 import type { Translate } from "@/i18n/index";
 import { PAGE_SIZES, type PageSize } from "@/list/table";
+import type { LiveText } from "@/live/concerts.helpers";
 import { BAND_PAGE_PARAM, BAND_SIZE_PARAM, bandRow } from "@/live/live-index-page.helpers";
-import type { LiveText } from "@/live/live-page.helpers";
 import type { LiveSeries } from "@/live/queries";
 import { firstParam, LIVE_PATH, queryOf, type SearchParams, withQuery } from "@/shared/urls";
 

@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import type { ListRow } from "@/list/rows";
 import type { ToggleChoice } from "@/live/address.helpers";
 import { ConcertPickers } from "@/live/concert-pickers";
-import { CONCERT_TABLE } from "@/live/live-page.helpers";
+import { CONCERT_TABLE } from "@/live/concerts.helpers";
 import type { ConcertSummary } from "@/live/queries";
 import type { PickerChoice } from "@/live/use-address-picker";
 import { keptToWent } from "@/marks/went";

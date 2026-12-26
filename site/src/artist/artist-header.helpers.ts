@@ -5,7 +5,7 @@ import { artistFavorite } from "@/favorites/favorites.helpers";
 import { airDate } from "@/i18n/format";
 import type { Translate } from "@/i18n/index";
 import { joined } from "@/list/rows";
-import { type LiveText, liveFacts } from "@/live/live-page.helpers";
+import { type LiveText, liveFacts } from "@/live/concerts.helpers";
 import type { TabLink } from "@/shared/tab-links";
 import { artistHighlightsPath, artistPath, artistRadioPath, artistSongsPath } from "@/shared/urls";
 import { statsHref } from "@/stats/stats-query";

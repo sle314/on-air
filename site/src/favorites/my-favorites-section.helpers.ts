@@ -9,8 +9,8 @@ import {
   showRow,
   songRow,
 } from "@/list/rows";
+import type { LiveText } from "@/live/concerts.helpers";
 import { bandConcertRow, bandRow } from "@/live/live-index-page.helpers";
-import type { LiveText } from "@/live/live-page.helpers";
 import { type DeleteAccountText, deleteAccountLabels } from "@/marks/delete-account.helpers";
 import type { FavoriteArtist, FavoriteLists } from "@/marks/my-favorites.helpers";
 import { LIVE_PATH, SHOWS_PATH } from "@/shared/urls";

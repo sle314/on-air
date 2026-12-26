@@ -6,7 +6,7 @@ import { getEpisode, tracklist } from "@/episode/queries";
 import type { Translate } from "@/i18n/index";
 import { airingRow, type ListRow, type RowMessage, songRow, tracklistRow } from "@/list/rows";
 import { type ConcertMessage, concertSongRows } from "@/live/concert-page.helpers";
-import { concertRow, type LiveMessage } from "@/live/live-page.helpers";
+import { concertRow, type LiveMessage } from "@/live/concerts.helpers";
 import { concertSongs, concertsPlaying, getConcert, liveSeriesById } from "@/live/queries";
 import { getShowById } from "@/show/queries";
 import { getSong, songEpisodes } from "@/song/queries";

@@ -3,7 +3,7 @@ import { songFavorite } from "@/favorites/favorites.helpers";
 import { airDate } from "@/i18n/format";
 import type { Translate } from "@/i18n/index";
 import { joined, type ListRow } from "@/list/rows";
-import { placeOf, spoken } from "@/live/live-page.helpers";
+import { placeOf, spoken } from "@/live/concerts.helpers";
 import type { Concert, ConcertSong } from "@/live/queries";
 import { artistPath, bandSongPath, concertPath, concertRef, decoded } from "@/shared/urls";
 

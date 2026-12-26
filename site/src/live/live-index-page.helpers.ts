@@ -10,7 +10,7 @@ import {
   setlistToggle,
   WENT_PARAM,
 } from "@/live/concert-filters.helpers";
-import { concertRow, type LiveText, liveFacts, spoken } from "@/live/live-page.helpers";
+import { concertRow, type LiveText, liveFacts, spoken } from "@/live/concerts.helpers";
 import type { BandConcert, LiveSeries } from "@/live/queries";
 import type { DateRange } from "@/shared/date-range";
 import { artistPath, LIVE_PATH } from "@/shared/urls";

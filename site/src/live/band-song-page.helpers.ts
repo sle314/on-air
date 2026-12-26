@@ -5,7 +5,7 @@ import type { Translate } from "@/i18n/index";
 import { joined } from "@/list/rows";
 import { keptConcerts, WENT_PARAM } from "@/live/concert-filters.helpers";
 import { type Pages, pageSets } from "@/live/concert-page.helpers";
-import { concertRow, type LiveMessage } from "@/live/live-page.helpers";
+import { concertRow, type LiveMessage } from "@/live/concerts.helpers";
 import { isOwnSong, linkedArtists, liveScope } from "@/live/live-songs-page.helpers";
 import type { BandSong, ConcertSummary, LiveSeries } from "@/live/queries";
 import { EVERY_DATE } from "@/live/tours.helpers";

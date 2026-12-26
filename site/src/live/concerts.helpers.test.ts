@@ -6,7 +6,7 @@ import {
   concertTableView,
   liveFacts,
   placeOf,
-} from "@/live/live-page.helpers";
+} from "@/live/concerts.helpers";
 import { concertSummary, liveSeries } from "@/testing/live-rows";
 import { t, tc } from "@/testing/translate";
 
