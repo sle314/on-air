@@ -19,6 +19,13 @@
 "Cice" = "Cice & Mace"
 "Mace" = "Cice & Mace"
 
+# Name = what it is, for a name credited beside artists that is no artist, such as a label;
+# it is left out of the credit unless it is all there is.
+[not_an_artist]
+"War Child Records" = "a charity label"
+"OurVinyl Blues & Soul" = "a label's session series"
+"De Chucho Navarro" = "by Chucho Navarro: the songwriter"
+
 # Name = ISO 3166 code of the artist's state today ("HR", "RS"), for an artist neither
 # MusicBrainz nor Wikidata places. It wins over what either says.
 [country]
@@ -292,15 +299,12 @@
 
 # --- Not one artist with a state: leave out (wrong splits are a pipeline fix) ---
 # "Various Artists"  # one artist for every compilation: no state | 5 songs: Disko Par; Film - Kad Si Mlad; Neka Cijeli Svijet
-# "War Child Records"  # a record label, not an artist | 2 songs: Fake the Aroma; Opening Night | credited as Arctic Monkeys & War Child Records
 # "Ameritz Tribute Club"  # karaoke label | 1 song: Purple Rain
 # "BJ rock DJ"  # bootleg remix uploader | 1 song: Weezer Island In the Sun Remix
 # "Karaoke Pro"  # karaoke label | 1 song: Happiness Is a Warm Gun (In the Style of the Beatles) [Karao
 # "Laci Healing Sounds"  # not an artist | 1 song: 1111Hz Healing Frequency
 # "MIDIFine Systems"  # karaoke label | 1 song: Redemption Song (Acoustic Version) [Karaoke Version Original
-# "OurVinyl Blues"  # part of "OurVinyl Blues & Soul", a label's session series | 1 song: Atlas (OurVinyl Sessions) | credited as The Dip & OurVinyl Blues & Soul
 # "ProSource Karaoke Band"  # karaoke label | 1 song: I Still Miss Someone (Originally Performed by Johnny Cash) [
-# "Soul"  # part of "OurVinyl Blues & Soul" | 1 song: Atlas (OurVinyl Sessions) | credited as The Dip & OurVinyl Blues & Soul
 # "The Beatles Appreciation Society"  # tribute act | 1 song: Here Comes the Sun
 # "Toto Bona Lokua"  # a trio from FR, CM and CD: no single state | 1 song: Ma Mama
 # "Unknown"  # placeholder credit | 1 song: I'm a Bad Luck Woman | credited as Memphis Minnie & Unknown

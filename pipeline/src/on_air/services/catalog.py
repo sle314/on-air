@@ -153,7 +153,7 @@ async def catalog_and_facts(
     bands = band_artists(settings, by_hand_only=by_hand_only)
     chosen = chosen_artists(bands.by_name, overrides.musicbrainz)
     if offline:
-        catalog = replace(read_catalog(store), same=overrides.same)
+        catalog = overrides.applied_to(read_catalog(store))
         tracks = map(catalog.track, played_tracks(settings))
         sources = fact_sources(store, None, chosen)
         facts = await gather_facts(tracks, catalog.credits, sources, bands.looked_up)
@@ -162,7 +162,7 @@ async def catalog_and_facts(
         async with open_catalog(settings, store, chosen) as (details, artists, sources):
             played = played_tracks(settings)
             catalog, refreshed = await refresh_catalog(store, played, details, artists)
-            catalog = replace(catalog, same=overrides.same)
+            catalog = overrides.applied_to(catalog)
             facts = await gather_facts(
                 map(catalog.track, played), catalog.credits, sources, bands.looked_up
             )

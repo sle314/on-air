@@ -13,11 +13,13 @@ def test_artists_set_by_hand_are_kept_by_folded_name(tmp_path: Path) -> None:
     path.write_text(
         f'[musicbrainz]\n"AZRA" = "{AZRA}"\n\n[country]\n"Orkestar Josipa Cvitanovića" = "HR"\n'
         '\n[same]\n"Pips" = "Pips, Chips & Videoclips"\n'
+        '\n[not_an_artist]\n"War Child Records" = "a label"\n'
     )
     assert ArtistOverrides.load(path) == ArtistOverrides(
         musicbrainz={"azra": AZRA},
         countries={"orkestar josipa cvitanovica": "HR"},
         same={"pips": "Pips, Chips & Videoclips"},
+        not_artists=frozenset({"War Child Records"}),
     )
 
 

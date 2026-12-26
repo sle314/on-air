@@ -20,6 +20,8 @@ class Catalog:
     acts: frozenset[str] = frozenset()
     # The one artist's name for names the store keeps apart, by folded name.
     same: Mapping[str, str] = field(default_factory=dict)
+    # Names credited beside artists that are none, such as a label, as written.
+    not_artists: frozenset[str] = frozenset()
 
     def track(self, track: Track) -> Track:
         fresh = self.details.get(track.key)
@@ -32,8 +34,11 @@ class Catalog:
 
     def credits(self, track: Track, acts: AbstractSet[str] = frozenset()) -> list[Credit]:
         primary = self.artist_names.get(track.apple_artist_id) if track.apple_artist_id else None
-        found = credited(track, primary, self._store_acts | self.acts | acts)
-        return _once_each([self._as_one(credit) for credit in found])
+        found = credited(track, primary, self._store_acts | self._not_artists | self.acts | acts)
+        artists = [
+            credit for credit in found if artist_match_key(credit.name) not in self._not_artists
+        ]
+        return _once_each([self._as_one(credit) for credit in artists or found])
 
     def _as_one(self, credit: Credit) -> Credit:
         """An artist under the name it shares with the others it is: a store's artist keeps
@@ -42,6 +47,10 @@ class Catalog:
         if name is None:
             return credit
         return replace(credit, name=name) if credit.apple_id else name_credit(name)
+
+    @cached_property
+    def _not_artists(self) -> frozenset[str]:
+        return frozenset(artist_match_key(name) for name in self.not_artists)
 
     @cached_property
     def _store_acts(self) -> frozenset[str]:

@@ -1,11 +1,13 @@
 import tomllib
 from collections.abc import Mapping
+from dataclasses import replace
 from pathlib import Path
 from typing import Annotated
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints
 
 from on_air.catalog.countries import GONE_STATES
+from on_air.catalog.store import Catalog
 from on_air.domain.text import name_key
 
 MusicBrainzId = Annotated[
@@ -34,18 +36,25 @@ class _OverridesFile(BaseModel):
     musicbrainz: dict[str, MusicBrainzId] = Field(default_factory=dict)
     country: dict[str, CountryCode] = Field(default_factory=dict)
     same: dict[str, str] = Field(default_factory=dict)
+    not_an_artist: dict[str, str] = Field(default_factory=dict)
 
 
 class ArtistOverrides(BaseModel):
     """What a person decided about artists matching gets wrong or can't place, by folded
-    name: their MusicBrainz artist, their country outright, or the one artist several names
-    the store keeps apart mean."""
+    name: their MusicBrainz artist, their country outright, the one artist several names
+    the store keeps apart mean, or that a name credited beside artists is none."""
 
     model_config = ConfigDict(frozen=True)
 
     musicbrainz: Mapping[str, str] = Field(default_factory=dict)
     countries: Mapping[str, str] = Field(default_factory=dict)
     same: Mapping[str, str] = Field(default_factory=dict)
+    # Names credited beside artists that are none, such as a label.
+    not_artists: frozenset[str] = frozenset()
+
+    def applied_to(self, catalog: Catalog) -> Catalog:
+        """The catalog crediting songs as decided here."""
+        return replace(catalog, same=self.same, not_artists=self.not_artists)
 
     @classmethod
     def load(cls, path: Path) -> ArtistOverrides:
@@ -57,6 +66,7 @@ class ArtistOverrides(BaseModel):
             musicbrainz=_by_key(written.musicbrainz),
             countries=_by_key(written.country),
             same=_by_key(written.same),
+            not_artists=frozenset(written.not_an_artist),
         )
 
 

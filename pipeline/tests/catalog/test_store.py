@@ -25,3 +25,17 @@ def test_a_damaged_file_leaves_the_other_one_readable(tmp_path: Path) -> None:
     store.write(ARTIST_NAMES, names)
     (tmp_path / TRACK_DETAILS.filename).write_text("{")
     assert read_catalog(store) == Catalog(artist_names=names)
+
+
+def test_a_name_that_is_no_artist_is_left_out_unless_it_is_all_there_is() -> None:
+    catalog = Catalog(
+        artist_names={"7": "The Dip", "8": "War Child Records"},
+        not_artists=frozenset({"OurVinyl Blues & Soul", "War Child Records"}),
+    )
+
+    def names(credit: str, apple: str) -> list[str]:
+        played = track("a", credit).model_copy(update={"apple_artist_id": apple})
+        return [c.name for c in catalog.credits(played)]
+
+    assert names("The Dip & OurVinyl Blues & Soul", "7") == ["The Dip"]
+    assert names("War Child Records", "8") == ["War Child Records"]

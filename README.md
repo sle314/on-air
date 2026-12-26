@@ -195,7 +195,8 @@ while a band named with an "&" stays one artist: a name the store or the music d
 one artist ("Calexico & Iron & Wine" is Calexico and Iron & Wine) is not split, and a credit
 without the store's id is split only into artists known that way. Names the store keeps apart
 though they are one band ("Pips" and "chips & Videoclips") are given its one name in the
-`[same]` part of `pipeline/artists.toml`. Artists with the same name are one artist,
+`[same]` part of `pipeline/artists.toml`, and names credited beside artists that are none (a
+label, a songwriter) are left out of the credit through its `[not_an_artist]` part. Artists with the same name are one artist,
 since the store sometimes lists a band under a second id, unless the music database knows them
 as different artists. Artists and songs have pages at slugs made from their names, numbered
 (`-2`) when names are shared; a slug once given stays, even when the name changes or a namesake
