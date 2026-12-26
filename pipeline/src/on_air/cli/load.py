@@ -1,21 +1,28 @@
 import asyncio
+from datetime import UTC, datetime
 from typing import Annotated
 
 import typer
 from rich.table import Table
 
+from on_air.catalog.musicbrainz_api import MusicBrainz
 from on_air.cli.migrate import newer_database_message
 from on_air.cli.runtime import configure_logging, console
 from on_air.config import Settings
+from on_air.context import MUSICBRAINZ_INTERVAL_S
 from on_air.db.changes import EpisodeChange, LoadChanges
 from on_air.db.live import LiveSummary
-from on_air.db.load import load_all
+from on_air.db.load import LoadSummary, load_all
 from on_air.db.lock import load_connection
 from on_air.db.migrate import NewerDatabaseError, is_local, migrate, pending
+from on_air.domain.bands import Band
+from on_air.http import create_client
 from on_air.locks import file_lock
+from on_air.services.albums import refresh_albums
 from on_air.services.catalog import catalog_and_facts
 from on_air.services.site import refresh_site
 from on_air.storage import JsonStore
+from on_air.throttle import Throttle
 
 SHOWN = 10
 # Two loads at once would ask every service twice and overwrite each other's answers.
@@ -40,7 +47,8 @@ def load_command(
     ] = False,
 ) -> None:
     """Load every show and finished analysis into the database; safe to run again. Song
-    details missing from a scan, and artist names, are fetched first."""
+    details missing from a scan, artist names, and bands' albums not fetched in a month are
+    fetched first."""
     configure_logging()
     settings = Settings()
     store = JsonStore(settings.catalog_dir)
@@ -64,6 +72,7 @@ def load_command(
     # No connection is held while fetching, so a slow fetch never holds the load lock either.
     with file_lock(settings.catalog_dir / FETCH_LOCK, on_wait=_waiting_for_fetch):
         catalog, facts = asyncio.run(catalog_and_facts(settings, store, offline=offline))
+        albums_failed = [] if offline else asyncio.run(_refresh_albums(settings))
     with load_connection(database_url) as conn:
         # Synced concerts stay local: their data may not be published.
         summary = load_all(
@@ -88,7 +97,14 @@ def load_command(
         console.print("Refreshed the site.")
     elif refreshed is False:
         console.print("[red]Could not refresh the site; the log says why.[/red]")
-    if facts is None:
+    _print_kept(summary, facts_kept=facts is None, albums_failed=albums_failed)
+    if summary.skipped or facts is None or refreshed is False:
+        raise typer.Exit(1)
+
+
+def _print_kept(summary: LoadSummary, *, facts_kept: bool, albums_failed: list[str]) -> None:
+    """What this load left as it was, and why."""
+    if facts_kept:
         console.print(
             "[red]Kept song and artist facts as they were: some saved answers are damaged;"
             " the log says which. They stay as they were until a load without --offline"
@@ -99,12 +115,24 @@ def load_command(
             f"[red]Kept the artists of {summary.kept_credits} songs as they were: their"
             " artist names are unknown this time. A load without --offline asks again.[/red]"
         )
+    if albums_failed:
+        console.print(
+            f"[red]Kept the saved albums of {', '.join(albums_failed)}: fetching them failed;"
+            " the log says why. The next load without --offline asks again.[/red]"
+        )
     if summary.skipped:
         console.print(
             f"[red]Skipped {summary.skipped} damaged or rejected files; the log says why.[/red]"
         )
-    if summary.skipped or facts is None or refreshed is False:
-        raise typer.Exit(1)
+
+
+async def _refresh_albums(settings: Settings) -> list[str]:
+    bands = [Band.load(path) for path in sorted(settings.bands_dir.glob("*.toml"))]
+    async with create_client() as http:
+        lookups = MusicBrainz(http, Throttle(MUSICBRAINZ_INTERVAL_S))
+        return await refresh_albums(
+            lookups, JsonStore(settings.albums_dir), bands, now=datetime.now(UTC)
+        )
 
 
 def _print_live(live: LiveSummary, *, local: bool) -> None:

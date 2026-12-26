@@ -27,8 +27,10 @@ def _no_retry_backoff() -> None:
 
 @pytest.fixture(autouse=True)
 def _no_hand_set_artists(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """Settings read from the environment would otherwise take the checked-in file."""
+    """Settings read from the environment would otherwise take the checked-in files: the
+    artists file, and the band files, whose albums a load would ask MusicBrainz for."""
     monkeypatch.setenv("AUDIO_SCRAPER_ARTISTS_FILE", str(tmp_path / "artists.toml"))
+    monkeypatch.setenv("AUDIO_SCRAPER_BANDS_DIR", str(tmp_path / "bands"))
 
 
 @pytest.fixture

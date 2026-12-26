@@ -32,11 +32,10 @@ the same as below.
 | `analyze <link-or-file>` | Finds the songs played in one episode and scores them against its published tracklist. `--step` and `--clip` (seconds between clips and clip length), `--min-hits` (matching clips a song needs), `--stride` (ask about every Nth clip while a found song plays). |
 | `backfill <show>` | Analyses a show's episodes, newest first, skipping finished ones; resumable. `--limit N` (at most N episodes), `--keep-audio`, `--refresh` (list the episodes again), `--retry-given-up` (try episodes that failed 3 times), `--no-catch-up-index` (skip fingerprinting earlier episodes afterwards). |
 | `index` | Fingerprints the songs of every analysed episode, so repeats are recognised locally. |
-| `load` | Applies the migrations (on this computer only) and loads every show, episode, analysis and band's concerts into Postgres; says what changed. `--offline` (use only song and artist details fetched before), `--all` (list every change, not the first 10), `--accept-removals` (delete a band's concerts gone from its file even when they are more than a few). |
+| `load` | Applies the migrations (on this computer only) and loads every show, episode, analysis and band's concerts and albums into Postgres; says what changed. `--offline` (use only song and artist details fetched before), `--all` (list every change, not the first 10), `--accept-removals` (delete a band's concerts gone from its file even when they are more than a few). |
 | `migrate` | Applies the migrations not applied yet, loading nothing. |
 | `pipeline-login` | Gives the pipeline's own login the schema, so `load` and `migrate` run without the admin login (hosting). |
 | `setlists [band]` | Syncs the concerts of the bands in `bands/` (or one) into `data/concerts/`, one file per band. `--full` (read every page, finding setlists edited or deleted further back), `--report` (fetch nothing: what the saved concerts hold and how their songs join the radio's). |
-| `albums [band]` | Fetches the studio albums of the bands in `bands/` (or one) and their songs into `data/albums/`, one file per band; run again when a band releases one. |
 | `compare <link>...` | Asks a second recognition service about episodes already analysed and shows what each found; nothing goes into the database. `--gaps` (only the clips no song was found for). |
 | `no-country` | Lists the artists with no country since the last load, most songs first, to set by hand in `artists.toml`. |
 | `namesakes` | Lists the artists that share a name but were kept apart, as MusicBrainz knows them by different ids, to check each one's songs. |
@@ -221,14 +220,15 @@ short (by the budget, say) goes on from there next time; they are deleted once i
 `--report` asks nothing and shows what the saved concerts hold and how their songs would join
 the radio's.
 
-`on-air albums` asks the open music database (one request a second) for each band's studio
-albums, by the id in its band file, and writes `pipeline/data/albums/<band>.json`, again our own
-format: the band's id, when they were fetched, and the albums oldest first, each with its id,
-title, release date and songs in order. An album is a release group of the album type with no
+An online `load` first asks the open music database (one request a second) for the studio
+albums of each band whose albums were never fetched, were fetched for another id, or over a
+month ago, by the id in its band file, and writes `pipeline/data/albums/<band>.json`, again our
+own format: the band's id, when they were fetched, and the albums oldest first, each with its
+id, title, release date and songs in order. The first such load takes about 40 seconds a band;
+`--offline` uses the files as they are. An album is a release group of the album type with no
 second type (no live album, compilation, soundtrack or remix); its songs are those of its
-earliest official release, so a later deluxe edition's extra songs don't count, and a bonus DVD's
-none. It asks everything afresh each time; the file is written only once a band's answers all
-came.
+earliest official release, so a later deluxe edition's extra songs don't count, and a bonus
+film's none. A band whose fetch fails keeps its saved file, and the load says so.
 
 `load` turns every band into a series of concerts (`series.kind` `live`, linked to its artist),
 with venues, cities, tours, sets (`event_sets`) and songs in the order played (`event_songs`).
