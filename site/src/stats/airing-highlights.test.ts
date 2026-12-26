@@ -1,22 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { agesByYear, episodeEndSongs, newcomers, streaks } from "@/stats/airing-highlights";
 import type { EpisodeLink, ScopeEpisode } from "@/stats/queries";
+import { episodeSummary } from "@/testing/radio-rows";
 import { songStat } from "@/testing/stats-rows";
 
 /** Analysed episodes aired on these days, newest first as the scope lists them. */
 const episodesOn = (...days: string[]): ScopeEpisode[] =>
-  days
-    .map((airDate, index) => ({
-      id: index + 1,
-      title: airDate,
-      airDate,
-      imageUrl: null,
-      durationS: 7200,
-      url: "",
-      analysed: true,
-      incomplete: false,
-    }))
-    .toReversed();
+  days.map((airDate, index) => episodeSummary({ id: index + 1, airDate })).toReversed();
 
 const link = (recording: string, episode: number, plays = 1): EpisodeLink => ({
   recording,

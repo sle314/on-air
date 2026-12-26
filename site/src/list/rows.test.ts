@@ -1,32 +1,26 @@
 import { describe, expect, it } from "vitest";
-import type { EpisodeRowInput } from "@/list/rows";
 import { airingRow, artistRow, episodeRow, showRow, songRow, subtitle } from "@/list/rows";
+import { episodeSummary, showSummary } from "@/testing/radio-rows";
+import { songSummary } from "@/testing/song-rows";
 import { english as t } from "@/testing/translate";
 
-const song = {
+const song = songSummary("Texas Sun", {
   trackId: 7,
   slug: "khruangbin-leon-bridges-texas-sun",
-  title: "Texas Sun",
   artist: "Khruangbin & Leon Bridges",
-  songKey: "khruangbin leon bridges|texas sun",
   coverUrl: "https://is1-ssl.mzstatic.com/kb.jpg",
-  edition: null,
   artists: [
     { id: 1, name: "Khruangbin", nameKey: "khruangbin", slug: "khruangbin" },
     { id: 2, name: "Leon Bridges", nameKey: "leon bridges", slug: "leon-bridges-2" },
   ],
-};
+});
 
-const episode: EpisodeRowInput = {
+const episode = episodeSummary({
   id: 12,
   title: "Glazbeni kurikulum #41",
   airDate: "2026-01-09",
-  imageUrl: "https://thumbnailer.mixcloud.com/41.jpg",
-  durationS: 3600,
   url: "https://www.mixcloud.com/sample/41/",
-  analysed: true,
-  incomplete: false,
-};
+});
 
 describe("songRow", () => {
   it("links each credited artist and counts plays", () => {
@@ -184,14 +178,7 @@ describe("subtitle", () => {
 describe("showRow", () => {
   it("links the show with its progress and last airing, and stars it by its address", () => {
     const show = {
-      id: 3,
-      slug: "sample-show",
-      name: "Sample Show",
-      description: null,
-      imageUrl: null,
-      listed: 4,
-      analysed: 3,
-      incomplete: 1,
+      ...showSummary({ id: 3, slug: "sample-show", name: "Sample Show", listed: 4, analysed: 3 }),
       lastAired: "2026-02-13",
     };
     expect(showRow(show, t)).toEqual({

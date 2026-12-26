@@ -1,18 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { seasonalSongs, widestInCountries, widestInYears } from "@/stats/episode-highlights";
 import type { ScopeEpisode } from "@/stats/queries";
+import { episodeSummary } from "@/testing/radio-rows";
 import { songStat } from "@/testing/stats-rows";
 
-const episode = (id: number, airDate: string): ScopeEpisode => ({
-  id,
-  title: `Episode ${id}`,
-  airDate,
-  imageUrl: null,
-  durationS: 3600,
-  url: "",
-  analysed: true,
-  incomplete: false,
-});
+const episode = (id: number, airDate: string) => episodeSummary({ id, airDate });
 const link = (recording: string, at: number) => ({ recording, episode: at, plays: 1 });
 const ids = (found: { episode: ScopeEpisode }[]) => found.map((wide) => wide.episode.id);
 

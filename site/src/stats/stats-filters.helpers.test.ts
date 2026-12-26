@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { airDate } from "@/i18n/format";
-import type { ScopeEpisode } from "@/stats/queries";
 import { episodePickerView, genrePickerView } from "@/stats/stats-filters.helpers";
+import { episodeSummary } from "@/testing/radio-rows";
 
 describe("genrePickerView", () => {
   it("puts the ticked genres first, each once, clearable once any is ticked, hidden with neither", () => {
@@ -17,16 +17,8 @@ describe("genrePickerView", () => {
 });
 
 describe("episodePickerView", () => {
-  const episode = (id: number, airDate: string): ScopeEpisode => ({
-    id,
-    title: `Episode ${id}`,
-    airDate,
-    imageUrl: null,
-    durationS: 3600,
-    analysed: true,
-    incomplete: false,
-    url: "https://example.com",
-  });
+  const episode = (id: number, airDate: string) =>
+    episodeSummary({ id, title: `Episode ${id}`, airDate });
 
   it("ticks the picked episodes, none when the whole range counts, keying each box by its tick", () => {
     const view = episodePickerView([2], [episode(1, "2026-01-01"), episode(2, "2026-02-01")]);

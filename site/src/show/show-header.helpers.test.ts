@@ -1,18 +1,9 @@
 import { describe, expect, it } from "vitest";
-import type { ShowSummary } from "@/show/queries";
 import { showHeaderView } from "@/show/show-header.helpers";
+import { showSummary } from "@/testing/radio-rows";
 import { t } from "@/testing/translate";
 
-const show: ShowSummary = {
-  id: 1,
-  slug: "a show",
-  name: "A show",
-  description: null,
-  imageUrl: null,
-  listed: 10,
-  analysed: 7,
-  incomplete: 0,
-};
+const show = showSummary();
 
 describe("showHeaderView", () => {
   it("fills in progress, a tab per section and, once an episode is analysed, a link to its stats", () => {

@@ -9,19 +9,10 @@ import {
   searchView,
 } from "@/search/search-page.helpers";
 import { liveSeries } from "@/testing/live-rows";
+import { songSummary } from "@/testing/song-rows";
 import { t, tc } from "@/testing/translate";
 
-const song: SongMatch = {
-  trackId: 1,
-  slug: "balkan",
-  title: "Balkan",
-  artist: "Azra",
-  songKey: "azra balkan",
-  coverUrl: null,
-  edition: null,
-  artists: [],
-  plays: 3,
-};
+const song: SongMatch = { ...songSummary("Balkan"), plays: 3 };
 
 const artist: ArtistSummary = {
   id: 1,

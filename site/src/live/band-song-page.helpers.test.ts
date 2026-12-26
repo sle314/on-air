@@ -4,6 +4,7 @@ import { liveScope } from "@/live/live-songs-page.helpers";
 import type { BandSong } from "@/live/queries";
 import { EVERY_DATE } from "@/live/tours.helpers";
 import { concertSummary, liveSeries } from "@/testing/live-rows";
+import { songSummary } from "@/testing/song-rows";
 import { t, tc } from "@/testing/translate";
 
 const band = liveSeries({
@@ -18,15 +19,8 @@ const theBand = { id: 1, name: "The Band", nameKey: "band", slug: "the-band" };
 const writer = { id: 2, name: "Someone", nameKey: "someone", slug: "someone" };
 
 const song = (overrides: Partial<BandSong> = {}): BandSong => ({
-  trackId: 9,
-  slug: "own-song",
-  title: "Own Song",
-  artist: "The Band",
-  songKey: "band|own song",
-  coverUrl: null,
+  ...songSummary("Own Song", { slug: "own-song", artist: "The Band", artists: [theBand] }),
   photo: null,
-  artists: [theBand],
-  edition: null,
   recording: "r",
   plays: 3,
   concerts: 2,

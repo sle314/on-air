@@ -4,6 +4,7 @@ import { airDate } from "@/i18n/format";
 import { type Focus, findPicked } from "@/stats/focus";
 import { focusFieldView, focusHighlightsView } from "@/stats/focus-section.helpers";
 import { parseStatsQuery } from "@/stats/stats-query";
+import { episodeSummary } from "@/testing/radio-rows";
 import { artistStat, songStat } from "@/testing/stats-rows";
 import messages from "../../messages/en.json";
 
@@ -237,16 +238,9 @@ describe("focusHighlightsView", () => {
   });
 
   it("lists an artist's streaks, openers and closers among their songs, but not a song's", () => {
-    const inRange = ["2026-03-01", "2026-02-01", "2026-01-01"].map((airDate, index) => ({
-      id: 3 - index,
-      title: airDate,
-      airDate,
-      imageUrl: null,
-      durationS: 7200,
-      url: "",
-      analysed: true,
-      incomplete: false,
-    }));
+    const inRange = ["2026-03-01", "2026-02-01", "2026-01-01"].map((airDate, index) =>
+      episodeSummary({ id: 3 - index, airDate }),
+    );
     const links = [1, 2, 3].flatMap((episode) => [
       { recording: "r1", episode, plays: 1 },
       { recording: "r3", episode, plays: 1 },

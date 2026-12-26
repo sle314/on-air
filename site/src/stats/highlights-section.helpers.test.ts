@@ -5,12 +5,12 @@ import { percentOf } from "@/stats/percent";
 import type {
   ArtistStat,
   EpisodeLink,
-  ScopeEpisode,
   SongEnds,
   SongPair,
   SongStat,
   SongTurn,
 } from "@/stats/queries";
+import { episodeSummary } from "@/testing/radio-rows";
 import { artistStat, songStat } from "@/testing/stats-rows";
 import { englishCountries as tc } from "@/testing/translate";
 import messages from "../../messages/en.json";
@@ -43,16 +43,7 @@ const lose = songStat("Lose", {
 });
 const bohemian = songStat("Bohemian", { recording: "r3" });
 
-const episode = (id: number, airDate: string): ScopeEpisode => ({
-  id,
-  title: airDate,
-  airDate,
-  imageUrl: null,
-  durationS: 7200,
-  url: "",
-  analysed: true,
-  incomplete: false,
-});
+const episode = (id: number, airDate: string) => episodeSummary({ id, title: airDate, airDate });
 const inRange = [episode(2, "2026-03-01"), episode(1, "2025-12-01")];
 
 const view = (

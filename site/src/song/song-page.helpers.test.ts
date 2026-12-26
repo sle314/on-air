@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { Song, SongEpisode, SongVersion } from "@/song/queries";
 import { songPageView } from "@/song/song-page.helpers";
+import { episodeSummary } from "@/testing/radio-rows";
+import { songSummary } from "@/testing/song-rows";
 import { t, tc } from "@/testing/translate";
 
 const song: Song = {
@@ -19,31 +21,14 @@ const song: Song = {
 };
 
 const episode = (id: number, showSlug: string | null, plays: number): SongEpisode => ({
-  id,
-  title: `Episode ${id}`,
-  airDate: "2026-03-01",
-  imageUrl: null,
-  durationS: 3600,
-  analysed: true,
-  incomplete: false,
-  url: "https://example.com",
+  ...episodeSummary({ id }),
   showSlug,
   showName: showSlug,
   plays,
   firstS: 60,
 });
 
-const version: SongVersion = {
-  trackId: 2,
-  slug: "balkan-live",
-  title: "Balkan (Live)",
-  artist: "Azra",
-  songKey: "azra balkan live",
-  coverUrl: null,
-  edition: null,
-  artists: [],
-  plays: 4,
-};
+const version: SongVersion = { ...songSummary("Balkan (Live)"), plays: 4 };
 
 const azra = { id: 1, name: "Azra", nameKey: "azra", slug: "azra" };
 const view = (fields: Partial<Parameters<typeof songPageView>[0]>) =>

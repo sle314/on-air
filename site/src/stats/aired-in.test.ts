@@ -1,17 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { airedIn, sharedEpisodes } from "@/stats/aired-in";
-import type { ScopeEpisode } from "@/stats/queries";
+import { episodeSummary } from "@/testing/radio-rows";
 
-const episode = (id: number, airDate: string): ScopeEpisode => ({
-  id,
-  title: `Episode ${id}`,
-  airDate,
-  imageUrl: null,
-  durationS: 3600,
-  analysed: true,
-  incomplete: false,
-  url: "",
-});
+const episode = (id: number, airDate: string) => episodeSummary({ id, airDate });
 
 describe("airedIn", () => {
   const episodes = [episode(1, "2026-01-01"), episode(2, "2026-02-01"), episode(3, "2026-03-01")];

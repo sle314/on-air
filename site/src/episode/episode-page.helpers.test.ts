@@ -5,17 +5,12 @@ import {
   episodeRedirect,
 } from "@/episode/episode-page.helpers";
 import type { Episode, TracklistEntry } from "@/episode/queries";
+import { episodeSummary } from "@/testing/radio-rows";
+import { songSummary } from "@/testing/song-rows";
 import { t } from "@/testing/translate";
 
 const episode: Episode = {
-  id: 1,
-  title: "Episode 1",
-  airDate: "2026-03-01",
-  imageUrl: null,
-  durationS: 3600,
-  analysed: true,
-  incomplete: false,
-  url: "https://www.mixcloud.com/sample/episode-1/",
+  ...episodeSummary({ airDate: "2026-03-01", url: "https://www.mixcloud.com/sample/episode-1/" }),
   showSlug: "sample show",
   showName: "Sample Show",
   clips: 10,
@@ -23,14 +18,7 @@ const episode: Episode = {
 };
 
 const song: TracklistEntry = {
-  trackId: 1,
-  slug: "balkan",
-  title: "Balkan",
-  artist: "Azra",
-  songKey: "azra balkan",
-  coverUrl: null,
-  edition: null,
-  artists: [],
+  ...songSummary("Balkan"),
   startS: 120,
 };
 

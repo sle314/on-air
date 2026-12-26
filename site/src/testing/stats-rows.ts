@@ -1,16 +1,10 @@
 import type { ArtistStat, SongStat } from "@/stats/queries";
+import { songSummary } from "@/testing/song-rows";
 
 /** A song row of a show's stats, aired once, with `fields` over the defaults. */
 export const songStat = (title: string, fields: Partial<SongStat> = {}): SongStat => ({
+  ...songSummary(title),
   recording: title,
-  trackId: 1,
-  slug: title,
-  title,
-  artist: "Artist",
-  songKey: title,
-  coverUrl: null,
-  edition: null,
-  artists: [],
   countries: [],
   plays: 1,
   episodes: 1,

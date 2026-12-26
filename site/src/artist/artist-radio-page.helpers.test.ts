@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { artistRadioPageView } from "@/artist/artist-radio-page.helpers";
 import type { ArtistShow, ArtistSong } from "@/artist/queries";
+import { songSummary } from "@/testing/song-rows";
 import { t } from "@/testing/translate";
 
 const show = (id: number): ArtistShow => ({
@@ -15,14 +16,7 @@ const show = (id: number): ArtistShow => ({
 });
 
 const song: ArtistSong = {
-  trackId: 9,
-  slug: "balkan",
-  title: "Balkan",
-  artist: "Azra",
-  songKey: "azra|balkan",
-  coverUrl: null,
-  edition: null,
-  artists: [],
+  ...songSummary("Balkan", { trackId: 9 }),
   plays: 2,
   lastAired: "2026-02-01",
   firstReleased: null,

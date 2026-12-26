@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import type { EpisodeSummary } from "@/episode/queries";
-import type { ShowSummary } from "@/show/queries";
 import {
   showArtistsPageView,
   showEpisodesPageView,
@@ -8,50 +7,15 @@ import {
   showSongsPageView,
 } from "@/show/show-page.helpers";
 import type { SongStat } from "@/stats/queries";
-import { artistStat } from "@/testing/stats-rows";
+import { episodeSummary, showSummary } from "@/testing/radio-rows";
+import { artistStat, songStat } from "@/testing/stats-rows";
 import { t } from "@/testing/translate";
 
-const show: ShowSummary = {
-  id: 1,
-  slug: "a show",
-  name: "A show",
-  description: null,
-  imageUrl: null,
-  listed: 10,
-  analysed: 7,
-  incomplete: 0,
-};
+const show = showSummary();
 
-const song: SongStat = {
-  trackId: 1,
-  slug: "balkan",
-  title: "Balkan",
-  artist: "Azra",
-  songKey: "azra balkan",
-  coverUrl: null,
-  edition: null,
-  artists: [],
-  recording: "r1",
-  countries: ["HR"],
-  plays: 3,
-  episodes: 2,
-  firstAired: "2026-01-01",
-  lastAired: "2026-03-01",
-  firstReleased: null,
-  genre: null,
-  label: null,
-};
+const song = songStat("Balkan", { countries: ["HR"] });
 
-const episode: EpisodeSummary = {
-  id: 5,
-  title: "Episode 5",
-  airDate: "2026-03-01",
-  imageUrl: null,
-  durationS: 3600,
-  analysed: true,
-  incomplete: false,
-  url: "https://www.mixcloud.com/sample/episode-5/",
-};
+const episode = episodeSummary({ id: 5 });
 
 const overview = (songs: SongStat[], analysed = 7, episodes: EpisodeSummary[] = []) =>
   showPageView({ show: { ...show, analysed }, songs, artists: [], episodes, t });

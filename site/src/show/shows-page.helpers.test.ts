@@ -1,18 +1,9 @@
 import { describe, expect, it } from "vitest";
-import type { ShowSummary } from "@/show/queries";
 import { showsPageView } from "@/show/shows-page.helpers";
+import { showSummary } from "@/testing/radio-rows";
 import { t } from "@/testing/translate";
 
-const show: ShowSummary = {
-  id: 1,
-  slug: "a show",
-  name: "A show",
-  description: null,
-  imageUrl: "https://example.com/a.jpg",
-  listed: 10,
-  analysed: 7,
-  incomplete: 0,
-};
+const show = showSummary({ imageUrl: "https://example.com/a.jpg" });
 
 describe("showsPageView", () => {
   it("links each show's card with its progress, empty without shows", () => {

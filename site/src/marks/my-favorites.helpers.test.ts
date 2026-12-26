@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { ArtistSummary, SongWithPlays } from "@/db/sql";
-import type { EpisodeWithShow } from "@/episode/queries";
 import { type FoundFavorites, favoriteLists, favoriteRefs } from "@/marks/my-favorites.helpers";
 import type { ShowWithLastAired } from "@/show/queries";
 import { bandConcert, liveSeries } from "@/testing/live-rows";
+import { episodeSummary, showSummary } from "@/testing/radio-rows";
+import { songSummary } from "@/testing/song-rows";
 
 const artist = (slug: string, lastAired = "2026-01-09"): ArtistSummary => ({
   id: slug.length,
@@ -20,39 +21,18 @@ const band = (id: number, artistSlug: string, lastDate: string | null = null) =>
   liveSeries({ id, name: artistSlug, artistSlug, concerts: 1, known: 1, songs: 1, lastDate });
 
 const song = (slug: string, lastAired = "2026-01-09"): SongWithPlays => ({
-  trackId: slug.length,
-  slug,
-  title: slug,
-  artist: "someone",
-  songKey: slug,
-  coverUrl: null,
-  artists: [],
-  edition: null,
+  ...songSummary(slug),
   plays: 1,
   lastAired,
 });
 
 const show = (slug: string, lastAired: string | null = "2026-01-09"): ShowWithLastAired => ({
-  id: slug.length,
-  slug,
-  name: slug,
-  description: null,
-  imageUrl: null,
-  listed: 1,
-  analysed: 1,
-  incomplete: 0,
+  ...showSummary({ slug }),
   lastAired,
 });
 
-const episode = (id: number, airDate = "2026-01-09"): EpisodeWithShow => ({
-  id,
-  title: `episode ${id}`,
-  airDate,
-  imageUrl: null,
-  durationS: 60,
-  analysed: true,
-  incomplete: false,
-  url: "https://example.com/",
+const episode = (id: number, airDate = "2026-01-09") => ({
+  ...episodeSummary({ id, airDate }),
   showSlug: null,
   showName: null,
 });

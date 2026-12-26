@@ -1,35 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { nameKey } from "@/search/fold";
-import type { ShowSummary } from "@/show/queries";
 import { findPicked } from "@/stats/focus";
-import type { ArtistStat, ScopeEpisode } from "@/stats/queries";
+import type { ArtistStat } from "@/stats/queries";
 import type { StatsData } from "@/stats/stats-data";
 import { parseStatsQuery } from "@/stats/stats-query";
 import { playedLists, statsRequest, statsView } from "@/stats/stats-view.helpers";
+import { episodeSummary, showSummary } from "@/testing/radio-rows";
 import { artistStat, songStat } from "@/testing/stats-rows";
 import { english as t, englishCountries as tc } from "@/testing/translate";
 
-const show: ShowSummary = {
-  id: 7,
-  slug: "sample-show",
-  name: "Sample Show",
-  description: null,
-  imageUrl: null,
-  listed: 3,
-  analysed: 3,
-  incomplete: 0,
-};
+const show = showSummary({ id: 7, slug: "sample-show" });
 
-const episode = (id: number): ScopeEpisode => ({
-  id,
-  title: `Episode ${id}`,
-  airDate: "2026-01-01",
-  imageUrl: null,
-  durationS: 3600,
-  analysed: true,
-  incomplete: false,
-  url: "https://example.com",
-});
+const episode = (id: number) => episodeSummary({ id });
 
 const songs = [songStat("Balkan", { countries: ["YU"], genre: "Rock" })];
 const artists = [artistStat("Azra", { countries: ["YU"] })];

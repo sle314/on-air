@@ -1,19 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { incompletePageView } from "@/episode/incomplete-page.helpers";
 import type { IncompleteEpisode } from "@/episode/queries";
+import { episodeSummary } from "@/testing/radio-rows";
 import { t } from "@/testing/translate";
 
 const episode: IncompleteEpisode = {
-  id: 1,
-  title: "Episode 1",
-  airDate: "2026-03-01",
-  imageUrl: null,
-  durationS: 3600,
-  analysed: true,
-  incomplete: true,
-  url: "https://www.mixcloud.com/sample/episode-1/",
-  showSlug: "sample-show",
-  showName: "Sample Show",
+  ...episodeSummary({ incomplete: true }),
+  showSlug: null,
+  showName: null,
   failed: 2,
   failedAt: [],
 };
