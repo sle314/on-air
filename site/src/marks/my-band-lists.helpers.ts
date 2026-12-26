@@ -22,6 +22,7 @@ import { isOwnSong } from "@/live/live-songs-page.helpers";
 import type { BandConcert, ConcertSummary } from "@/live/queries";
 import type { SeenBand } from "@/marks/my-concerts";
 import {
+  albumsHeard,
   atEveryConcert,
   type Find,
   findsHeard,
@@ -34,6 +35,7 @@ import {
   stillToCatch,
   toursSeen,
 } from "@/marks/my-stats.helpers";
+import { percentOf } from "@/stats/percent";
 import type { SongStat } from "@/stats/queries";
 
 type ListKey =
@@ -45,6 +47,7 @@ type ListKey =
   | "rarities"
   | "luckiest"
   | "toCatch"
+  | "albums"
   | "least"
   | "openers"
   | "closers"
@@ -53,7 +56,8 @@ type ListKey =
   | "longest"
   | "tours";
 
-type Key = ListKey | `${ListKey}Note` | "pair" | "findCount" | "songCount" | "concertCount";
+type Key =
+  ListKey | `${ListKey}Note` | "pair" | "findCount" | "songCount" | "concertCount" | "albumHeard";
 
 export type MyListText = Translate<`myConcerts.${Key}`>;
 
@@ -157,6 +161,20 @@ export function myBandLists({
       stillToCatch(seen.songs, heardRecordings).map((song) =>
         entry(song, concertCount(song.episodes)),
       ),
+    ),
+    whole(
+      "albums",
+      albumsHeard(seen.albums, heardRecordings).map(({ album, heard }) => ({
+        key: String(album.id),
+        href: null,
+        name: album.title,
+        detail: album.released?.slice(0, 4),
+        value: t("myConcerts.albumHeard", {
+          heard,
+          total: album.songs.length,
+          ...percentOf(heard / album.songs.length),
+        }),
+      })),
     ),
     list(
       "least",

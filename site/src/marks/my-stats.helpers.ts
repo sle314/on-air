@@ -1,5 +1,6 @@
 import { locale } from "@/i18n/index";
 import { BAND_LISTED } from "@/live/band-highlights";
+import type { BandAlbum } from "@/live/queries";
 import type { SeenBand } from "@/marks/my-concerts";
 import type { SongStat } from "@/stats/queries";
 
@@ -238,5 +239,16 @@ export function concertsByYear(concerts: { date: string; bandName: string }[]): 
         .toSorted(([nameA, a], [nameB, b]) => b - a || nameA.localeCompare(nameB, locale))
         .map(([name]) => name),
       concerts: [...bands.values()].reduce((sum, count) => sum + count, 0),
+    }));
+}
+
+/** Each album with songs, oldest first, with how many of them the visitor heard: a song counts
+ * when any of the band's recordings of it was heard. */
+export function albumsHeard(albums: BandAlbum[], heard: Set<string>) {
+  return albums
+    .filter((album) => album.songs.length > 0)
+    .map((album) => ({
+      album,
+      heard: album.songs.filter((song) => song.recordings.some((r) => heard.has(r))).length,
     }));
 }

@@ -86,6 +86,18 @@ const mine = {
       { ...concert(2, "2025-01-01", "Zagreb"), tour: "Big Tour" },
       { ...concert(3, "2025-06-01", "Split"), tour: "Big Tour" },
     ],
+    albums: [
+      {
+        id: 1,
+        title: "First Album",
+        released: "2020-05-01",
+        songs: [
+          { title: "Old", recordings: ["Old"] },
+          { title: "Never", recordings: ["Never"] },
+        ],
+      },
+      { id: 2, title: "Announced", released: null, songs: [] },
+    ],
   },
 };
 
@@ -178,7 +190,7 @@ describe("myConcertsView", () => {
       mine: {
         pickedConcerts: [ofOther(concert(9, "2025-02-01", "Pula"))],
         marked: [...marked, ofOther(concert(9, "2025-02-01", "Pula"))],
-        picked: { band: other, plays: [], songs: [], concerts: [] },
+        picked: { band: other, plays: [], songs: [], concerts: [], albums: [] },
         bands: [
           { band, count: 2 },
           { band: other, count: 1 },
@@ -243,6 +255,10 @@ describe("myConcertsView", () => {
 
   it("lists the band's songs not heard yet, and those heard at the fewest concerts", () => {
     expect(entries(view, "toCatch")).toEqual([["Never", 'myConcerts.concertCount {"count":1}']]);
+    // An album with no songs listed yet is left out.
+    expect(entries(view, "albums")).toEqual([
+      ["First Album", 'myConcerts.albumHeard {"heard":1,"total":2,"share":0.5,"under":"no"}'],
+    ]);
     expect(entries(view, "least")).toEqual([
       ["New", 'myConcerts.concertCount {"count":1}'],
       ["Once", 'myConcerts.concertCount {"count":1}'],
@@ -261,6 +277,7 @@ describe("myConcertsView", () => {
           plays: [play(7, "2024-03-01", "Start"), play(8, "2025-03-01", "Later")],
           songs: [song("Start", 1, "2024-03-01"), song("Later", 1, "2025-03-01")],
           concerts: [],
+          albums: [],
         },
       },
       t,
@@ -288,7 +305,7 @@ describe("myConcertsView", () => {
         pickedConcerts: [concert(4, "2025-04-11", "Split", 0)],
         marked: [],
         bands: [{ band, count: 1 }],
-        picked: { band, plays: [], songs, concerts: [] },
+        picked: { band, plays: [], songs, concerts: [], albums: [] },
       },
       t,
       tc,

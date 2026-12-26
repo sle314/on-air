@@ -2,7 +2,9 @@ import "server-only";
 import { BAND_PARAM } from "@/live/live-index-page.helpers";
 import { liveScope } from "@/live/live-songs-page.helpers";
 import {
+  type BandAlbum,
   type BandConcert,
+  bandAlbums,
   bandSetlists,
   type ConcertSummary,
   concertList,
@@ -25,6 +27,7 @@ export interface SeenBand {
   songs: SongStat[];
   /** Every concert of the band, the visitor's or not, for the tour each was part of. */
   concerts: ConcertSummary[];
+  albums: BandAlbum[];
 }
 
 export interface MyConcerts {
@@ -54,10 +57,11 @@ export async function myConcerts(raw: SearchParams): Promise<MyConcerts | null> 
   );
   if (!mine.picked) return { ...mine, picked: null };
   const band = mine.picked;
-  const [plays, songs, bandConcerts] = await Promise.all([
+  const [plays, songs, bandConcerts, albums] = await Promise.all([
     bandSetlists(band.id),
     songStats(liveScope(band.id, EVERY_DATE)),
     concertList(band.id),
+    bandAlbums(band.id),
   ]);
-  return { ...mine, picked: { band, plays, songs, concerts: bandConcerts } };
+  return { ...mine, picked: { band, plays, songs, concerts: bandConcerts, albums } };
 }

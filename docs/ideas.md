@@ -3,7 +3,7 @@
 Work I'd like to do some day, not yet planned. Newest at the top. When one is picked up, it
 moves to a plan in `docs/tasks/` and is crossed off here.
 
-## Album coverage on Mine — 2026-12-26
+## ~~Album coverage on Mine — 2026-12-26~~ Done 2026-12-26 (`on-air albums`, then load)
 
 - Per album of a band, how many of its songs you heard live, as a percentage. The database
   has almost no albums for live songs (2 to 9 of about 100 per band have one), so this waits

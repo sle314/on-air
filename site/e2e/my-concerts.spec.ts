@@ -51,6 +51,9 @@ test("a signed-in visitor marks a concert, sees it on Mine, and unmarks it", asy
   ).toBeVisible();
   await expect(yours.getByRole("link", { name: "The Sample Band" })).toHaveCount(0);
   await expect(page.getByRole("region", { name: "Heard most" })).toContainText("Sample Closer");
+  const albums = page.getByRole("region", { name: "Of their albums" });
+  await expect(albums).toContainText("Sample Debut");
+  await expect(albums).toContainText("2 of 4");
 
   await openConcert(page);
   await expect(mark).toHaveAttribute("aria-pressed", "true");

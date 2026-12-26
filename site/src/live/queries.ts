@@ -463,3 +463,38 @@ export async function searchBands(key: string): Promise<LiveSeries[]> {
     ${LIVE_SERIES} and ${artistMatches(key)}
     group by s.id, ar.id order by max(e.aired_on) desc nulls last, s.name`);
 }
+
+export interface AlbumSong {
+  title: string;
+  /** The band's recordings of it played live, under whatever version they were listed. */
+  recordings: string[];
+}
+
+export interface BandAlbum {
+  id: number;
+  title: string;
+  /** As precise as known: "2017", "2017-08" or "2017-08-25". */
+  released: string | null;
+  songs: AlbumSong[];
+}
+
+/** A band's studio albums, oldest first, each song with the recordings of it played at the
+ * band's concerts, matched by the title without the parts naming a version, so a cover's too. */
+export async function bandAlbums(seriesId: number): Promise<BandAlbum[]> {
+  "use cache";
+  cacheLoadedData();
+  return rows<BandAlbum>(sql`
+    select a.id::int, a.title, a.released,
+      coalesce(json_agg(json_build_object('title', s.title, 'recordings', array(
+        select distinct p.recording from live_plays p
+        join events e on e.id = p.event_id
+        join tracks t on t.id = p.track_id
+        where e.series_id = a.series_id and split_part(t.version_key, '|', 2) = s.title_key
+        order by p.recording
+      )) order by s.ord) filter (where s.album_id is not null), '[]') as songs
+    from albums a
+    left join album_songs s on s.album_id = a.id
+    where a.series_id = ${seriesId}
+    group by a.id
+    order by a.ord`);
+}
