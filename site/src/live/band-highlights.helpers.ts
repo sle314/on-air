@@ -34,14 +34,31 @@ import type { Share } from "@/stats/highlights";
 import { percentOf } from "@/stats/percent";
 import type { SongStat } from "@/stats/queries";
 
+type ListKey =
+  | "typical"
+  | "openers"
+  | "closers"
+  | "mainClosers"
+  | "encores"
+  | "debuts"
+  | "gaps"
+  | "rarities"
+  | "covers"
+  | "albums"
+  | "longest"
+  | "cities"
+  | "venues";
+
 type Key =
+  | ListKey
+  | `${ListKey}Note`
   | "glance"
   | "concerts"
   | "known"
   | "songs"
-  | "covers"
   | "countries"
-  | "cities"
+  | "glanceCovers"
+  | "glanceCities"
   | "perConcert"
   | "perConcertValue"
   | "perYear"
@@ -53,35 +70,9 @@ type Key =
   | "yearDebuts"
   | "debutsPerYear"
   | "debutsPerYearNote"
-  | "typical"
-  | "typicalNote"
-  | "openers"
-  | "openersNote"
-  | "closers"
-  | "closersNote"
-  | "mainClosers"
-  | "mainClosersNote"
-  | "encores"
-  | "encoresNote"
   | "countriesTitle"
   | "countriesNote"
-  | "citiesTitle"
-  | "citiesNote"
-  | "venues"
-  | "venuesNote"
-  | "debuts"
-  | "debutsNote"
-  | "rarities"
-  | "raritiesNote"
-  | "gaps"
-  | "gapsNote"
   | "gapValue"
-  | "coversTitle"
-  | "coversNote"
-  | "longest"
-  | "longestNote"
-  | "albums"
-  | "albumsNote"
   | "albumPlayed"
   | "ep"
   | "concertCount"
@@ -106,7 +97,7 @@ export const bandSongEntry = (
   band: LiveSeries,
   song: SongStat,
   value: string,
-  detail?: string,
+  detail = isOwnSong(song, band) ? undefined : song.artist,
 ): BandEntry => ({
   key: song.recording,
   href: bandSongPath(band.artistSlug, song.slug),
@@ -171,8 +162,14 @@ export function bandHighlightsView({
   const known = setlists.length;
   const own = (song: SongStat) => isOwnSong(song, band);
   const byId = new Map(concerts.map((concert) => [concert.id, concert]));
-  const songEntry = (song: SongStat, value: string, detail?: string): BandEntry =>
-    bandSongEntry(band, song, value, detail ?? (own(song) ? undefined : song.artist));
+  const songEntry = (song: SongStat, value: string, detail?: string) =>
+    bandSongEntry(band, song, value, detail);
+  const whole = (key: ListKey, entries: BandEntry[]): BandList => ({
+    key,
+    title: t(`bandHighlights.${key}`),
+    note: t(`bandHighlights.${key}Note`),
+    entries,
+  });
   const countedEntries = (found: SongCount[], of: number) =>
     found.map(({ song, count }) =>
       songEntry(song, t("bandHighlights.share", { count, ...percentOf(of > 0 ? count / of : 0) })),
@@ -193,79 +190,47 @@ export function bandHighlightsView({
   const countries = places(concerts, countryOf);
   const placed = countries.reduce((sum, place) => sum + place.concerts, 0);
   const lists: BandList[] = [
-    {
-      key: "typical",
-      title: t("bandHighlights.typical"),
-      note: t("bandHighlights.typicalNote"),
-      entries: countedEntries(typicalSet(setlists, songs), known),
-    },
-    {
-      key: "openers",
-      title: t("bandHighlights.openers"),
-      note: t("bandHighlights.openersNote"),
-      entries: countedEntries(openers(setlists, songs), known),
-    },
-    {
-      key: "closers",
-      title: t("bandHighlights.closers"),
-      note: t("bandHighlights.closersNote"),
-      entries: countedEntries(closers(setlists, songs), known),
-    },
-    {
-      key: "mainClosers",
-      title: t("bandHighlights.mainClosers"),
-      note: t("bandHighlights.mainClosersNote"),
-      entries: countedEntries(mainSetClosers(setlists, songs), withEncore),
-    },
-    {
-      key: "encores",
-      title: t("bandHighlights.encores"),
-      note: t("bandHighlights.encoresNote"),
-      entries: encores(setlists, songs).map(({ song, count }) =>
+    whole("typical", countedEntries(typicalSet(setlists, songs), known)),
+    whole("openers", countedEntries(openers(setlists, songs), known)),
+    whole("closers", countedEntries(closers(setlists, songs), known)),
+    whole("mainClosers", countedEntries(mainSetClosers(setlists, songs), withEncore)),
+    whole(
+      "encores",
+      encores(setlists, songs).map(({ song, count }) =>
         songEntry(song, t("bandHighlights.playCount", { count })),
       ),
-    },
-    {
-      key: "debuts",
-      title: t("bandHighlights.debuts"),
-      note: t("bandHighlights.debutsNote"),
-      entries: debutList
+    ),
+    whole(
+      "debuts",
+      debutList
         .slice(0, BAND_LISTED)
         .map((debut) =>
           songEntry(debut.song, airDate(debut.date), placeOfConcert(byId.get(debut.concert))),
         ),
-    },
-    {
-      key: "gaps",
-      title: t("bandHighlights.gaps"),
-      note: t("bandHighlights.gapsNote"),
-      entries: gaps(setlists, songs).map((gap) =>
+    ),
+    whole(
+      "gaps",
+      gaps(setlists, songs).map((gap) =>
         songEntry(
           gap.song,
           t("bandHighlights.gapValue", { count: gap.missed }),
           `${airDate(gap.from)} – ${airDate(gap.to)}`,
         ),
       ),
-    },
-    {
-      key: "rarities",
-      title: t("bandHighlights.rarities"),
-      note: t("bandHighlights.raritiesNote"),
-      entries: rarities(songs).map((song) => songEntry(song, airDate(song.lastAired))),
-    },
-    {
-      key: "covers",
-      title: t("bandHighlights.coversTitle"),
-      note: t("bandHighlights.coversNote"),
-      entries: covers(songs, own).map((song) =>
+    ),
+    whole(
+      "rarities",
+      rarities(songs).map((song) => songEntry(song, airDate(song.lastAired))),
+    ),
+    whole(
+      "covers",
+      covers(songs, own).map((song) =>
         songEntry(song, t("bandHighlights.playCount", { count: song.plays })),
       ),
-    },
-    {
-      key: "albums",
-      title: t("bandHighlights.albums"),
-      note: t("bandHighlights.albumsNote"),
-      entries: albumsCovered(albums, new Set(plays.map((play) => play.recording))).map(
+    ),
+    whole(
+      "albums",
+      albumsCovered(albums, new Set(plays.map((play) => play.recording))).map(
         ({ album, covered }) =>
           albumEntry(
             album,
@@ -277,30 +242,21 @@ export function bandHighlightsView({
             t("bandHighlights.ep"),
           ),
       ),
-    },
-    {
-      key: "longest",
-      title: t("bandHighlights.longest"),
-      note: t("bandHighlights.longestNote"),
-      entries: longestSetlists(concerts).map((concert) =>
+    ),
+    whole(
+      "longest",
+      longestSetlists(concerts).map((concert) =>
         bandConcertEntry(band, concert, t("bandHighlights.songCount", { count: concert.songs })),
       ),
-    },
-    {
-      key: "cities",
-      title: t("bandHighlights.citiesTitle"),
-      note: t("bandHighlights.citiesNote"),
-      entries: placeEntries(places(concerts, cityOf), true),
-    },
-    {
-      key: "venues",
-      title: t("bandHighlights.venues"),
-      note: t("bandHighlights.venuesNote"),
-      entries: placeEntries(
+    ),
+    whole("cities", placeEntries(places(concerts, cityOf), true)),
+    whole(
+      "venues",
+      placeEntries(
         places(concerts, venueOf).filter((venue) => venue.concerts > 1),
         false,
       ),
-    },
+    ),
   ];
   return {
     empty: concerts.length === 0,
@@ -368,9 +324,12 @@ function glanceFigures({
     { label: t("bandHighlights.concerts"), value: String(concerts.length) },
     { label: t("bandHighlights.known"), value: String(known) },
     { label: t("bandHighlights.songs"), value: String(songs.length) },
-    { label: t("bandHighlights.covers"), value: String(songs.filter((song) => !own(song)).length) },
+    {
+      label: t("bandHighlights.glanceCovers"),
+      value: String(songs.filter((song) => !own(song)).length),
+    },
     { label: t("bandHighlights.countries"), value: String(countries.length) },
-    { label: t("bandHighlights.cities"), value: String(cities.size) },
+    { label: t("bandHighlights.glanceCities"), value: String(cities.size) },
     ...(known > 0
       ? [
           {

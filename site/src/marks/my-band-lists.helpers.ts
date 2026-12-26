@@ -93,7 +93,7 @@ export function myBandLists({
   const knownConcerts = concerts.filter((concert) => concert.songs > 0).length;
   const concertCount = (count: number) => t("myConcerts.concertCount", { count });
   const entry = (song: SongStat, value: string, detail?: string) =>
-    bandSongEntry(band, song, value, detail ?? (isOwnSong(song, band) ? undefined : song.artist));
+    bandSongEntry(band, song, value, detail);
   const heardEntry = (found: Heard, detail?: string) =>
     entry(found.song, concertCount(found.concerts), detail);
   const counted = (found: SongCount[]) =>
