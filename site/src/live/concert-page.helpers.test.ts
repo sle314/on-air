@@ -102,6 +102,7 @@ describe("concertSets", () => {
     expect(set?.rows).toEqual([
       {
         key: "song-0",
+        image: null,
         href: "/songs/somebody?band=the-band",
         title: "Song 0",
         artists: [{ href: "/artists/queen", name: "Queen" }],
@@ -116,6 +117,7 @@ describe("concertSets", () => {
       },
       {
         key: "song-1",
+        image: null,
         href: "/songs/song-1?band=the-band",
         title: "Song 1",
         artists: undefined,
@@ -130,6 +132,7 @@ describe("concertSets", () => {
       // The band's own song names no artist: the page is the band's.
       {
         key: "song-2",
+        image: null,
         href: "/songs/song-2?band=the-band",
         title: "Song 2",
         artists: undefined,

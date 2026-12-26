@@ -58,7 +58,8 @@ function concertSongRow(
       song.guest ? t("concert.with", { guest: song.guest }) : undefined,
       song.note ?? undefined,
     ),
-    image: (songSlug && song.coverUrl) || undefined,
+    // Rows with no song page keep the placeholder, so every title lines up.
+    image: (songSlug && song.coverUrl) || null,
     badge: song.tape
       ? { text: t("concert.tape"), variant: "secondary" }
       : song.cover
