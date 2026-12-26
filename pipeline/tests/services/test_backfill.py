@@ -8,6 +8,7 @@ from yt_dlp.utils import DownloadError
 from on_air.audio.ffmpeg import FFmpegError
 from on_air.config import Settings
 from on_air.domain.models import Episode
+from on_air.fingerprint.index import FingerprintIndex
 from on_air.params import AnalysisParams
 from on_air.recognition import lookup
 from on_air.recognition.base import RecognizerUnavailableError
@@ -20,7 +21,7 @@ from on_air.services.backfill import (
     backfill,
     newest_first,
 )
-from on_air.storage import RUN, JsonStore, episode_dir
+from on_air.storage import CLIPS, RUN, JsonStore, episode_dir
 from tests.conftest import make_context
 from tests.factories import episode
 from tests.fakes import FAIL, FakeRecognizer, FakeSource
@@ -196,6 +197,24 @@ async def test_an_episode_with_an_unreadable_record_is_redone(
     _, recorder = await run(settings, ["a"] * CLIPS_PER_EPISODE, limit=1)
     assert recorder.episodes == ["fake://18 1/1"]
     assert [r.message for r in caplog.records if r.levelname == "WARNING"] == ["run_unreadable"]
+
+
+async def test_an_episode_holding_answers_since_dropped_asks_only_those_again(
+    settings: Settings,
+) -> None:
+    done, _ = await run(settings, ["a"] * CLIPS_PER_EPISODE, limit=1)
+    (result,) = done.finished
+    store = JsonStore(episode_dir(settings.runs_dir, result.episode))
+    first, *rest = store.read(CLIPS) or []
+    assert first.match
+    wrong = first.match.model_copy(update={"recognized_by": "index", "index_origin": "dropped"})
+    store.write(CLIPS, [first.model_copy(update={"match": wrong}), *rest])
+    FingerprintIndex.load(settings.index_dir, settings.index_min_score).settle("dropped", "a")
+    # One answer only: the clip asked again, which this time matches nothing.
+    _, recorder = await run(settings, [None], limit=1)
+    assert recorder.episodes == ["fake://18 1/1"]
+    _, recorder = await run(settings, ["a"] * CLIPS_PER_EPISODE, limit=1)
+    assert recorder.episodes == ["fake://11 1/1"]
 
 
 async def test_an_episode_whose_id_names_no_safe_folder_is_never_analysed(

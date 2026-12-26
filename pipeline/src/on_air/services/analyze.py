@@ -142,8 +142,9 @@ async def _recognize(
 ) -> tuple[list[ClipResult], int]:
     """Resume from cached clip results, so an interrupted run never queries a clip twice.
     Only recognized clips are cached: failed ones are retried and skipped ones re-derived."""
-    cached = (c for c in _cached_clips(store) if not answered_by_dropped(c, context.index))
-    with ClipCache(store, cached) as cache:
+    with ClipCache(store, _cached_clips(store)) as cache:
+        # Saved without them, so the episode no longer counts as holding wrong answers.
+        cache.discard(lambda clip: answered_by_dropped(clip, context.index))
         known = cache.of_length(schedule.clip_s)
         lookup = ClipLookup(audio, schedule.clip_s, context.recognizer, known)
         results: dict[float, ClipResult] = {}

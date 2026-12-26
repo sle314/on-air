@@ -11,10 +11,12 @@ from on_air.domain.models import Episode, Model
 from on_air.locks import file_lock
 from on_air.params import AnalysisParams
 from on_air.recognition.base import RecognizerUnavailableError
+from on_air.recognition.index_answers import answered_by_dropped
 from on_air.services.analyze import Analysis, analyze_episode
 from on_air.services.failures import EPISODE_ERRORS
 from on_air.services.report import save_report
 from on_air.storage import (
+    CLIPS,
     RUN,
     Artifact,
     JsonStore,
@@ -126,7 +128,7 @@ def pending(
             LOG.warning("episode_id_unsafe", extra={"url": episode.url}, exc_info=True)
             unsafe.append(SkippedEpisode(episode, "its id names no safe folder to save it in"))
             continue
-        if _needs_analysis(store, params):
+        if _needs_analysis(store, params) or _holds_dropped_answers(store, context):
             todo.append(episode)
     return todo, unsafe
 
@@ -138,6 +140,12 @@ def _needs_analysis(store: JsonStore, params: AnalysisParams) -> bool:
         LOG.warning("run_unreadable", extra={"path": str(store.root)}, exc_info=True)
         return True
     return record is None or not record.completes(params)
+
+
+def _holds_dropped_answers(store: JsonStore, context: Context) -> bool:
+    """Its plays still rest on answers the index has since dropped as wrong; analysing it
+    again asks only those clips anew."""
+    return any(answered_by_dropped(clip, context.index) for clip in store.read_cache(CLIPS) or [])
 
 
 async def backfill(
