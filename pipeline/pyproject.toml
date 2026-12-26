@@ -17,7 +17,7 @@ dependencies = [
     "shazamio>=0.9.0",
     "stamina>=26.2.0",
     "typer>=0.29.3",
-    "yt-dlp>=2026.12.12",
+    "yt-dlp[curl-cffi]>=2026.12.12",
 ]
 
 [project.scripts]
