@@ -10,7 +10,7 @@ import {
   myConcertsView,
 } from "@/marks/my-concerts.helpers";
 import { AddConcertsLink, MyConcertsBox, NameLink } from "@/marks/my-concerts-section.style";
-import { RefreshOnMarks } from "@/marks/refresh-on-marks";
+import { RefreshOnSaves } from "@/marks/refresh-on-saves";
 import { SignInPrompt } from "@/marks/sign-in-prompt";
 import { ListNote } from "@/shared/list-page";
 import { SectionHeading } from "@/shared/section-heading";
@@ -32,7 +32,7 @@ export async function MyConcertsSection({ searchParams }: { searchParams: Promis
   const view = myConcertsView({ mine, t, tc });
   return (
     <MyConcertsBox>
-      <RefreshOnMarks focusIds={FOCUS_AFTER_UNMARK} />
+      <RefreshOnSaves of="marks" focusIds={FOCUS_AFTER_UNMARK} />
       {view.years && <BandListCard list={view.years} />}
       {view.band === null ? (
         <ListNote>{view.emptyText}</ListNote>

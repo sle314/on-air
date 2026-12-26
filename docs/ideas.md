@@ -17,7 +17,7 @@ moves to a plan in `docs/tasks/` and is crossed off here.
   year had: a look back at your concert-going over time, beside the stats it already shows.
   Mine is personal and noindex, so this stays off the public pages.
 
-## Check how reusable the components are, and how DRY the code is — 2026-12-25
+## ~~Check how reusable the components are, and how DRY the code is — 2026-12-25~~ Done 2026-12-26 (the reuse review and its fixes)
 
 - A pass over the whole site (and the pipeline) for components and logic written twice
   that one shared piece would serve, and shared pieces that grew special cases instead.

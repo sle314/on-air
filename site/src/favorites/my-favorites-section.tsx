@@ -6,9 +6,9 @@ import {
   myFavoritesView,
 } from "@/favorites/my-favorites-section.helpers";
 import { FindLink, MyFavoritesBox } from "@/favorites/my-favorites-section.style";
-import { RefreshOnFavorites } from "@/favorites/refresh-on-favorites";
 import { DeleteAccount } from "@/marks/delete-account";
 import { myFavorites } from "@/marks/my-favorites";
+import { RefreshOnSaves } from "@/marks/refresh-on-saves";
 import { SignInPrompt } from "@/marks/sign-in-prompt";
 import { ListNote } from "@/shared/list-page";
 import { SectionHeading } from "@/shared/section-heading";
@@ -24,7 +24,7 @@ export async function MyFavoritesSection() {
   const view = myFavoritesView(lists, t, tc);
   return (
     <MyFavoritesBox>
-      <RefreshOnFavorites focusIds={FOCUS_AFTER_REMOVE} />
+      <RefreshOnSaves of="favorites" focusIds={FOCUS_AFTER_REMOVE} />
       {view.empty && (
         <ListNote>
           {t.rich("favorites.empty", {

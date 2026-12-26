@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { Artwork } from "@/artwork/artwork";
-import { FavoritesLoadError } from "@/favorites/favorites-load-error";
 import { RowFavorite } from "@/favorites/row-favorite";
+import { ListLoadError } from "@/marks/list-load-error";
 import { pageMetadata } from "@/seo/metadata";
 import { ListNote, ListPage, ListPageHeader } from "@/shared/list-page";
 import { SHOWS_PATH } from "@/shared/urls";
@@ -35,7 +35,7 @@ export default async function ShowsPage() {
         <ListNote>{t("shows.empty")}</ListNote>
       ) : (
         <>
-          <FavoritesLoadError />
+          <ListLoadError of="favorites" />
           <ShowCardGrid>
             {view.cards.map((card) => (
               <ShowCard key={card.id}>

@@ -1,4 +1,4 @@
-export function FavoritesLoadErrorText({ children }: { children: string }) {
+export function ListLoadErrorText({ children }: { children: string }) {
   return (
     <p role="alert" className="py-2 text-sm text-destructive">
       {children}

@@ -3,7 +3,7 @@ import type { ToggleChoice } from "@/live/address.helpers";
 import { AddressPickers } from "@/live/address-picker";
 import { concertPickersView } from "@/live/concert-pickers.helpers";
 import type { PickerChoice } from "@/live/use-address-picker";
-import { RefreshOnMarks } from "@/marks/refresh-on-marks";
+import { RefreshOnSaves } from "@/marks/refresh-on-saves";
 import { isSignedIn } from "@/marks/went";
 import type { SearchParams } from "@/shared/urls";
 
@@ -24,7 +24,7 @@ export async function ConcertPickers({
   const view = concertPickersView(toggle, signedIn, raw, t);
   return (
     <>
-      {view.followsMarks && <RefreshOnMarks focusIds={NO_FOCUS} />}
+      {view.followsMarks && <RefreshOnSaves of="marks" focusIds={NO_FOCUS} />}
       <AddressPickers pickers={pickers} toggles={view.toggles} />
     </>
   );

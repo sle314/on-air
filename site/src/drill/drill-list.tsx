@@ -16,13 +16,12 @@ import {
   SpinnerGutter,
 } from "@/drill/drill-list.style";
 import { useDrillList, useDrillRow } from "@/drill/use-drill-list";
-import { FavoritesLoadError } from "@/favorites/favorites-load-error";
 import { RowView } from "@/list/row-view";
 import type { ListRow, NodeKind } from "@/list/rows";
 import { LoadFailed } from "@/loading/load-failed";
 import { SkeletonGrid } from "@/loading/skeleton-grid";
 import { Spinner } from "@/loading/spinner";
-import { MarksLoadError } from "@/marks/marks-load-error";
+import { ListLoadError } from "@/marks/list-load-error";
 
 /** A list whose rows open in place to show what is under them, e.g. an artist's songs. */
 export function DrillList({
@@ -66,8 +65,8 @@ export function DrillList({
   });
   return (
     <div ref={listRef}>
-      {loadsMarks && <MarksLoadError />}
-      {loadsFavorites && <FavoritesLoadError />}
+      {loadsMarks && <ListLoadError of="marks" />}
+      {loadsFavorites && <ListLoadError of="favorites" />}
       <DrillRows numbered={numbered} start={start}>
         {items.map(({ row, rank }) => (
           <DrillRow
