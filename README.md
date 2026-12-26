@@ -388,7 +388,7 @@ From the repository root, `scripts/check.sh` runs everything CI runs (`pipeline`
 
 Besides a page for each show, episode, song and artist, the site has:
 
-- `/`, an overview led by Live: a search box, links to Live, Radio and the stats, how much the
+- `/`, an overview led by concerts: a search box, links to Concerts, Radio and the stats, how much the
   site holds, the newest concerts and the bands playing lately, then the radio's most aired
   songs and its latest episodes.
 - For a band whose concerts are loaded, its artist page lists the concerts (newest or oldest
@@ -444,11 +444,11 @@ Besides a page for each show, episode, song and artist, the site has:
   those out), and `artist` or `song`: most played keeps that artist's songs or that one
   song, highlights focus on it. Each filter clears on its own, from its field or from its chip
   above the results, and Clear all drops every filter but the show.
-- `/stats/live`, Live stats: a band picked by name in a field that narrows as it is typed in
+- `/stats/live`, Concert stats: a band picked by name in a field that narrows as it is typed in
   (`?band=<slug>`), then that band's highlights, as on its Highlights tab, kept to a tour.
   A switch tops both stats pages, between concerts and radio shows.
 - `/incomplete`: episodes with clips that could not be checked, and where those clips start.
-- `/live`: every band whose concerts are loaded, with its photo, paged on its own
+- `/live`, Concerts in the menu (Home, Concerts, Stats, Radio, Incomplete): every band whose concerts are loaded, with its photo, paged on its own
   (`bandpage`, `bandsize`; each list's links keep the other's place), then every concert of
   them all in one paged table, newest or oldest first, kept to one band by a picker once there are
   several (`?band=`), to dates and countries, and to those with a known setlist

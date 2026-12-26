@@ -4,8 +4,8 @@ import { STATS_PATHS } from "@/stats/stats-query";
 const LINKS = [
   { href: "/", key: "home", currentUnder: [] },
   { href: LIVE_PATH, key: "live", currentUnder: [LIVE_PATH] },
-  { href: SHOWS_PATH, key: "shows", currentUnder: [SHOWS_PATH, EPISODES_PATH] },
   { href: STATS_PATHS.highlights, key: "stats", currentUnder: [STATS_PATHS.highlights] },
+  { href: SHOWS_PATH, key: "shows", currentUnder: [SHOWS_PATH, EPISODES_PATH] },
   { href: "/incomplete", key: "incomplete", currentUnder: ["/incomplete"] },
 ] as const;
 

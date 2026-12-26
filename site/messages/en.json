@@ -30,7 +30,7 @@
     "searchLabel": "Find an artist or song",
     "radioTitle": "Radio shows",
     "radioText": "Every radio show and its episodes",
-    "liveTitle": "Live",
+    "liveTitle": "Concerts",
     "liveText": "Every band, their concerts and the songs they played",
     "statsTitle": "Radio show stats",
     "statsText": "Highlights and the most played songs for any show",
@@ -440,7 +440,7 @@
   "nav": {
     "label": "Main",
     "home": "Home",
-    "live": "Live",
+    "live": "Concerts",
     "shows": "Radio",
     "stats": "Stats",
     "incomplete": "Incomplete"
@@ -576,7 +576,7 @@
   "preview": {
     "song": "Song",
     "artist": "Artist",
-    "band": "Live",
+    "band": "Concerts",
     "episode": "Episode",
     "show": "Radio show",
     "stats": "Radio show stats",
@@ -639,7 +639,7 @@
     "radio": "Radio shows"
   },
   "liveStats": {
-    "title": "Live stats",
+    "title": "Concert stats",
     "intro": "How a band’s concerts open and close, what it plays most and where, over any tour.",
     "band": "Band",
     "findBand": "Find a band",
@@ -719,7 +719,7 @@
     "empty": "No concerts to count."
   },
   "liveIndex": {
-    "title": "Live",
+    "title": "Concerts",
     "intro": "Bands whose concerts are kept here, and what they played.",
     "bands": "Bands",
     "concerts": "Concerts",

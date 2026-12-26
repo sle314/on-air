@@ -367,9 +367,9 @@ test("the Live page lists the bands and every concert, kept to a band and openin
 }) => {
   await page.goto("/");
   const nav = page.getByRole("navigation", { name: "Main" });
-  await nav.getByRole("link", { name: "Live" }).click();
+  await nav.getByRole("link", { name: "Concerts" }).click();
   await expect(page).toHaveURL(/\/live$/);
-  await expect(nav.getByRole("link", { name: "Live" })).toHaveAttribute("aria-current", "page");
+  await expect(nav.getByRole("link", { name: "Concerts" })).toHaveAttribute("aria-current", "page");
   const bands = section(page, "Bands");
   await expect(bands.getByRole("link")).toHaveText([
     "Nick Cave & The Bad Seeds",

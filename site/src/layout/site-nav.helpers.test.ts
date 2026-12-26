@@ -19,14 +19,15 @@ describe("siteNavLinks", () => {
     expect(siteNavLinks("/", labels).map((link) => [link.key, link.label, link.href])).toEqual([
       ["home", "Home", "/"],
       ["live", "Live", "/live"],
-      ["shows", "Radio", "/shows"],
       ["stats", "Stats", "/stats"],
+      ["shows", "Radio", "/shows"],
       ["incomplete", "Incomplete", "/incomplete"],
     ]);
     expect(current("/")).toEqual(["home"]);
     expect(current("/shows")).toEqual(["shows"]);
     expect(current("/shows/the-show/songs")).toEqual(["shows"]);
     expect(current("/stats/played")).toEqual(["stats"]);
+    expect(current("/stats/live")).toEqual(["stats"]);
     expect(current("/episodes/12-2026-12-01")).toEqual(["shows"]);
     expect(current("/incomplete")).toEqual(["incomplete"]);
     expect(current("/live")).toEqual(["live"]);

@@ -6,7 +6,7 @@ test("the home page leads with the newest concerts and bands, then the radio, an
 }) => {
   await page.goto("/");
   const main = page.getByRole("main");
-  await expect(main.getByRole("link", { name: /^Live/ })).toBeVisible();
+  await expect(main.getByRole("link", { name: /^Concerts/ })).toBeVisible();
   await expect(page.getByRole("definition").first()).toHaveText("4");
   await expect(
     section(page, "Latest concerts").getByRole("link", { name: "The Sample Band" }).first(),
@@ -24,7 +24,7 @@ test("the home page leads with the newest concerts and bands, then the radio, an
   await newest.click();
   await expect(newest).toHaveAttribute("aria-expanded", "true");
 
-  await main.getByRole("link", { name: /^Live/ }).click();
+  await main.getByRole("link", { name: /^Concerts/ }).click();
   await expect(page).toHaveURL(/\/live$/);
   await page.goBack();
   await main.getByRole("link", { name: /^Radio shows/ }).click();
