@@ -21,7 +21,7 @@ from on_air.runs import RunRecord
 from on_air.services import backfill as backfill_service
 from on_air.storage import CLIPS, EPISODE, PLAYS, RUN, JsonStore, episode_dir
 from tests.conftest import make_context
-from tests.factories import episode, play, track
+from tests.factories import clips, episode, play, track
 from tests.fakes import FakeRecognizer, FakeSource
 
 pytestmark = pytest.mark.usefixtures("fake_source_audio")
@@ -186,6 +186,7 @@ def test_index_only_warns_when_audio_cannot_be_fetched(
     store = JsonStore(episode_dir(fake_runtime.runs_dir, scanned))
     store.write(EPISODE, scanned)
     store.write(PLAYS, [play("a", 0)])
+    store.write(CLIPS, clips("a"))
     result = runner.invoke(app, ["index"])
     assert result.exit_code == 0, result.output
     assert "Could not fetch the audio of 1 episodes" in " ".join(result.output.split())

@@ -237,15 +237,17 @@ def _index_answered(offset: float, key: str, origin: str) -> ClipResult:
     return ClipResult(offset_s=offset, length_s=CLIP_S, match=match)
 
 
-async def test_answers_of_a_dropped_recording_are_not_learned(
+async def test_answers_of_a_dropped_recording_are_neither_learned_nor_downloaded_for(
     tmp_path: Path, music_file: Path
 ) -> None:
     index = FingerprintIndex(tmp_path, min_score=20)
     index.settle("dropped", "a")
     wrong = [_index_answered(n * STEP_S, "a", "dropped") for n in range(3)]
     play_a = TrackPlay(track=track("a"), start_s=0, end_s=3 * STEP_S, hits=3)
-    assert await learn(index, Scanned(FIRST, wrong, [play_a], STEP_S), music_file) == 0
+    scanned = Scanned(FIRST, wrong, [play_a], STEP_S)
+    assert await learn(index, scanned, music_file) == 0
     assert len(index) == 0
+    assert unlearned(index, scanned) == []
 
 
 async def test_a_play_with_nothing_to_learn_is_not_tried_again(

@@ -168,7 +168,13 @@ def origin_of(episode: Episode, start_s: float, key: str) -> str:
 
 def unlearned(index: FingerprintIndex, scanned: Scanned) -> list[TrackPlay]:
     clips = revoke_dropped(scanned.clips, index)
-    return [play for play in scanned.plays if _learnable(index, scanned.episode, play, clips)]
+    return [
+        play
+        for play in scanned.plays
+        if _learnable(index, scanned.episode, play, clips)
+        # Nothing to fingerprint until the episode is analysed again, so no download for it.
+        and matched_stretches(play, clips, scanned.step_s)
+    ]
 
 
 def _learnable(
