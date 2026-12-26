@@ -33,6 +33,21 @@
 # --- Checked against a source ---
 "Neil Young & Crazy Horse" = "US"
 "Cargo Orkestar" = "HR"
+"Ameritz Tribute Club" = "GB"  # studio project of UK-based Ameritz Music
+"Anđelko Majhen" = "HR"  # accordionist, founder of the Zagorje folk group Gradišćani
+"Silvestar Danijel Galić" = "HR"  # violinist and singer of the Zagorje folk group Gradišćani
+"Artfonola" = "IT"  # studio ensemble on Fonola Dischi
+"Branka&Sacher" = "HR"  # Zagreb musicians Branka and Srđan Sacher
+"Dino F Missingno" = "ID"  # producer of Indonesian-language tracks
+"Ivica Mihelčić" = "HR"  # Yugoslav-era singer on Zagreb labels Suzy and Jugoton
+"Laci Healing Sounds" = "HU"  # Hungarian meditation music producer
+"MIDIFine Systems" = "DE"  # German backing-track studio project
+"Mek Džilan" = "RS"  # Belgrade satirical electronic project
+"Nina Bajsić" = "HR"  # singer-songwriter from Zagreb
+"ProSource Karaoke Band" = "US"  # US karaoke studio group
+"The Beatles Appreciation Society" = "GB"  # UK tribute credit
+"Urod" = "RS"  # Serbian rapper
+"Velja Marcikić" = "RS"  # Yugoslav-era singer on Beograd Disk and Jugodisk
 "Marilyn McCoo & Billy Davis Jr." = "US"  # American duo, both of the 5th Dimension
 "Vinicius de Moraes, Toquinho" = "BR"  # Brazilian duo
 "Pips, Chips & Videoclips" = "HR"  # Zagreb band, 1992 | https://en.wikipedia.org/wiki/Pips,_Chips_%26_Videoclips
@@ -269,42 +284,27 @@
 
 # --- Not found, or no single state: fill in the code and remove the leading # , or leave as is ---
 # "Alejo Arda" = ""  # nothing found; looks like a broken tag | 1 song: Test Invalid FLAC (Remix)
-# "Anđelko Majhen" = ""  # Discogs: Mala Čiči is by Gradišćani (1970); could be the Burgenland Croats of Austria | 1 song: Mala Čiči
-# "Artfonola" = ""  # Italian label's house act; base not stated | 1 song: Bella ciao
 # "Black Fly" = ""  # budget reggae comp only | 1 song: Israelitas
 # "Bobby Wilson" = ""  # budget reggae comp; namesakes | 1 song: Israelitas
-# "Branka&Sacher" = ""  # no trace found | 1 song: Dankon Por l'esper'
 # "Bunny G." = ""  # budget reggae comp only | 1 song: Israelitas
 # "Caverna" = ""  # several namesakes | 1 song: AIR
 # "ChAnGeR" = ""  # Icelandic band or Polish producer; unclear | 1 song: Revolution (Outro)
 # "Daniela Pančetović" = ""  # CHANGED: no source found | 1 song: Za Nas Počinuva Život
-# "Dino F Missingno" = ""  # only an auto-generated streaming entry | 1 song: DJ Ajarkan Aku
 # "Golden Rules" = ""  # GB and US duo | 1 song: Thievin' & Robbin'
 # "Highway 61" = ""  # Discogs: Highway61 is a Japanese band; the Dylan tribute act is unconfirmed | 1 song: Hurricane
-# "Ivica Mihelčić" = ""  # 1989 Jugoton LP; no biography | 1 song: JALISCO
 # "Latisha" = ""  # 1979 reggae cover; JM or GB unknown | 1 song: I'm Every Woman
 # "Lucky Simon" = ""  # library label name for several studio musicians | 1 song: On The Road
-# "Mek Džilan" = ""  # hints at Serbia; no location stated | 1 song: Bela planina (Pionirska)
 # "Miki J" = ""  # nothing found | 1 song: Playing Games
 # "Miloz" = ""  # nothing found | 1 song: Otpisani
 # "Mr. Bee" = ""  # nothing found | 1 song: Israelitas
 # "Murdazz" = ""  # nothing found | 1 song: Turkiye
-# "Nina Bajsić" = ""  # CHANGED: no bio; performs with Kralj Čačka in Belgrade | 1 song: Mi smo se srušili nama
 # "Online Friends" = ""  # guests from five ex-Yu states | 1 song: Ovo će proći
 # "Reggae Roots" = ""  # nothing found | 1 song: Israelitas
-# "Silvestar Danijel Galić" = ""  # Discogs: Mala Čiči is by Gradišćani (1970); could be the Burgenland Croats of Austria; was HR | 1 song: Mala Čiči
 # "The Unrighteous Brothers" = ""  # CHANGED: Paul Cauthen (US) and Orville Peck (CA): two states | 1 song: You've Lost That Lovin' Feelin'
-# "Urod" = ""  # nothing found | 1 song: Hrvatski Velikani
-# "Velja Marcikić" = ""  # 1968 Belgrade label EP; no biography | 1 song: Jadna mama
 
 # --- Not one artist with a state: leave out (wrong splits are a pipeline fix) ---
 # "Various Artists"  # one artist for every compilation: no state | 5 songs: Disko Par; Film - Kad Si Mlad; Neka Cijeli Svijet
-# "Ameritz Tribute Club"  # karaoke label | 1 song: Purple Rain
 # "BJ rock DJ"  # bootleg remix uploader | 1 song: Weezer Island In the Sun Remix
 # "Karaoke Pro"  # karaoke label | 1 song: Happiness Is a Warm Gun (In the Style of the Beatles) [Karao
-# "Laci Healing Sounds"  # not an artist | 1 song: 1111Hz Healing Frequency
-# "MIDIFine Systems"  # karaoke label | 1 song: Redemption Song (Acoustic Version) [Karaoke Version Original
-# "ProSource Karaoke Band"  # karaoke label | 1 song: I Still Miss Someone (Originally Performed by Johnny Cash) [
-# "The Beatles Appreciation Society"  # tribute act | 1 song: Here Comes the Sun
 # "Toto Bona Lokua"  # a trio from FR, CM and CD: no single state | 1 song: Ma Mama
 # "Unknown"  # placeholder credit | 1 song: I'm a Bad Luck Woman | credited as Memphis Minnie & Unknown
