@@ -43,32 +43,34 @@ test("song rows show their artwork and link each credited artist", async ({ page
   await expect(page.getByRole("heading", { level: 1, name: "Khruangbin" })).toBeVisible();
 });
 
-test("the theme toggle cycles system, light, dark and colorful", async ({ page }) => {
-  // A dark system, so choosing light has something to undo.
+test("the theme button switches to the next theme, and its menu to any", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/");
   const html = page.locator("html");
-  const toggle = page.getByRole("button", { name: /Change theme/ });
-  await expect(toggle).toHaveAccessibleName("Change theme: System theme");
-  await expect(html).toHaveClass(/dark/);
+  const toggle = page.getByRole("button", { name: /^Theme:/ });
+  await expect(toggle).toHaveAccessibleName("Theme: Colorful. Switch to System");
+  await expect(html).toHaveClass(/colorful/);
   await toggle.click();
-  await expect(toggle).toHaveAccessibleName("Change theme: Light theme");
-  await expect(html).not.toHaveClass(/dark/);
-  await toggle.click();
-  await expect(toggle).toHaveAccessibleName("Change theme: Dark theme");
+  await expect(toggle).toHaveAccessibleName("Theme: System. Switch to Light");
   await expect(html).toHaveClass(/dark/);
+  await expect(html).not.toHaveClass(/colorful/);
+  // The system theme is a choice of its own, kept over the colorful default.
   await page.emulateMedia({ colorScheme: "light" });
   await page.reload();
-  await expect(html).toHaveClass(/dark/);
+  await expect(html).not.toHaveClass(/dark|colorful/);
   await toggle.click();
-  await expect(toggle).toHaveAccessibleName("Change theme: Colorful theme");
-  await expect(html).toHaveClass(/colorful/);
-  await expect(html).not.toHaveClass(/dark/);
-  // A dark system again: the colorful theme stays, from before the first paint.
-  await page.emulateMedia({ colorScheme: "dark" });
+  await expect(toggle).toHaveAccessibleName("Theme: Light. Switch to Dark");
+  await toggle.click();
+  await expect(html).toHaveClass(/dark/);
   await page.reload();
+  await expect(html).toHaveClass(/dark/);
+  await page.getByRole("button", { name: "Choose a theme" }).click();
+  await page.getByRole("menuitemradio", { name: "Colorful" }).click();
+  await expect(toggle).toHaveAccessibleName("Theme: Colorful. Switch to System");
+  // Colorful is dark underneath, on a light system too, from before the first paint.
+  await page.reload();
+  await expect(html).toHaveClass(/dark/);
   await expect(html).toHaveClass(/colorful/);
-  await expect(html).not.toHaveClass(/dark/);
 });
 
 test("the episodes tab lists episodes either way round, each under its own address only", async ({

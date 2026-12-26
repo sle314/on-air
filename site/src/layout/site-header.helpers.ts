@@ -1,7 +1,7 @@
 import { accountLabels } from "@/account/account-menu.helpers";
 import type { Translate } from "@/i18n/index";
 import type { NavKey } from "@/layout/site-nav.helpers";
-import type { ThemeLabels } from "@/layout/theme-toggle.helpers";
+import { nextTheme, type ThemeLabels } from "@/layout/theme-toggle.helpers";
 
 type SiteHeaderText = Translate<
   | `nav.${NavKey}`
@@ -9,7 +9,8 @@ type SiteHeaderText = Translate<
   | "theme.light"
   | "theme.dark"
   | "theme.colorful"
-  | "theme.toggle"
+  | "theme.switch"
+  | "theme.choose"
   | "account.signIn"
   | "account.signOut"
   | "account.mine"
@@ -31,12 +32,16 @@ export function siteHeaderView(t: SiteHeaderText, signIn: boolean) {
       incomplete: t("nav.incomplete"),
     } satisfies Record<NavKey, string>,
     themeLabels: themes,
-    toggleLabels: {
-      system: t("theme.toggle", { current: themes.system }),
-      light: t("theme.toggle", { current: themes.light }),
-      dark: t("theme.toggle", { current: themes.dark }),
-      colorful: t("theme.toggle", { current: themes.colorful }),
+    switchLabels: {
+      system: t("theme.switch", { current: themes.system, next: themes[nextTheme("system")] }),
+      light: t("theme.switch", { current: themes.light, next: themes[nextTheme("light")] }),
+      dark: t("theme.switch", { current: themes.dark, next: themes[nextTheme("dark")] }),
+      colorful: t("theme.switch", {
+        current: themes.colorful,
+        next: themes[nextTheme("colorful")],
+      }),
     } satisfies ThemeLabels,
+    chooseLabel: t("theme.choose"),
     accountLabels: signIn ? accountLabels(t) : null,
   };
 }

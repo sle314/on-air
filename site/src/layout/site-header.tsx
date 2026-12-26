@@ -19,7 +19,11 @@ export async function SiteHeader() {
         </HomeLink>
         <SiteNav label={t("nav.label")} labels={view.navLabels} />
         <SearchBox label={t("search.label")} searching={t("search.searching")} />
-        <ThemeToggle labels={view.themeLabels} toggleLabels={view.toggleLabels} />
+        <ThemeToggle
+          labels={view.themeLabels}
+          switchLabels={view.switchLabels}
+          chooseLabel={view.chooseLabel}
+        />
         {view.accountLabels ? <AccountMenu labels={view.accountLabels} /> : null}
       </SiteHeaderRow>
     </SiteHeaderBar>

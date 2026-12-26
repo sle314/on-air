@@ -18,7 +18,8 @@ export function RootHtml({
   return (
     <html
       lang={locale}
-      className={`${sans.variable} ${mono.variable} h-full antialiased`}
+      // The default theme, for pages read without scripts; the head script repaints the rest.
+      className={`${sans.variable} ${mono.variable} dark colorful h-full antialiased`}
       suppressHydrationWarning
     >
       {children}
