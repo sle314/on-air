@@ -3,6 +3,13 @@
 Work I'd like to do some day, not yet planned. Newest at the top. When one is picked up, it
 moves to a plan in `docs/tasks/` and is crossed off here.
 
+## A colorful theme beside light and dark — 2026-12-26
+
+- A third theme: many colors that fit together, vibrant, happy and rainbow-like, while
+  text stays readable (contrast checked like the other two).
+- Picked from the same theme switch as light and dark; charts, swatches and badges take
+  their colors from it too.
+
 ## ~~Album coverage on Mine — 2026-12-26~~ Done 2026-12-26 (an online load fetches them)
 
 - Per album of a band, how many of its songs you heard live, as a percentage. The database
