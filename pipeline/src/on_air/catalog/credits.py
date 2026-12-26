@@ -2,6 +2,7 @@ import re
 from collections.abc import Iterable
 from dataclasses import dataclass
 
+from on_air.catalog.artist_names import display_name, is_various_artists
 from on_air.domain.models import Track
 from on_air.domain.text import fold, name_key, words
 
@@ -137,9 +138,10 @@ def credited(track: Track, primary_name: str | None) -> list[Credit]:
     & The Bad Seeds" in two."""
     if not track.apple_artist_id:
         return _named([track.artist])
-    primary = Credit(
-        f"apple:{track.apple_artist_id}", primary_name or track.artist, track.apple_artist_id
-    )
+    shown = display_name(primary_name or track.artist)
+    # One artist for every compilation, whichever id the source gave it.
+    key = _name_credit_key(shown) if is_various_artists(shown) else f"apple:{track.apple_artist_id}"
+    primary = Credit(key, shown, track.apple_artist_id)
     if not primary_name:
         return [primary]
     return [primary, *_named(_after(track.artist, primary_name))]
@@ -153,4 +155,9 @@ def _after(credit: str, primary: str) -> list[str]:
 
 
 def _named(names: Iterable[str]) -> list[Credit]:
-    return [Credit(f"name:{name_key(name)}", name.strip()) for name in names if name_key(name)]
+    shown = (display_name(name) for name in names if name_key(name))
+    return [Credit(_name_credit_key(name), name) for name in shown]
+
+
+def _name_credit_key(name: str) -> str:
+    return f"name:{name_key(name)}"

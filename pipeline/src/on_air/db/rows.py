@@ -1,5 +1,6 @@
 from psycopg.types.json import Jsonb
 
+from on_air.catalog.artist_names import display_name
 from on_air.catalog.credits import Credit, recording_key, song_key
 from on_air.domain.models import Episode, Track
 from on_air.domain.shows import Show
@@ -44,7 +45,12 @@ _EXTERNAL_IDS = {"apple_track_id", "apple_album_id", "apple_artist_id"}
 def track_row(track: Track) -> dict[str, object]:
     """What describes the song; the ids other services give it go to track_ids."""
     described = track.model_dump(exclude=_EXTERNAL_IDS)
-    return {**described, "recording": recording_key(track), "song_key": song_key(track)}
+    return {
+        **described,
+        "artist": display_name(track.artist),
+        "recording": recording_key(track),
+        "song_key": song_key(track),
+    }
 
 
 def track_ids(track: Track) -> list[tuple[str, str, str]]:

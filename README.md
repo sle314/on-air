@@ -108,6 +108,10 @@ countries, photos and outside ids already in the database and exit with an error
 artist names are unknown that time keep their credits as they were. Before loading it
 fetches, once each, the details the recognition service left out of a scan and the names of
 credited artists (from a free music store lookup); both are cached in `pipeline/data/catalog/`.
+Every compilation credit ("Various Artists", "VA", "ExYu VA", "Razni izvođači") loads as one
+artist, Various Artists, and a name of several words sent in capitals ("JIMMY STANIĆ") is written
+normally, abbreviations such as MF or YU kept; one word in capitals (ABBA) is left as it is
+(`pipeline/src/on_air/catalog/artist_names.py`).
 After three failed detail requests in a row the recognition service counts as down, and the
 songs left wait for the next load; an online load that didn't get every answer says so.
 It also asks an open music database (free, one request a second) about each song's ISRC, the artists credited on it and, for artists filed

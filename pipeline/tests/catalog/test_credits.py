@@ -139,3 +139,30 @@ def test_a_search_title_keeps_the_title_as_written_without_its_version_parts(
     title: str, searched: str
 ) -> None:
     assert search_title(title) == searched
+
+
+def test_every_compilation_is_credited_to_one_various_artists() -> None:
+    found = [
+        credited(song("Various Artists", "A", apple="36270"), "Various Artists"),
+        credited(song("ExYu VA", "B", apple="1766528142"), "ExYu VA"),
+        credited(song("V.A.", "C"), None),
+    ]
+    assert {credit.key for line in found for credit in line} == {"name:various artists"}
+    assert {credit.name for line in found for credit in line} == {"Various Artists"}
+
+
+@pytest.mark.parametrize(
+    ("sent", "shown"),
+    [
+        ("JIMMY STANIĆ", "Jimmy Stanić"),
+        ("MILKA ČAKARUN-LENAC", "Milka Čakarun-Lenac"),
+        ("MF DOOM", "MF Doom"),
+        ("DON'T STOP BAND", "Don't Stop Band"),
+        # One word in capitals is how the act spells itself.
+        ("ABBA", "ABBA"),
+        ("R.E.M.", "R.E.M."),
+        ("Nick Cave & The Bad Seeds", "Nick Cave & The Bad Seeds"),
+    ],
+)
+def test_a_name_of_several_words_in_capitals_is_written_normally(sent: str, shown: str) -> None:
+    assert [credit.name for credit in credited(song(sent, "Song"), None)] == [shown]
