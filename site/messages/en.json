@@ -726,7 +726,18 @@
     "playCount": "{count, plural, one {# time} other {# times}}",
     "songCount": "{count, plural, one {# song} other {# songs}}",
     "share": "{count} · {under, select, yes {<1%} other {{share, number, percent}}}",
-    "empty": "No concerts to count."
+    "empty": "No concerts to count.",
+    "open": {
+      "year": "Concerts in {year}",
+      "debut": "Songs first played in {year}",
+      "place": "Concerts in {place}",
+      "venue": "Concerts at {place}",
+      "played": "Concerts with {song}",
+      "opened": "Concerts {song} opened",
+      "closed": "Concerts {song} closed",
+      "mainClosed": "Main sets {song} closed",
+      "encore": "Encores with {song}"
+    }
   },
   "liveIndex": {
     "title": "Concerts",

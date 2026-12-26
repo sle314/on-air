@@ -56,52 +56,22 @@ export function parsePanelRequest(panel: string, search: URLSearchParams): Panel
 /** The query string every panel of a page shares, as the page's own address carries it. */
 export const panelBase = (query: StatsQuery) => statsParams(query).toString();
 
-/** The address `parsePanelRequest` reads a popover's request from. */
-export function panelUrl(base: string, subject: PanelSubject): string {
-  const search = new URLSearchParams(base);
-  for (const [name, value] of subjectParams(subject)) search.append(name, value);
-  return `/api/highlights/${subject.panel}?${search}`;
-}
+/** What any highlights popover lists: its panel and the fields naming its subject, each sent
+ * as a parameter of its own name. */
+export type Openable = { panel: string } & Record<string, string | number>;
 
-/** Named apart from the stats query's fields, which share the address: a focused song's page
- * already carries `song`. */
-function subjectParams(subject: PanelSubject): [string, string][] {
-  switch (subject.panel) {
-    case "artist":
-      return [["id", String(subject.id)]];
-    case "decade":
-      return [["start", String(subject.start)]];
-    case "song":
-    case "alongside":
-    case "streak":
-      return [["rec", subject.rec]];
-    case "pair":
-    case "turn":
-      return [
-        ["rec", subject.rec],
-        ["with", subject.with],
-      ];
-    case "end":
-      return [
-        ["rec", subject.rec],
-        ["side", subject.side],
-      ];
-    case "year":
-    case "age":
-      return [["year", String(subject.year)]];
-    case "share":
-      return [
-        ["of", subject.of],
-        ["name", subject.name],
-      ];
-    case "month":
-      return [["month", subject.month]];
-    case "spread":
-      return [
-        ["id", String(subject.id)],
-        ["of", subject.of],
-      ];
+/** Where the radio's highlights popovers load from. */
+export const RADIO_PANELS = "/api/highlights";
+
+/** The address a popover's route reads its request from: `api`, the panel, then the page's
+ * query and the subject's fields. Subject fields are named apart from the query's: a focused
+ * song's page already carries `song`. */
+export function panelUrl(api: string, base: string, subject: Openable): string {
+  const search = new URLSearchParams(base);
+  for (const [name, value] of Object.entries(subject)) {
+    if (name !== "panel") search.append(name, String(value));
   }
+  return `${api}/${subject.panel}?${search}`;
 }
 
 function subjectOf(panel: string, search: URLSearchParams): PanelSubject | null {

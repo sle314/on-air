@@ -1,15 +1,16 @@
 import { type RefObject, useEffect, useRef, useState } from "react";
 import { type JsonLoad, useJsonLoad } from "@/shared/use-json-load";
-import { type PanelSubject, panelUrl } from "@/stats/panel-request";
+import { type Openable, panelUrl } from "@/stats/panel-request";
 import type { PanelRow } from "@/stats/panel-row";
-import { usePanelBase } from "@/stats/use-panel-scope";
+import { usePanelSource } from "@/stats/use-panel-scope";
 
 export type Load = JsonLoad<PanelRow[]>;
 
 const popupOf = (box: HTMLElement | null) => box?.closest<HTMLElement>('[role="dialog"]');
 
-export function usePanelDetails(subject: PanelSubject) {
-  const url = panelUrl(usePanelBase(), subject);
+export function usePanelDetails(subject: Openable) {
+  const { api, base } = usePanelSource();
+  const url = panelUrl(api, base, subject);
   const boxRef = useRef<HTMLDivElement>(null);
   const { load, start, reset } = useJsonLoad<PanelRow[]>(() => popupOf(boxRef.current));
   const loadRows = () => start(url);

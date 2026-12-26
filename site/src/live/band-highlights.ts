@@ -113,43 +113,41 @@ export function typicalSet(setlists: Setlist[], songs: SongStat[]): SongCount[] 
     .toSorted((a, b) => usualPlace(a) - usualPlace(b) || byCount(a, b));
 }
 
+/** Where in a setlist a song can come: anywhere, first, last, last before the encore of a
+ * concert that had one, or in the encore. */
+export const SLOTS = {
+  played: (setlist: Setlist) => setlist,
+  opened: (setlist: Setlist) => setlist.slice(0, 1),
+  closed: (setlist: Setlist) => setlist.slice(-1),
+  mainClosed: (setlist: Setlist) =>
+    setlist.some((play) => play.encore) ? setlist.filter((play) => !play.encore).slice(-1) : [],
+  encore: (setlist: Setlist) => setlist.filter((play) => play.encore),
+} satisfies Record<string, (setlist: Setlist) => SetlistPlay[]>;
+export type Slot = keyof typeof SLOTS;
+
+const inSlot = (slot: Slot) => (setlists: Setlist[], songs: SongStat[]) =>
+  counted(
+    setlists.flatMap((setlist) => SLOTS[slot](setlist).map((play) => play.recording)),
+    songsByRecording(songs),
+  );
+
 /** Songs by how many concerts they opened. */
-export function openers(setlists: Setlist[], songs: SongStat[]): SongCount[] {
-  return counted(
-    setlists.flatMap((setlist) => setlist.slice(0, 1).map((play) => play.recording)),
-    songsByRecording(songs),
-  );
-}
-
+export const openers = inSlot("opened");
 /** Songs by how many concerts they ended, encores included. */
-export function closers(setlists: Setlist[], songs: SongStat[]): SongCount[] {
-  return counted(
-    setlists.flatMap((setlist) => setlist.slice(-1).map((play) => play.recording)),
-    songsByRecording(songs),
-  );
-}
-
+export const closers = inSlot("closed");
 /** Songs by how many concerts' main sets they ended, of the concerts that had an encore. */
-export function mainSetClosers(setlists: Setlist[], songs: SongStat[]): SongCount[] {
-  return counted(
-    setlists.flatMap((setlist) => {
-      if (!setlist.some((play) => play.encore)) return [];
-      const main = setlist.filter((play) => !play.encore);
-      return main.slice(-1).map((play) => play.recording);
-    }),
-    songsByRecording(songs),
-  );
-}
-
+export const mainSetClosers = inSlot("mainClosed");
 /** Songs by how often they were played in an encore. */
-export function encores(setlists: Setlist[], songs: SongStat[]): SongCount[] {
-  return counted(
-    setlists.flatMap((setlist) =>
-      setlist.filter((play) => play.encore).map((play) => play.recording),
-    ),
-    songsByRecording(songs),
+export const encores = inSlot("encore");
+
+/** The concerts where a song came in the slot. */
+export const concertsInSlot = (setlists: Setlist[], slot: Slot, recording: string) =>
+  setlists.flatMap((setlist) =>
+    SLOTS[slot](setlist)
+      .filter((play) => play.recording === recording)
+      .slice(0, 1)
+      .map((play) => play.concert),
   );
-}
 
 /** Each song's first known play, the latest concert first. */
 export function debuts(setlists: Setlist[], songs: SongStat[]): Debut[] {
@@ -302,6 +300,10 @@ export const venueOf = (concert: ConcertSummary) =>
         name: concert.venue,
       }
     : null;
+
+/** How a concert's country, city or venue is found, keyed as `places` counts them. */
+export const PLACES = { country: countryOf, city: cityOf, venue: venueOf };
+export type PlaceField = keyof typeof PLACES;
 
 /** Each album with songs, oldest first, with how many of them are among `recordings`: a song
  * counts when any of the band's recordings of it is. */

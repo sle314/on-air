@@ -29,6 +29,12 @@ export function bandStatsQuery(raw: SearchParams, tours: Tour[]): BandStatsQuery
 
 /** A band stats page's address: `base` with the band, when the page names it, and the filters. */
 export function bandStatsHref(base: string, band: string | null, query: BandStatsQuery): string {
+  const search = bandStatsParams(band, query).toString();
+  return search ? `${base}?${search}` : base;
+}
+
+/** The band, when named, and the filters, as a band stats address carries them. */
+export function bandStatsParams(band: string | null, query: BandStatsQuery): URLSearchParams {
   const params = new URLSearchParams();
   if (band) params.set("band", band);
   if (query.tour !== undefined) params.set("tour", String(query.tour));
@@ -36,8 +42,7 @@ export function bandStatsHref(base: string, band: string | null, query: BandStat
   if (query.range.to) params.set("to", query.range.to);
   for (const code of query.countries.countries) params.append("country", code);
   if (query.countries.except) params.set("except", "1");
-  const search = params.toString();
-  return search ? `${base}?${search}` : base;
+  return params;
 }
 
 /** The concerts, plays and songs the filters keep. The songs come counted over the dates and
@@ -95,6 +100,7 @@ export type BandStatsText = Translate<
 export function bandStatsView({
   base,
   band,
+  artistSlug,
   query,
   tours,
   all,
@@ -107,6 +113,8 @@ export function bandStatsView({
   base: string;
   /** The band's slug, when the page's address names it. */
   band: string | null;
+  /** The band's artist slug, which its highlights popovers find it by. */
+  artistSlug: string;
   query: BandStatsQuery;
   tours: Tour[];
   /** Every concert of the tour, before dates and countries. */
@@ -151,6 +159,7 @@ export function bandStatsView({
   );
   const tourPicker = tourPickerView(tours, t);
   return {
+    panelBase: bandStatsParams(artistSlug, query).toString(),
     tour: tourPicker
       ? {
           ...tourPicker,

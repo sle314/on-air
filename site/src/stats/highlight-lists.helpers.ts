@@ -1,6 +1,6 @@
 import type { getTranslations } from "next-intl/server";
 import { artistPath, songPath } from "@/shared/urls";
-import type { PanelSubject } from "@/stats/panel-request";
+import type { Openable } from "@/stats/panel-request";
 import type { SongStat } from "@/stats/queries";
 
 export type HighlightText = Awaited<ReturnType<typeof getTranslations<"highlights">>>;
@@ -8,7 +8,7 @@ export type HighlightText = Awaited<ReturnType<typeof getTranslations<"highlight
 /** What a count in a list opens: a title for its panel and what the panel lists. */
 export interface Opened {
   title: string;
-  subject: PanelSubject;
+  subject: Openable;
 }
 
 /** About how many entries the list box shows before it scrolls. */

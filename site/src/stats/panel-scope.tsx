@@ -2,9 +2,16 @@
 
 import { createContext, type ReactNode } from "react";
 
-export const PanelBase = createContext<string | null>(null);
+export interface PanelSource {
+  /** The route the popovers load from. */
+  api: string;
+  /** The page's query, which every popover's address carries. */
+  base: string;
+}
 
-/** The page's query, held once for every highlights popover under it. */
-export function PanelScope({ base, children }: { base: string; children: ReactNode }) {
-  return <PanelBase value={base}>{children}</PanelBase>;
+export const PanelBase = createContext<PanelSource | null>(null);
+
+/** Where every highlights popover under it loads from. */
+export function PanelScope({ api, base, children }: PanelSource & { children: ReactNode }) {
+  return <PanelBase value={{ api, base }}>{children}</PanelBase>;
 }

@@ -42,6 +42,7 @@ describe("band stats", () => {
     const view = bandStatsView({
       base: "/stats/live",
       band: "the-band",
+      artistSlug: "the-band",
       query,
       tours,
       all: concerts,

@@ -541,7 +541,11 @@ lists. The route counts through the same `loadScope`, `loadStats` and `highlight
 page, so a filter applied there reaches the popovers too, and it refuses an artist or song the
 page doesn't count. A new kind of popover is a case of `PanelSubject`, with its parameters in
 `panel-request.ts` and its rows in `panels.ts`; a new filter must not take one of the popovers'
-parameter names, which `panel-request.test.ts` checks.
+parameter names, which `panel-request.test.ts` checks. A band's highlights open popovers the same
+way from `/api/band-highlights/<panel>` (`src/live/band-panel-request.ts`, `band-panels.ts`):
+a year's concerts, the songs first played in a year, the concerts in a country, city or venue,
+or those where a song opened, closed or came in the encore, counted through the same
+`loadBandStats` as the page.
 
 Search folds what is typed exactly as the pipeline folds names (`name_key`), so "balasevic"
 finds "Đorđe Balašević". JavaScript has no `casefold` and other word characters, so
@@ -653,7 +657,8 @@ connects, neither of which survives the pooled address.
    after a change that could break pages on real data. Set the site's address as a
    repository variable with `gh variable set SITE_URL`; without it the check is skipped with
    a warning. To check from your own computer: `node site/scripts/check-pages.ts https://<site>`.
-8. **Rate limit:** the lists that open in place (`/api/children`, `/api/highlights`) answer
+8. **Rate limit:** the lists that open in place (`/api/children`, `/api/highlights`,
+   `/api/band-highlights`) answer
    any address, so a script trying many could keep the database busy. In Vercel, the
    project's **Firewall → Configure → New Rule**: if **Request Path** starts with `/api/`,
    or (a second condition, joined by OR) **Request Header** `next-action` exists, which

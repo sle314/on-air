@@ -1,7 +1,7 @@
 import { FocusHighlights } from "@/stats/focus-section";
 import type { HighlightsInput } from "@/stats/highlights-input";
 import { Highlights } from "@/stats/highlights-section";
-import { panelBase } from "@/stats/panel-request";
+import { panelBase, RADIO_PANELS } from "@/stats/panel-request";
 import { PanelScope } from "@/stats/panel-scope";
 import type { ScopeEpisode, SongPair, SongTurn, StatsScope } from "@/stats/queries";
 import type { StatsQuery } from "@/stats/stats-query";
@@ -31,7 +31,7 @@ export function HighlightsTab({
   const base = panelBase(query);
   return (
     // Keyed so a filter change, a client navigation, drops rows loaded for the old filters.
-    <PanelScope key={base} base={base}>
+    <PanelScope key={base} api={RADIO_PANELS} base={base}>
       {focus ? (
         <FocusHighlights
           focus={focus}

@@ -70,7 +70,7 @@ describe("bandHighlightsView", () => {
     expect(view.countries.shares).toEqual([{ key: "HR", name: "Croatia", plays: 2, share: 1 }]);
   });
 
-  it("links songs under the band, names a cover's artist, and leaves out lists with nothing", () => {
+  it("links songs under the band, opens the concerts each counts, names a cover's artist, and leaves out lists with nothing", () => {
     const openers = view.lists.find((list) => list.key === "openers");
     expect(openers?.entries).toEqual([
       {
@@ -79,6 +79,10 @@ describe("bandHighlightsView", () => {
         name: "Own",
         detail: undefined,
         value: 'bandHighlights.share {"count":1,"share":1,"under":"no"}',
+        opens: {
+          title: 'bandHighlights.open.opened {"song":"Own"}',
+          subject: { panel: "slot", rec: "Own", slot: "opened" },
+        },
       },
     ]);
     expect(view.lists.find((list) => list.key === "covers")?.entries[0]?.detail).toBe("Someone");

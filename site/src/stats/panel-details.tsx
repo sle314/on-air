@@ -7,7 +7,7 @@ import { Spinner } from "@/loading/spinner";
 import { Details } from "@/shared/details";
 import { PanelStatus } from "@/stats/panel-details.style";
 import { PanelList } from "@/stats/panel-list";
-import type { PanelSubject } from "@/stats/panel-request";
+import type { Openable } from "@/stats/panel-request";
 import { type Load, usePanelContent, usePanelDetails } from "@/stats/use-panel-details";
 
 /** A highlights value that opens what it counts, loaded the first time it opens. */
@@ -20,7 +20,7 @@ export function PanelDetails({
 }: {
   trigger: ReactNode;
   title: string;
-  subject: PanelSubject;
+  subject: Openable;
   label?: string;
   /** The trigger is one of a chart's bars. */
   bar?: boolean;

@@ -18,6 +18,7 @@ export function BandListCard({ list }: { list: BandList }) {
               </>
             }
             value={entry.value}
+            opens={entry.opens}
           />
         ))}
       </Ranked>

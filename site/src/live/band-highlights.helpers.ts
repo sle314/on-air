@@ -19,6 +19,7 @@ import {
   type PlaceCount,
   places,
   rarities,
+  type Slot,
   type SongCount,
   setlistsOf,
   typicalSet,
@@ -30,6 +31,7 @@ import type { BandAlbum, ConcertSummary, LiveSeries, SetlistPlay } from "@/live/
 import { bandSongPath, concertPath } from "@/shared/urls";
 import type { Bar } from "@/stats/highlight-charts.helpers";
 import type { Figure } from "@/stats/highlight-layout.helpers";
+import type { Opened } from "@/stats/highlight-lists.helpers";
 import type { Share } from "@/stats/highlights";
 import { percentOf } from "@/stats/percent";
 import type { SongStat } from "@/stats/queries";
@@ -79,7 +81,8 @@ type Key =
   | "playCount"
   | "songCount"
   | "share"
-  | "empty";
+  | "empty"
+  | `open.${Slot | "year" | "debut" | "place" | "venue"}`;
 
 export type BandHighlightText = Translate<`bandHighlights.${Key}`>;
 
@@ -90,6 +93,8 @@ export interface BandEntry {
   name: string;
   detail?: string;
   value: string;
+  /** What its value opens, when it counts concerts. */
+  opens?: Opened;
 }
 
 /** A ranked entry for a song of the band, linking its page of the band's plays. */
@@ -164,40 +169,61 @@ export function bandHighlightsView({
   const byId = new Map(concerts.map((concert) => [concert.id, concert]));
   const songEntry = (song: SongStat, value: string, detail?: string) =>
     bandSongEntry(band, song, value, detail);
+  const opensSlot = (song: SongStat, slot: Slot): Opened => ({
+    title: t(`bandHighlights.open.${slot}`, { song: song.title }),
+    subject: { panel: "slot", rec: song.recording, slot },
+  });
+  const slotEntry = (song: SongStat, value: string, slot: Slot) => ({
+    ...songEntry(song, value),
+    opens: opensSlot(song, slot),
+  });
   const whole = (key: ListKey, entries: BandEntry[]): BandList => ({
     key,
     title: t(`bandHighlights.${key}`),
     note: t(`bandHighlights.${key}Note`),
     entries,
   });
-  const countedEntries = (found: SongCount[], of: number) =>
+  const countedEntries = (found: SongCount[], of: number, slot: Slot) =>
     found.map(({ song, count }) =>
-      songEntry(song, t("bandHighlights.share", { count, ...percentOf(of > 0 ? count / of : 0) })),
+      slotEntry(
+        song,
+        t("bandHighlights.share", { count, ...percentOf(of > 0 ? count / of : 0) }),
+        slot,
+      ),
     );
   const placeName = (place: PlaceCount, withCountry: boolean) =>
     withCountry && place.country
       ? `${place.name}, ${localCountryName(place.country, tc)}`
       : place.name;
-  const placeEntries = (found: PlaceCount[], withCountry: boolean) =>
-    found.map((place) => ({
-      key: place.key,
-      href: null,
-      name: placeName(place, withCountry),
-      value: t("bandHighlights.concertCount", { count: place.concerts }),
-    }));
+  const placeEntries = (found: PlaceCount[], of: "city" | "venue") =>
+    found.map((place) => {
+      const name = placeName(place, of === "city");
+      return {
+        key: place.key,
+        href: null,
+        name,
+        value: t("bandHighlights.concertCount", { count: place.concerts }),
+        opens: {
+          title: t(of === "venue" ? "bandHighlights.open.venue" : "bandHighlights.open.place", {
+            place: name,
+          }),
+          subject: { panel: "place", of, key: place.key },
+        },
+      };
+    });
   const withEncore = setlists.filter((setlist) => setlist.some((play) => play.encore)).length;
   const debutList = debuts(setlists, songs);
   const countries = places(concerts, countryOf);
   const placed = countries.reduce((sum, place) => sum + place.concerts, 0);
   const lists: BandList[] = [
-    whole("typical", countedEntries(typicalSet(setlists, songs), known)),
-    whole("openers", countedEntries(openers(setlists, songs), known)),
-    whole("closers", countedEntries(closers(setlists, songs), known)),
-    whole("mainClosers", countedEntries(mainSetClosers(setlists, songs), withEncore)),
+    whole("typical", countedEntries(typicalSet(setlists, songs), known, "played")),
+    whole("openers", countedEntries(openers(setlists, songs), known, "opened")),
+    whole("closers", countedEntries(closers(setlists, songs), known, "closed")),
+    whole("mainClosers", countedEntries(mainSetClosers(setlists, songs), withEncore, "mainClosed")),
     whole(
       "encores",
       encores(setlists, songs).map(({ song, count }) =>
-        songEntry(song, t("bandHighlights.playCount", { count })),
+        slotEntry(song, t("bandHighlights.playCount", { count }), "encore"),
       ),
     ),
     whole(
@@ -220,12 +246,12 @@ export function bandHighlightsView({
     ),
     whole(
       "rarities",
-      rarities(songs).map((song) => songEntry(song, airDate(song.lastAired))),
+      rarities(songs).map((song) => slotEntry(song, airDate(song.lastAired), "played")),
     ),
     whole(
       "covers",
       covers(songs, own).map((song) =>
-        songEntry(song, t("bandHighlights.playCount", { count: song.plays })),
+        slotEntry(song, t("bandHighlights.playCount", { count: song.plays }), "played"),
       ),
     ),
     whole(
@@ -249,12 +275,12 @@ export function bandHighlightsView({
         bandConcertEntry(band, concert, t("bandHighlights.songCount", { count: concert.songs })),
       ),
     ),
-    whole("cities", placeEntries(places(concerts, cityOf), true)),
+    whole("cities", placeEntries(places(concerts, cityOf), "city")),
     whole(
       "venues",
       placeEntries(
         places(concerts, venueOf).filter((venue) => venue.concerts > 1),
-        false,
+        "venue",
       ),
     ),
   ];
@@ -268,8 +294,13 @@ export function bandHighlightsView({
       note: t("bandHighlights.perYearNote"),
       column: t("bandHighlights.yearColumn"),
       valueColumn: t("bandHighlights.concertsColumn"),
-      bars: yearBars(concertsPerYear(concerts), (count) =>
-        t("bandHighlights.yearConcerts", { count }),
+      bars: yearBars(
+        concertsPerYear(concerts),
+        (count) => t("bandHighlights.yearConcerts", { count }),
+        (year) => ({
+          title: t("bandHighlights.open.year", { year }),
+          subject: { panel: "year", year },
+        }),
       ),
     },
     debutYears: {
@@ -277,8 +308,13 @@ export function bandHighlightsView({
       note: t("bandHighlights.debutsPerYearNote"),
       column: t("bandHighlights.yearColumn"),
       valueColumn: t("bandHighlights.songsColumn"),
-      bars: yearBars(debutsPerYear(debutList), (count) =>
-        t("bandHighlights.yearDebuts", { count }),
+      bars: yearBars(
+        debutsPerYear(debutList),
+        (count) => t("bandHighlights.yearDebuts", { count }),
+        (year) => ({
+          title: t("bandHighlights.open.debut", { year }),
+          subject: { panel: "debut", year },
+        }),
       ),
     },
     countries: {
@@ -292,6 +328,10 @@ export function bandHighlightsView({
           share: placed > 0 ? place.concerts / placed : 0,
         }),
       ),
+      opens: (share: Share): Opened => ({
+        title: t("bandHighlights.open.place", { place: share.name }),
+        subject: { panel: "place", of: "country", key: share.key },
+      }),
     },
     lists: lists.filter((list) => list.entries.length > 0),
   };
@@ -344,12 +384,18 @@ function glanceFigures({
 export const placeOfConcert = (concert: ConcertSummary | undefined) =>
   concert?.venue ?? concert?.city ?? undefined;
 
-export function yearBars(found: YearCount[], title: (count: number) => string): Bar[] {
+export function yearBars(
+  found: YearCount[],
+  title: (count: number) => string,
+  opens?: (year: number) => Opened,
+): Bar[] {
   return found.map(({ year, count }) => ({
     key: String(year),
     short: `'${String(year % 100).padStart(2, "0")}`,
     name: String(year),
     title: `${year}: ${title(count)}`,
     value: count,
+    // A year with nothing counted has nothing to open.
+    opens: count > 0 ? opens?.(year) : undefined,
   }));
 }

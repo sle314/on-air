@@ -4,10 +4,11 @@ import { artistsWithPage } from "@/artist/queries";
 import { CountryPicker } from "@/countries/country-filter";
 import { OverviewList } from "@/drill/overview-list";
 import { BandHighlights } from "@/live/band-highlights-section";
-import { bandStatsQuery, bandStatsView, keptBandData } from "@/live/band-stats.helpers";
+import { bandStatsView } from "@/live/band-stats.helpers";
+import { loadBandStats } from "@/live/band-stats-data";
 import { pageSets } from "@/live/concert-page.helpers";
 import { liveScope, liveSongRow } from "@/live/live-songs-page.helpers";
-import { bandAlbums, bandSetlists, bandTours, concertList, type LiveSeries } from "@/live/queries";
+import { bandAlbums, type LiveSeries } from "@/live/queries";
 import { FilterBar } from "@/shared/filter-bar";
 import { FilterField } from "@/shared/filter-field";
 import { FilterPanel } from "@/shared/filter-panel";
@@ -16,7 +17,6 @@ import { TabLinks } from "@/shared/tab-links";
 import type { SearchParams } from "@/shared/urls";
 import { SONG_TABLE } from "@/show/table-specs";
 import { AppliedFilters } from "@/stats/applied-filters";
-import { songStats } from "@/stats/queries";
 import { DateInput, FilterSelect } from "@/stats/stats-filters";
 import { StatsBody, StatsResults } from "@/stats/stats-frame";
 
@@ -44,22 +44,18 @@ export async function BandStats({
   bandField?: ReactNode;
   tabs: { highlights: string; played: string; open: "highlights" | "played" } | null;
 }) {
-  const tours = await bandTours(band.id);
-  const query = bandStatsQuery(raw, tours);
-  const [t, tc, artists, concerts, plays, songs, albums] = await Promise.all([
+  const [t, tc, artists, { tours, query, concerts, kept }, albums] = await Promise.all([
     getTranslations(),
     getTranslations("countries"),
     artistsWithPage(),
-    concertList(band.id, query.tour),
-    bandSetlists(band.id, query.tour),
-    songStats(liveScope(band.id, query.range, query.tour)),
+    loadBandStats(band, raw),
     bandAlbums(band.id),
   ]);
-  const kept = keptBandData({ concerts, plays, songs }, query);
   const known = kept.concerts.filter((concert) => concert.songs > 0).length;
   const view = bandStatsView({
     base,
     band: bandSlug,
+    artistSlug: band.artistSlug,
     query,
     tours,
     all: concerts,
@@ -135,6 +131,7 @@ export async function BandStats({
               songs={kept.songs}
               concerts={kept.concerts}
               albums={albums}
+              panelBase={view.panelBase}
             />
           )}
         </StatsResults>

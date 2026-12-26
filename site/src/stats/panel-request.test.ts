@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { searchParamsOf } from "@/shared/urls";
-import { type PanelSubject, panelBase, panelUrl, parsePanelRequest } from "@/stats/panel-request";
+import {
+  type PanelSubject,
+  panelBase,
+  panelUrl,
+  parsePanelRequest,
+  RADIO_PANELS,
+} from "@/stats/panel-request";
 import { parseStatsQuery, statsParams } from "@/stats/stats-query";
 
 const query = (text: string) => parseStatsQuery(searchParamsOf(new URLSearchParams(text)));
@@ -26,7 +32,7 @@ const subjects: PanelSubject[] = Object.values(eachKind);
 
 /** The request a popover's address is read back as. */
 function roundTrip(base: string, subject: PanelSubject) {
-  const url = new URL(panelUrl(base, subject), "http://localhost");
+  const url = new URL(panelUrl(RADIO_PANELS, base, subject), "http://localhost");
   const panel = url.pathname.replace("/api/highlights/", "");
   return parsePanelRequest(panel, url.searchParams);
 }
@@ -120,7 +126,10 @@ describe("panelUrl", () => {
     const names = new Set(statsParams(every).keys());
     expect(names.size).toBe(12);
     for (const subject of subjects) {
-      for (const name of new URL(panelUrl("", subject), "http://localhost").searchParams.keys()) {
+      for (const name of new URL(
+        panelUrl(RADIO_PANELS, "", subject),
+        "http://localhost",
+      ).searchParams.keys()) {
         expect(names.has(name)).toBe(false);
       }
     }

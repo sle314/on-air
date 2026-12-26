@@ -206,7 +206,7 @@ test("a band's concerts and songs keep to the tour picked, through sorting and o
   await expect(main.getByRole("link", { name: "Apr 12, 2025" })).toHaveCount(0);
 });
 
-test("a band's highlights say how its concerts open and close, kept to the tour picked", async ({
+test("a band's highlights say how its concerts open and close, open the concerts they count, and keep to the tour picked", async ({
   page,
 }) => {
   await page.goto(CONCERTS);
@@ -222,6 +222,20 @@ test("a band's highlights say how its concerts open and close, kept to the tour 
   await expect(section(page, "Where they played").getByText("Croatia")).toBeVisible();
   await expect(section(page, "Albums live")).toContainText("3 of 4 · 75%");
   await expect(page.getByText("Counted from 3 concerts, 2 with a known setlist")).toBeVisible();
+  await section(page, "Concerts per year")
+    .getByRole("button", { name: /^2025:/ })
+    .click();
+  const year = page.getByRole("dialog", { name: "Concerts in 2025" });
+  await expect(year.getByRole("listitem")).toHaveText([/^Apr 12, 2025/, /^Apr 11, 2025/]);
+  await page.keyboard.press("Escape");
+  await openers.getByRole("button", { name: "2 · 100%" }).click();
+  const opened = page.getByRole("dialog", { name: "Concerts Sample Original opened" });
+  await expect(opened.getByRole("listitem")).toHaveCount(2);
+  await expect(opened.getByRole("link", { name: "Apr 12, 2025" })).toHaveAttribute(
+    "href",
+    new RegExp(`${BAND}/live/`),
+  );
+  await page.keyboard.press("Escape");
   // The concerts tab, kept hidden for Back, holds a Tour field too.
   const tour = page.getByLabel("Tour", { exact: true }).filter({ visible: true });
   await (await hydrated(tour)).selectOption({ label: "Early Tour · 1 concert, 2024" });
