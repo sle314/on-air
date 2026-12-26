@@ -407,18 +407,22 @@ test("a picked band shows at once and stays while its concerts load", async ({ p
   await expect(picker.locator("option:checked")).toHaveText("The Sample Band");
 });
 
-test("search finds what bands played once asked for concerts, each song under its band", async ({
+test("search shows what bands played first, each song under its band, and narrows to concerts", async ({
   page,
 }) => {
   await page.goto("/search?q=sample%20original");
-  await expect(page.getByText("Nothing played matches that.")).toBeVisible();
-  await page.getByRole("link", { name: "Concerts" }).click();
-  await expect(page).toHaveURL(/in=live/);
-  const songs = section(page, "Songs");
+  const songs = section(page, "Songs played live");
   await songs.getByRole("link", { name: "Sample Original" }).click();
   await expect(page).toHaveURL(new RegExp(`${BAND}/songs/[^/]+$`));
 
-  await page.goto("/search?q=sample%20band&in=live");
+  await page.goto("/search?q=sample%20band");
+  const sources = page.getByRole("navigation", { name: "Search in" });
+  await expect(sources.getByRole("link", { name: "Everything" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  await sources.getByRole("link", { name: "Concerts" }).click();
+  await expect(page).toHaveURL(/in=live/);
   await section(page, "Bands").getByRole("link", { name: "The Sample Band" }).click();
   await expect(page).toHaveURL(new RegExp(`${BAND}$`));
 });

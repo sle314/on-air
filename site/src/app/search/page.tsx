@@ -2,9 +2,16 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { CountryFilterForm } from "@/countries/country-filter";
 import { DrillList } from "@/drill/drill-list";
-import { Choices } from "@/list/table-controls";
 import { searchRequest, searchView } from "@/search/search-page.helpers";
-import { SearchPageStack, ShownNote } from "@/search/search-page.style";
+import {
+  SearchGroup,
+  SearchGroupTitle,
+  SearchPageStack,
+  ShownNote,
+  SourceIcon,
+  SourceLink,
+  SourceSwitch,
+} from "@/search/search-page.style";
 import { searchResults } from "@/search/search-results";
 import { ListColumns, ListNote, ListPageTitle } from "@/shared/list-page";
 import { SectionHeading } from "@/shared/section-heading";
@@ -31,11 +38,18 @@ export default async function SearchPage({ searchParams }: Props) {
     <SearchPageStack>
       <ListPageTitle>{view.title}</ListPageTitle>
       {view.sources && (
-        <Choices
-          label={view.sources.label}
-          current={view.sources.current}
-          choices={view.sources.choices}
-        />
+        <SourceSwitch label={view.sources.label}>
+          {view.sources.choices.map((choice) => (
+            <SourceLink
+              key={choice.value}
+              href={choice.href}
+              current={choice.value === view.sources?.current}
+            >
+              <SourceIcon source={choice.value} />
+              {choice.text}
+            </SourceLink>
+          ))}
+        </SourceSwitch>
       )}
       {view.countryFilter && (
         <CountryFilterForm
@@ -49,22 +63,20 @@ export default async function SearchPage({ searchParams }: Props) {
       {view.emptyNote ? (
         <ListNote>{view.emptyNote}</ListNote>
       ) : (
-        <ListColumns>
-          {view.songs && (
-            <section>
-              <SectionHeading>{t("search.songs")}</SectionHeading>
-              {view.songs.shown && <ShownNote>{view.songs.shown}</ShownNote>}
-              <DrillList rows={view.songs.rows} />
-            </section>
-          )}
-          {view.artists && (
-            <section>
-              <SectionHeading>{view.artistsHeading}</SectionHeading>
-              {view.artists.shown && <ShownNote>{view.artists.shown}</ShownNote>}
-              <DrillList rows={view.artists.rows} />
-            </section>
-          )}
-        </ListColumns>
+        view.groups.map((group) => (
+          <SearchGroup key={group.key}>
+            {group.title && <SearchGroupTitle>{group.title}</SearchGroupTitle>}
+            <ListColumns>
+              {group.lists.map((list) => (
+                <section key={list.key}>
+                  <SectionHeading>{list.heading}</SectionHeading>
+                  {list.shown && <ShownNote>{list.shown}</ShownNote>}
+                  <DrillList rows={list.rows} />
+                </section>
+              ))}
+            </ListColumns>
+          </SearchGroup>
+        ))
       )}
     </SearchPageStack>
   );

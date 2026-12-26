@@ -99,9 +99,11 @@
     "none": "Nothing played matches that.",
     "tooShort": "Type at least two letters or digits.",
     "shown": "Showing the top {count, number} of {total, number}",
-    "source": "Search",
+    "source": "Search in",
+    "all": "Everything",
     "radio": "The radio",
-    "live": "Concerts"
+    "live": "Concerts",
+    "liveSongs": "Songs played live"
   },
   "artist": {
     "songs": "Songs played",

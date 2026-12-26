@@ -1,5 +1,5 @@
 import { countryChoices } from "@/countries/country-filter.helpers";
-import { type CountryFilter, parseCountries } from "@/countries/filter";
+import { parseCountries } from "@/countries/filter";
 import type { CountryText } from "@/countries/names";
 import type { ArtistSummary } from "@/db/sql";
 import type { Translate } from "@/i18n/index";
@@ -16,121 +16,114 @@ import { firstParam, type SearchParams } from "@/shared/urls";
 
 export const NO_MATCHES: Matches<never> = { rows: [], total: 0 };
 
-type SearchSource = "radio" | "live";
+const SOURCES = ["all", "live", "radio"] as const;
+type SearchSource = (typeof SOURCES)[number];
 
-/** The address parameter choosing what to search: the radio's songs, or bands' concerts. */
+/** The address parameter narrowing a search to bands' concerts or to the radio. */
 const SOURCE_PARAM = "in";
 
 export function searchRequest(raw: SearchParams) {
   const query = [raw.q].flat()[0]?.trim().slice(0, MAX_QUERY) ?? "";
   const key = nameKey(query);
-  const source: SearchSource = firstParam(raw, SOURCE_PARAM) === "live" ? "live" : "radio";
+  const asked = firstParam(raw, SOURCE_PARAM);
   return {
     query,
     key,
     searchable: [...key].length >= 2,
     filter: parseCountries(raw),
-    source,
-    live: source === "live",
+    source: SOURCES.find((source) => source === asked) ?? "all",
   };
 }
 
-type SourceText = Translate<"search.source" | "search.radio" | "search.live">;
+type SourceText = Translate<"search.source" | "search.all" | "search.radio" | "search.live">;
 
-/** The radio or live choice, offered only when some band's concerts are loaded. */
+/** Everything, concerts or the radio, offered only when some band's concerts are loaded. */
 function sourceChoices(query: string, source: SearchSource, offered: boolean, t: SourceText) {
   if (!offered) return null;
   const href = (value: SearchSource) => {
     const search = new URLSearchParams({ q: query });
-    if (value === "live") search.set(SOURCE_PARAM, "live");
+    if (value !== "all") search.set(SOURCE_PARAM, value);
     return `/search?${search}`;
   };
   return {
     label: t("search.source"),
     current: source,
-    choices: (["radio", "live"] as const).map((value) => ({
-      value,
-      text: t(`search.${value}`),
-      href: href(value),
-    })),
-  };
-}
-
-/** What bands played that matches, as songs under the band and bands by name. */
-function liveSearchView({
-  query,
-  songs,
-  bands,
-  t,
-}: {
-  query: string;
-  songs: LivePerformance[];
-  bands: LiveSeries[];
-  t: SearchText & PlayedLiveText & LiveText;
-}) {
-  const songMatches = { rows: songs.slice(0, LIVE_LIMIT), total: songs.length };
-  const bandMatches = { rows: bands.slice(0, LIVE_LIMIT), total: bands.length };
-  return {
-    title: query ? t("search.results", { query }) : t("search.title"),
-    emptyNote: songs.length === 0 && bands.length === 0 ? t("search.none") : null,
-    songs: matchList(songMatches, (found) => playedLiveRow(found, "song", t), t),
-    artists: matchList(bandMatches, (band) => bandRow(band, t), t),
+    choices: SOURCES.map((value) => ({ value, text: t(`search.${value}`), href: href(value) })),
   };
 }
 
 const LIVE_LIMIT = 20;
 
 type SearchText = Translate<
-  RowMessage | "search.none" | "search.shown" | "search.results" | "search.title"
->;
+  | RowMessage
+  | "search.none"
+  | "search.shown"
+  | "search.results"
+  | "search.title"
+  | "search.tooShort"
+  | "search.artists"
+  | "search.songs"
+  | "search.liveSongs"
+  | "liveIndex.bands"
+> &
+  PlayedLiveText &
+  LiveText &
+  SourceText;
 
-export function searchPageView({
-  query,
-  filter,
-  songs,
-  artists,
-  countries,
-  t,
-  tc,
-}: {
-  query: string;
-  filter: CountryFilter;
-  songs: Matches<SongMatch>;
-  artists: Matches<ArtistSummary>;
-  countries: string[];
-  t: SearchText;
-  tc: CountryText & Translate<"nothing">;
-}) {
-  const choices = countryChoices(countries, filter, tc);
-  return {
-    title: query ? t("search.results", { query }) : t("search.title"),
-    countryFilter: choices && { keep: { q: query }, offered: choices.offered },
-    emptyNote:
-      songs.total === 0 && artists.total === 0
-        ? filter.countries.length > 0
-          ? tc("nothing")
-          : t("search.none")
-        : null,
-    songs: matchList(songs, songRow, t),
-    artists: matchList(artists, artistRow, t),
-  };
+type MatchList = NonNullable<ReturnType<typeof matchList>> & { key: string; heading: string };
+
+function listed<T>(
+  key: string,
+  heading: string,
+  matches: Matches<T>,
+  toRow: (match: T) => ListRow,
+  t: SearchText,
+): MatchList[] {
+  const list = matchList(matches, toRow, t);
+  return list ? [{ key, heading, ...list }] : [];
 }
 
-function matchList<T>(
-  matches: Matches<T>,
-  toRow: (match: T, t: SearchText) => ListRow,
-  t: SearchText,
-) {
+/** What bands played that matches: bands by name, then songs under the band that played them. */
+function liveLists(found: LiveFound, t: SearchText): MatchList[] {
+  const top = <T>(rows: T[]) => ({ rows: rows.slice(0, LIVE_LIMIT), total: rows.length });
+  return [
+    ...listed("bands", t("liveIndex.bands"), top(found.bands), (band) => bandRow(band, t), t),
+    ...listed(
+      "live-songs",
+      t("search.liveSongs"),
+      top(found.songs),
+      (song) => playedLiveRow(song, "song", t),
+      t,
+    ),
+  ];
+}
+
+function radioLists(found: RadioFound, t: SearchText): MatchList[] {
+  return [
+    ...listed("artists", t("search.artists"), found.artists, (artist) => artistRow(artist, t), t),
+    ...listed("songs", t("search.songs"), found.songs, (song) => songRow(song, t), t),
+  ];
+}
+
+function matchList<T>(matches: Matches<T>, toRow: (match: T) => ListRow, t: SearchText) {
   if (matches.total === 0) return null;
   const count = matches.rows.length;
   return {
-    rows: matches.rows.map((match) => toRow(match, t)),
+    rows: matches.rows.map(toRow),
     shown: count === matches.total ? null : t("search.shown", { count, total: matches.total }),
   };
 }
 
-/** The search page as its results came back: too short to search, or the radio's or the
- * bands' matches, with the source choice when bands are loaded. */
+type LiveFound = { songs: LivePerformance[]; bands: LiveSeries[] };
+type RadioFound = {
+  songs: Matches<SongMatch>;
+  artists: Matches<ArtistSummary>;
+  countries: string[];
+};
+
+/** The search page as its results came back: too short to search, or the matches in concerts
+ * and on the radio, concerts first, each with artists before songs; with the source choice
+ * when bands are loaded, and the country filter when the radio was searched. */
 export function searchView({
   request,
   results,
@@ -139,38 +132,39 @@ export function searchView({
 }: {
   request: ReturnType<typeof searchRequest>;
   results: SearchResults;
-  t: SearchText &
-    PlayedLiveText &
-    LiveText &
-    SourceText &
-    Translate<"search.tooShort" | "search.artists" | "liveIndex.bands">;
+  t: SearchText;
   tc: CountryText & Translate<"nothing">;
 }) {
   // Concerts can be asked for only while some band is loaded.
-  const source = request.live && results.bandsLoaded ? "live" : "radio";
+  const source = results.bandsLoaded ? request.source : "radio";
   const sources = sourceChoices(request.query, source, results.bandsLoaded, t);
+  const title = request.query ? t("search.results", { query: request.query }) : t("search.title");
   if (results.kind === "none") {
-    return {
-      title: t("search.title"),
-      sources,
-      countryFilter: null,
-      emptyNote: t("search.tooShort"),
-      songs: null,
-      artists: null,
-      artistsHeading: t("search.artists"),
-    };
+    return { title, sources, countryFilter: null, emptyNote: t("search.tooShort"), groups: [] };
   }
-  if (results.kind === "live") {
-    return {
-      ...liveSearchView({ query: request.query, ...results, t }),
-      sources,
-      countryFilter: null,
-      artistsHeading: t("liveIndex.bands"),
-    };
-  }
+  const titled = source === "all";
+  const groups = [
+    results.live && {
+      key: "live",
+      title: titled ? t("search.live") : null,
+      lists: liveLists(results.live, t),
+    },
+    results.radio && {
+      key: "radio",
+      title: titled ? t("search.radio") : null,
+      lists: radioLists(results.radio, t),
+    },
+  ].filter((group) => group && group.lists.length > 0);
+  const choices = results.radio && countryChoices(results.radio.countries, request.filter, tc);
+  const keep: Record<string, string> = { q: request.query };
+  if (source === "radio") keep[SOURCE_PARAM] = "radio";
+  const filtered = request.filter.countries.length > 0;
   return {
-    ...searchPageView({ query: request.query, filter: request.filter, ...results, t, tc }),
+    title,
     sources,
-    artistsHeading: t("search.artists"),
+    countryFilter: choices ? { keep, offered: choices.offered } : null,
+    emptyNote:
+      groups.length === 0 ? (filtered && results.radio ? tc("nothing") : t("search.none")) : null,
+    groups: groups.flatMap((group) => (group ? [group] : [])),
   };
 }

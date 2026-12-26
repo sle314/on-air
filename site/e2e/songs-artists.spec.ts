@@ -57,7 +57,7 @@ test("song and artist addresses open as linked, the build's or not, and others a
 
 test("a song links to its other versions", async ({ page }) => {
   await page.goto("/search?q=queen");
-  await page.getByRole("link", { name: "Somebody To Love", exact: true }).click();
+  await section(page, "Songs").getByRole("link", { name: "Somebody To Love", exact: true }).click();
   await expect(page.getByText("3 plays of all versions")).toBeVisible();
   await page.getByRole("link", { name: "Somebody To Love (Live)" }).click();
   await expect(
