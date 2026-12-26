@@ -1,7 +1,7 @@
 {
   "site": {
     "name": "On Air",
-    "description": "Which songs radio shows and bands played, and when."
+    "description": "Which songs bands played live and radio shows aired, and when."
   },
   "theme": {
     "switch": "Theme: {current}. Switch to {next}",
@@ -31,10 +31,26 @@
     "radioTitle": "Radio shows",
     "radioText": "Every radio show and its episodes",
     "liveTitle": "Live",
-    "liveText": "Bands and the songs they played live",
+    "liveText": "Every band, its concerts and the songs it played",
     "statsTitle": "Radio show stats",
     "statsText": "Highlights and the most played songs for any show",
-    "empty": "No episode has been analysed yet."
+    "totalsLabel": "By the numbers",
+    "totals": {
+      "concerts": "{count, plural, one {concert} other {concerts}}",
+      "bands": "{count, plural, one {band} other {bands}}",
+      "liveSongs": "{count, plural, one {song played live} other {songs played live}}",
+      "shows": "{count, plural, one {radio show} other {radio shows}}",
+      "episodes": "{count, plural, one {episode analysed} other {episodes analysed}}",
+      "radioSongs": "{count, plural, one {song aired} other {songs aired}}"
+    },
+    "latestConcerts": "Latest concerts",
+    "allConcerts": "All concerts",
+    "bands": "Bands playing lately",
+    "allBands": "All bands",
+    "topSongs": "Most aired on the radio",
+    "moreStats": "More stats",
+    "latestEpisodes": "Latest episodes",
+    "allShows": "All shows"
   },
   "shows": {
     "title": "Radio",
