@@ -65,13 +65,16 @@ async def test_an_outage_stops_the_details_after_failures_in_a_row(tmp_path: Pat
     assert down.asked == [track.key for track in tracks[:MAX_FAILURES_IN_A_ROW]]
 
 
-async def test_songs_shazam_answers_badly_do_not_stop_the_rest(tmp_path: Path) -> None:
+async def test_songs_shazam_answers_badly_neither_stop_the_rest_nor_leave_it_short(
+    tmp_path: Path,
+) -> None:
     unreadable = [shazam(f"gone-{n}") for n in range(MAX_FAILURES_IN_A_ROW)]
     details = FakeDetails({}, unreadable=frozenset(track.key for track in unreadable))
-    await refresh_catalog(
+    _, complete = await refresh_catalog(
         JsonStore(tmp_path), [*unreadable, shazam("new")], details, FakeArtists({})
     )
     assert details.asked[-1] == "shazam:new"
+    assert complete
 
 
 def test_played_tracks_merge_every_version_of_a_song(settings: Settings) -> None:
@@ -94,7 +97,7 @@ async def test_the_artists_file_picks_musicbrainz_artists_and_sets_countries(
     artists: dict[str, Record | None] = {azra: {"id": azra, "country": "HR", "relations": []}}
     store.write(MB_ARTISTS, artists)
     settings.artists_file.write_text(f'[musicbrainz]\nAzra = "{azra}"\n[country]\nKojoti = "HR"\n')
-    _, facts = await catalog_and_facts(settings, store, offline=True)
+    facts = (await catalog_and_facts(settings, store, offline=True)).facts
     assert facts is not None
     assert facts.artists["azra"].country == "HR"
     assert facts.countries == {"kojoti": "HR"}
@@ -111,7 +114,7 @@ async def test_a_band_that_never_aired_is_looked_up_by_its_own_id(settings: Sett
     store = JsonStore(settings.catalog_dir)
     artists: dict[str, Record | None] = {band: {"id": band, "country": "US", "relations": []}}
     store.write(MB_ARTISTS, artists)
-    _, facts = await catalog_and_facts(settings, store, offline=True)
+    facts = (await catalog_and_facts(settings, store, offline=True)).facts
     assert facts is not None
     assert facts.artists["the invented"].ids["musicbrainz"] == band
     assert facts.artists["the invented"].country == "US"
@@ -128,10 +131,10 @@ async def test_a_band_its_load_can_t_name_keeps_the_facts_as_loaded(settings: Se
     artists: dict[str, Record | None] = {band: {"id": band, "country": "US", "relations": []}}
     store.write(MB_ARTISTS, artists)
     # A hosted load reads only concerts written by hand, so the damaged synced file is no matter.
-    _, hosted = await catalog_and_facts(settings, store, offline=True, by_hand_only=True)
+    hosted = (await catalog_and_facts(settings, store, offline=True, by_hand_only=True)).facts
     assert hosted is not None
     assert hosted.artists["the invented"].ids["musicbrainz"] == band
-    _, local = await catalog_and_facts(settings, store, offline=True)
+    local = (await catalog_and_facts(settings, store, offline=True)).facts
     assert local is None
 
 
@@ -184,20 +187,26 @@ async def test_facts_stay_as_loaded_until_a_complete_fetch_follows_damage(
     names.write_text("{")
 
     online(monkeypatch, FakeDetails({}, failing=frozenset({"shazam:1"})), NoFacts())
-    _, facts = await catalog_and_facts(settings, JsonStore(settings.catalog_dir), offline=False)
+    facts = (
+        await catalog_and_facts(settings, JsonStore(settings.catalog_dir), offline=False)
+    ).facts
     assert facts is None
     [set_aside] = settings.catalog_dir.glob("*.damaged")
-    _, facts = await catalog_and_facts(settings, JsonStore(settings.catalog_dir), offline=True)
+    facts = (await catalog_and_facts(settings, JsonStore(settings.catalog_dir), offline=True)).facts
     assert facts is None
 
     online(monkeypatch, FakeDetails({}), NoFacts(complete=False))
-    _, facts = await catalog_and_facts(settings, JsonStore(settings.catalog_dir), offline=False)
+    facts = (
+        await catalog_and_facts(settings, JsonStore(settings.catalog_dir), offline=False)
+    ).facts
     assert facts is None
 
     online(monkeypatch, FakeDetails({}), NoFacts())
-    _, facts = await catalog_and_facts(settings, JsonStore(settings.catalog_dir), offline=False)
+    facts = (
+        await catalog_and_facts(settings, JsonStore(settings.catalog_dir), offline=False)
+    ).facts
     assert facts == KnownFacts()
-    _, facts = await catalog_and_facts(settings, JsonStore(settings.catalog_dir), offline=True)
+    facts = (await catalog_and_facts(settings, JsonStore(settings.catalog_dir), offline=True)).facts
     assert facts == KnownFacts()
     assert set_aside.read_text() == "{"
 
@@ -208,7 +217,7 @@ async def test_a_file_set_aside_before_counts_until_a_complete_fetch(settings: S
     )
     kept.parent.mkdir(parents=True)
     kept.write_text("{")
-    _, facts = await catalog_and_facts(settings, JsonStore(settings.catalog_dir), offline=True)
+    facts = (await catalog_and_facts(settings, JsonStore(settings.catalog_dir), offline=True)).facts
     assert facts is None
 
 
@@ -218,9 +227,9 @@ async def test_a_damaged_settled_list_is_mended_by_a_complete_fetch(
     settled = settings.catalog_dir / "damaged-settled.json"
     settled.parent.mkdir(parents=True)
     settled.write_text("[")
-    _, facts = await catalog_and_facts(settings, JsonStore(settings.catalog_dir), offline=True)
+    facts = (await catalog_and_facts(settings, JsonStore(settings.catalog_dir), offline=True)).facts
     assert facts is None
     online(monkeypatch, FakeDetails({}), NoFacts())
     await catalog_and_facts(settings, JsonStore(settings.catalog_dir), offline=False)
-    _, facts = await catalog_and_facts(settings, JsonStore(settings.catalog_dir), offline=True)
+    facts = (await catalog_and_facts(settings, JsonStore(settings.catalog_dir), offline=True)).facts
     assert facts == KnownFacts()

@@ -107,7 +107,7 @@ artist names are unknown that time keep their credits as they were. Before loadi
 fetches, once each, the details the recognition service left out of a scan and the names of
 credited artists (from a free music store lookup); both are cached in `pipeline/data/catalog/`.
 After three failed detail requests in a row the recognition service counts as down, and the
-songs left wait for the next load.
+songs left wait for the next load; an online load that didn't get every answer says so.
 It also asks an open music database (free, one request a second) about each song's ISRC, the artists credited on it and, for artists filed
 under a state that no longer exists, the places they started in; the answers are kept whole in
 `pipeline/data/catalog/musicbrainz/`. The first such load takes about 15 minutes; later ones ask

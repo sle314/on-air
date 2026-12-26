@@ -89,11 +89,12 @@ async def _fetch_details(
                 found = await details.track(track.key)
             except TrackDetailsError as error:
                 LOG.warning("track_details_skipped", extra={"key": track.key}, exc_info=True)
-                complete = False
-                # Asked again every load, an answer that never parses mustn't count as an outage.
+                # Asked again every load, an answer that never parses is neither outage nor gap.
                 if isinstance(error, UnreadableDetailsError):
                     failures.succeeded()
-                elif failures.failed():
+                    continue
+                complete = False
+                if failures.failed():
                     LOG.warning("track_details_stopped", extra={"not_asked": len(due) - index - 1})
                     break
                 continue
@@ -134,9 +135,17 @@ async def _fetch_artist_names(
     return Refreshed(replace(catalog, artist_names=names), complete)
 
 
+class CatalogFacts(NamedTuple):
+    catalog: Catalog
+    # None keeps the facts already loaded.
+    facts: KnownFacts | None
+    # Online, whether every service answered all it was asked.
+    fetched_all: bool
+
+
 async def catalog_and_facts(
     settings: Settings, store: JsonStore, *, offline: bool, by_hand_only: bool = False
-) -> tuple[Catalog, KnownFacts | None]:
+) -> CatalogFacts:
     """The catalog and outside facts for every played song; online, what is missing is
     fetched first. No facts while saved answers are damaged and not all asked again: facts
     drawn from part of them would clear the rest from the database."""
@@ -162,12 +171,12 @@ async def catalog_and_facts(
         _settle_damage(store)
     elif damaged := _unsettled_damage(store):
         LOG.warning("facts_kept_as_loaded", extra={"damaged": damaged})
-        return catalog, None
+        return CatalogFacts(catalog, None, complete)
     if bands.unnamed:
         # Facts replace what is loaded, so an unnamed band's artist would lose its loaded facts.
         LOG.warning("facts_kept_as_loaded", extra={"unnamed_bands": bands.unnamed})
-        return catalog, None
-    return catalog, facts
+        return CatalogFacts(catalog, None, complete)
+    return CatalogFacts(catalog, facts, complete)
 
 
 def _settle_damage(store: JsonStore) -> None:

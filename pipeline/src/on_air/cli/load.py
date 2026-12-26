@@ -71,7 +71,7 @@ def load_command(
         raise typer.Exit(1)
     # No connection is held while fetching, so a slow fetch never holds the load lock either.
     with file_lock(settings.catalog_dir / FETCH_LOCK, on_wait=_waiting_for_fetch):
-        catalog, facts = asyncio.run(
+        catalog, facts, fetched_all = asyncio.run(
             catalog_and_facts(settings, store, offline=offline, by_hand_only=not local)
         )
         albums_failed = [] if offline else asyncio.run(_refresh_albums(settings))
@@ -99,6 +99,11 @@ def load_command(
         console.print("Refreshed the site.")
     elif refreshed is False:
         console.print("[red]Could not refresh the site; the log says why.[/red]")
+    if not offline and not fetched_all and facts is not None:
+        console.print(
+            "[red]Some songs' details or outside facts weren't fetched: a service failed or"
+            " was down; the log says which. The next load without --offline asks again.[/red]"
+        )
     _print_kept(summary, facts_kept=facts is None, albums_failed=albums_failed)
     if summary.skipped or facts is None or refreshed is False:
         raise typer.Exit(1)

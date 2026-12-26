@@ -1432,7 +1432,9 @@ def test_artists_stay_as_loaded_when_the_saved_names_are_damaged(
     names.write_text("{")
     result = CliRunner().invoke(app, ["load", "--offline"])
     assert result.exit_code == 1, result.output
-    assert "Kept the artists of 1 songs as they were" in " ".join(result.output.split())
+    output = " ".join(result.output.split())
+    assert "Kept the artists of 1 songs as they were" in output
+    assert "a service failed or was down" not in output
     assert rows(conn, CREDITED) == [("Azra", 0), ("Guest", 1)]
 
 
@@ -1453,7 +1455,9 @@ def test_artists_stay_as_loaded_when_their_names_cannot_be_fetched(
     monkeypatch.setattr(catalog_service, "open_catalog", apple_down)
     result = CliRunner().invoke(app, ["load"])
     assert result.exit_code == 0, result.output
-    assert "Kept the artists of 1 songs as they were" in " ".join(result.output.split())
+    output = " ".join(result.output.split())
+    assert "Kept the artists of 1 songs as they were" in output
+    assert "a service failed or was down" in output
     assert rows(conn, CREDITED) == [("Azra", 0), ("Guest", 1)]
 
 
