@@ -28,7 +28,8 @@ export function SiteMark() {
   return (
     <svg
       viewBox={`0 0 ${MARK_SIZE} ${MARK_SIZE}`}
-      className="size-7 shrink-0 fill-current"
+      // Lifted so the bars stand on the name's baseline rather than hang below it.
+      className="size-7 shrink-0 -translate-y-[1.5px] fill-current"
       aria-hidden="true"
     >
       {MARK_BARS.map((bar) => (
