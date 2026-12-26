@@ -36,6 +36,7 @@ the same as below.
 | `migrate` | Applies the migrations not applied yet, loading nothing. |
 | `pipeline-login` | Gives the pipeline's own login the schema, so `load` and `migrate` run without the admin login (hosting). |
 | `setlists [band]` | Syncs the concerts of the bands in `bands/` (or one) into `data/concerts/`, one file per band. `--full` (read every page, finding setlists edited or deleted further back), `--report` (fetch nothing: what the saved concerts hold and how their songs join the radio's). |
+| `albums [band]` | Fetches the studio albums of the bands in `bands/` (or one) and their songs into `data/albums/`, one file per band; run again when a band releases one. |
 | `compare <link>...` | Asks a second recognition service about episodes already analysed and shows what each found; nothing goes into the database. `--gaps` (only the clips no song was found for). |
 | `no-country` | Lists the artists with no country since the last load, most songs first, to set by hand in `artists.toml`. |
 | `namesakes` | Lists the artists that share a name but were kept apart, as MusicBrainz knows them by different ids, to check each one's songs. |
@@ -219,6 +220,15 @@ with an error. Pages already read wait in `pipeline/data/setlists/<band>/pages/`
 short (by the budget, say) goes on from there next time; they are deleted once it finishes.
 `--report` asks nothing and shows what the saved concerts hold and how their songs would join
 the radio's.
+
+`on-air albums` asks the open music database (one request a second) for each band's studio
+albums, by the id in its band file, and writes `pipeline/data/albums/<band>.json`, again our own
+format: the band's id, when they were fetched, and the albums oldest first, each with its id,
+title, release date and songs in order. An album is a release group of the album type with no
+second type (no live album, compilation, soundtrack or remix); its songs are those of its
+earliest official release, so a later deluxe edition's extra songs don't count, and a bonus DVD's
+none. It asks everything afresh each time; the file is written only once a band's answers all
+came.
 
 `load` turns every band into a series of concerts (`series.kind` `live`, linked to its artist),
 with venues, cities, tours, sets (`event_sets`) and songs in the order played (`event_songs`).

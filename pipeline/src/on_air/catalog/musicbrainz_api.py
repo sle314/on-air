@@ -15,6 +15,8 @@ LOG = logging.getLogger(__name__)
 API = "https://musicbrainz.org/ws/2"
 MAX_ATTEMPTS = 6
 MAX_PAUSE_S = 60.0
+# The most a browse request may list at once.
+BROWSE_LIMIT = 100
 
 
 # Answers that say MusicBrainz is busy or briefly down, never that the request is wrong.
@@ -58,6 +60,38 @@ class MusicBrainz:
 
     async def find_artist(self, name: str) -> list[Record]:
         return _records(await self._get("artist", query=f"artist:{_phrase(name)}"), "artists")
+
+    async def album_groups(self, mbid: str) -> list[Record]:
+        """The artist's release groups of the album type, live and compilations among them."""
+        return await self._browse("release-group", "release-groups", artist=mbid, type="album")
+
+    async def releases(self, group_id: str) -> list[Record]:
+        """The group's official releases with their tracks."""
+        return await self._browse(
+            "release",
+            "releases",
+            inc="recordings",
+            status="official",
+            **{"release-group": group_id},
+        )
+
+    async def _browse(self, entity: str, key: str, **filters: str) -> list[Record]:
+        found: list[Record] = []
+        while True:
+            params = {
+                "fmt": "json",
+                "limit": str(BROWSE_LIMIT),
+                "offset": str(len(found)),
+                **filters,
+            }
+            response = await self._fetch(entity, params)
+            response.raise_for_status()
+            answer = json_of(response)
+            page = _records(answer if isinstance(answer, dict) else None, key)
+            found.extend(page)
+            total = answer.get(f"{key[:-1]}-count") if isinstance(answer, dict) else None
+            if not page or not isinstance(total, int) or len(found) >= total:
+                return found
 
     async def _get(
         self, path: str, inc: str | None = None, query: str | None = None

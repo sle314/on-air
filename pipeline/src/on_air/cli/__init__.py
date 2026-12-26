@@ -1,5 +1,6 @@
 import typer
 
+from on_air.cli.albums import albums_command
 from on_air.cli.analyze import analyze_command
 from on_air.cli.backfill import backfill_command
 from on_air.cli.compare import compare_command
@@ -24,3 +25,4 @@ app.command("compare")(compare_command)
 app.command("no-country")(no_country_command)
 app.command("namesakes")(namesakes_command)
 app.command("setlists")(setlists_command)
+app.command("albums")(albums_command)

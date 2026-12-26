@@ -83,5 +83,10 @@ class Settings(BaseSettings):
         """Every band's concerts, one plain file each, whichever service listed them."""
         return self.data_dir / "concerts"
 
+    @property
+    def albums_dir(self) -> Path:
+        """Every band's studio albums, one plain file each, whichever service listed them."""
+        return self.data_dir / "albums"
+
     def band_file(self, slug: str) -> Path:
         return self.bands_dir / f"{slug}.toml"
