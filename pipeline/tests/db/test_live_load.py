@@ -508,7 +508,21 @@ def test_the_load_command_skips_a_band_whose_concerts_file_is_damaged(
 ) -> None:
     save(settings, *two_concerts())
     (settings.concerts_dir / "the-invented.json").write_text("{not json")
+    # Sorts after the-invented, so it loads after the damaged band.
+    (settings.bands_dir / "the-later.toml").write_text(
+        'slug = "the-later"\nmbid = "00000000-0000-4000-8000-000000000009"\n'
+    )
+    JsonStore(settings.concerts_dir).write(
+        local_concerts_file("the-later"),
+        BandConcerts(
+            band="The Later", concerts=(Concert(id="the-later-1", date=date(2024, 1, 1)),)
+        ),
+    )
     point_commands_at(migrated_url, settings, monkeypatch)
     result = CliRunner().invoke(app, ["load", "--offline"], terminal_width=200)
     assert result.exit_code == 1, result.output
     assert "Can't read the concerts or albums file of the-invented" in result.output
+    with psycopg.connect(migrated_url) as conn:
+        assert rows(conn, "select external_id from events where kind = 'concert'") == [
+            ("the-later-1",)
+        ]
