@@ -79,6 +79,10 @@ async def analyze_episode(
     audio = await source.audio(episode, context.settings.audio_dir)
     schedule = await ClipSchedule.for_audio(audio, episode.duration_s, params)
     recognized, undecodable = await _recognize(context, store, audio, schedule, progress)
+    # The scan's own spot checks can drop a fingerprint that answered an earlier clip: ask those
+    # clips again while the audio is here, not on the next backfill after a new download.
+    if any(answered_by_dropped(clip, context.index) for clip in recognized):
+        recognized, undecodable = await _recognize(context, store, audio, schedule, progress)
     clips = revoke_dropped(recognized, context.index)
     plays = aggregate(clips, params.aggregation)
     # Until the new run.json is written, the episode counts as not analysed, so a run cut

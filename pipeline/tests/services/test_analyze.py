@@ -5,6 +5,7 @@ import pytest
 from on_air.audio.ffmpeg import FFmpegError
 from on_air.config import Settings
 from on_air.domain.models import ClipStatus, Match
+from on_air.fingerprint.index import FingerprintIndex
 from on_air.recognition.base import RecognizerUnavailableError
 from on_air.services import analyze as analyze_module
 from on_air.services.analyze import analyze
@@ -187,6 +188,38 @@ async def test_answers_of_a_dropped_recording_are_asked_again(settings: Settings
     settled = FakeRecognizer([])
     await run(settings, settled)
     assert settled.calls == 0
+
+
+class DroppedMidScan:
+    """Answers the first clip from the index, then drops that fingerprint as a later spot
+    check would; the recognition service answers the rest, then that first clip again."""
+
+    name = "fake"
+
+    def __init__(self) -> None:
+        self.index: FingerprintIndex | None = None
+        self.service = FakeRecognizer(["a", None, "b", "b", "a"])
+
+    async def recognize(self, audio: bytes, /) -> Match | None:
+        assert self.index is not None
+        if not self.index.settled("checked-later"):
+            self.index.settle("checked-later", "a")
+            return Match(
+                track=track("a"), skew=0, recognized_by="index", index_origin="checked-later"
+            )
+        return await self.service.recognize(audio)
+
+
+async def test_a_clip_whose_fingerprint_the_scan_dropped_is_asked_again_in_the_same_run(
+    settings: Settings,
+) -> None:
+    recognizer = DroppedMidScan()
+    context = make_context(settings, FakeSource(), recognizer)
+    recognizer.index = context.index
+    result = await analyze(context, SCAN_URL, SCAN_PARAMS, no_progress)
+    assert result.failed_clips == 0
+    assert recognizer.service.calls == 5
+    assert [(p.track.key, p.start_s) for p in result.plays] == [("a", 0), ("b", 60)]
 
 
 async def test_a_rerun_cut_short_leaves_the_episode_unanalysed(
