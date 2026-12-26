@@ -63,8 +63,9 @@ describe.skipIf(skipWithoutDatabase)("artists", () => {
     expect(pages).toContain("the-sample-band");
   });
 
-  it("has no page for an artist the site never credits", async () => {
-    expect(await getArtist(artistId("khruangbin-leon-bridges"))).toBeUndefined();
+  it("splits a credit without the store's id into the artists it names", async () => {
+    expect(await artistBySlug("khruangbin-leon-bridges")).toBeUndefined();
+    expect(await artistBySlug("leon-bridges")).toBe(artistId("leon-bridges"));
   });
 
   it("opens artists with non-Latin names or names that fold to nothing, with their main show", async () => {
