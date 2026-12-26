@@ -34,7 +34,7 @@ if [[ "$part" == all || "$part" == pipeline ]]; then
   step "Claude hooks: lint and tests"
   uv run ruff format --check ../.claude/hooks
   uv run ruff check ../.claude/hooks
-  uv run pytest ../.claude/hooks/tests --no-cov -p no:cacheprovider
+  uv run pytest ../.claude/hooks/tests --no-cov -p no:cacheprovider --numprocesses=auto
 fi
 
 if [[ "$part" == all || "$part" == site ]]; then

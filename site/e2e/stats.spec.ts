@@ -25,11 +25,13 @@ async function pickFromList(
   );
 }
 
-/** Every address the page moves to from now on, client-side moves included. */
+/** Every address the page moves to from now on, client-side moves included. The address it is
+ * on doesn't count: under load the page's own first navigation can be reported late. */
 function trackNavigations(page: Page): string[] {
+  const start = page.url();
   const visited: string[] = [];
   page.on("framenavigated", (frame) => {
-    if (frame === page.mainFrame()) visited.push(frame.url());
+    if (frame === page.mainFrame() && frame.url() !== start) visited.push(frame.url());
   });
   return visited;
 }
