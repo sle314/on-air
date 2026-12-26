@@ -53,11 +53,3 @@ export function RowMarkText({ children }: { children: string }) {
     </span>
   );
 }
-
-export function RowMarkError({ children }: { children: string }) {
-  return (
-    <p role="alert" className="basis-full text-sm text-destructive">
-      {children}
-    </p>
-  );
-}

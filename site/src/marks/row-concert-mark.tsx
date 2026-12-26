@@ -2,12 +2,8 @@
 
 import { useTranslations } from "next-intl";
 import type { ListRow } from "@/list/rows";
-import {
-  RowMarkButton,
-  RowMarkError,
-  RowMarkIcon,
-  RowMarkText,
-} from "@/marks/row-concert-mark.style";
+import { RowMarkButton, RowMarkIcon, RowMarkText } from "@/marks/row-concert-mark.style";
+import { RowError } from "@/marks/row-error";
 import { RowRemoval } from "@/marks/row-removal";
 import { useRowMark, useRowUnmark } from "@/marks/use-row-concert-mark";
 
@@ -36,7 +32,7 @@ function RowMark({ concert }: { concert: Concert }) {
           <RowMarkText>{t("mark")}</RowMarkText>
         </RowMarkButton>
       )}
-      {mark.error && <RowMarkError>{t(mark.error)}</RowMarkError>}
+      {mark.error && <RowError>{t(mark.error)}</RowError>}
     </>
   );
 }

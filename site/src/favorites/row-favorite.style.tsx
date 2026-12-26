@@ -41,11 +41,3 @@ export function RowStarButton({
 export function RowStarIcon({ filled }: { filled: boolean }) {
   return <Star aria-hidden="true" className={filled ? "size-4 fill-current" : "size-4"} />;
 }
-
-export function RowFavoriteError({ children }: { children: string }) {
-  return (
-    <p role="alert" className="basis-full text-sm text-destructive">
-      {children}
-    </p>
-  );
-}

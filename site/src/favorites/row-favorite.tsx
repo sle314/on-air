@@ -1,9 +1,10 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { RowFavoriteError, RowStarButton, RowStarIcon } from "@/favorites/row-favorite.style";
+import { RowStarButton, RowStarIcon } from "@/favorites/row-favorite.style";
 import { useRowRemove, useRowStar } from "@/favorites/use-row-favorite";
 import type { ListRow } from "@/list/rows";
+import { RowError } from "@/marks/row-error";
 import { RowRemoval } from "@/marks/row-removal";
 
 type Favorite = NonNullable<ListRow["favorite"]>;
@@ -30,7 +31,7 @@ function RowStar({ favorite }: { favorite: Favorite }) {
           <RowStarIcon filled={star.pressed} />
         </RowStarButton>
       )}
-      {star.error && <RowFavoriteError>{t(star.error)}</RowFavoriteError>}
+      {star.error && <RowError>{t(star.error)}</RowError>}
     </>
   );
 }

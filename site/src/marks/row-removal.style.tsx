@@ -38,11 +38,3 @@ export function RowRemovalText({ children }: { children: string }) {
     </span>
   );
 }
-
-export function RowRemovalError({ children }: { children: string }) {
-  return (
-    <p role="alert" className="basis-full text-sm text-destructive">
-      {children}
-    </p>
-  );
-}
