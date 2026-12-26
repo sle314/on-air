@@ -7,6 +7,7 @@ import {
   type ArtistSummary,
   creditedArtists,
   inList,
+  joinSong,
   SONG_COLUMNS,
   type SongSummary,
 } from "@/db/sql";
@@ -78,8 +79,7 @@ export async function searchSongs(
     )
     select ${SONG_COLUMNS}, shown.plays, shown.total
     from shown
-    join recordings r on r.recording = shown.recording
-    join tracks display on display.id = r.track_id
+    ${joinSong(sql`shown.recording`)}
     order by shown.plays desc, r.title, r.artist, r.track_id`);
   return matches(found);
 }

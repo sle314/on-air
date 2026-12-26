@@ -12,6 +12,7 @@ import {
   FIRST_RELEASED,
   inList,
   inScope,
+  joinSong,
   SONG_COLUMNS,
   SONG_GROUP_BY,
   type SongWithPlays,
@@ -82,8 +83,7 @@ export async function songStats(scope: StatsScope): Promise<SongStat[]> {
         min(${airDate("e")})::text as "firstAired",
         max(${airDate("e")})::text as "lastAired"
     ${WITH_EPISODE}
-    join recordings r on r.recording = a.recording
-    join tracks display on display.id = r.track_id
+    ${joinSong(sql`a.recording`)}
     where ${airingsIn(scope)}
     group by ${SONG_GROUP_BY}`);
 }

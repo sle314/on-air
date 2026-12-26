@@ -165,6 +165,13 @@ export const SONG_COLUMNS = sql`
     display.song_key as "songKey", ${SONG_COVER},
     ${artistsOf(sql`r.recording`)} as artists, ${EDITION}`;
 
+/** Joins the display copy of the recordings row `r` as `display`, for `SONG_COLUMNS`. */
+export const JOIN_DISPLAY_COPY = sql`join tracks display on display.id = r.track_id`;
+
+/** Joins the recording, as `r`, and its display copy, as `display`, for `SONG_COLUMNS`. */
+export const joinSong = (recording: SQL) =>
+  sql`join recordings r on r.recording = ${recording} ${JOIN_DISPLAY_COPY}`;
+
 /** `recordings` is a view, so grouping by its key doesn't cover its other columns. */
 export const SONG_GROUP_BY = sql`r.recording, r.track_id, r.title, r.artist, r.cover_url, display.id`;
 

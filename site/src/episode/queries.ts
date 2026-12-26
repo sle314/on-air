@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import { cacheLoadedData } from "@/db/cache";
 import { rows } from "@/db/client";
-import { airDate, inList, SONG_COLUMNS, type SongSummary } from "@/db/sql";
+import { airDate, inList, joinSong, SONG_COLUMNS, type SongSummary } from "@/db/sql";
 
 export interface EpisodeSummary {
   id: number;
@@ -133,8 +133,7 @@ export async function tracklist(episodeId: number): Promise<TracklistEntry[]> {
   return rows<TracklistEntry>(sql`
     select a.start_s as "startS", ${SONG_COLUMNS}
     from radio_plays a
-    join recordings r on r.recording = a.recording
-    join tracks display on display.id = r.track_id
+    ${joinSong(sql`a.recording`)}
     where a.event_id = ${episodeId}
     order by a.start_s, r.track_id`);
 }

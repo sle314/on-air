@@ -3,7 +3,15 @@ import type { ArtistPhoto } from "@/artist/queries";
 import { cacheLoadedData } from "@/db/cache";
 import { rows } from "@/db/client";
 import type { StatsScope } from "@/db/scope";
-import { ARTIST_IMAGE, inScope, PHOTO, SONG_COLUMNS, SONG_PHOTO, type SongSummary } from "@/db/sql";
+import {
+  ARTIST_IMAGE,
+  inScope,
+  JOIN_DISPLAY_COPY,
+  PHOTO,
+  SONG_COLUMNS,
+  SONG_PHOTO,
+  type SongSummary,
+} from "@/db/sql";
 import { artistMatches, songMatches } from "@/search/queries";
 
 /** A band's concerts, as the series of its artist. */
@@ -120,6 +128,8 @@ left join venues v on v.id = e.venue_id
 left join cities c on c.id = v.city_id
 left join tours tour on tour.id = e.tour_id`;
 
+const CONCERTS_NEWEST_FIRST = sql`e.aired_on desc, e.day_order desc, e.id desc`;
+
 /** Every concert of a band's series, or of one of its tours, newest first. */
 export async function concertList(seriesId: number, tour?: number): Promise<ConcertSummary[]> {
   "use cache";
@@ -128,9 +138,8 @@ export async function concertList(seriesId: number, tour?: number): Promise<Conc
     select ${CONCERT_COLUMNS}
     from events e
     ${CONCERT_PLACES}
-    where e.series_id = ${seriesId} and e.kind = 'concert'
-      ${tour === undefined ? sql`` : sql`and e.tour_id = ${tour}`}
-    order by e.aired_on desc, e.day_order desc, e.id desc`);
+    where e.kind = 'concert' and ${inScope({ series: seriesId, tour })}
+    order by ${CONCERTS_NEWEST_FIRST}`);
 }
 
 export interface Tour {
@@ -191,7 +200,7 @@ export async function newestConcerts(
     left join venues v on v.id = e.venue_id
     left join cities c on c.id = v.city_id
     where e.kind = 'concert'
-    order by e.aired_on desc, e.day_order desc, e.id desc
+    order by ${CONCERTS_NEWEST_FIRST}
     limit ${limit}`);
 }
 
@@ -250,7 +259,7 @@ export async function concertsPlaying(
           select p.event_id from live_plays p
           where p.recording = (select t.recording from tracks t where t.id = ${trackId})
       ))
-    order by e.aired_on desc, e.day_order desc, e.id desc`);
+    order by ${CONCERTS_NEWEST_FIRST}`);
 }
 
 /** A song as one band played it live, and how. */
@@ -306,7 +315,7 @@ export async function bandSong(seriesId: number, songSlug: string): Promise<Band
         (select min(aired_on)::text from mine) as "firstPlayed",
         (select max(aired_on)::text from mine) as "lastPlayed"
     from recordings r
-    join tracks display on display.id = r.track_id
+    ${JOIN_DISPLAY_COPY}
     where r.recording = (select recording from song) and exists (select from mine)`);
   return found;
 }
@@ -355,8 +364,7 @@ export async function bandSetlists(seriesId: number, tour?: number): Promise<Set
     join events e on e.id = p.event_id
     join event_songs s on s.event_id = p.event_id and s.position = p.position
     join event_sets part on part.event_id = s.event_id and part.number = s.set_number
-    where e.series_id = ${seriesId}
-      ${tour === undefined ? sql`` : sql`and e.tour_id = ${tour}`}
+    where ${inScope({ series: seriesId, tour })}
     order by e.aired_on, coalesce(e.day_order, 0), e.id, p.position`);
 }
 
@@ -395,7 +403,7 @@ export async function everyConcert(seriesId?: number): Promise<BandConcert[]> {
     join bands b on b.id = e.series_id
     ${CONCERT_PLACES}
     where e.kind = 'concert'
-    order by e.aired_on desc, e.day_order desc, e.id desc`);
+    order by ${CONCERTS_NEWEST_FIRST}`);
 }
 
 /** A song as one band played it live, for the radio's pages of the song or its artist. */

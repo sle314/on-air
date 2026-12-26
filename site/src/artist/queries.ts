@@ -14,6 +14,7 @@ import {
   creditsOfArtistSlugs,
   FIRST_RELEASED,
   inScope,
+  joinSong,
   ONLY_CREDITED_AIRINGS,
   PHOTO,
   SONG_COLUMNS,
@@ -164,8 +165,7 @@ export async function artistSongs(artistId: number, scope: StatsScope = {}): Pro
         count(*)::int as plays,
         max(${airDate("e")})::text as "lastAired"
     from credited c
-    join recordings r on r.recording = c.recording
-    join tracks display on display.id = r.track_id
+    ${joinSong(sql`c.recording`)}
     join radio_plays a on a.recording = c.recording
     join radio_events e on e.id = a.event_id
     where c.artist_id = ${artistId} and ${ONLY_CREDITED_AIRINGS}

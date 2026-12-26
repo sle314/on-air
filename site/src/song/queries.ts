@@ -12,6 +12,8 @@ import {
   FIRST_RELEASED,
   inList,
   inScope,
+  JOIN_DISPLAY_COPY,
+  joinSong,
   SONG_COLUMNS,
   SONG_GROUP_BY,
   SONG_PHOTO,
@@ -69,8 +71,7 @@ export async function getSong(trackId: number): Promise<Song | undefined> {
             limit 1
         ) as "firstReleasedIn"
     from tracks copy
-    join recordings r on r.recording = copy.recording
-    join tracks display on display.id = r.track_id
+    ${joinSong(sql`copy.recording`)}
     where copy.id = ${trackId}
       and ${hasPage(sql`any(array(select c.recording from tracks c where c.id = ${trackId}))`)}`);
   return song;
@@ -127,8 +128,7 @@ export async function songsBySlugs(slugs: readonly string[]): Promise<SongWithOp
             where p.recording = r.recording
         ) as "lastPlayed"
     from recording_slugs s
-    join recordings r on r.recording = s.recording
-    join tracks display on display.id = r.track_id
+    ${joinSong(sql`s.recording`)}
     -- The uncorrelated filter keeps Postgres from building every airing of the view.
     left join radio_plays a on a.recording = r.recording and a.recording = any(array(
         select named.recording from recording_slugs named where ${inList(sql`named.slug`, slugs)}
@@ -211,7 +211,7 @@ export async function songVersions(recording: string): Promise<SongVersion[]> {
         select recording, track_id, title, artist, cover_url
         from recordings where recording = o.recording
     ) r
-    join tracks display on display.id = r.track_id
+    ${JOIN_DISPLAY_COPY}
     cross join lateral (
         select count(*)::int as plays from radio_plays where recording = o.recording
     ) heard
