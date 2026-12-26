@@ -200,7 +200,11 @@ test("a band's highlights say how its concerts open and close, kept to the tour 
   await expect(section(page, "Covers").getByText("Queen")).toBeVisible();
   await expect(section(page, "Where they played").getByText("Croatia")).toBeVisible();
   await expect(section(page, "Albums live")).toContainText("3 of 4 · 75%");
-  await page.getByLabel("Tour").selectOption({ label: "Early Tour · 1 concert, 2024" });
+  await expect(page.getByText("Counted from 3 concerts, 2 with a known setlist")).toBeVisible();
+  // The concerts tab, kept hidden for Back, holds a Tour field too.
+  const tour = page.getByLabel("Tour", { exact: true }).filter({ visible: true });
+  await (await hydrated(tour)).selectOption({ label: "Early Tour · 1 concert, 2024" });
+  await expect(page).toHaveURL(new RegExp(`${BAND}/highlights\\?tour=\\d+$`));
   await expect(section(page, "Openers").getByText("1 · 100%")).toBeVisible();
   await expect(section(page, "Albums live")).toContainText("2 of 4 · 50%");
   await expect(main.getByText("Sample Closer")).toHaveCount(0);

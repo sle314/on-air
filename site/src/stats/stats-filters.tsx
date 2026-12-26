@@ -12,6 +12,7 @@ import {
 } from "@/stats/stats-filters.helpers";
 import {
   ClearFilterLink,
+  DateFieldInput,
   EpisodeCheckbox,
   EpisodeDay,
   EpisodeLabel,
@@ -21,10 +22,10 @@ import {
   FilterFieldHead,
   FilterFieldLabel,
   FilterFieldName,
+  FilterSelectArrow,
+  FilterSelectBox,
+  FilterSelectField,
   SearchFilterField,
-  ShowSelectArrow,
-  ShowSelectBox,
-  ShowSelectField,
   YearField,
 } from "@/stats/stats-filters.style";
 
@@ -58,7 +59,52 @@ export function FilterField({
   );
 }
 
-/** The show to count, its arrow drawn like the dropdowns' beside it. */
+/** A choice among a few, its arrow drawn like the dropdowns' beside it: with `allText`, a first
+ * choice of none; otherwise one must be picked, `placeholder` showing until then. */
+export function FilterSelect({
+  id,
+  name,
+  picked,
+  options,
+  allText,
+  placeholder,
+}: {
+  id: string;
+  name: string;
+  picked: string | null;
+  options: { value: string; text: string }[];
+  allText?: string;
+  placeholder?: string;
+}) {
+  return (
+    <FilterSelectBox>
+      {/* Keyed by the choice, so Back to another one resets what it says. */}
+      <FilterSelectField
+        key={picked}
+        id={id}
+        name={name}
+        required={allText === undefined}
+        defaultValue={picked ?? ""}
+      >
+        {allText !== undefined ? (
+          <option value="">{allText}</option>
+        ) : (
+          <option value="" disabled>
+            {placeholder}
+          </option>
+        )}
+        {options.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.text}
+          </option>
+        ))}
+      </FilterSelectField>
+      <FilterSelectArrow />
+    </FilterSelectBox>
+  );
+}
+
+/** The show to count. */
 export function ShowSelect({
   shows,
   picked,
@@ -69,21 +115,19 @@ export function ShowSelect({
   placeholder: string;
 }) {
   return (
-    <ShowSelectBox>
-      {/* Keyed by the show, so Back to another show resets what it says. */}
-      <ShowSelectField key={picked} id="stats-show" name="show" defaultValue={picked ?? ""}>
-        <option value="" disabled>
-          {placeholder}
-        </option>
-        {shows.map((known) => (
-          <option key={known.id} value={known.slug}>
-            {known.name}
-          </option>
-        ))}
-      </ShowSelectField>
-      <ShowSelectArrow />
-    </ShowSelectBox>
+    <FilterSelect
+      id="stats-show"
+      name="show"
+      picked={picked}
+      options={shows.map((show) => ({ value: show.slug, text: show.name }))}
+      placeholder={placeholder}
+    />
   );
+}
+
+/** A day, applied once whole; keyed by it, so Back resets what it shows. */
+export function DateInput({ id, name, value }: { id: string; name: string; value: string | null }) {
+  return <DateFieldInput key={value} id={id} name={name} defaultValue={value ?? ""} />;
 }
 
 /** Words to find in the songs' titles, artists, labels and genres, applied as they're typed;

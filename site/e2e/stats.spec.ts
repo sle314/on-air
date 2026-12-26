@@ -1,5 +1,5 @@
 import type { Locator, Page, Route } from "@playwright/test";
-import { fromField, section } from "./sections";
+import { fromField, hydrated, section } from "./sections";
 import { expect, test } from "./test";
 
 /** Sets a field as picking from its list does: the whole value at once, in the input event
@@ -330,7 +330,7 @@ test("stats wait for a show, and changing it drops the episodes picked in the la
   await page.goto("/stats");
   await expect(show).toHaveValue("");
   await expect(page.getByText("Select a show to see its stats.")).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "Radio show stats views" })).toHaveCount(0);
+  await expect(page.getByRole("navigation", { name: "Stats views" })).toHaveCount(0);
   await show.selectOption("sample-show");
   await expect(page).toHaveURL(/\/stats\?show=sample-show$/);
   await expect(page.getByText("Counted from 5 analysed episodes")).toBeVisible();
@@ -412,7 +412,7 @@ test("highlights have their own tab, and both tabs keep the filters and a picked
   page,
 }) => {
   await page.goto("/stats/played?show=sample-show&country=RS");
-  const views = page.getByRole("navigation", { name: "Radio show stats views" });
+  const views = page.getByRole("navigation", { name: "Stats views" });
   await views.getByRole("link", { name: "Highlights" }).click();
   await expect(page).toHaveURL(/\/stats\?show=sample-show&country=RS$/);
   const highlights = page.getByRole("region", { name: "Highlights" });
@@ -899,7 +899,7 @@ test("a picked artist another filter leaves out isn't called missing", async ({ 
   }
 });
 
-test("live stats open a band's highlights by its name, kept to the tour picked", async ({
+test("concert stats pick a band by name in the filters, laid out as the radio's", async ({
   page,
 }) => {
   await page.goto("/stats");
@@ -908,17 +908,25 @@ test("live stats open a band's highlights by its name, kept to the tour picked",
     .getByRole("link", { name: "Concerts" })
     .click();
   await expect(page).toHaveURL(/\/stats\/live$/);
-  await expect(page.getByText("Pick a band to see its highlights.")).toBeVisible();
+  await expect(page.getByText("Pick a band to see its stats.")).toBeVisible();
   await page.getByRole("combobox", { name: "Band", exact: true }).fill("sample");
   await page.getByRole("option", { name: "The Sample Band" }).click();
   await expect(page).toHaveURL(/\/stats\/live\?band=the-sample-band$/);
+  await expect(page.getByText("Counted from 3 concerts, 2 with a known setlist")).toBeVisible();
   await expect(section(page, "Openers").getByText("2 · 100%")).toBeVisible();
-  await page.getByLabel("Tour").selectOption({ label: "Early Tour · 1 concert, 2024" });
-  await expect(page).toHaveURL(/band=the-sample-band.*tour=\d+|tour=\d+.*band=the-sample-band/);
+
+  await (await hydrated(page.getByLabel("Tour", { exact: true }))).selectOption({
+    label: "Early Tour · 1 concert, 2024",
+  });
+  await expect(page).toHaveURL(/\?band=the-sample-band&tour=\d+$/);
+  await expect(page.getByText("Counted from 1 concert, 1 with a known setlist")).toBeVisible();
   await expect(section(page, "Openers").getByText("1 · 100%")).toBeVisible();
-  await page
-    .getByRole("navigation", { name: "Stats for" })
-    .getByRole("link", { name: "Radio shows" })
-    .click();
-  await expect(page).toHaveURL(/\/stats$/);
+
+  const tabs = page.getByRole("navigation", { name: "Stats views" });
+  await tabs.getByRole("link", { name: "Most played" }).click();
+  await expect(page).toHaveURL(/\/stats\/live\/played\?band=the-sample-band&tour=\d+$/);
+  await expect(page.getByRole("link", { name: "Sample Original" }).first()).toBeVisible();
+  await page.getByRole("link", { name: "Remove Tour Early Tour" }).click();
+  await expect(page).toHaveURL(/\/stats\/live\/played\?band=the-sample-band$/);
+  await expect(page.getByText("Counted from 3 concerts, 2 with a known setlist")).toBeVisible();
 });

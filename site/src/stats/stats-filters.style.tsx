@@ -38,26 +38,28 @@ export function ClearFilterLink({ href, label }: { href: string; label: string }
   );
 }
 
-export function ShowSelectBox({ children }: { children: ReactNode }) {
+export function FilterSelectBox({ children }: { children: ReactNode }) {
   return <div className="relative w-fit max-w-full">{children}</div>;
 }
 
-export function ShowSelectField({
+export function FilterSelectField({
   id,
   name,
   defaultValue,
+  required,
   children,
 }: {
   id: string;
   name: string;
   defaultValue: string;
+  required: boolean;
   children: ReactNode;
 }) {
   return (
     <select
       id={id}
       name={name}
-      required
+      required={required}
       defaultValue={defaultValue}
       className="h-8 max-w-72 appearance-none truncate rounded-lg border border-input bg-transparent pr-8 pl-2.5 text-sm"
     >
@@ -66,7 +68,7 @@ export function ShowSelectField({
   );
 }
 
-export function ShowSelectArrow() {
+export function FilterSelectArrow() {
   return (
     <ChevronDown
       aria-hidden
@@ -162,4 +164,16 @@ export function EpisodeDay({ children }: { children: string }) {
 
 export function EpisodeTitle({ children }: { children: string }) {
   return <span className="truncate text-muted-foreground">{children}</span>;
+}
+
+export function DateFieldInput({
+  id,
+  name,
+  defaultValue,
+}: {
+  id: string;
+  name: string;
+  defaultValue: string;
+}) {
+  return <Input id={id} type="date" name={name} defaultValue={defaultValue} className="w-36" />;
 }

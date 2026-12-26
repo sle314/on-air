@@ -5,17 +5,7 @@ import { cn } from "@/shared/utils";
 
 export function BandPickerField({ busy, children }: { busy: boolean; children: ReactNode }) {
   return (
-    <div className={cn("flex max-w-sm flex-col gap-1 transition-opacity", busy && "opacity-60")}>
-      {children}
-    </div>
-  );
-}
-
-export function BandPickerLabel({ htmlFor, children }: { htmlFor: string; children: string }) {
-  return (
-    <label htmlFor={htmlFor} className="text-muted-foreground text-xs">
-      {children}
-    </label>
+    <div className={cn("w-72 max-w-full transition-opacity", busy && "opacity-60")}>{children}</div>
   );
 }
 
@@ -28,7 +18,7 @@ export function BandPickerInput({ id, placeholder }: { id: string; placeholder: 
     <Combobox.Input
       id={id}
       placeholder={placeholder}
-      className="h-10 w-full rounded-lg border border-input bg-transparent pr-9 pl-3 text-sm outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring sm:h-9"
+      className="h-8 w-full rounded-lg border border-input bg-transparent pr-8 pl-2.5 text-sm outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
     />
   );
 }
@@ -37,7 +27,7 @@ export function BandPickerTrigger({ label }: { label: string }) {
   return (
     <Combobox.Trigger
       aria-label={label}
-      className="absolute inset-y-0 right-0 flex w-9 items-center justify-center text-muted-foreground"
+      className="absolute inset-y-0 right-0 flex w-8 items-center justify-center text-muted-foreground"
     >
       <ChevronDown aria-hidden="true" className="size-4" />
     </Combobox.Trigger>

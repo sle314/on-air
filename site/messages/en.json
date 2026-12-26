@@ -206,7 +206,7 @@
     "noSongs": "No songs found in these episodes.",
     "pickLeftOut": "Nothing by this pick is left under these filters.",
     "noEpisodes": "{range, select, set {No analysed episodes aired between these dates.} other {This show has no analysed episodes yet.}}",
-    "tabs": "Radio show stats views",
+    "tabs": "Stats views",
     "tab": {
       "played": "Most played",
       "highlights": "Highlights"
@@ -640,8 +640,13 @@
     "band": "Band",
     "findBand": "Find a band",
     "noBand": "No band by that name",
-    "pickBand": "Pick a band to see its highlights.",
-    "everyBand": "Show every band"
+    "pickBand": "Pick a band to see its stats.",
+    "everyBand": "Show every band",
+    "counted": "Counted from {count, plural, one {# concert} other {# concerts}}, {known, plural, one {# with a known setlist} other {# with a known setlist}}",
+    "noConcerts": "No concerts of this band within these filters.",
+    "tour": "Tour {name}",
+    "clearTour": "Every tour",
+    "topSongs": "Most played songs"
   },
   "albums": {
     "label": "Album",

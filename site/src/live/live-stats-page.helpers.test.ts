@@ -16,7 +16,7 @@ describe("live stats", () => {
   });
 
   it("offers every band by name and marks the one picked", () => {
-    const view = liveStatsView(bands, bands[0] ?? null, [], english);
+    const view = liveStatsView(bands, bands[0] ?? null, english);
     expect(view.bands.map((band) => band.name)).toEqual(["Abba", "Zebra"]);
     expect(view.picked).toEqual({ slug: "zebra", name: "Zebra" });
   });

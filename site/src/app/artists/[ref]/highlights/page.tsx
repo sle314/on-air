@@ -4,14 +4,12 @@ import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { ArtistHeader } from "@/artist/artist-header";
 import { artistHubOf } from "@/artist/artist-hub";
-import { AddressFilters } from "@/live/address-picker";
-import { BandHighlights, BandHighlightsLoading } from "@/live/band-highlights-section";
-import { bandTours } from "@/live/queries";
-import { tourFilterView } from "@/live/tours.helpers";
+import { BandStats } from "@/live/band-stats";
 import { liveParams } from "@/routes/params";
 import { pageMetadata } from "@/seo/metadata";
 import { DetailPage } from "@/shared/detail-page";
 import { artistHighlightsPath, type SearchParams } from "@/shared/urls";
+import { StatsLoading } from "@/stats/stats-frame";
 
 interface Props {
   params: Promise<{ ref: string }>;
@@ -42,16 +40,31 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function ArtistHighlightsPage({ params, searchParams }: Props) {
   const hub = await bandHubOf(params);
   if (!hub) notFound();
-  const [t, tours] = await Promise.all([getTranslations(), bandTours(hub.live.id)]);
-  const filter = tourFilterView(tours, t);
   return (
     <DetailPage>
       <ArtistHeader hub={hub} tab="highlights" />
-      <Suspense fallback={<BandHighlightsLoading />}>
-        <AddressFilters pickers={filter.pickers}>
-          <BandHighlights band={hub.live} tours={tours} searchParams={searchParams} />
-        </AddressFilters>
+      <Suspense fallback={<StatsLoading />}>
+        <HighlightsTab hub={hub} searchParams={searchParams} />
       </Suspense>
     </DetailPage>
+  );
+}
+
+async function HighlightsTab({
+  hub,
+  searchParams,
+}: {
+  hub: NonNullable<Awaited<ReturnType<typeof bandHubOf>>>;
+  searchParams: Promise<SearchParams>;
+}) {
+  return (
+    <BandStats
+      band={hub.live}
+      raw={await searchParams}
+      searchParams={searchParams}
+      base={artistHighlightsPath(hub.slug)}
+      bandSlug={null}
+      tabs={null}
+    />
   );
 }

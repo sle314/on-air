@@ -1,6 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
-import { OverviewList, OverviewListLoading } from "@/drill/overview-list";
+import { OverviewList } from "@/drill/overview-list";
 import { FilterBar } from "@/shared/filter-bar";
 import { FilterPanel } from "@/shared/filter-panel";
 import { ListColumns, ListNote, ListPageHeader } from "@/shared/list-page";
@@ -18,6 +18,7 @@ import { airedInTurn, playedTogether } from "@/stats/queries";
 import { loadScope, loadStats } from "@/stats/stats-data";
 import {
   CountryPicker,
+  DateInput,
   EpisodePicker,
   FilterField,
   GenrePicker,
@@ -25,19 +26,16 @@ import {
   ShowSelect,
   YearInput,
 } from "@/stats/stats-filters";
+import {
+  StatsBody,
+  StatsPage as StatsFrame,
+  StatsLoading,
+  StatsResults,
+} from "@/stats/stats-frame";
 import { STATS_PATHS, type StatsTab } from "@/stats/stats-query";
 import { statsSwitch } from "@/stats/stats-switch.helpers";
 import { CLEARS_ON_CHANGE, statsRequest, statsView } from "@/stats/stats-view.helpers";
-import {
-  CountedLine,
-  DateField,
-  ReleasedYears,
-  ResultsHead,
-  ShowPromptStack,
-  StatsBody,
-  StatsPageStack,
-  StatsResults,
-} from "@/stats/stats-view.style";
+import { ReleasedYears, ShowPromptStack } from "@/stats/stats-view.style";
 
 interface Props {
   searchParams: Promise<SearchParams>;
@@ -47,12 +45,12 @@ interface Props {
 /** The stats page's heading and switch, with the chosen view below once the filters are read. */
 export function StatsPage({ searchParams, tab }: Props) {
   return (
-    <StatsPageStack>
+    <StatsFrame>
       <StatsHeading />
-      <Suspense fallback={<OverviewListLoading />}>
+      <Suspense fallback={<StatsLoading />}>
         <StatsView searchParams={searchParams} tab={tab} />
       </Suspense>
-    </StatsPageStack>
+    </StatsFrame>
   );
 }
 
@@ -129,20 +127,10 @@ async function StatsView({ searchParams, tab }: Props) {
               <SearchInput value={data.query.search} placeholder={t("stats.searchPlaceholder")} />
             </FilterField>
             <FilterField id="stats-from" label={t("stats.from")} clear={view.fromClear}>
-              <DateField
-                id="stats-from"
-                name="from"
-                key={data.query.from}
-                defaultValue={data.query.from ?? ""}
-              />
+              <DateInput id="stats-from" name="from" value={data.query.from} />
             </FilterField>
             <FilterField id="stats-to" label={t("stats.to")} clear={view.toClear}>
-              <DateField
-                id="stats-to"
-                name="to"
-                key={data.query.to}
-                defaultValue={data.query.to ?? ""}
-              />
+              <DateInput id="stats-to" name="to" value={data.query.to} />
             </FilterField>
             {view.episodes && (
               <FilterField label={t("stats.episodes")} clear={view.episodes.clear}>
@@ -192,16 +180,17 @@ async function StatsView({ searchParams, tab }: Props) {
           </FilterPanel>
         }
       >
-        <StatsResults>
-          <ResultsHead>
+        <StatsResults
+          applied={
             <AppliedFilters
               show={request.show.name}
               filters={view.applied.filters}
               clearAllHref={view.applied.clearAllHref}
             />
-            {view.countedLine && <CountedLine>{view.countedLine}</CountedLine>}
-          </ResultsHead>
-          <TabLinks label={t("stats.tabs")} tabs={view.tabs} />
+          }
+          counted={view.countedLine}
+          tabs={<TabLinks label={t("stats.tabs")} tabs={view.tabs} />}
+        >
           {view.emptyNote ? (
             <ListNote>{view.emptyNote}</ListNote>
           ) : view.highlights ? (

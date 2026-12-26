@@ -7,7 +7,6 @@ import {
   BandPickerInput,
   BandPickerInputGroup,
   BandPickerItem,
-  BandPickerLabel,
   BandPickerList,
   BandPickerPopup,
   BandPickerTrigger,
@@ -15,17 +14,17 @@ import {
 import type { BandChoice } from "@/live/live-stats-page.helpers";
 import { useBandPicker } from "@/live/use-band-picker";
 
-const INPUT_ID = "live-stats-band";
-
 /** A band field that narrows the bands as it is typed in and opens the one picked. */
 export function BandPicker({
+  id,
   bands,
   picked,
   text,
 }: {
+  id: string;
   bands: BandChoice[];
   picked: BandChoice | null;
-  text: { label: string; placeholder: string; open: string; none: string };
+  text: { placeholder: string; open: string; none: string };
 }) {
   const { pending, choose, label, same } = useBandPicker();
   return (
@@ -37,9 +36,8 @@ export function BandPicker({
       isItemEqualToValue={same}
     >
       <BandPickerField busy={pending}>
-        <BandPickerLabel htmlFor={INPUT_ID}>{text.label}</BandPickerLabel>
         <BandPickerInputGroup>
-          <BandPickerInput id={INPUT_ID} placeholder={text.placeholder} />
+          <BandPickerInput id={id} placeholder={text.placeholder} />
           <BandPickerTrigger label={text.open} />
         </BandPickerInputGroup>
       </BandPickerField>

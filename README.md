@@ -444,8 +444,10 @@ Besides a page for each show, episode, song and artist, the site has:
   those out), and `artist` or `song`: most played keeps that artist's songs or that one
   song, highlights focus on it. Each filter clears on its own, from its field or from its chip
   above the results, and Clear all drops every filter but the show.
-- `/stats/live`, Concert stats: a band picked by name in a field that narrows as it is typed in
-  (`?band=<slug>`), then that band's highlights, as on its Highlights tab, kept to a tour.
+- `/stats/live` and `/stats/live/played`, Concert stats, laid out as the radio's: the band,
+  picked by name in a field that narrows as it is typed in (`?band=<slug>`), its tour, dates
+  and countries in one filter panel, chips of the filters in use and the concerts counted, then
+  Highlights or Most played. A band's Highlights tab shows the same, without the band field.
   A switch tops both stats pages, between concerts and radio shows.
 - `/incomplete`: episodes with clips that could not be checked, and where those clips start.
 - `/live`, Concerts in the menu (Home, Concerts, Stats, Radio, Incomplete): every band whose concerts are loaded, with its photo, paged on its own
