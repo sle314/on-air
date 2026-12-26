@@ -1,6 +1,6 @@
 import { locale } from "@/i18n/index";
 import { airingsOf, tally } from "@/shared/count";
-import { daysBetween, yearOf } from "@/shared/dates";
+import { daysBetween, releaseYear } from "@/shared/dates";
 import type { ArtistStat, SongPair, SongStat } from "@/stats/queries";
 
 /** The most entries a highlight lists, all in a box that scrolls. */
@@ -226,12 +226,6 @@ export function pairs<T extends SongPairing>(
 
 /** Two songs by recording: aired together, or one after the other. */
 type SongPairing = Pick<SongPair, "first" | "second">;
-
-export function releaseYear(song: Pick<SongStat, "firstReleased">): number | null {
-  if (!song.firstReleased) return null;
-  const year = yearOf(song.firstReleased);
-  return Number.isNaN(year) ? null : year;
-}
 
 /** The oldest and newest release years among `songs`, when any has one. */
 export function yearSpan(songs: SongStat[]): { first: number; last: number } | null {

@@ -7,6 +7,7 @@ import { airingRow, type RowMessage, songRow } from "@/list/rows";
 import { type PlayedLiveText, playedLiveRows } from "@/live/played-live.helpers";
 import type { LivePerformance } from "@/live/queries";
 import { airingsOf, tally } from "@/shared/count";
+import { releaseYear } from "@/shared/dates";
 import { artistPath } from "@/shared/urls";
 import type { Song, SongEpisode, SongVersion } from "@/song/queries";
 import { songLabel } from "@/stats/focus";
@@ -36,7 +37,7 @@ function mostPlayedShow(episodes: SongEpisode[]): string | null {
 
 /** When and where the song first came out; where only when that differs from its countries. */
 function firstRelease(song: Song, t: SongPageText, tc: FormerText): string[] {
-  const year = song.firstReleased?.slice(0, 4);
+  const year = releaseYear(song)?.toString();
   const elsewhere =
     song.firstReleasedIn && !song.countries.includes(song.firstReleasedIn)
       ? localCountryName(song.firstReleasedIn, tc)

@@ -1,7 +1,7 @@
 import type { SongFilter } from "@/db/scope";
 import { locale } from "@/i18n/index";
 import { nameKey } from "@/search/fold";
-import { releaseYear } from "@/stats/highlights";
+import { releaseYear } from "@/shared/dates";
 import type { ArtistStat, SongStat } from "@/stats/queries";
 
 type Searched = Pick<SongStat, "title" | "artist" | "artists" | "label" | "genre">;

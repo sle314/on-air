@@ -1,7 +1,7 @@
 import { locale } from "@/i18n/index";
 import { tally } from "@/shared/count";
-import { yearOf } from "@/shared/dates";
-import { LISTED, releaseYear, weightedMedian } from "@/stats/highlights";
+import { releaseYear, yearOf } from "@/shared/dates";
+import { LISTED, weightedMedian } from "@/stats/highlights";
 import type { EpisodeLink, ScopeEpisode, SongEnds, SongStat } from "@/stats/queries";
 
 /** A song opening or closing this many episodes is a habit, not a chance. */

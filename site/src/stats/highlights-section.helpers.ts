@@ -2,6 +2,7 @@ import type { getTranslations } from "next-intl/server";
 import { type FormerText, localCountryName } from "@/countries/names";
 import { airDate, monthOfYear } from "@/i18n/format";
 import type { Translate } from "@/i18n/index";
+import { releaseYear } from "@/shared/dates";
 import { artistPath, episodePath } from "@/shared/urls";
 import {
   agesByYear,
@@ -29,7 +30,6 @@ import {
   missing,
   oldest,
   pairs,
-  releaseYear,
   type Share,
   shares,
   totals,
