@@ -1,7 +1,7 @@
 import { getTranslations } from "next-intl/server";
-import { DrillList } from "@/drill/drill-list";
 import { Choices, Pagination } from "@/list/table-controls";
 import type { TableText } from "@/list/table-controls.helpers";
+import { BandGrid } from "@/live/band-grid";
 import { liveBandsView } from "@/live/live-bands.helpers";
 import type { LiveSeries } from "@/live/queries";
 import type { SearchParams } from "@/shared/urls";
@@ -42,7 +42,7 @@ export function BandPages({ view, t }: { view: ReturnType<typeof liveBandsView>;
         t={t}
         scroll={false}
       />
-      <DrillList numbered={false} rows={view.rows} />
+      <BandGrid tiles={view.tiles} scrolls />
       <Pagination
         label={view.pages.labelAfter}
         page={view.pages.page}

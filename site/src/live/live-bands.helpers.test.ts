@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { liveBandsView } from "@/live/live-bands.helpers";
+import { bandTile, liveBandsView } from "@/live/live-bands.helpers";
 import { liveSeries } from "@/testing/live-rows";
-import { t } from "@/testing/translate";
+import { english, t } from "@/testing/translate";
 
 const band = (id: number) =>
   liveSeries({
@@ -18,20 +18,14 @@ const bands = Array.from({ length: 45 }, (_, index) => band(index + 1));
 
 describe("liveBandsView", () => {
   it("pages the bands apart from the concerts, keeping the concert table's address", () => {
-    const view = liveBandsView(bands, { bandpage: "3", band: "7", page: "2" }, t);
-    expect(view.rows.map((row) => row.title)).toEqual([
-      "Band 41",
-      "Band 42",
-      "Band 43",
-      "Band 44",
-      "Band 45",
-    ]);
-    expect(view.pages).toMatchObject({ page: 3, pages: 3 });
+    const view = liveBandsView(bands, { bandpage: "2", band: "7", page: "2" }, t);
+    expect(view.tiles.map((tile) => tile.name)).toEqual(bands.slice(24).map((band) => band.name));
+    expect(view.pages).toMatchObject({ page: 2, pages: 2 });
     expect(view.pages.hrefFor(1)).toBe("/live?band=7&page=2");
     expect(view.sizes?.choices.map((choice) => choice.href)).toEqual([
       "/live?band=7&page=2",
-      "/live?band=7&page=2&bandsize=50",
-      "/live?band=7&page=2&bandsize=100",
+      "/live?band=7&page=2&bandsize=48",
+      "/live?band=7&page=2&bandsize=96",
     ]);
   });
 
@@ -39,6 +33,14 @@ describe("liveBandsView", () => {
     const view = liveBandsView(bands.slice(0, 3), { bandpage: "9" }, t);
     expect(view.sizes).toBeNull();
     expect(view.pages).toMatchObject({ page: 1, pages: 1 });
-    expect(view.rows).toHaveLength(3);
+    expect(view.tiles).toHaveLength(3);
+  });
+});
+
+describe("bandTile", () => {
+  it("names the years a band's concerts span, or the one year they all fall in", () => {
+    const spread = { ...band(1), concerts: 3, lastDate: "2026-06-01" };
+    expect(bandTile(spread, english).facts).toBe("3 concerts · 2025–2026");
+    expect(bandTile(band(2), english).facts).toBe("1 concert · 2025");
   });
 });
