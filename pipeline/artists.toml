@@ -9,3 +9,294 @@
 # Name = ISO 3166 code of the artist's state today ("HR", "RS"), for an artist neither
 # MusicBrainz nor Wikidata places. It wins over what either says.
 [country]
+
+# --- Checked against a source ---
+"Pipschips&videoclips" = "HR"  # Zagreb band, 1992 | https://en.wikipedia.org/wiki/Pips,_Chips_%26_Videoclips
+"Kandžija" = "HR"  # rapper from Osijek | https://www.europavox.com/bands/kandzija
+"Valentino Boskovic" = "HR"  # duo from Brač | https://www.novilist.hr/mozaik/rif/bracki-astronaut-valentino-boskovic/
+"Durand Jones" = "US"  # Bloomington, Indiana | https://en.wikipedia.org/wiki/Durand_Jones_%26_the_Indications
+"Kandžija i Gole žene" = "HR"  # Osijek band | https://www.inmusicfestival.com/en/node/2825
+"Kim Band" = "RS"  # Discogs: Belgrade-based jazz-rock-funk band of Kire Mitrev; 1981 LP Ne, zaista žurim | https://www.discogs.com/artist/KIM-15
+"The Expressions" = "US"  # Lee Fields's band, split credit | https://en.wikipedia.org/wiki/Lee_Fields
+"Tihomir Asanović Pop" = "HR"  # Croatian keyboardist born in Skopje; the songs are his Jugoton records | https://en.wikipedia.org/wiki/Tihomir_Pop_Asanovi%C4%87
+"Arian" = "MK"  # Discogs: Arian Kerliu, born in Debar, Macedonia | https://favoriterecordings.bandcamp.com/album/arian
+"Dušan Jakšić" = "RS"  # Serbian singer and actor (1927-2009) | https://en.wikipedia.org/wiki/Du%C5%A1an_Jak%C5%A1i%C4%87
+"Kralj Čačka" = "RS"  # CHANGED: Nenad Marić, from Čačak, based in Belgrade | https://www.danas.rs/kultura/intervju-kralj-cacka/
+"Mance" = "HR"  # Milan Manojlović Mance, Croatian singer-songwriter | https://last.fm/music/Milan+Manojlovic+Mance
+"Stjepan Jimmy Stanić" = "HR"  # Zagreb-born singer | https://hr.wikipedia.org/wiki/Jimmy_Stani%C4%87
+"Charlie Hickey" = "US"  # Pasadena | https://en.wikipedia.org/wiki/Charlie_Hickey
+"Cornelius Brothers" = "US"  # split credit, Florida act | https://en.wikipedia.org/wiki/Cornelius_Brothers_%26_Sister_Rose
+"Drago Diklić" = "HR"  # born in Sinj | https://predsjednik.hr/en/?p=35104
+"Jall aux Yeux" = "BA"  # band from Bihać, formed 2016 | https://www.slobodnaevropa.org/a/migrantske-price-u-pjesmi-bihackog-benda/29707272.html
+"Jimmy Stanić" = "HR"  # same as Stjepan Jimmy Stanić | https://hr.wikipedia.org/wiki/Jimmy_Stani%C4%87
+"KIM" = "RS"  # Discogs: the Belgrade KIM band; songs on 1981-82 Yugoslav compilations | https://www.discogs.com/artist/KIM-15
+"Kojoti" = "HR"  # Croatian rock band founded 1992 | https://www.setlist.fm/setlists/kojoti-3bd4c8f0.html
+"Ljupka Dimitrovska Kalogjera" = "HR"  # Discogs: Macedonian-born Croatian singer, career in Zagreb | https://en.wikipedia.org/wiki/Ljupka_Dimitrovska
+"Lovorka Sršen" = "HR"  # Croatian singer-songwriter (Kensington Lima) | https://www.index.hr/magazin/clanak/tko-je-lovorka-srsen-trudna-supruga-janka-popovica-volarica/2679798.aspx
+"Marshmallow Notebooks" = "HR"  # Matija Habijanec, Croatian indie pop | https://www.last.fm/music/The+Marshmallow+Notebooks/The+Marshmallow+Notebooks
+"Mayales" = "HR"  # Zagreb acid jazz/funk band | https://www.novilist.hr/mozaik/mayales-predstavljaju-album-domovina/
+"Nada Knezevic" = "RS"  # Serbian jazz singer, died in Belgrade 2023 | https://n1info.rs/kultura/umrla-nada-knezevic/
+"Postolar Tripper" = "HR"  # Zadar band | https://en.wikipedia.org/wiki/Postolar_Tripper
+"Satan Panonski" = "HR"  # Vinkovci | https://en.wikipedia.org/wiki/Satan_Panonski
+"Sister Rose" = "US"  # split credit | https://en.wikipedia.org/wiki/Cornelius_Brothers_%26_Sister_Rose
+"Zoran Simjanović" = "RS"  # Belgrade film composer | https://en.wikipedia.org/wiki/Zoran_Simjanovi%C4%87
+"Zoster" = "BA"  # Mostar | https://en.wikipedia.org/wiki/Zoster_(band)
+"nemanja" = "HR"  # Pula project of Luka Šipetić | https://www.psychedelicbabymag.com/?p=9886
+"All The People" = "US"  # Miami soul act | https://aboveboarddist.co.uk/all-the-people-cramp-your-style-whatcha-gonna-do-about-it-blue-candle/
+"Almaz" = "BR"  # Brazilian trio with Seu Jorge | https://exclaim.ca/music/article/seu_jorge_teams_up_with_brazilian_trio_almaz_for_collaborative_album_plays_toronto_montreal_vancouver
+"Amadou" = "ML"  # split from Amadou & Mariam | https://en.wikipedia.org/wiki/Amadou_%26_Mariam
+"Aminé" = "US"  # Portland | https://en.wikipedia.org/wiki/Amin%C3%A9_(rapper)
+"Ana Stefok" = "HR"  # Discogs: Ana Štefok, Zagreb schlager singer (1940-2011) | https://www.discogs.com/artist/Ana-%C5%A0tefok
+"Apple & The Three Oranges" = "US"  # Discogs: 1970s soul group from Los Angeles | https://www.serendeepity.net/?p=10349
+"Archie Bell" = "US"  # Houston | https://en.wikipedia.org/wiki/Archie_Bell
+"Baby Charles" = "GB"  # Brighton | https://recordkicks.com/artist/baby-charles/
+"Bananagun (Aus)" = "AU"  # Melbourne | https://en.wikipedia.org/wiki/Bananagun
+"Bare Goran & Plaćenici" = "HR"  # Vinkovci | https://en.wikipedia.org/wiki/Majke
+"Biba" = "HR"  # Đorđe Bibić of Croatian band Crni Cerak | https://www.zgportal.com/glazba/hiljson-mandela-i-biba-iz-benda-crni-cerak-predstavljaju-singl-ankaran/
+"Biljana Petrovic" = "RS"  # Belgrade rock singer, 1984 LP | http://www.yugopapir.com/2015/11/biljana-petrovic-24-beogradska-rnroll.html
+"Billie Holiday & Stan Getz" = "US"  # both American | https://en.wikipedia.org/wiki/Billie_Holiday
+"Bob E. Kelly" = "US"  # New Hampshire musician | https://uk.news.yahoo.com/stay-f-home-musicians-comical-070354470.html
+"Bojan Đurđević" = "HR"  # from Baranja; Dječarac on his 2025 album | https://bojandjurdjevic.bandcamp.com/album/za-cvitu
+"Booker T. & The M.G.'s" = "US"  # Memphis | https://en.wikipedia.org/wiki/Booker_T._%26_the_M.G.%27s
+"Brano Likic" = "BA"  # Discogs: Sarajevo-born; the song is his band Rezonansa's | https://en.wikipedia.org/wiki/Brano_Liki%C4%87
+"Buddy Bregman Orchestra" = "US"  # American | https://en.wikipedia.org/wiki/Buddy_Bregman
+"Burky" = "HR"  # Zagreb rapper, album Cobra Vragec | https://www.discogs.com/release/20551732-Burky-Cobra-Vragec
+"Busty Brown" = "JM"  # Jamaican reggae singer, 1969 Upsetters version | https://en.wikipedia.org/wiki/To_Love_Somebody_(song)
+"Bvana iz lagune" = "RS"  # Discogs: MC from Belgrade | https://www.myfavoritebands.com/artists/bvana
+"C.O.D." = "BA"  # Sarajevo band | https://bs.wikipedia.org/wiki/COD
+"Capinera" = "IT"  # Naples | https://oye-records.com/releases/capinera-il-volo-suonno
+"Carlton Jumel Smith" = "US"  # New York | https://en.wikipedia.org/wiki/Carlton_Jumel_Smith
+"Carson" = "AU"  # Melbourne band, 1972 hit Boogie | https://en.wikipedia.org/wiki/Carson_(band)
+"Celeste & Paul Weller" = "GB"  # both British | https://en.wikipedia.org/wiki/Celeste_(singer)
+"Central Problem" = "SI"  # Maribor band; Zagor their 1996 hit | https://www.last.fm/music/central+problem/+wiki
+"Charles Brown" = "US"  # Maryland folk singer with Sleepy Creek | https://shugarecords.com/collections/all/products/charles-brown-i-just-want-to-talk-to-you-new-lp-record-2024-numero-group-black-vinyl-country-rock-copy
+"Cice" = "RS"  # Cice-Mace, Belgrade girl group, 1980 Jugoton single | https://www.discogs.com/artist/954934-Cice-Mace
+"Cloud 68" = "HR"  # Zagreb band | https://cloud68.bandcamp.com/
+"Cold Diamond" = "FI"  # Cold Diamond & Mink, Timmion house band, Helsinki | https://timmion.kudosrecords.co.uk/release/tr725/carlton-jumel-smith-cold-diamond-mink-this-is-what-love-looks-like
+"Connie Conway" = "US"  # 1950s Phoenix singer; label lists the song | https://fervor-records.com/connie-conway/
+"D. A. Kissick" = "CA"  # Foxwarren, Saskatchewan | https://en.wikipedia.org/wiki/Foxwarren
+"DJ Rogers" = "US"  # Los Angeles | https://en.wikipedia.org/wiki/D._J._Rogers
+"Dalmatinski Magazin" = "HR"  # early name of Split band Magazin | https://en.wikipedia.org/wiki/Magazin
+"Darko Domijan" = "HR"  # Croatian pop singer | https://en.wikipedia.org/wiki/Darko_Domijan
+"De Chucho Navarro" = "MX"  # Discogs: Chucho Navarro, Mexican, of Trio Los Panchos | https://en.wikipedia.org/wiki/Trio_Los_Panchos
+"Dee Dee Sharp Gamble" = "US"  # Philadelphia | https://en.wikipedia.org/wiki/Dee_Dee_Sharp
+"Devon Gilfillian" = "US"  # Philadelphia-born | https://en.wikipedia.org/wiki/Devon_Gilfillian
+"Diego Garcia" = "US"  # ex-Elefant frontman | https://remezcla.com/music/free-download-diego-garcia-sunnier-days-usa/
+"Djeca" = "HR"  # Croatian band of Ante Perković | https://www.shazam.com/track/158959549/puno-ili-sve
+"Dry Bread" = "BS"  # 1974 Grand Bahama release | https://www.discogs.com/master/1844049-Dry-Bread-Yamar-Words-To-My-Song
+"Du Du A" = "RS"  # Belgrade band | https://en.wikipedia.org/wiki/Du_Du_A
+"Duda Buržujka" = "RS"  # from Niš | https://headliner.rs/duda-burzujka-stize-u-beograd-novi-sad-suboticu-i-zrenjanin-ko-je-umetnica-cija-je-pesma-kako-kako-viralni-hit/
+"Duo Spevec" = "HR"  # Discogs: vocal duo from Zagreb, sister and brother | https://secondhandsongs.com/performance/961632
+"EggS" = "FR"  # French indie band | https://www.rockmadeinfrance.com/actu/le-titre-du-jour-how-it-was-before-de-eggs/40478/
+"Elias Rahbani and His Orchestra" = "LB"  # Lebanese bandleader | https://en.wikipedia.org/wiki/Elias_Rahbani
+"Esther Rose" = "US"  # New Orleans | https://americana-uk.com/interview-esther-rose-talks-about-her-new-orleans-indie-infused-country
+"FBC" = "BR"  # Belo Horizonte rapper | https://abcdoabc.com.br/fbc-lanca-madrugada-maldita/
+"Fabiana Martone" = "IT"  # Neapolitan singer | https://www.diggersfactory.com/artist/2152/fabiana-martone
+"Fantastic Shadows" = "US"  # Miami gospel-funk group | https://thelisteningpostblog.wordpress.com/2020/09/08/song-of-the-day-the-fantastic-shadows-time-for-peace/
+"Fantom" = "HR"  # Zagreb band | https://fantom-mp3.bandcamp.com/track/ena
+"Fereydoon Farrokhzad" = "IR"  # Iranian singer | https://en.wikipedia.org/wiki/Fereydoun_Farrokhzad
+"Freddie Fender" = "US"  # Texan | https://en.wikipedia.org/wiki/Freddy_Fender
+"Friday Saturday And Sunday" = "US"  # Discogs: US single, 1971 | https://www.45cat.com/record/dia296
+"Gangs Of Kin" = "NL"  # Amsterdam-based solo project of Joël Gaerthé | https://www.mnrk.com/?p=1251
+"Garfield Fleming" = "US"  # Philadelphia-born soul singer | https://www.45live.net/magazine/article/garfield-fleming-dont-send-me-away-becket
+"Gerry and the Pacemakers" = "GB"  # Liverpool | https://en.wikipedia.org/wiki/Gerry_and_the_Pacemakers
+"Giorgos Zampetas" = "GR"  # Greek bouzouki player | https://en.wikipedia.org/wiki/Giorgos_Zambetas
+"Gospel Comforters" = "US"  # Discogs: Chicago gospel group; Yes God Is Real is their 1975 single | https://www.musicmaker.org/?p=659
+"Gradske Bitange" = "HR"  # alt-rock band from Valpovo | https://www.inmusicfestival.com/en/node/3451
+"Grupa Anelidi" = "HR"  # formed in Galižana, Istria, 1965 | https://www.istrapedia.hr/hr/natuknice/42/anelidi
+"Grupa St" = "HR"  # Split band of Nenad Vilović | https://hr.wikipedia.org/wiki/Grupa_ST
+"Hamid El Shari" = "LY"  # Discogs: Libyan musician living in Egypt | https://en.wikipedia.org/wiki/Hamid_Al_Shaeri
+"Harry Miles-Watson" = "GB"  # fronts an Edinburgh band | https://discoverymusicscotland.com/?p=21359
+"Harry O. Sutton" = "US"  # born in Naples, New York, 1881 | http://ragpiano.com/comps/hosutton.shtml
+"I Rustici Con Mario Piovano" = "IT"  # Discogs: Italian album, 1970 | https://last.fm/it/music/Mario+Piovano/_/La+balilla+piemontese
+"Ingrid Radan" = "HR"  # Discogs: born in Split, 1958; the song is her 1975 single | https://www.youtube.com/watch?v=79hJdOfkfX4
+"Irena Zilic" = "HR"  # Zagreb singer-songwriter | https://www.ulicnisviraci.com/en/?p=3854
+"Ivo Fabijan Mrvelj" = "HR"  # Croatian singer, died in Zagreb 2006 | https://en.wikipedia.org/wiki/Ivo_Fabijan
+"Jall Aux Yeaux" = "BA"  # the same Bihać band | https://www.slobodnaevropa.org/a/migrantske-price-u-pjesmi-bihackog-benda/29707272.html
+"James Ray" = "US"  # US R&B singer | https://en.wikipedia.org/wiki/James_Ray_(singer)
+"Jeff Conaway" = "US"  # US actor | https://en.wikipedia.org/wiki/Jeff_Conaway
+"Jo Boxers" = "GB"  # London band | https://en.wikipedia.org/wiki/JoBoxers
+"Jonas Sá" = "BR"  # Rio singer | https://oimparcial.com.br/entretenimento-e-cultura/2015/06/cantor-carioca-jonas-sa-faz-do-sexo-tema-de-novo-cd/
+"Josip Radić" = "HR"  # Kensington Lima frontman | https://divan.fyi/en/?p=31846
+"Kandžija & Toxara" = "HR"  # Discogs: album Zlatne žbice, Croatia 2012 | https://www.novilist.hr/?p=1597532
+"Karriem" = "US"  # Oakland artist, 1979 disco single | https://www.musicismysanctuary.com/?p=52919
+"Karuan" = "AT"  # Discogs: born in Vienna, 1976 | https://www.last.fm/music/Karuan/_/Chocolate+Distance+-+Hypnotized
+"Kensington Lima" = "HR"  # Discogs: Croatian releases; Josip Radić's project | https://timeout.com/croatia/music/introducing-kensington-lima
+"Kevin Gullage" = "US"  # New Orleans; the song is on his 2022 album | https://offbeat.com/music/kevin-the-blues-groovers-something-old-something-new-something-borrowed-basin-street-records
+"Kineski Zid" = "HR"  # Croatian funk band; song on their 1983 LP | https://www.discogs.com/release/1571894-Kineski-Zid-Kineski-Zid
+"Kongres Sarajevo" = "BA"  # Sarajevo band formed 1982 | https://www.rtvslo.si/n/711089
+"Kristijan Beluhan" = "HR"  # Rijeka singer | https://www.last.fm/music/Kristijan+Beluhan/_/Istina
+"LASTMONDAY" = "US"  # from the Bronx | https://www.deezer.com/artist/13607645
+"LauRa 2000" = "RS"  # Bandcamp location Serbia | https://laura2000.bandcamp.com/music
+"Le Cinema" = "HR"  # Zagreb spinoff of Film, 1985 | https://en.wikipedia.org/wiki/Le_Cinema
+"Leo Martin" = "RS"  # Discogs: Serbian singer born near Blace; the remix is on his 2011 album | https://en.wikipedia.org/wiki/Leo_Martin
+"Ljetno Kino Big Band" = "HR"  # the band from Zagreb | https://www.festivalticker.de/news/exit_festival/33589/vlada_divljan_und_ljetno_kino_big_band/
+"Lucas/Heaven" = "US"  # Los Angeles project | https://kutx.org/song-of-the-day/lucas-heaven-every-city-has-a-rhythm-premiere
+"Maali" = "HR"  # Zagreb project; Apart is on his debut | https://intekmusic.bandcamp.com/album/maali
+"Mace" = "RS"  # split from Cice-Mace, a Serbian girl group | https://www.discogs.com/artist/954934-Cice-Mace
+"Maja Posavec" = "HR"  # Croatian singer | https://www.tportal.hr/kultura/clanak/leaving-a-lover-konceptualni-glazbeni-projekt-svestrane-umjetnice-nastao-pod-umjetnickim-imenom-poma-20250716
+"Manolis Lidakis" = "GR"  # Greek singer | https://en.wikipedia.org/wiki/Manolis_Lidakis
+"Mariam" = "ML"  # split from Amadou & Mariam | https://en.wikipedia.org/wiki/Amadou_%26_Mariam
+"Marinada" = "HR"  # Rijeka art-pop quartet | https://www.novilist.hr/?p=1578743
+"Mark Kozelek & Jimmy LaValle" = "US"  # both American | https://en.wikipedia.org/wiki/Mark_Kozelek
+"Mavis John" = "TT"  # Trinidad and Tobago soul singer | https://ecaroh.com/profiles/mavis_john.htm
+"Miki Solus" = "HR"  # Zagreb rapper and chansonnier | https://total-croatia-news.com/lifestyle/croatian-singer-melania-trump/
+"Mildred J. Hill & Patty Hill" = "US"  # Kentucky sisters | https://en.wikipedia.org/wiki/Patty_Hill
+"Minja Subota" = "RS"  # Discogs: born in Sarajevo, raised and worked in Belgrade | https://en.wikipedia.org/wiki/Minja_Subota
+"Mink" = "FI"  # Discogs: half of Cold Diamond & Mink, Finnish 2019 release | https://timmion.kudosrecords.co.uk/release/tr725/carlton-jumel-smith-cold-diamond-mink-this-is-what-love-looks-like
+"Miodrag Kostic" = "RS"  # born Belgrade | https://en.wikipedia.org/wiki/Ko_to_tamo_peva
+"Nasljednici" = "HR"  # Zagreb rock band, 2019 (Croatia Records) | https://www.youtube.com/watch?v=H7gkvH7mf9o
+"Nate Evans" = "US"  # soul singer from Gary, Indiana | https://www.sirshambling.com/artists_2012/E/nate_evans/index.php
+"Nesa Leptir I Poslednja igra leptira" = "RS"  # Belgrade band formed 1979 | https://en.wikipedia.org/wiki/Poslednja_Igra_Leptira
+"Nikola Vranjković" = "RS"  # Block Out, Belgrade | https://en.wikipedia.org/wiki/Nikola_Vranjkovi%C4%87
+"Norberto Acrisio" = "IT"  # born in Salerno, based in Caserta | https://www.traxsource.com/artist/397687/norberto-acrisio
+"Opatijski Suveniri" = "HR"  # Opatija band | https://arhiva.opatija.hr/files/file/novosti/Nagrade-Grada.pdf
+"Orkestar Josipa Cvitanovića" = "HR"  # Zagreb conductor | https://www.novilist.hr/?p=858433
+"Orkiestra Polskiego Radia i TV w Łodzi" = "PL"  # Polish radio orchestra, Łódź
+"Os Flippers" = "BR"  # Discogs: their album As 20 Mais, Brazil 1983 | https://www.shazam.com/song/1456315786/estrelar
+"PRLJA" = "HR"  # Discogs: Croatian Blackout hip-hop releases; Prlja of Let 3 is Croatian too | https://www.discogs.com/release/5297857-Phat-Phillie-FRX-Present-Blackout-10-Godina-The-Best-Of-Hip-Hop
+"Penny & The Quarters" = "US"  # Dayton, Ohio | https://en.wikipedia.org/wiki/Penny_%26_the_Quarters
+"Pete Dello and Friends" = "GB"  # English songwriter | https://en.wikipedia.org/wiki/Pete_Dello
+"Phil Oakey" = "GB"  # Sheffield | https://en.wikipedia.org/wiki/Phil_Oakey
+"Plesač Sporog Stepa" = "HR"  # project of Zagreb musician Max Juričić | https://www.novilist.hr/mozaik/plesac-sporog-stepa-predstavlja-album-suncana-strana-mjeseca-1/
+"Plutónio" = "PT"  # Discogs: Portuguese rapper | https://pt.wikipedia.org/wiki/Plut%C3%B3nio_(rapper)
+"Polaridi" = "HR"  # Zagreb duo | https://polaridi.bandcamp.com/track/soba
+"Predrag Cune Gojkovic" = "RS"  # Serbian folk singer | https://sr.wikipedia.org/wiki/Предраг_Гојковић_Цуне
+"Pro Arte" = "BA"  # Sarajevo band, 1967 | https://www.radiostar.club/artist/Pro+Arte
+"Rev Harvey Gates" = "US"  # US gospel 45 | https://soundsoftheuniverse.com/product/rev-harvey-gates-price-of-love-it-s-hard-to-live-in-this-old-world_2
+"Rosinha De Valencia" = "BR"  # Brazilian guitarist | https://en.wikipedia.org/wiki/Rosinha_de_Valen%C3%A7a
+"STUPNI" = "HR"  # Zagreb rapper, Prva Petorka | https://www.last.fm/music/Prva+Petorka/+wiki
+"Shirley Finney" = "US"  # Discogs: from Akron, Ohio, recorded in Atlanta | https://www.youtube.com/watch?v=ZdjMj1enVUY
+"Sidney Lipton" = "GB"  # British dance band leader | https://www.wikipedia.org/wiki/Sydney_Lipton
+"Sinn Sisamouth" = "KH"  # Cambodian singer | https://en.wikipedia.org/wiki/Sinn_Sisamouth
+"SiyaSiyaBend" = "TR"  # Istanbul band | https://listelist.com/siya-siyabend/
+"Sjeverozapad" = "HR"  # Zagreb band | https://www.novilist.hr/?p=878056
+"Slađana Milošević" = "RS"  # Belgrade singer | https://en.wikipedia.org/wiki/Sla%C4%91ana_Milo%C5%A1evi%C4%87
+"Sleepy Creek" = "US"  # Discogs: Charles Brown with Sleepy Creek, US releases | https://shugarecords.com/collections/all/products/charles-brown-i-just-want-to-talk-to-you-new-lp-record-2024-numero-group-black-vinyl-country-rock-copy
+"Sonseed" = "US"  # Brooklyn Christian band | https://en.wikipedia.org/wiki/Sonseed
+"Sotiria Bellou" = "GR"  # Greek rebetiko singer | https://en.wikipedia.org/wiki/Sotiria_Bellou
+"Srđan Gojković Gile" = "RS"  # Električni Orgazam, Belgrade | https://en.wikipedia.org/wiki/Sr%C4%91an_Gojkovi%C4%87
+"St. Vincent and The National" = "US"  # two US acts
+"Studio Frendo" = "HR"  # Split pop project | https://www.menart.hr/en/studio-frendo
+"Sua Banda Veneno" = "BR"  # split from Erlon Chaves & Sua Banda Veneno | https://en.wikipedia.org/wiki/Erlon_Chaves
+"Sugar Daddy and the Gumbo Roux" = "US"  # Louisiana band | https://www.wnyc.org/story/how-does-the-music-industry-work-planet-money-started-a-record-label-to-find-out/
+"Suncokret" = "RS"  # Belgrade folk-rock band | https://en.wikipedia.org/wiki/Suncokret
+"Swsh" = "US"  # COLORS: L.A.-based | https://www.youtube.com/watch?v=YfdwQKGB--4
+"T.H.E.M" = "GB"  # Them, Belfast | https://en.wikipedia.org/wiki/Them_(band)
+"Talibah Safiya" = "US"  # Memphis | https://dailymemphian.com/article/33981/talibah-safiya-album-debut-memphis-singer-love-spells-live
+"Tanja Boskovic" = "RS"  # Serbian actress | https://en.wikipedia.org/wiki/Tanja_Bo%C5%A1kovi%C4%87
+"The Floyd Family Singers" = "US"  # Georgia gospel group | https://shorefire.com/releases/entry/luaka-bop-announces-the-time-for-peace-is-now
+"The Fortuna POP! All-Stars" = "GB"  # bands of a London label | https://madmackerel.org/2018/07/27/so-farewell-fortuna-pop-with-the-fortuna-pop-allstars
+"The Furious Five" = "US"  # split credit, Bronx | https://en.wikipedia.org/wiki/Grandmaster_Flash_and_the_Furious_Five
+"The George Semper Orchestra" = "US"  # US-based | https://www.kcrw.com/music/shows/todays-top-tune/the-george-semper-orchestra-got-to-find-a-way-to-make-some-money
+"The Jets" = "US"  # Minneapolis | https://en.wikipedia.org/wiki/The_Jets_(band)
+"The Mescaleros" = "GB"  # split credit, British | https://en.wikipedia.org/wiki/Joe_Strummer_and_the_Mescaleros
+"The PLA Qianxian Chorus" = "CN"  # Chinese army chorus
+"The Philadelphia International All-Stars" = "US"  # Philadelphia | https://en.wikipedia.org/wiki/Let%27s_Clean_Up_the_Ghetto
+"The Precisions" = "US"  # Detroit | https://en.wikipedia.org/wiki/The_Precisions
+"The Rollers" = "US"  # Miami soul group | https://numerogroup.com/products/rollers-knockin-at-the-wrong-door-bw-one-little-piece
+"The Tommy McCook Quintet" = "JM"  # Jamaican | https://en.wikipedia.org/wiki/Tommy_McCook
+"The Triumphs" = "US"  # Discogs: US West Coast gospel/soul group | https://shorefire.com/releases/entry/luaka-bop-announces-the-time-for-peace-is-now
+"Them Two" = "US"  # Miami duo | https://www.miaminewtimes.com/uncategorized/them-two-singer-larry-mobley-earned-nothing-for-am-i-a-good-man-11059499/
+"Tomi Sovilj I I Njegove Siluete" = "RS"  # Belgrade beat band 1964-70 | https://en.wikipedia.org/wiki/Tomi_Sovilj_i_Njegove_Siluete
+"Tracyanne Campbell" = "GB"  # Glasgow | https://en.wikipedia.org/wiki/Camera_Obscura_(band)
+"Trevor Dandy" = "CA"  # Discogs: born in Jamaica, moved to Toronto in the 1960s | https://en.wikipedia.org/wiki/Trevor_Dandy
+"Trio Tividi" = "HR"  # Croatian vocal trio; Bikini is their 1962 Jugoton EP | https://kajkaviana.hr/wp-content/uploads/2022/09/13.-glazbena-slusaonica-graficka-priprema.pdf
+"Vis Jarboli" = "RS"  # Jarboli, Belgrade alternative rock band | https://wikipedia.com/wiki/Jarboli
+"Vlado Simcich Vava" = "HR"  # Rijeka guitarist | https://www.tportal.hr/kultura/clanak/muzika-je-nekad-definirala-i-odgajala-20140826
+"Vlastimir Đuza Stojiljković" = "RS"  # Serbian actor | https://en.wikipedia.org/wiki/Devojko_mala
+"Vulfmon" = "US"  # Jack Stratton | https://en.wikipedia.org/wiki/Vulfpeck
+"Willie Scott & The Birmingham Spirituals" = "US"  # Birmingham, Alabama | https://www.flaunt.com/blog/willie-scott-the-birmingham-spirituals
+"Zapadni Kolodvor Band" = "HR"  # Discogs: Rade Šerbedžija's band, Croatian releases | https://cd-cc.si/en/culture/music/rade-serbedzija-zapadni-kolodvor-0
+"Zbor Osnovna škola Turnić" = "HR"  # Rijeka school choir | https://os-turnic-ri.skole.hr/
+"Zvonimir Balog" = "HR"  # Croatian poet | https://dnevnik.hr/vijesti/hrvatska/preminuo-je-zvonimir-balog---359269.html
+"the inversions" = "US"  # Brooklyn session band | https://soundsoftheuniverse.com/product/whatcha-doing-to-me-strike-three
+"Øro" = "IT"  # Discogs: Oro, Italian 1983 album | https://www.youtube.com/watch?v=FiXqbcsZDDg
+"Šljeminho" = "HR"  # Croatian rapper | https://radio1.hr/sljeminho-predstavlja-novi-singl-bakutaner/
+"Željko Brodarić Jappa" = "HR"  # Split musician | https://en.wikipedia.org/wiki/%C5%BDeljko_Brodari%C4%87
+
+# --- Likely, but the source is thin or the match to the song unsure: check ---
+"Vlada Divljan Old Stars Bend" = "RS"  # Vlada Divljan, Belgrade | https://www.danas.rs/kultura/vlada-divljan-i-posle-idola-idol-video/
+"Alipasha" = "IR"  # Iranian hip hop artist; song not found | https://www.viberate.com/artist/alipasha
+"Blueagent1" = "GB"  # Viberate: Newcastle, UK | https://www.viberate.com/artist/blueagent1/
+"Bob Azzam et Son Orchestre" = "EG"  # Egyptian-born, career in France | https://en.wikipedia.org/wiki/Bob_Azzam
+"Carolina Lins" = "BR"  # Discogs: 'Brazilian artist/band'; no hometown | https://tru-thoughts.co.uk/artists/carolina-lins-os-planatos
+"Crna Kronika" = "HR"  # Osijek band; song not found | https://last.fm/music/Crna+Kronika
+"Donald Pippin" = "US"  # Broadway musical director | https://en.wikipedia.org/wiki/Donald_Pippin
+"Elique Curiel" = "NL"  # born in the Netherlands, raised in Curaçao | https://luma.org/en/arles/artists-thinkers-a-z/eliquecuriel
+"Grupa Kim" = "RS"  # Discogs ties Zdenka Kovačiček's 1981 Zagreb festival song to the Belgrade KIM band; was HR | https://www.discogs.com/artist/KIM-15
+"Idu Hobiti" = "HR"  # hip-hop duo from Zagorje | https://www.journal.hr/kultura/glazba/idu-hobiti-intervju/
+"Ivanka Pavlović" = "RS"  # 1962 EP with Belgrade band Iskre; named among Serbian singers | https://en.wikipedia.org/wiki/Iskre
+"J. Krkljus" = "HR"  # Zvonimir Krkljuš, Radio Zagreb singer | https://voyagersworld.blogspot.com/2014/01/romantic-crooner-of-1950s-zvonimir.html
+"J.P. Bimeni" = "BI"  # Burundian-born, London-based | https://en.wikipedia.org/wiki/J.P._Bimeni
+"Juares de Mira" = "BR"  # own upload says Brazil 2018 | https://www.youtube.com/watch?v=dOt1HPuMXB0
+"Marijan Oslaj" = "HR"  # no source; song about Franjo Tuđman
+"Mariya T" = "JP"  # unofficial edit of Mariya Takeuchi's Plastic Love | https://en.wikipedia.org/wiki/Plastic_Love
+"Milka Čakarun-Lenac" = "HR"  # no source at all; Dalmatian surname only
+"Most Wanted Budva" = "ME"  # Budva rap group | https://mulj.net/?p=27928
+"Natino" = "IT"  # Calabrian folk singer Natino Rappocciolo | https://www.youtube.com/watch?v=wnENNJpQYEM
+"Os Planatos" = "BR"  # Discogs: 'Brazilian artist/band'; no hometown | https://tru-thoughts.co.uk/artists/carolina-lins-os-planatos
+"Poma" = "HR"  # Maja Posavec's project name (from her source); song not confirmed | https://www.tportal.hr/kultura/clanak/leaving-a-lover-konceptualni-glazbeni-projekt-svestrane-umjetnice-nastao-pod-umjetnickim-imenom-poma-20250716
+"Raphael Futura" = "FR"  # Paris-born, LA-based | https://www.wmagazine.com/story/raphael-futura-debut-album-riviera-new-faces-interview
+"Seka Kojadinović" = "RS"  # Serbian folk singer; not web-checked
+"Sunci" = "HR"  # video thanks Zadar and Croatian film bodies | https://www.youtube.com/watch?v=x1Tobf8QZes
+"Tandara" = "HR"  # Marin Tandara, Zagreb scene | https://www.tportal.hr/kultura/clanak/znate-li-sto-je-hyper-folk-tandara-i-dutko-objavili-singl-pravi-becar-20231114
+"The Arrows" = "GB"  # formed in London; two Americans | https://en.wikipedia.org/wiki/The_Arrows
+"The Eloise Trio" = "BS"  # led by Bahamian singer Eloise Lewis | https://adp.library.ucsb.edu/names/313973
+"The New Ukrainians" = "SE"  # mostly Swedish, plus one Norwegian and one American | https://americansongwriter.com/chip-taylor-the-new-ukrainians-fk-all-the-perfect-people/
+"The Strange" = "HR"  # The Bambi Molesters (Sisak) plus American Chris Eckman | https://www.inyourpocket.com/croatia/zagreb/articles/an-interview-with-chris-eckman-the-strange
+"Young Tiger" = "TT"  # Trinidadian calypsonian | https://en.wikipedia.org/wiki/Young_Tiger
+"lelz" = "US"  # Native Hawaiian artist from Honolulu | https://www.hawaiipublicradio.org/local-news/2024-12-09/native-hawaiian-artists-debut-new-single-paying-homage
+"Павел Михайлов" = "RU"  # Soviet singer, Moscow orchestra | https://kkre-34.narod.ru/mihailov_p.htm
+
+# --- Not found, or no single state: fill in the code and remove the leading # , or leave as is ---
+# "Cargo Orkestar" = ""  # Croatian, French and Swiss members: several states | 2 songs: Makedo; Ruke
+# "Alejo Arda" = ""  # nothing found; looks like a broken tag | 1 song: Test Invalid FLAC (Remix)
+# "Anđelko Majhen" = ""  # Discogs: Mala Čiči is by Gradišćani (1970); could be the Burgenland Croats of Austria | 1 song: Mala Čiči
+# "Artfonola" = ""  # Italian label's house act; base not stated | 1 song: Bella ciao
+# "Black Fly" = ""  # budget reggae comp only | 1 song: Israelitas
+# "Bobby Wilson" = ""  # budget reggae comp; namesakes | 1 song: Israelitas
+# "Branka&Sacher" = ""  # no trace found | 1 song: Dankon Por l'esper'
+# "Bunny G." = ""  # budget reggae comp only | 1 song: Israelitas
+# "Caverna" = ""  # several namesakes | 1 song: AIR
+# "ChAnGeR" = ""  # Icelandic band or Polish producer; unclear | 1 song: Revolution (Outro)
+# "Daniela Pančetović" = ""  # CHANGED: no source found | 1 song: Za Nas Počinuva Život
+# "Dino F Missingno" = ""  # only an auto-generated streaming entry | 1 song: DJ Ajarkan Aku
+# "Golden Rules" = ""  # GB and US duo | 1 song: Thievin' & Robbin'
+# "Highway 61" = ""  # Discogs: Highway61 is a Japanese band; the Dylan tribute act is unconfirmed | 1 song: Hurricane
+# "Ivica Mihelčić" = ""  # 1989 Jugoton LP; no biography | 1 song: JALISCO
+# "Latisha" = ""  # 1979 reggae cover; JM or GB unknown | 1 song: I'm Every Woman
+# "Lucky Simon" = ""  # library label name for several studio musicians | 1 song: On The Road
+# "Mek Džilan" = ""  # hints at Serbia; no location stated | 1 song: Bela planina (Pionirska)
+# "Miki J" = ""  # nothing found | 1 song: Playing Games
+# "Miloz" = ""  # nothing found | 1 song: Otpisani
+# "Mr. Bee" = ""  # nothing found | 1 song: Israelitas
+# "Murdazz" = ""  # nothing found | 1 song: Turkiye
+# "Nina Bajsić" = ""  # CHANGED: no bio; performs with Kralj Čačka in Belgrade | 1 song: Mi smo se srušili nama
+# "Online Friends" = ""  # guests from five ex-Yu states | 1 song: Ovo će proći
+# "Reggae Roots" = ""  # nothing found | 1 song: Israelitas
+# "Silvestar Danijel Galić" = ""  # Discogs: Mala Čiči is by Gradišćani (1970); could be the Burgenland Croats of Austria; was HR | 1 song: Mala Čiči
+# "The Unrighteous Brothers" = ""  # CHANGED: Paul Cauthen (US) and Orville Peck (CA): two states | 1 song: You've Lost That Lovin' Feelin'
+# "Urod" = ""  # nothing found | 1 song: Hrvatski Velikani
+# "Velja Marcikić" = ""  # 1968 Belgrade label EP; no biography | 1 song: Jadna mama
+
+# --- Not one artist with a state: leave out (wrong splits are a pipeline fix) ---
+# "Various Artists"  # one artist for every compilation: no state | 5 songs: Disko Par; Film - Kad Si Mlad; Neka Cijeli Svijet
+# "Neil Young & Crazy Horse"  # Neil Young (CA) & Crazy Horse (US): no single state | 3 songs: Don't Cry No Tears; Everybody Knows This Is Nowhere; Lotta L
+# "Iron"  # part of "Calexico & Iron & Wine" | 2 songs: Father Mountain; History of Lovers | credited as Calexico & Iron & Wine
+# "Pips"  # Pips, Chips & Videoclips, split apart (HR) | 2 songs: Nogomet; Zdenka i vanzemaljci | credited as Pips & chips & Videoclips
+# "War Child Records"  # a record label, not an artist | 2 songs: Fake the Aroma; Opening Night | credited as Arctic Monkeys & War Child Records
+# "Ameritz Tribute Club"  # karaoke label | 1 song: Purple Rain
+# "BJ rock DJ"  # bootleg remix uploader | 1 song: Weezer Island In the Sun Remix
+# "Fred again.. & Anderson .Paak & CHIKA"  # several artists in one credit | 1 song: Places To Be
+# "Karaoke Pro"  # karaoke label | 1 song: Happiness Is a Warm Gun (In the Style of the Beatles) [Karao
+# "Laci Healing Sounds"  # not an artist | 1 song: 1111Hz Healing Frequency
+# "MIDIFine Systems"  # karaoke label | 1 song: Redemption Song (Acoustic Version) [Karaoke Version Original
+# "OurVinyl Blues"  # part of "OurVinyl Blues & Soul", a label's session series | 1 song: Atlas (OurVinyl Sessions) | credited as The Dip & OurVinyl Blues & Soul
+# "ProSource Karaoke Band"  # karaoke label | 1 song: I Still Miss Someone (Originally Performed by Johnny Cash) [
+# "Soul"  # part of "OurVinyl Blues & Soul" | 1 song: Atlas (OurVinyl Sessions) | credited as The Dip & OurVinyl Blues & Soul
+# "The Beatles Appreciation Society"  # tribute act | 1 song: Here Comes the Sun
+# "Toto Bona Lokua"  # a trio from FR, CM and CD: no single state | 1 song: Ma Mama
+# "Unknown"  # placeholder credit | 1 song: I'm a Bad Luck Woman | credited as Memphis Minnie & Unknown
+# "chips"  # Pips, Chips & Videoclips, split apart (HR) | 1 song: Nogomet | credited as Pips & chips & Videoclips
+# "chips & Videoclips"  # Pips, Chips & Videoclips, split apart (HR) | 1 song: Zdenka i vanzemaljci | credited as chips & Videoclips & Pips
