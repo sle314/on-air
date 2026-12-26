@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { authClient } from "@/account/auth-client";
+import { loadAuthClient } from "@/account/auth-client";
 import { signInHere, useSignedIn } from "@/account/use-signed-in";
 
 export function useAccountMenu() {
@@ -19,7 +19,7 @@ export function useAccountMenu() {
     },
     signOut: async () => {
       setBusy(true);
-      await authClient.signOut();
+      await (await loadAuthClient()).signOut();
       // Pages already shown may hold the signed-in view; start this one afresh.
       window.location.reload();
     },

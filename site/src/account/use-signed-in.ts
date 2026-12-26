@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { authClient } from "@/account/auth-client";
+import { loadAuthClient } from "@/account/auth-client";
 import { hasSignedInHint } from "@/account/signed-in-hint";
 
 const noChanges = () => () => {};
@@ -18,6 +18,7 @@ export function useSignedIn(): boolean {
  * client reports that rather than throwing. */
 export async function signInHere(): Promise<void> {
   const back = window.location.pathname + window.location.search;
-  const { error } = await authClient.signIn.social({ provider: "google", callbackURL: back });
+  const client = await loadAuthClient();
+  const { error } = await client.signIn.social({ provider: "google", callbackURL: back });
   if (error) throw new Error(error.message ?? "sign_in_failed");
 }
