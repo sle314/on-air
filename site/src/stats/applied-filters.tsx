@@ -3,13 +3,15 @@ import { APPLIED_LIST_ID, type AppliedFilter } from "@/stats/applied-filters.hel
 import { AppliedBar, AppliedList, FilterChip, ShowChip } from "@/stats/applied-filters.style";
 import { ClearAll, RemoveFilter } from "@/stats/filter-links";
 
-/** The show and each filter in use, as chips that remove themselves, above the results. */
+/** The show, when named, and each filter in use, as chips that remove themselves, above the
+ * results. */
 export async function AppliedFilters({
   show,
   filters,
   clearAllHref,
 }: {
-  show: string;
+  /** The show or band counted, when the page doesn't name it already. */
+  show?: string;
   filters: AppliedFilter[];
   clearAllHref: string | null;
 }) {
@@ -17,7 +19,7 @@ export async function AppliedFilters({
   return (
     <AppliedBar>
       <AppliedList id={APPLIED_LIST_ID} label={t("label")}>
-        <ShowChip>{show}</ShowChip>
+        {show && <ShowChip>{show}</ShowChip>}
         {filters.map((filter) => (
           <FilterChip key={filter.key}>
             {filter.text}

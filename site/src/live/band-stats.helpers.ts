@@ -190,6 +190,9 @@ export function bandStatsView({
           }
         : null,
     applied: {
+      // The band's own page names the band already; a stats page picking any band chips it.
+      bandChip: band !== null,
+      shown: band !== null || applied.length > 0,
       filters: applied,
       clearAllHref:
         applied.length > 0

@@ -103,11 +103,13 @@ export async function BandStats({
       >
         <StatsResults
           applied={
-            <AppliedFilters
-              show={band.name}
-              filters={view.applied.filters}
-              clearAllHref={view.applied.clearAllHref}
-            />
+            view.applied.shown && (
+              <AppliedFilters
+                show={view.applied.bandChip ? band.name : undefined}
+                filters={view.applied.filters}
+                clearAllHref={view.applied.clearAllHref}
+              />
+            )
           }
           counted={view.counted}
           tabs={view.tabs && <TabLinks label={view.tabs.label} tabs={view.tabs.tabs} />}
