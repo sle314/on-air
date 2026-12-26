@@ -9,6 +9,7 @@ import {
   JOIN_DISPLAY_COPY,
   PHOTO,
   SONG_COLUMNS,
+  SONG_COVER,
   SONG_PHOTO,
   type SongSummary,
 } from "@/db/sql";
@@ -51,6 +52,8 @@ export interface Concert extends ConcertSummary {
   note: string | null;
   bandName: string;
   artistSlug: string;
+  /** The band's photo with what crediting it takes, for the page's header. */
+  photo: ArtistPhoto | null;
 }
 
 export interface ConcertSong {
@@ -71,6 +74,8 @@ export interface ConcertSong {
   songArtist: string | null;
   /** The address of the song's first artist, whether or not they have a page. */
   artistSlug: string | null;
+  /** The recording's cover, else its first artist's photo. */
+  coverUrl: string | null;
 }
 
 const LIVE_SERIES = sql`
@@ -209,7 +214,8 @@ export async function getConcert(id: number): Promise<Concert | undefined> {
   cacheLoadedData();
   const [found] = await rows<Concert>(sql`
     select ${CONCERT_COLUMNS}, e.title, c.state, e.note,
-        s.name as "bandName", ar.slug as "artistSlug"
+        s.name as "bandName", ar.slug as "artistSlug",
+        (select ${PHOTO} from artist_images i where i.artist_id = ar.id) as photo
     from events e
     join series s on s.id = e.series_id
     join artists ar on ar.id = s.artist_id
@@ -232,7 +238,8 @@ export async function concertSongs(concertId: number): Promise<ConcertSong[]> {
             as "songSlug",
         r.title as "songTitle", r.artist as "songArtist",
         (select ar.slug from track_artists lead join artists ar on ar.id = lead.artist_id
-            where lead.track_id = t.id and lead.position = 0) as "artistSlug"
+            where lead.track_id = t.id and lead.position = 0) as "artistSlug",
+        ${SONG_COVER}
     from event_songs song
     join events e on e.id = song.event_id
     join series s on s.id = e.series_id

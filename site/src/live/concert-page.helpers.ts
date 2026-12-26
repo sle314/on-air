@@ -58,6 +58,7 @@ function concertSongRow(
       song.guest ? t("concert.with", { guest: song.guest }) : undefined,
       song.note ?? undefined,
     ),
+    image: (songSlug && song.coverUrl) || undefined,
     badge: song.tape
       ? { text: t("concert.tape"), variant: "secondary" }
       : song.cover

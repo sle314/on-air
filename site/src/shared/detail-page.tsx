@@ -3,6 +3,8 @@ import {
   HeaderAction,
   HeaderDetails,
   HeaderFacts,
+  HeaderFactsRow,
+  HeaderParentLink,
   HeaderTitleBlock,
   HighlightsLink,
   PageBody,
@@ -51,4 +53,14 @@ export function DetailFacts({ children }: { children: ReactNode }) {
 
 export function DetailHighlightsLink({ href, children }: { href: string; children: string }) {
   return <HighlightsLink href={href}>{children}</HighlightsLink>;
+}
+
+/** What the page belongs to, above its title: an episode's show, a concert's band. */
+export function DetailParentLink({ href, children }: { href: string; children: string }) {
+  return <HeaderParentLink href={href}>{children}</HeaderParentLink>;
+}
+
+/** Facts under the title, each its own item, as an episode's air date and length. */
+export function DetailFactsRow({ children }: { children: ReactNode }) {
+  return <HeaderFactsRow>{children}</HeaderFactsRow>;
 }

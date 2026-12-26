@@ -2,22 +2,17 @@ import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { signInOn } from "@/account/sign-in-settings";
+import { ArtistPhoto } from "@/artist/artist-photo";
 import { artistsWithPage } from "@/artist/queries";
 import { DrillList } from "@/drill/drill-list";
 import { FavoriteStar } from "@/favorites/favorite-star";
 import { concertPageView, concertRedirect } from "@/live/concert-page.helpers";
-import {
-  ConcertBandLink,
-  ConcertFacts,
-  ConcertNote,
-  ConcertSets,
-  SetHeading,
-} from "@/live/concert-page.style";
+import { ConcertNote, ConcertSets, SetHeading } from "@/live/concert-page.style";
 import { concertMetadata } from "@/live/live-seo";
 import { concertSongs, getConcert } from "@/live/queries";
 import { ConcertMark } from "@/marks/concert-mark";
 import { concertParams } from "@/routes/params";
-import { DetailHeader, DetailPage } from "@/shared/detail-page";
+import { DetailFactsRow, DetailHeader, DetailPage, DetailParentLink } from "@/shared/detail-page";
 import { ListNote } from "@/shared/list-page";
 import { SectionHeading } from "@/shared/section-heading";
 import { parseRef } from "@/shared/urls";
@@ -62,16 +57,16 @@ export default async function ConcertPage({ params }: Props) {
   return (
     <DetailPage>
       <DetailHeader
-        picture={null}
-        above={<ConcertBandLink href={view.band.href}>{view.band.name}</ConcertBandLink>}
+        picture={concert.photo && <ArtistPhoto photo={concert.photo} name={concert.bandName} />}
+        above={<DetailParentLink href={view.band.href}>{view.band.name}</DetailParentLink>}
         title={view.title}
         action={<FavoriteStar favorite={view.favorite} />}
       >
-        <ConcertFacts>
+        <DetailFactsRow>
           <span>{view.date}</span>
           <span>{view.place}</span>
           {view.tour && <span>{view.tour}</span>}
-        </ConcertFacts>
+        </DetailFactsRow>
         {view.note && <ConcertNote>{view.note}</ConcertNote>}
         {view.mark && <ConcertMark eventId={view.mark.eventId} />}
       </DetailHeader>

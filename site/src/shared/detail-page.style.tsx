@@ -43,3 +43,19 @@ export function HighlightsLink({ href, children }: { href: string; children: str
     </Link>
   );
 }
+
+export function HeaderParentLink({ href, children }: { href: string; children: string }) {
+  return (
+    <Link href={href} className="text-sm text-muted-foreground hover:underline">
+      {children}
+    </Link>
+  );
+}
+
+export function HeaderFactsRow({ children }: { children: ReactNode }) {
+  return (
+    <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+      {children}
+    </p>
+  );
+}

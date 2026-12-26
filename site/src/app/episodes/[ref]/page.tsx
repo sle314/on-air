@@ -6,9 +6,7 @@ import { DrillList } from "@/drill/drill-list";
 import { episodePageView, episodeRedirect } from "@/episode/episode-page.helpers";
 import {
   ApproximateNote,
-  EpisodeFacts,
   EpisodeListenLink,
-  EpisodeShowLink,
   IncompleteListLink,
   IncompleteNote,
 } from "@/episode/episode-page.style";
@@ -17,7 +15,7 @@ import { EpisodeStatus } from "@/episode/episode-status";
 import { getEpisode, tracklist } from "@/episode/queries";
 import { FavoriteStar } from "@/favorites/favorite-star";
 import { episodeParams } from "@/routes/params";
-import { DetailHeader, DetailPage } from "@/shared/detail-page";
+import { DetailFactsRow, DetailHeader, DetailPage, DetailParentLink } from "@/shared/detail-page";
 import { ListNote } from "@/shared/list-page";
 import { fromRef } from "@/shared/ref";
 import { SectionHeading } from "@/shared/section-heading";
@@ -48,12 +46,12 @@ export default async function EpisodePage({ params }: Props) {
       <DetailHeader
         picture={<Artwork src={episode.imageUrl} alt="" sizes="160px" placement="pageHeader" />}
         above={
-          view.show && <EpisodeShowLink href={view.show.href}>{view.show.name}</EpisodeShowLink>
+          view.show && <DetailParentLink href={view.show.href}>{view.show.name}</DetailParentLink>
         }
         title={episode.title}
         action={<FavoriteStar favorite={view.favorite} />}
       >
-        <EpisodeFacts>
+        <DetailFactsRow>
           <span>{view.aired}</span>
           <span>{view.duration}</span>
           <EpisodeStatus episode={episode} />
@@ -62,7 +60,7 @@ export default async function EpisodePage({ params }: Props) {
               {t("episode.listen")}
             </EpisodeListenLink>
           )}
-        </EpisodeFacts>
+        </DetailFactsRow>
       </DetailHeader>
 
       <section>

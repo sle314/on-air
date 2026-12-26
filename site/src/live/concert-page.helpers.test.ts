@@ -23,6 +23,7 @@ const song = (position: number, fields: Partial<ConcertSong> = {}): ConcertSong 
   songTitle: `Song ${position}`,
   songArtist: "The Band",
   artistSlug: "the-band",
+  coverUrl: null,
   ...fields,
 });
 
@@ -43,6 +44,7 @@ const concert: Concert = {
   note: "Rain delay",
   bandName: "The Band",
   artistSlug: "the-band",
+  photo: null,
 };
 
 describe("concertSets", () => {

@@ -150,7 +150,7 @@ export const PHOTO = sql`json_build_object(
 
 /** The cover of the recording `r`, or else its artist's photo: most songs known only from a
  * band's setlists have no cover. */
-const SONG_COVER = sql`coalesce(r.cover_url, ${firstArtistPhoto(sql`i.url`)}) as "coverUrl"`;
+export const SONG_COVER = sql`coalesce(r.cover_url, ${firstArtistPhoto(sql`i.url`)}) as "coverUrl"`;
 
 /** The artist's photo a page shows for the recording `r`, with its credit, when it has no
  * cover. */
