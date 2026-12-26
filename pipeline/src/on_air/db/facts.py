@@ -6,6 +6,7 @@ from psycopg import Connection
 
 from on_air.catalog.countries import release_day, song_countries
 from on_air.catalog.facts import ArtistFacts, ArtistImage, KnownFacts, SongFacts, id_keys
+from on_air.catalog.musicbrainz import SERVICE as MUSICBRAINZ
 from on_air.db.catalog import UPSERT_TRACK_ID
 from on_air.db.namesakes import merge_namesakes
 from on_air.db.rows import APPLE_MUSIC
@@ -56,8 +57,15 @@ def apply_facts(conn: Connection, facts: KnownFacts) -> None:
     conn.execute("delete from artist_external_ids where provider <> %s", (APPLE_MUSIC,))
     conn.execute("delete from track_external_ids where provider <> %s", (APPLE_MUSIC,))
     artists = _tie_songs(conn, facts)
-    for artist_id, name in conn.execute(CREDITED_ARTISTS).fetchall():
-        if artist_id not in artists and (theirs := facts.artists.get(name_key(name))):
+    credited = conn.execute(CREDITED_ARTISTS).fetchall()
+    # A namesake already tied by its own songs is told apart from ours by the namesake step.
+    tied_names = {artist_match_key(name) for artist_id, name in credited if artist_id in artists}
+    named_on_songs = _named_on_songs(facts)
+    for artist_id, name in credited:
+        theirs = facts.artists.get(name_key(name))
+        if theirs is None and artist_match_key(name) not in tied_names:
+            theirs = named_on_songs.get(artist_match_key(name))
+        if artist_id not in artists and theirs:
             artists[artist_id] = theirs
         known = artists.get(artist_id)
         if country := facts.countries.get(name_key(name)) or _place_of(known, facts.places):
@@ -73,6 +81,18 @@ def apply_facts(conn: Connection, facts: KnownFacts) -> None:
         if (day := release_day(theirs.began))
     }
     _set_artist_countries(conn, began)
+
+
+def _named_on_songs(facts: KnownFacts) -> dict[str, ArtistFacts]:
+    """The artists songs' facts name, by match key, where the name means one artist: one
+    credited on our own songs under another credit ("Sharon Jones" on songs credited to her
+    band) or only live is never asked about by name, as a song already named it."""
+    found: defaultdict[str, dict[str, ArtistFacts]] = defaultdict(dict)
+    for song in facts.songs.values():
+        for artist in song.artists:
+            if mbid := artist.ids.get(MUSICBRAINZ):
+                found[artist_match_key(artist.name)][mbid] = artist
+    return {key: next(iter(one.values())) for key, one in found.items() if len(one) == 1}
 
 
 def _tie_songs(conn: Connection, facts: KnownFacts) -> dict[int, ArtistFacts]:

@@ -730,6 +730,43 @@ def test_a_place_from_another_source_fills_only_a_country_the_facts_leave_out(
     assert ("a", "YU") in rows(conn, countries)
 
 
+def test_an_artist_named_only_on_other_songs_takes_the_facts_they_give_it(
+    conn: psycopg.Connection, settings: Settings
+) -> None:
+    write_run(
+        settings,
+        listed(11),
+        [
+            released("a", "Bobby Bland", "Let's Get Together"),
+            released("b", "Bobby Blue Bland", "Ain't No Love"),
+            released("c", "Pips", "One"),
+            released("d", "Pips & Moe", "Two"),
+            released("e", "Pips & Joe", "Three"),
+        ],
+    )
+
+    def by(*artists: tuple[str, str, str]) -> SongFacts:
+        named = tuple(
+            ArtistFacts(name=name, ids={"musicbrainz": mbid}, country=country)
+            for name, mbid, country in artists
+        )
+        return SongFacts(first_released="1970", artists=named)
+
+    facts = KnownFacts(
+        songs={
+            "b": by(("Bobby Bland", "mb-bland", "US")),
+            # Two producers called Pips: the name alone can't say which one ours is.
+            "d": by(("Pips", "mb-pips-1", "GB"), ("Moe", "mb-moe", "GB")),
+            "e": by(("Pips", "mb-pips-2", "US"), ("Joe", "mb-joe", "US")),
+        }
+    )
+    load_all(conn, settings, facts=facts)
+    countries = rows(
+        conn, "select name, country from artists where name in ('Bobby Bland', 'Pips')"
+    )
+    assert sorted(countries) == [("Bobby Bland", "US"), ("Pips", None)]
+
+
 @pytest.mark.usefixtures("migrated_env")
 def test_countries_set_by_hand_win_and_the_artists_still_without_one_are_listed(
     conn: psycopg.Connection, settings: Settings

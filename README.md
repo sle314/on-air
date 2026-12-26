@@ -136,8 +136,10 @@ states, plus Yugoslavia or Czechoslovakia when the song first came out while its
 was part of it; an artist takes such a former state only from its own state (an EKV song from
 1986 is Serbia and Yugoslavia; a song from 2015 by a Croatian band is only Croatia). Our artist
 is the one the music database credits on the same song under the same name, compared loosely (case,
-accents, "&" or "and", a leading "The"). An artist no song of its own ties that way is the one credited under its name on
-other songs found by ISRC, else the one a search by name finds, only when the database ranks it
+accents, "&" or "and", a leading "The"). An artist no song of its own ties that way, such as
+a singer credited only with their band,
+is the one credited under its name on other songs found by ISRC when that name means one artist
+there, else the one a search by name finds, only when the database ranks it
 clearly above any namesake; a credit of several artists as one ("Neil Young & Crazy Horse") gets a
 state only when they all share it. A wrong country is worse than none, so an unsure name gets none.
 An artist the music database knows but places nowhere gets its state from an open knowledge
