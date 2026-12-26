@@ -8,7 +8,7 @@ import { SiteFooter } from "@/layout/site-footer";
 import { SiteHeader } from "@/layout/site-header";
 import { themeScript } from "@/layout/theme";
 import { siteShareImages } from "@/seo/share-image";
-import { metadataBase } from "@/shared/canonical";
+import { imageBase } from "@/shared/canonical";
 import "./globals.css";
 
 const sans = Geist({ variable: "--font-sans", subsets: ["latin", "latin-ext"] });
@@ -17,7 +17,7 @@ const mono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("site");
   return {
-    metadataBase,
+    metadataBase: imageBase,
     title: { default: t("name"), template: `%s · ${t("name")}` },
     description: t("description"),
     openGraph: {
