@@ -4,7 +4,7 @@ import type { Translate } from "@/i18n/index";
 import { joined, type ListRow } from "@/list/rows";
 import { byOrder, earliest, latest, lowest, most, type TableSpec } from "@/list/table";
 import type { ConcertSummary, LiveSeries } from "@/live/queries";
-import { artistPath, concertPath } from "@/shared/urls";
+import { artistConcertsPath, concertPath } from "@/shared/urls";
 
 export type LiveMessage =
   | "live.known"
@@ -92,7 +92,7 @@ export function liveFacts(series: LiveSeries, t: LiveText): string | undefined {
 /** The table of a band's concerts, on its artist's page. */
 export function concertTableView(series: LiveSeries, t: LiveText, tc: FormerText) {
   return {
-    base: artistPath(series.artistSlug),
+    base: artistConcertsPath(series.artistSlug),
     toRow: (concert: ConcertSummary) => concertRow(concert, series.artistSlug, t, tc),
     sortLabels: { newest: t("table.sorts.newest"), oldest: t("table.sorts.oldest") },
     emptyText: t("live.empty"),

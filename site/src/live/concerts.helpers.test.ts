@@ -87,6 +87,6 @@ describe("liveFacts and concertTableView", () => {
     expect(liveFacts({ ...series, firstDate: "2025-04-12" }, t)).toContain(
       'live.playedOn {"date":"Apr 12, 2025"}',
     );
-    expect(concertTableView(series, t, tc).base).toBe("/artists/the-band");
+    expect(concertTableView(series, t, tc).base).toBe("/artists/the-band/concerts");
   });
 });

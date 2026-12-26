@@ -4,12 +4,35 @@ import { signInAs } from "./sign-in";
 import { expect, test } from "./test";
 
 const BAND = "/artists/the-sample-band";
+const CONCERTS = `${BAND}/concerts`;
 const BOTH = "/artists/nick-cave-the-bad-seeds";
+
+test("a band opens on an overview of its most played songs and latest concerts", async ({
+  page,
+}) => {
+  await page.goto(BAND);
+  const tabs = page.getByRole("navigation", { name: "Artist pages" });
+  await expect(tabs.getByRole("link", { name: "Overview" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  const songs = section(page, "Most played live");
+  await expect(songs.getByRole("link", { name: "Sample Original" })).toBeVisible();
+  const concerts = section(page, "Latest concerts");
+  await expect(concerts.getByRole("link", { name: "Apr 12, 2025" })).toBeVisible();
+  await concerts.getByRole("link", { name: "All concerts" }).click();
+  await expect(page).toHaveURL(new RegExp(`${CONCERTS}$`));
+  await expect(tabs.getByRole("link", { name: "Concerts" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("The Sample Band");
+});
 
 test("a band seen only live has a page of its concerts, each opening to its songs", async ({
   page,
 }) => {
-  await page.goto(BAND);
+  await page.goto(CONCERTS);
   await expect(page.getByRole("heading", { level: 1, name: "The Sample Band" })).toBeVisible();
   await expect(
     page.getByText(
@@ -17,7 +40,7 @@ test("a band seen only live has a page of its concerts, each opening to its song
     ),
   ).toBeVisible();
   const tabs = page.getByRole("navigation", { name: "Artist pages" });
-  await expect(tabs.getByRole("link")).toHaveText(["Concerts", "Songs", "Highlights"]);
+  await expect(tabs.getByRole("link")).toHaveText(["Overview", "Concerts", "Songs", "Highlights"]);
   const links = page.locator("main").getByRole("link", { name: /^Apr 1[12], 2025$/ });
   await expect(links).toHaveText(["Apr 12, 2025", "Apr 11, 2025"]);
   await expect(page.getByText("Setlist unknown")).toHaveCount(1);
@@ -32,14 +55,14 @@ test("a band seen only live has a page of its concerts, each opening to its song
 test("a band's concerts keep to the countries asked for, and a tour picked keeps the dates", async ({
   page,
 }) => {
-  await page.goto(BAND);
+  await page.goto(CONCERTS);
   const main = page.locator("main");
   await filterCountries(page, ["Slovenia"]);
   await expect(page).toHaveURL(/country=SI/);
   await expect(main.getByRole("link", { name: "Jun 1, 2024" })).toBeVisible();
   await expect(main.getByRole("link", { name: /^Apr 1[12], 2025$/ })).toHaveCount(0);
 
-  await page.goto(`${BAND}?from=2025-01-01`);
+  await page.goto(`${CONCERTS}?from=2025-01-01`);
   await (await hydrated(page.getByLabel("Tour", { exact: true }))).selectOption({
     label: "Early Tour · 1 concert, 2024",
   });
@@ -50,7 +73,7 @@ test("a band's concerts keep to the countries asked for, and a tour picked keeps
 });
 
 test("a band's concerts keep to the town picked, through dates and countries", async ({ page }) => {
-  await page.goto(BAND);
+  await page.goto(CONCERTS);
   const main = page.locator("main");
   const dates = main.getByRole("link", { name: /^\w{3} \d{1,2}, \d{4}$/ });
   await (await hydrated(page.getByLabel("Town", { exact: true }))).selectOption({
@@ -70,14 +93,14 @@ test("a band's concerts keep to the town picked, through dates and countries", a
 });
 
 test("a second pick made while the first loads keeps both", async ({ page }) => {
-  await page.goto(BAND);
+  await page.goto(CONCERTS);
   const tour = await hydrated(page.getByLabel("Tour", { exact: true }));
   const town = page.getByLabel("Town", { exact: true });
   let release = () => {};
   const held = new Promise<void>((resolve) => {
     release = resolve;
   });
-  await page.route(`**${BAND}?**`, async (route) => {
+  await page.route(`**${CONCERTS}?**`, async (route) => {
     if (route.request().headers().rsc === "1") await held;
     await route.continue();
   });
@@ -88,7 +111,7 @@ test("a second pick made while the first loads keeps both", async ({ page }) => 
   await expect(tour.locator("option:checked")).toHaveText("Early Tour · 1 concert, 2024");
   release();
   await expect(page).toHaveURL(/\?tour=\d+&city=\d+$/);
-  await page.unroute(`**${BAND}?**`);
+  await page.unroute(`**${CONCERTS}?**`);
   await expect(page.getByText("Nothing matches these filters.")).toBeVisible();
   await expect(town.locator("option:checked")).toHaveText("Sampletown, Croatia · 2 concerts");
   await expect(page.locator('main [aria-busy="true"]')).toHaveCount(0);
@@ -97,7 +120,7 @@ test("a second pick made while the first loads keeps both", async ({ page }) => 
 test("a band's concerts keep to those with a known setlist, through the town and dates", async ({
   page,
 }) => {
-  await page.goto(BAND);
+  await page.goto(CONCERTS);
   const main = page.locator("main");
   const dates = main.getByRole("link", { name: /^\w{3} \d{1,2}, \d{4}$/ });
   const town = await hydrated(page.getByLabel("Town", { exact: true }));
@@ -105,7 +128,7 @@ test("a band's concerts keep to those with a known setlist, through the town and
   const held = new Promise<void>((resolve) => {
     release = resolve;
   });
-  await page.route(`**${BAND}?**`, async (route) => {
+  await page.route(`**${CONCERTS}?**`, async (route) => {
     if (route.request().headers().rsc === "1") await held;
     await route.continue();
   });
@@ -116,7 +139,7 @@ test("a band's concerts keep to those with a known setlist, through the town and
   ).toBeChecked();
   release();
   await expect(page).toHaveURL(/\?city=\d+&setlist=known$/);
-  await page.unroute(`**${BAND}?**`);
+  await page.unroute(`**${CONCERTS}?**`);
   await expect(dates).toHaveText(["Apr 12, 2025"]);
   await page.getByLabel("From", { exact: true }).fill("2025-01-01");
   await page.getByRole("button", { name: "Show these dates" }).click();
@@ -164,7 +187,7 @@ test("every concert keeps to the dates asked for", async ({ page }) => {
 test("a band's concerts and songs keep to the tour picked, through sorting and opening", async ({
   page,
 }) => {
-  await page.goto(BAND);
+  await page.goto(CONCERTS);
   const main = page.locator("main");
   await page.getByLabel("Tour").selectOption({ label: "Early Tour · 1 concert, 2024" });
   await expect(page).toHaveURL(/\?tour=\d+$/);
@@ -188,7 +211,7 @@ test("a band's concerts and songs keep to the tour picked, through sorting and o
 test("a band's highlights say how its concerts open and close, kept to the tour picked", async ({
   page,
 }) => {
-  await page.goto(BAND);
+  await page.goto(CONCERTS);
   const tabs = page.getByRole("navigation", { name: "Artist pages" });
   await tabs.getByRole("link", { name: "Highlights" }).click();
   await expect(page).toHaveURL(new RegExp(`${BAND}/highlights$`));
@@ -215,7 +238,7 @@ test("a band's highlights say how its concerts open and close, kept to the tour 
 test("a band's songs tab lists what it played, each song opening to its concerts", async ({
   page,
 }) => {
-  await page.goto(BAND);
+  await page.goto(CONCERTS);
   const tabs = page.getByRole("navigation", { name: "Artist pages" });
   await tabs.getByRole("link", { name: "Songs" }).click();
   await expect(page).toHaveURL(new RegExp(`${BAND}/songs$`));
@@ -246,7 +269,7 @@ test("a band's songs tab keeps to the album picked", async ({ page }) => {
 test("a concert lists its songs by set, marking tape and covers, linking pages that exist", async ({
   page,
 }) => {
-  await page.goto(BAND);
+  await page.goto(CONCERTS);
   await page.getByRole("link", { name: "Apr 12, 2025" }).click();
   await expect(page).toHaveURL(/\/live\/\d+-2025-04-12-sampletown$/);
   await expect(
@@ -276,7 +299,7 @@ test("a song played only live has its own page, with the band's concerts, starre
   context,
 }) => {
   await signInAs(context);
-  await page.goto(BAND);
+  await page.goto(CONCERTS);
   await page.getByRole("link", { name: "Apr 12, 2025" }).click();
   await section(page, "Songs played").getByRole("link", { name: "Sample Original" }).click();
   await expect(page).toHaveURL(/\/songs\/the-sample-band-sample-original\?band=the-sample-band$/);
@@ -296,7 +319,7 @@ test("a song played only live has its own page, with the band's concerts, starre
 });
 
 test("a cover's page names whose song it is and how the band played it", async ({ page }) => {
-  await page.goto(BAND);
+  await page.goto(CONCERTS);
   await page.getByRole("link", { name: "Apr 12, 2025" }).click();
   await section(page, "Songs played").getByRole("link", { name: "Somebody to Love" }).click();
   await expect(page).toHaveURL(/\/songs\/[^/?]+\?band=the-sample-band$/);
@@ -318,7 +341,7 @@ test("a band the radio aired too has a tab of its shows, each song opening to it
 }) => {
   await page.goto(BOTH);
   const tabs = page.getByRole("navigation", { name: "Artist pages" });
-  await expect(tabs.getByRole("link", { name: "Concerts" })).toHaveAttribute(
+  await expect(tabs.getByRole("link", { name: "Overview" })).toHaveAttribute(
     "aria-current",
     "page",
   );
@@ -342,7 +365,7 @@ test("old and other addresses lead to the right page, and live pages stay out of
   request,
 }) => {
   await page.goto(`${BAND}/live`);
-  await expect(page).toHaveURL(new RegExp(`${BAND}$`));
+  await expect(page).toHaveURL(new RegExp(`${CONCERTS}$`));
   const own = await page.getByRole("link", { name: "Apr 12, 2025" }).getAttribute("href");
   const id = own?.match(/\/live\/(\d+)-/)?.[1];
   if (!own || !id) throw new Error("the concert has no link");
@@ -350,7 +373,7 @@ test("old and other addresses lead to the right page, and live pages stay out of
   await expect(page).toHaveURL(new RegExp(`${own}$`));
   await page.goto(`${BAND}/songs/the-sample-band-sample-original`);
   await expect(page).toHaveURL(/\/songs\/the-sample-band-sample-original\?band=the-sample-band$/);
-  for (const path of [BAND, own, BOTH, `${BOTH}/radio`]) {
+  for (const path of [BAND, CONCERTS, own, BOTH, `${BOTH}/radio`]) {
     const html = await (await request.get(path)).text();
     expect(html).toContain('<meta name="robots" content="noindex, nofollow"/>');
   }

@@ -7,7 +7,13 @@ import type { Translate } from "@/i18n/index";
 import { joined } from "@/list/rows";
 import { type LiveText, liveFacts } from "@/live/concerts.helpers";
 import type { SegmentTab } from "@/shared/segment-tabs.helpers";
-import { artistHighlightsPath, artistPath, artistRadioPath, artistSongsPath } from "@/shared/urls";
+import {
+  artistConcertsPath,
+  artistHighlightsPath,
+  artistPath,
+  artistRadioPath,
+  artistSongsPath,
+} from "@/shared/urls";
 import { statsHref } from "@/stats/stats-query";
 
 export type ArtistHeaderText = LiveText &
@@ -18,6 +24,7 @@ export type ArtistHeaderText = LiveText &
     | "artist.playedFrom"
     | "artist.onRadio"
     | "artist.live"
+    | "artist.tabs.overview"
     | "artist.tabs.concerts"
     | "artist.tabs.songs"
     | "artist.tabs.highlights"
@@ -65,6 +72,11 @@ export function artistHeaderView(hub: ArtistHub, t: ArtistHeaderText, tc: Former
           {
             segment: null,
             href: artistPath(hub.slug),
+            text: t("artist.tabs.overview"),
+          },
+          {
+            segment: "concerts",
+            href: artistConcertsPath(hub.slug),
             text: t("artist.tabs.concerts"),
           },
           {

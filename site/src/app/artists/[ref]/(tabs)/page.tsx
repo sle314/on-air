@@ -6,9 +6,9 @@ import { artistPageView } from "@/artist/artist-page.helpers";
 import { artistMetadata } from "@/artist/artist-seo";
 import { artistSongs } from "@/artist/queries";
 import { DrillList } from "@/drill/drill-list";
-import { ConcertTable } from "@/live/concert-table";
+import { BandOverview } from "@/live/band-overview";
 import { HIDDEN, liveMetadata } from "@/live/live-seo";
-import { bandCities, bandTours, concertList, liveCoversOf } from "@/live/queries";
+import { liveCoversOf } from "@/live/queries";
 import { artistParams } from "@/routes/params";
 import { JsonLd } from "@/seo/json-ld";
 import { SectionHeading } from "@/shared/section-heading";
@@ -31,28 +31,21 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return hub.live ? { ...metadata, ...HIDDEN } : metadata;
 }
 
-/** A band's concerts when they are loaded, else the songs the radio played. */
+/** A band's overview of its songs and concerts, else the songs the radio played. */
 export default async function ArtistPage({ params, searchParams }: Props) {
   const hub = await artistHubOf(params);
   if (!hub) notFound();
   const [t, tc] = await Promise.all([getTranslations(), getTranslations("countries")]);
-  const [songs, tours, cities, covers] = await Promise.all([
+  const [songs, covers] = await Promise.all([
     hub.radio ? artistSongs(hub.radio.id) : [],
-    hub.live ? bandTours(hub.live.id) : [],
-    hub.live ? bandCities(hub.live.id) : [],
     hub.radio ? liveCoversOf(hub.radio.id) : [],
   ]);
-  const view = artistPageView({ hub, songs, tours, cities, covers, t, tc });
-  const concerts = view.concerts;
+  const view = artistPageView({ hub, songs, tours: [], covers, t, tc });
   return (
     <>
       {view.jsonLd && <JsonLd data={view.jsonLd} />}
-      {concerts ? (
-        <ConcertTable
-          searchParams={searchParams}
-          rows={(carried) => concertList(concerts.id, concerts.tourOf(carried))}
-          view={concerts}
-        />
+      {hub.live ? (
+        <BandOverview band={hub.live} searchParams={searchParams} />
       ) : (
         <section>
           <SectionHeading>{t("artist.songs")}</SectionHeading>

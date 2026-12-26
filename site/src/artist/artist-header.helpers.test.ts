@@ -91,7 +91,8 @@ describe("artistHeaderView", () => {
     expect(both.radioFacts).toMatch(/^artist\.onRadio /);
     expect(both.liveFacts).toMatch(/^artist\.live /);
     expect(both.tabs).toEqual([
-      { segment: null, href: "/artists/azra", text: "artist.tabs.concerts" },
+      { segment: null, href: "/artists/azra", text: "artist.tabs.overview" },
+      { segment: "concerts", href: "/artists/azra/concerts", text: "artist.tabs.concerts" },
       { segment: "songs", href: "/artists/azra/songs", text: "artist.tabs.songs" },
       { segment: "highlights", href: "/artists/azra/highlights", text: "artist.tabs.highlights" },
       { segment: "radio", href: "/artists/azra/radio", text: "artist.tabs.radio" },
@@ -99,7 +100,8 @@ describe("artistHeaderView", () => {
     const liveOnly = artistHeaderView(hub(null, live), t, tc);
     expect(liveOnly).toMatchObject({ radioFacts: null, highlightsHref: null });
     expect(liveOnly.tabs).toEqual([
-      { segment: null, href: "/artists/azra", text: "artist.tabs.concerts" },
+      { segment: null, href: "/artists/azra", text: "artist.tabs.overview" },
+      { segment: "concerts", href: "/artists/azra/concerts", text: "artist.tabs.concerts" },
       { segment: "songs", href: "/artists/azra/songs", text: "artist.tabs.songs" },
       { segment: "highlights", href: "/artists/azra/highlights", text: "artist.tabs.highlights" },
     ]);

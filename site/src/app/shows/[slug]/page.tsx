@@ -12,7 +12,7 @@ import { SectionHeading } from "@/shared/section-heading";
 import { type SearchParams, showPath } from "@/shared/urls";
 import { showFromParams } from "@/show/from-params";
 import { showPageView } from "@/show/show-page.helpers";
-import { SectionAllLink, ShowPlayedLists } from "@/show/show-page.style";
+import { ShowPlayedLists } from "@/show/show-page.style";
 import { ARTIST_TABLE, EPISODE_TABLE, SONG_TABLE } from "@/show/table-specs";
 import { artistStats, songStats } from "@/stats/queries";
 
@@ -60,11 +60,7 @@ export default async function ShowPage({ params, searchParams }: Props) {
           </Suspense>
           <ListColumns>
             <section>
-              <SectionHeading
-                action={
-                  <SectionAllLink href={view.allSongsHref}>{t("show.allSongs")}</SectionAllLink>
-                }
-              >
+              <SectionHeading all={{ href: view.allSongsHref, text: t("show.allSongs") }}>
                 {t("show.topSongs")}
               </SectionHeading>
               <Suspense fallback={<OverviewListLoading />}>
@@ -80,11 +76,7 @@ export default async function ShowPage({ params, searchParams }: Props) {
               </Suspense>
             </section>
             <section>
-              <SectionHeading
-                action={
-                  <SectionAllLink href={view.allArtistsHref}>{t("show.allArtists")}</SectionAllLink>
-                }
-              >
+              <SectionHeading all={{ href: view.allArtistsHref, text: t("show.allArtists") }}>
                 {t("show.topArtists")}
               </SectionHeading>
               <Suspense fallback={<OverviewListLoading />}>
@@ -104,11 +96,7 @@ export default async function ShowPage({ params, searchParams }: Props) {
       )}
 
       <section>
-        <SectionHeading
-          action={
-            <SectionAllLink href={view.allEpisodesHref}>{t("show.allEpisodes")}</SectionAllLink>
-          }
-        >
+        <SectionHeading all={{ href: view.allEpisodesHref, text: t("show.allEpisodes") }}>
           {t("show.latestEpisodes")}
         </SectionHeading>
         {view.noEpisodes ? (

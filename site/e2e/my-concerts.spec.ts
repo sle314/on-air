@@ -5,9 +5,10 @@ import { signInAs } from "./sign-in";
 import { expect, test } from "./test";
 
 const BAND = "/artists/the-sample-band";
+const CONCERTS = `${BAND}/concerts`;
 
 async function openConcert(page: Page) {
-  await page.goto(BAND);
+  await page.goto(CONCERTS);
   await page.getByRole("link", { name: "Apr 12, 2025" }).click();
   await expect(page).toHaveURL(/\/live\/\d+-2025-04-12-sampletown$/);
 }
@@ -259,9 +260,9 @@ test("a signed-in visitor keeps Live and a band's concerts to those they went to
   await expect(page).toHaveURL(/\/live\?went=1$/);
   await expect(concerts).toHaveText(["Apr 12, 2025 · The Sample Band"]);
 
-  await page.goto(`${BAND}?went=1`);
+  await page.goto(`${CONCERTS}?went=1`);
   await expect(concerts).toHaveText(["Apr 12, 2025"]);
   await (await hydrated(wentOnly)).uncheck();
-  await expect(page).toHaveURL(new RegExp(`${BAND}$`));
+  await expect(page).toHaveURL(new RegExp(`${CONCERTS}$`));
   await expect(concerts).toHaveCount(3);
 });

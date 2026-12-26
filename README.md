@@ -391,8 +391,10 @@ Besides a page for each show, episode, song and artist, the site has:
 - `/`, an overview led by concerts: a search box, links to Concerts, Radio and the stats, how much the
   site holds, the newest concerts and the bands playing lately, then the radio's most aired
   songs and its latest episodes.
-- For a band whose concerts are loaded, its artist page lists the concerts (newest or oldest
-  first), each opening in place to its setlist, with tabs: Concerts, Songs
+- For a band whose concerts are loaded, its artist page opens on an overview, as a show's
+  does: its most played songs and latest concerts, each a page at a time with a link to all of
+  them. The header stays while its tabs change: Overview, Concerts (`/artists/<slug>/concerts`:
+  every concert, newest or oldest first, each opening in place to its setlist), Songs
   (`/artists/<slug>/songs`: every song it played live, sorted and paged like a show's songs,
   covers marked, each opening to the concerts it was played at) and, when the radio played it
   too, On the radio (`/artists/<slug>/radio`: each show it aired on, opening to its songs and

@@ -5,6 +5,7 @@ import { signInAs } from "./sign-in";
 import { expect, test } from "./test";
 
 const BAND = "/artists/the-sample-band";
+const CONCERTS = `${BAND}/concerts`;
 const CONCERT = "Apr 12, 2025, Sample Hall, Sampletown, Croatia";
 
 /** Presses a concert's mark and waits for the server to answer. */
@@ -19,7 +20,7 @@ test("a visitor not signed in sees no marks on concert lists, and the lists ask 
     if (isServerAction(request)) asked.push(request.url());
   });
   // Each page settles first: a load would start only once the page's code has run.
-  for (const path of [BAND, "/live"]) {
+  for (const path of [CONCERTS, "/live"]) {
     await page.goto(path);
     await page.waitForLoadState("networkidle");
     await expect(page.getByRole("link", { name: "Apr 12, 2025" }).first()).toBeVisible();
@@ -38,7 +39,7 @@ test("a signed-in visitor marks a concert from its band's list, and it stays mar
   context,
 }) => {
   await signInAs(context);
-  await page.goto(BAND);
+  await page.goto(CONCERTS);
   const name = `I was there: ${CONCERT}`;
   await expect(page.getByRole("button", { name, exact: true })).toHaveAttribute(
     "aria-pressed",

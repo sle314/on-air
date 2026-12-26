@@ -22,6 +22,7 @@ export const songPath = (slug: string) => `/songs/${encodeURIComponent(slug)}`;
 export const artistPath = (slug: string) => `/artists/${encodeURIComponent(slug)}`;
 export const artistRadioPath = (slug: string) => `${artistPath(slug)}/radio`;
 export const artistSongsPath = (slug: string) => `${artistPath(slug)}/songs`;
+export const artistConcertsPath = (slug: string) => `${artistPath(slug)}/concerts`;
 export const artistHighlightsPath = (slug: string) => `${artistPath(slug)}/highlights`;
 /** The address parameter opening a song's page at how one band played it live. */
 export const SONG_BAND_PARAM = "band";

@@ -1,6 +1,6 @@
 import { permanentRedirect } from "next/navigation";
 import { liveParams } from "@/routes/params";
-import { artistPath, decoded } from "@/shared/urls";
+import { artistConcertsPath, decoded } from "@/shared/urls";
 
 interface Props {
   params: Promise<{ ref: string }>;
@@ -8,7 +8,7 @@ interface Props {
 
 export const generateStaticParams = liveParams;
 
-/** A band's concerts are on its artist's page now. */
+/** A band's concerts are on its artist's Concerts tab now. */
 export default async function LivePage({ params }: Props) {
-  permanentRedirect(artistPath(decoded((await params).ref)));
+  permanentRedirect(artistConcertsPath(decoded((await params).ref)));
 }

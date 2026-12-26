@@ -128,6 +128,7 @@
     "live": "Live: {facts}",
     "tabs": {
       "label": "Artist pages",
+      "overview": "Overview",
       "concerts": "Concerts",
       "songs": "Songs",
       "radio": "On the radio",
@@ -136,6 +137,7 @@
     "showsEmpty": "No show has played this artist.",
     "seeShow": "Go to the show",
     "radioTitle": "{name} on the radio",
+    "concertsTitle": "{name}: concerts",
     "songsTitle": "{name}: songs played live",
     "highlightsTitle": "{name}: live highlights"
   },
@@ -594,6 +596,10 @@
   },
   "live": {
     "concerts": "Concerts",
+    "latestConcerts": "Latest concerts",
+    "allConcerts": "All concerts",
+    "topSongs": "Most played live",
+    "allSongs": "All songs",
     "known": "{count, number} with a known setlist",
     "playedOn": "played on {date}",
     "playedFrom": "played from {first} to {last}",

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 
 export function SectionHeadingRow({ children }: { children: ReactNode }) {
@@ -13,5 +14,13 @@ export function SectionTitle({ children, id }: { children: ReactNode; id?: strin
     >
       {children}
     </h2>
+  );
+}
+
+export function SectionAllLink({ href, children }: { href: string; children: string }) {
+  return (
+    <Link href={href} className="text-sm hover:underline">
+      {children}
+    </Link>
   );
 }
