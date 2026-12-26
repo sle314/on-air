@@ -6,7 +6,7 @@ export function BandTiles({ scrolls, children }: { scrolls: boolean; children: R
   return (
     <ul
       className={cn(
-        "grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4",
+        "grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3",
         scrolls && "max-h-[26rem] overflow-y-auto overscroll-contain p-0.5",
       )}
     >
@@ -29,7 +29,7 @@ export function BandTileBody({ children }: { children: ReactNode }) {
 
 export function BandTileName({ href, children }: { href: string; children: string }) {
   return (
-    <Link href={href} className="block truncate font-medium hover:underline">
+    <Link href={href} className="block font-medium break-words hover:underline">
       {children}
     </Link>
   );
