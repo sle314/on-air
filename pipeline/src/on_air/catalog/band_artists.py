@@ -1,5 +1,5 @@
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from on_air.config import Settings
 from on_air.domain.bands import Band
@@ -13,12 +13,20 @@ class BandArtists:
     by_name: dict[str, str]
     # Slugs of bands with no readable concerts file, so neither name nor artist is known.
     unnamed: list[str]
+    # Whoever wrote the songs the bands covered.
+    covered: set[str] = field(default_factory=set)
+
+    @property
+    def looked_up(self) -> list[str]:
+        """Names asked about even when no radio song credits them."""
+        return sorted(self.by_name.keys() | self.covered)
 
 
 def band_artists(settings: Settings, *, by_hand_only: bool = False) -> BandArtists:
-    """Each band whose concerts load, by the name its concerts give it, to its MusicBrainz id.
-    A band that never aired is credited on no radio song, so only this gets it looked up. Also
-    gives the bands that can't be named. Named from the files the load reads: with by_hand_only,
+    """Each band whose concerts load, by the name its concerts give it, to its MusicBrainz id,
+    and the artists of the songs it covered. A band that never aired, or an artist only
+    covered, is credited on no radio song, so only this gets it looked up. Also gives the
+    bands that can't be named. Named from the files the load reads: with by_hand_only,
     only those written by hand."""
     store = JsonStore(settings.concerts_dir)
     found = BandArtists({}, [])
@@ -31,7 +39,18 @@ def band_artists(settings: Settings, *, by_hand_only: bool = False) -> BandArtis
             continue
         if saved:
             found.by_name[saved.band] = band.mbid
+            found.covered.update(_covered(saved))
     return found
+
+
+def _covered(saved: BandConcerts) -> set[str]:
+    return {
+        song.artist
+        for concert in saved.concerts
+        for concert_set in concert.sets
+        for song in concert_set.songs
+        if song.artist is not None
+    }
 
 
 def _named_concerts(store: JsonStore, slug: str, *, by_hand_only: bool) -> BandConcerts | None:

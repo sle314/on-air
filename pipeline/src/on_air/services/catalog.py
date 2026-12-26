@@ -156,14 +156,14 @@ async def catalog_and_facts(
         catalog = read_catalog(store)
         tracks = map(catalog.track, played_tracks(settings))
         sources = fact_sources(store, None, chosen)
-        facts = await gather_facts(tracks, catalog.credits, sources, bands.by_name)
+        facts = await gather_facts(tracks, catalog.credits, sources, bands.looked_up)
         complete = False
     else:
         async with open_catalog(settings, store, chosen) as (details, artists, sources):
             played = played_tracks(settings)
             catalog, refreshed = await refresh_catalog(store, played, details, artists)
             facts = await gather_facts(
-                map(catalog.track, played), catalog.credits, sources, bands.by_name
+                map(catalog.track, played), catalog.credits, sources, bands.looked_up
             )
         complete = refreshed and sources.complete
     facts = replace(facts, countries=overrides.countries)
