@@ -1,11 +1,18 @@
 import type { ReactNode } from "react";
-import { MARK_BAR_WIDTH, MARK_BARS, MARK_SIZE } from "@/layout/site-mark";
+import {
+  MARK_BACKGROUND,
+  MARK_BAR_WIDTH,
+  MARK_BARS,
+  MARK_FOREGROUND,
+  MARK_MUTED,
+  MARK_SIZE,
+} from "@/layout/site-mark";
 
 // Drawn by next/og, which reads inline styles, not the site's stylesheet: the colours are the
-// site's dark theme written out.
-const BACKGROUND = "#0a0a0a";
-const FOREGROUND = "#fafafa";
-const MUTED = "#a1a1a1";
+// colourful theme's written out, as the icons are.
+const BACKGROUND = MARK_BACKGROUND;
+const FOREGROUND = MARK_FOREGROUND;
+const MUTED = MARK_MUTED;
 const ARTWORK = 420;
 const MARK = 44;
 
@@ -117,7 +124,7 @@ export function PreviewMark() {
             width: MARK_BAR_WIDTH * unit,
             height: bar.height * unit,
             borderRadius: (MARK_BAR_WIDTH / 2) * unit,
-            background: FOREGROUND,
+            background: bar.color,
           }}
         />
       ))}

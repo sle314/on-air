@@ -1,11 +1,19 @@
 import type { ReactNode } from "react";
+import {
+  MARK_BACKGROUND,
+  MARK_BAR_WIDTH,
+  MARK_BARS,
+  MARK_FOREGROUND,
+  MARK_MUTED,
+  MARK_SIZE,
+} from "@/layout/site-mark";
 
 // Drawn by next/og, which reads inline styles, not the site's stylesheet: the colours are the
-// site's dark theme written out.
-const BACKGROUND = "#0a0a0a";
-const FOREGROUND = "#fafafa";
-const MUTED = "#a1a1a1";
-const BAR_HEIGHTS = [96, 160, 120, 200, 140, 88, 176];
+// colourful theme's written out, as the icons are.
+const BACKGROUND = MARK_BACKGROUND;
+const FOREGROUND = MARK_FOREGROUND;
+const MUTED = MARK_MUTED;
+const MARK = 240;
 
 export function ShareCard({ children }: { children: ReactNode }) {
   return (
@@ -27,13 +35,21 @@ export function ShareCard({ children }: { children: ReactNode }) {
 }
 
 export function ShareBars() {
+  const unit = MARK / MARK_SIZE;
   return (
-    <div style={{ display: "flex", alignItems: "flex-end", gap: 16, height: 200 }}>
-      {BAR_HEIGHTS.map((height, index) => (
+    <div style={{ display: "flex", position: "relative", width: MARK, height: MARK }}>
+      {MARK_BARS.map((bar) => (
         <div
-          // biome-ignore lint/suspicious/noArrayIndexKey: a fixed drawing, never reordered
-          key={index}
-          style={{ width: 28, height, borderRadius: 6, background: FOREGROUND }}
+          key={bar.x}
+          style={{
+            position: "absolute",
+            left: bar.x * unit,
+            top: bar.y * unit,
+            width: MARK_BAR_WIDTH * unit,
+            height: bar.height * unit,
+            borderRadius: (MARK_BAR_WIDTH / 2) * unit,
+            background: bar.color,
+          }}
         />
       ))}
     </div>

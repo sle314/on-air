@@ -10,5 +10,8 @@ export const MARK_BARS = [
   { x: 19.75, y: 7, height: 18, color: "#86a4ff" },
   { x: 25, y: 12, height: 13, color: "#49cffc" },
 ] as const;
-/** The colourful theme's page colour, behind the mark on the icons. */
+/** The colourful theme's page colour, behind the mark on the icons and link previews. */
 export const MARK_BACKGROUND = "#0e0c22";
+/** The colourful theme's text and muted text, for pictures drawn without the stylesheet. */
+export const MARK_FOREGROUND = "#f4effe";
+export const MARK_MUTED = "#bcb7e8";
