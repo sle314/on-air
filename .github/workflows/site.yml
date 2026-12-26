@@ -69,7 +69,18 @@ jobs:
       - run: pnpm build
         env:
           DATABASE_URL: postgres://audio_scraper_site:audio_scraper_site@localhost:5440/audio_scraper_fixtures
-      - run: pnpm exec playwright install --with-deps chromium
+      - id: playwright
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+      # The browser download is the slow part; the system libraries it needs are installed each run.
+      - id: browsers
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+      - if: steps.browsers.outputs.cache-hit != 'true'
+        run: pnpm exec playwright install --with-deps chromium
+      - if: steps.browsers.outputs.cache-hit == 'true'
+        run: pnpm exec playwright install-deps chromium
       - run: pnpm e2e
         env:
           DATABASE_URL: postgres://audio_scraper_site:audio_scraper_site@localhost:5440/audio_scraper_fixtures
