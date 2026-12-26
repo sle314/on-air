@@ -8,7 +8,7 @@ import { artistMetadata } from "@/artist/artist-seo";
 import { artistSongs } from "@/artist/queries";
 import { DrillList } from "@/drill/drill-list";
 import { ConcertTable } from "@/live/concert-table";
-import { liveMetadata } from "@/live/live-seo";
+import { HIDDEN, liveMetadata } from "@/live/live-seo";
 import { bandCities, bandTours, concertList, liveCoversOf } from "@/live/queries";
 import { artistParams } from "@/routes/params";
 import { JsonLd } from "@/seo/json-ld";
@@ -29,7 +29,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!hub) return { title: t("notFound.title") };
   if (!hub.radio) return hub.live ? liveMetadata(hub.live) : { title: t("notFound.title") };
   const metadata = await artistMetadata(hub.radio, await artistSongs(hub.radio.id));
-  return metadata;
+  // A page that lists concerts is kept from search engines, as every live page is.
+  return hub.live ? { ...metadata, ...HIDDEN } : metadata;
 }
 
 /** A band's concerts when they are loaded, else the songs the radio played. */

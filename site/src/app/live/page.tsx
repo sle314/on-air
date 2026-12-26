@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { ConcertTable } from "@/live/concert-table";
 import { LiveBands, LiveBandsAhead } from "@/live/live-bands";
 import { liveIndexPageView } from "@/live/live-index-page.helpers";
+import { HIDDEN } from "@/live/live-seo";
 import { everyConcert, liveSeriesList } from "@/live/queries";
 import { pageMetadata } from "@/seo/metadata";
 import { DetailPage } from "@/shared/detail-page";
@@ -13,7 +14,12 @@ import { LIVE_PATH, type SearchParams } from "@/shared/urls";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("liveIndex");
-  return pageMetadata({ title: t("title"), description: t("intro"), path: LIVE_PATH });
+  const metadata = await pageMetadata({
+    title: t("title"),
+    description: t("intro"),
+    path: LIVE_PATH,
+  });
+  return { ...metadata, ...HIDDEN };
 }
 
 interface Props {

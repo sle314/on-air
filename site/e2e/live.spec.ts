@@ -337,7 +337,7 @@ test("a band the radio aired too has a tab of its shows, each song opening to it
   ).toBeVisible();
 });
 
-test("old and other addresses lead to the right page, and live pages are open to search engines", async ({
+test("old and other addresses lead to the right page, and live pages stay out of search engines", async ({
   page,
   request,
 }) => {
@@ -352,7 +352,7 @@ test("old and other addresses lead to the right page, and live pages are open to
   await expect(page).toHaveURL(/\/songs\/the-sample-band-sample-original\?band=the-sample-band$/);
   for (const path of [BAND, own, BOTH, `${BOTH}/radio`]) {
     const html = await (await request.get(path)).text();
-    expect(html).not.toContain("noindex");
+    expect(html).toContain('<meta name="robots" content="noindex, nofollow"/>');
   }
 });
 

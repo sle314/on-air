@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { ArtistHeader } from "@/artist/artist-header";
 import { artistHubOf } from "@/artist/artist-hub";
 import { BandStats } from "@/live/band-stats";
+import { HIDDEN } from "@/live/live-seo";
 import { liveParams } from "@/routes/params";
 import { pageMetadata } from "@/seo/metadata";
 import { DetailPage } from "@/shared/detail-page";
@@ -33,7 +34,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     description: title,
     path: artistHighlightsPath(hub.slug),
   });
-  return metadata;
+  return { ...metadata, ...HIDDEN };
 }
 
 /** A band's live highlights: how its concerts open, close and change over the years. */

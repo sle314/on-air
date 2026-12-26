@@ -48,21 +48,11 @@ describe.skipIf(skipWithoutDatabase)("sitemap", () => {
       "2026-02-06",
       "2026-02-13",
     ].map((day) => `${site}/episodes/${episodeId(day)}-${day}`);
-    const urls = await sitemapFor(`${site}/`);
-    const concerts = urls.filter((url) => url.includes("/live/"));
-    expect(concerts.map((url) => url.replace(/\/live\/\d+-/, "/live/"))).toEqual([
-      `${site}/artists/nick-cave-the-bad-seeds/live/2025-10-01-sampletown`,
-      `${site}/artists/the-sample-band/live/2025-04-12-sampletown`,
-      `${site}/artists/the-sample-band/live/2025-04-11-sampletown`,
-      `${site}/artists/the-sample-band/live/2024-06-01-elsewhere`,
-    ]);
-    expect(urls.filter((url) => !concerts.includes(url)).toSorted()).toEqual(
+    expect((await sitemapFor(`${site}/`)).toSorted()).toEqual(
       [
         `${site}/`,
-        `${site}/live`,
         `${site}/shows`,
         `${site}/stats`,
-        `${site}/stats/live`,
         `${site}/shows/empty-show`,
         `${site}/shows/sample-show`,
         ...episodes,
@@ -75,10 +65,6 @@ describe.skipIf(skipWithoutDatabase)("sitemap", () => {
         `${site}/songs/queen-crown-jewels`,
         `${site}/songs/queen-somebody-to-love`,
         `${site}/songs/queen-somebody-to-love-live`,
-        `${site}/songs/nick-cave-the-bad-seeds-sample-ballad`,
-        `${site}/songs/the-sample-band-sample-closer`,
-        `${site}/songs/the-sample-band-sample-original`,
-        `${site}/songs/the-sample-band-sample-rarity`,
         `${site}/songs/%D1%86%D0%B5%D1%86%D0%B0-%D0%BA%D1%83%D0%BA%D0%B0%D0%B2%D0%B8%D1%86%D0%B0`,
         `${site}/songs/%D1%86%D0%B5%D1%86%D0%B0-%D0%BA%D1%83%D0%BA%D0%B0%D0%B2%D0%B8%D1%86%D0%B0-2`,
         `${site}/artists/aretha-franklin`,
@@ -88,8 +74,6 @@ describe.skipIf(skipWithoutDatabase)("sitemap", () => {
         `${site}/artists/leon-bridges`,
         `${site}/artists/queen`,
         `${site}/artists/queen-2`,
-        `${site}/artists/nick-cave-the-bad-seeds`,
-        `${site}/artists/the-sample-band`,
         `${site}/artists/%D1%86%D0%B5%D1%86%D0%B0`,
       ].toSorted(),
     );
@@ -97,7 +81,7 @@ describe.skipIf(skipWithoutDatabase)("sitemap", () => {
 
   it("splits by kind of page, and robots.txt names every part", async () => {
     const { sitemap, generateSitemaps, robots } = await siteAt("https://radio.example");
-    const ids = ["pages-0", "episodes-0", "songs-0", "artists-0", "concerts-0"];
+    const ids = ["pages-0", "episodes-0", "songs-0", "artists-0"];
     expect(await generateSitemaps()).toEqual(ids.map((id) => ({ id })));
     expect((await robots()).sitemap).toEqual(
       ids.map((id) => `https://radio.example/sitemap/${id}.xml`),

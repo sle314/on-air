@@ -15,6 +15,7 @@ import {
 } from "@/artist/artist-radio-page.style";
 import { artistShows, artistSongs } from "@/artist/queries";
 import { DrillList } from "@/drill/drill-list";
+import { HIDDEN } from "@/live/live-seo";
 import { liveParams } from "@/routes/params";
 import { pageMetadata } from "@/seo/metadata";
 import { DetailPage } from "@/shared/detail-page";
@@ -42,7 +43,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     description: t("seo.artistRadio", { name: hub.name }),
     path: artistRadioPath(hub.slug),
   });
-  return metadata;
+  return { ...metadata, ...HIDDEN };
 }
 
 export default async function ArtistRadioPage({ params }: Props) {

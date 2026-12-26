@@ -417,6 +417,10 @@ Besides a page for each show, episode, song and artist, the site has:
   played it, at what share of its concerts with a known setlist, how many concerts it opened or
   closed and how often it was an encore, whose song a cover is, and the concerts it was played
   at, which keep to dates and countries too; a switch picks another band that played it.
+  Concert data is a private copy of the concert service's setlists, which its terms allow only
+  unpublished, so the band, concert, Concerts and concert stats pages ask search engines not to
+  index them and none is in the sitemap; the home page and song pages, which also show
+  concerts, are indexed.
 
 - Signing in, with Google, once its keys are set (see `.env.example`; without them the site
   shows no sign-in at all). A signed-in visitor marks the concerts they went to ("I was there"
@@ -464,7 +468,8 @@ Besides a page for each show, episode, song and artist, the site has:
 
 A song page shows how the bands played it live, then its radio airings and other versions;
 an artist page lists the artist's songs other bands played, each opening the song at that
-band. A song bands played but the radio never aired has a song page too.
+band. A song bands played but the radio never aired has a song page too, left out of the
+sitemap.
 
 `src/` is arranged by feature, each folder holding its own components, queries and helpers:
 
@@ -548,7 +553,7 @@ schema.org structured data. Song, artist, episode, show and stats pages draw the
 title, a few figures and its artwork, shown as a large card; other pages use the cover or photo,
 or the site's own picture (`/share-image`). The artwork is fetched only when `SITE_URL` is set,
 so test and local builds draw without it. `robots.txt` keeps crawlers out of `/search` and
-`/api/`. The sitemap is split by kind (pages, episodes, songs, artists, concerts) and by 50,000
+`/api/`. The sitemap is split by kind (pages, episodes, songs, artists) and by 50,000
 addresses, as `/sitemap/<kind>-<n>.xml` (`src/seo/sitemaps.ts`), and `robots.txt` lists each
 part. Canonical links, full addresses in the cards and the sitemaps need the site's public
 address in `SITE_URL`; without it they are left out, the sitemaps are empty and `robots.txt`

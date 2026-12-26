@@ -99,17 +99,6 @@ export async function airedSongSlugs(): Promise<string[]> {
   return songs.map((song) => song.slug);
 }
 
-/** The addresses of every song with a page: aired on the radio or played live. */
-export async function songSlugs(): Promise<string[]> {
-  "use cache";
-  cacheLoadedData();
-  const songs = await rows<{ slug: string }>(sql`
-    select s.slug from recording_slugs s
-    where exists (select from radio_plays a where a.recording = s.recording)
-      or exists (select from live_plays p where p.recording = s.recording)`);
-  return songs.map((song) => song.slug);
-}
-
 /** The addresses of the `limit` most aired songs, ties in address order. */
 export async function mostAiredSongSlugs(limit: number): Promise<string[]> {
   "use cache";

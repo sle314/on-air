@@ -6,6 +6,7 @@ import { ArtistHeader } from "@/artist/artist-header";
 import { artistHubOf } from "@/artist/artist-hub";
 import { artistsWithPage } from "@/artist/queries";
 import { AddressPickers } from "@/live/address-picker";
+import { HIDDEN } from "@/live/live-seo";
 import { liveSongsPageView } from "@/live/live-songs-page.helpers";
 import { bandAlbums, bandTours } from "@/live/queries";
 import { liveParams } from "@/routes/params";
@@ -39,7 +40,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     description: t("artist.songsTitle", { name: hub.name }),
     path: artistSongsPath(hub.slug),
   });
-  return metadata;
+  return { ...metadata, ...HIDDEN };
 }
 
 /** Every song a band played live, as a show's songs table. */
