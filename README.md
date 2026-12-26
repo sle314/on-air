@@ -401,6 +401,7 @@ Besides a page for each show, episode, song and artist, the site has:
   main set closers and encores, debuts, rarities, the songs back after the longest wait,
   covers, longest setlists, cities and the venues it returned to. The Concerts and Songs tabs, and Highlights below, keep to one tour when
   one is picked (`tour` in the address, kept through sorting, paging and the rows opened).
+  The Songs tab also keeps to one of the band's albums it played from (`album`).
   The Concerts tab also keeps to concert dates (`from`, `to`), countries (`country`) and one
   town (`city`, picked beside the tour once the band played more than one), and with
   `setlist=known` (a link below the pickers, offered when some setlists are known but not all)

@@ -8,7 +8,7 @@ import { artistsWithPage } from "@/artist/queries";
 import { AddressPickers } from "@/live/address-picker";
 import { HIDDEN } from "@/live/live-seo";
 import { liveSongsPageView } from "@/live/live-songs-page.helpers";
-import { bandTours } from "@/live/queries";
+import { bandAlbums, bandTours } from "@/live/queries";
 import { liveParams } from "@/routes/params";
 import { pageMetadata } from "@/seo/metadata";
 import { AddressScope } from "@/shared/address-scope";
@@ -47,22 +47,25 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function ArtistSongsPage({ params, searchParams }: Props) {
   const hub = await bandHubOf(params);
   if (!hub) notFound();
-  const [t, artists, tours] = await Promise.all([
+  const [t, artists, tours, albums] = await Promise.all([
     getTranslations(),
     artistsWithPage(),
     bandTours(hub.live.id),
+    bandAlbums(hub.live.id),
   ]);
-  const view = liveSongsPageView(hub.live, { artists }, tours, t);
+  const view = liveSongsPageView(hub.live, { artists }, tours, albums, t);
   return (
     <DetailPage>
       <ArtistHeader hub={hub} tab="songs" />
       <Suspense fallback={<ShowTableLoading />}>
         <AddressScope>
           <ShowTable
-            filters={<AddressPickers pickers={view.tours.pickers} />}
+            filters={<AddressPickers pickers={view.pickers} />}
             searchParams={searchParams}
-            rows={(range, carried) => songStats(view.scope(range, carried))}
-            carry={view.tours.carry}
+            rows={(range, carried) =>
+              songStats(view.scope(range, carried)).then(view.keepAlbum(carried))
+            }
+            carry={view.carry}
             spec={SONG_TABLE}
             sortLabels={view.sortLabels}
             letterLabel={view.letterLabel}

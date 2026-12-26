@@ -229,6 +229,16 @@ test("a band's songs tab lists what it played, each song opening to its concerts
   await expect(page).toHaveURL(/\/live\/\d+-2025-04-12-sampletown$/);
 });
 
+test("a band's songs tab keeps to the album picked", async ({ page }) => {
+  await page.goto(`${BAND}/songs`);
+  const main = page.locator("main");
+  await expect(main.getByText("Sample Closer")).toBeVisible();
+  await page.getByLabel("Album").selectOption({ label: "Sample Debut · 2019" });
+  await expect(page).toHaveURL(/album=\d+/);
+  await expect(main.getByText("Sample Closer")).toHaveCount(0);
+  await expect(main.getByText("Sample Rarity")).toBeVisible();
+});
+
 test("a concert lists its songs by set, marking tape and covers, linking pages that exist", async ({
   page,
 }) => {

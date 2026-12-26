@@ -4,8 +4,9 @@ import { songFavorite } from "@/favorites/favorites.helpers";
 import { airDate } from "@/i18n/format";
 import type { Translate } from "@/i18n/index";
 import { joined, type ListRow } from "@/list/rows";
+import { type AlbumText, albumFilterView } from "@/live/albums.helpers";
 import { type PageSets, type Pages, pageSets } from "@/live/concert-page.helpers";
-import type { LiveSeries, Tour } from "@/live/queries";
+import type { BandAlbum, LiveSeries, Tour } from "@/live/queries";
 import { type TourText, tourFilterView } from "@/live/tours.helpers";
 import type { DateRange } from "@/shared/date-range";
 import { artistPath, artistSongsPath, bandSongPath } from "@/shared/urls";
@@ -81,14 +82,18 @@ export function liveSongsPageView(
   band: LiveSeries,
   pages: Pages,
   tours: Tour[],
-  t: LiveSongText & TourText,
+  albums: BandAlbum[],
+  t: LiveSongText & TourText & AlbumText,
 ) {
   const sets = pageSets(pages);
   const filter = tourFilterView(tours, t);
+  const album = albumFilterView(albums, t);
   const scope = (range: DateRange, carried: Carried) =>
     liveScope(band.id, range, filter.tourOf(carried));
   return {
-    tours: filter,
+    pickers: [...filter.pickers, ...album.pickers],
+    carry: [...filter.carry, ...album.carry],
+    keepAlbum: album.keep,
     scope,
     base: artistSongsPath(band.artistSlug),
     toRow: (song: SongStat, range: DateRange, carried: Carried) =>

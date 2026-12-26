@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { ANY_SONG } from "@/db/scope";
 import { liveScope, liveSongRow, liveSongsPageView } from "@/live/live-songs-page.helpers";
 import type { SongStat } from "@/stats/queries";
-import { liveSeries } from "@/testing/live-rows";
+import { bandAlbum, liveSeries } from "@/testing/live-rows";
 import { songStat } from "@/testing/stats-rows";
 import { t } from "@/testing/translate";
 
@@ -91,10 +91,10 @@ describe("liveSongsPageView", () => {
   ];
 
   it("addresses the band's Songs tab, its rows opening within the table's dates", () => {
-    const view = liveSongsPageView(band, { artists: [] }, [], t);
+    const view = liveSongsPageView(band, { artists: [] }, [], [], t);
     expect(view.base).toBe("/artists/the-band/songs");
     expect(view.emptyText).toBe("live.noSongs");
-    expect(view.tours.pickers).toEqual([]);
+    expect(view.pickers).toEqual([]);
     expect(view.toRow(song({}), { from: null, to: "2024-12-31" }, {}).node?.scope).toEqual({
       series: 4,
       to: "2024-12-31",
@@ -103,9 +103,9 @@ describe("liveSongsPageView", () => {
   });
 
   it("keeps to the tour the address picks, when it is one of the band's", () => {
-    const view = liveSongsPageView(band, { artists: [] }, tours, t);
-    expect(view.tours.carry).toEqual(["tour"]);
-    expect(view.tours.pickers[0]?.options).toEqual([
+    const view = liveSongsPageView(band, { artists: [] }, tours, [], t);
+    expect(view.carry).toEqual(["tour", "album"]);
+    expect(view.pickers[0]?.options).toEqual([
       { value: "7", text: 'tours.option {"name":"Big Tour","count":12,"years":"2023–2024"}' },
       { value: "8", text: 'tours.option {"name":"Short Tour","count":1,"years":"2022"}' },
     ]);
@@ -115,5 +115,26 @@ describe("liveSongsPageView", () => {
     // Another band's tour, or no tour at all, keeps every concert.
     expect(view.scope(all, { tour: "99" })).toEqual({ series: 4, ...ANY_SONG });
     expect(view.scope(all, { tour: "x" })).toEqual({ series: 4, ...ANY_SONG });
+  });
+
+  it("keeps to the songs of the album the address picks, offering only albums it played from", () => {
+    const albums = [
+      bandAlbum({
+        id: 1,
+        title: "First",
+        released: "2001-05-01",
+        songs: [{ title: "a", recordings: ["r1"] }],
+      }),
+      bandAlbum({ id: 2, title: "Unplayed", kind: "ep", songs: [{ title: "b", recordings: [] }] }),
+    ];
+    const view = liveSongsPageView(band, { artists: [] }, [], albums, t);
+    expect(view.pickers[0]?.options.map((option) => option.value)).toEqual(["1"]);
+    const rows = [song({ recording: "r1" }), song({ recording: "r2" })];
+    expect(
+      view
+        .keepAlbum({ album: "1" })(rows)
+        .map((row) => row.recording),
+    ).toEqual(["r1"]);
+    expect(view.keepAlbum({ album: "2" })(rows)).toHaveLength(2);
   });
 });

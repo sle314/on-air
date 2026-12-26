@@ -635,6 +635,11 @@
     "writtenBy": "A cover of a song by",
     "concerts": "Played at"
   },
+  "albums": {
+    "label": "Album",
+    "all": "Every album",
+    "option": "{title}{year, select, none {} other { · {year}}}{ep, select, true { · EP} other {}}"
+  },
   "tours": {
     "label": "Tour",
     "all": "Every tour",
