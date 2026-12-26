@@ -7,7 +7,7 @@ import httpx
 from pydantic import ValidationError
 
 from on_air.answers import Record
-from on_air.catalog.musicbrainz_albums import album_of, studio_albums
+from on_air.catalog.musicbrainz_albums import band_albums, picked_from, studio_albums
 from on_air.domain.albums import PICKED_BY, BandAlbums, albums_file, read_band_albums
 from on_air.domain.bands import Band
 from on_air.storage import JsonStore
@@ -25,16 +25,19 @@ class AlbumLookups(Protocol):
 
 
 async def fetch_band_albums(lookups: AlbumLookups, band: Band) -> BandAlbums:
-    """The band's studio albums as first released."""
-    albums = []
+    """The band's studio albums and EPs, each with every song any of its releases has."""
+    picked = []
     for group in studio_albums(await lookups.album_groups(band.mbid)):
-        album = album_of(group, await lookups.releases(group.id))
+        album = picked_from(group, await lookups.releases(group.id))
         if album is None:
             LOG.info("album_without_songs", extra={"band": band.slug, "album": group.id})
             continue
-        albums.append(album)
+        picked.append(album)
     return BandAlbums(
-        mbid=band.mbid, synced_at=datetime.now(UTC), picked_by=PICKED_BY, albums=tuple(albums)
+        mbid=band.mbid,
+        synced_at=datetime.now(UTC),
+        picked_by=PICKED_BY,
+        albums=tuple(band_albums(picked)),
     )
 
 

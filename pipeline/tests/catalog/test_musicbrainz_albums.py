@@ -27,9 +27,16 @@ def group(gid: str, title: str, released: str, *secondary: str, primary: str = "
 
 
 def release(rid: str, date: str, *songs: str, film: bool = False) -> Record:
-    """Each song printed as titled; "Printed=Song" prints it apart from the song's own title."""
+    """Each song printed as titled; "Printed=Song" prints it apart from the song's own title,
+    and a leading "~" marks a recording made live."""
     tracks: list[JsonValue] = [
-        {"title": printed, "recording": {"title": own or printed}}
+        {
+            "title": printed.lstrip("~"),
+            "recording": {
+                "title": own or printed.lstrip("~"),
+                "disambiguation": "live, 2018-05-01" if printed.startswith("~") else "",
+            },
+        }
         for printed, _, own in (song.partition("=") for song in songs)
     ]
     media: list[JsonValue] = [{"format": "CD", "tracks": tracks}]
@@ -39,14 +46,14 @@ def release(rid: str, date: str, *songs: str, film: bool = False) -> Record:
 
 
 @respx.mock
-async def test_takes_studio_albums_and_eps_oldest_first_with_songs_as_most_releases_list() -> None:
+async def test_takes_albums_and_eps_oldest_first_with_every_song_any_release_has() -> None:
     groups = respx.get(f"{API}/release-group").mock(
         side_effect=[
             httpx.Response(
                 200,
                 json={
                     "release-groups": [group("g2", "Second", "2020-05-01", primary="EP")],
-                    "release-group-count": 4,
+                    "release-group-count": 5,
                 },
             ),
             httpx.Response(
@@ -56,8 +63,9 @@ async def test_takes_studio_albums_and_eps_oldest_first_with_songs_as_most_relea
                         group("live", "Alive", "2021", "Live"),
                         group("best", "Best Of", "2022", "Compilation"),
                         group("g1", "First", "2017-08-25"),
+                        group("g3", "Reissue", "2021", primary="EP"),
                     ],
-                    "release-group-count": 4,
+                    "release-group-count": 5,
                 },
             ),
         ]
@@ -65,14 +73,27 @@ async def test_takes_studio_albums_and_eps_oldest_first_with_songs_as_most_relea
 
     def releases(request: httpx.Request) -> httpx.Response:
         by_group = {
-            # A deluxe edition out the same day adds a song, which most releases lack; the
-            # earliest of those prints a title censored.
+            # Most releases have two songs, one printed censored or, on a clean edition, by
+            # another title. A deluxe edition adds a song of its own, a remix, a live take, and
+            # a song of another album, of which only its own song counts.
             "g1": [
-                release("deluxe", "2017-08-25", "One", "Two", "Bonus"),
-                release("vinyl", "2018", "One", "Two"),
-                release("cd", "2017-08-25", "One", "S***=Shit"),
+                release(
+                    "deluxe",
+                    "2017-08-25",
+                    "One",
+                    "Shit",
+                    "Bonus",
+                    "Shit (Remix)",
+                    "~Encore Song",
+                    "Three",
+                ),
+                release("clean", "2017-08-25", "One", "Darn"),
+                release("vinyl", "2018", "One", "S***=Shit"),
+                release("cd", "2018", "One", "Shit"),
             ],
             "g2": [release("cd2", "2020-05-01", "Three", film=True)],
+            # A reissue of the EP before it, adding only a remix, so it isn't kept.
+            "g3": [release("ep", "2021", "Three", "Three (Remix)")],
         }
         found = by_group[request.url.params["release-group"]]
         return httpx.Response(200, json={"releases": found, "release-count": len(found)})
@@ -83,7 +104,7 @@ async def test_takes_studio_albums_and_eps_oldest_first_with_songs_as_most_relea
 
     assert found.mbid == "band-mbid"
     assert found.albums == (
-        Album(id="g1", title="First", released="2017-08-25", songs=("One", "Shit")),
+        Album(id="g1", title="First", released="2017-08-25", songs=("One", "Shit", "Bonus")),
         Album(id="g2", title="Second", kind="ep", released="2020-05-01", songs=("Three",)),
     )
     # The second page starts after the first, until the count is reached.

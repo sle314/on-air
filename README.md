@@ -226,11 +226,15 @@ month ago, by the id in its band file, and writes `pipeline/data/albums/<band>.j
 own format: the band's id, when they were fetched, and the albums oldest first, each with its
 id, title, release date and songs in order. The first such load takes about 40 seconds a band;
 `--offline` uses the files as they are. An album is a release group of the album or EP type with
-no second type (no live album, compilation, soundtrack or remix); its songs are those of
-its earliest official release with the song count most of its releases share, so a deluxe
-edition's extra songs don't count even when it came out the same day, and a bonus film's
-none; each song by its own title, not as a release may print it ("S***"). Albums saved by an
-older way of picking are fetched again. A band whose fetch fails keeps its saved file, and the load says so.
+no second type (no live album, compilation, soundtrack or remix); its songs are first the
+tracklist most of its official releases share in length, each track by the title most of them
+give it (so a clean edition's title doesn't win), then every other song any of its releases
+adds, oldest release first: bonus songs, but not a version of a song (remix, acoustic or live
+take), nor a song another album or EP has as its own (a live disc of old songs), and none of a
+bonus film. An EP whose songs are all on a studio album or an earlier EP (a reissue, a remix EP)
+is left out. Each song goes by its own title, not as a release may print it ("S***"). Albums
+saved by an older way of picking are fetched again. A band whose fetch fails keeps its saved
+file, and the load says so.
 
 `load` turns every band into a series of concerts (`series.kind` `live`, linked to its artist),
 with venues, cities, tours, sets (`event_sets`) and songs in the order played (`event_songs`).
