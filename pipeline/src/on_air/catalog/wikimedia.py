@@ -81,6 +81,10 @@ class WikidataPlaceLookups(Protocol):
     async def places(self, items: Sequence[str]) -> dict[str, list[Record]]: ...
 
 
+class WikidataDiscogsLookups(Protocol):
+    async def items_of_discogs(self, discogs_ids: Sequence[str]) -> dict[str, str | None]: ...
+
+
 class Wikimedia:
     """Wikidata, for which Commons file shows each artist, and Commons, for each file's
     address, author and licence. Both are asked about many at once: one request per artist
@@ -118,6 +122,22 @@ class Wikimedia:
                 found[item].append(place)
         # In one order, so the saved answers change only when Wikidata's do.
         return {item: sorted(rows, key=str) for item, rows in found.items()}
+
+    async def items_of_discogs(self, discogs_ids: Sequence[str]) -> dict[str, str | None]:
+        """The Wikidata item of each Discogs artist (P1953), or None when it has none or
+        several. Only ids that are numbers are put into the query."""
+        safe = [found for found in discogs_ids if found.isdigit()]
+        if not safe:
+            return {}
+        values = " ".join(f'"{found}"' for found in safe)
+        where = f"VALUES ?discogs {{ {values} }} ?item wdt:P1953 ?discogs"
+        query = f"SELECT ?item ?discogs WHERE {{ {where} }}"
+        raw = await self._get(WIKIDATA_SPARQL, {"query": query})
+        items: dict[str, set[str]] = {found: set() for found in safe}
+        for row in map(_DiscogsRow.model_validate, _Sparql.model_validate(raw).results.bindings):
+            if row.discogs.value in items:
+                items[row.discogs.value].add(_last_part(row.item.value))
+        return {found: next(iter(one)) if len(one) == 1 else None for found, one in items.items()}
 
     async def _about_items[Row: _ItemRow](
         self, items: Sequence[str], select: str, where: str, row: type[Row]
@@ -252,6 +272,10 @@ class _ItemRow(Lenient):
 
 class _PortraitRow(_ItemRow):
     image: _Binding
+
+
+class _DiscogsRow(_ItemRow):
+    discogs: _Binding
 
 
 class _PlaceRow(_ItemRow):

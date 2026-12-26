@@ -1,5 +1,5 @@
 from collections.abc import AsyncGenerator, Mapping
-from contextlib import asynccontextmanager
+from contextlib import AsyncExitStack, asynccontextmanager
 from dataclasses import dataclass
 
 import httpx
@@ -7,6 +7,9 @@ from aiohttp_retry import ExponentialRetry
 from shazamio import HTTPClient, Shazam
 
 from on_air.catalog.apple import AppleArtists
+from on_air.catalog.discogs import INTERVAL_S as DISCOGS_INTERVAL_S
+from on_air.catalog.discogs import Discogs, DiscogsLookups, create_discogs_client
+from on_air.catalog.discogs_artists import DiscogsArtists
 from on_air.catalog.facts import FactSources
 from on_air.catalog.musicbrainz_api import MusicBrainz
 from on_air.catalog.shazam import ShazamDetails
@@ -53,11 +56,17 @@ async def _clients() -> AsyncGenerator[tuple[httpx.AsyncClient, Shazam]]:
 async def open_catalog(
     settings: Settings, store: JsonStore, chosen: Mapping[str, str]
 ) -> AsyncGenerator[tuple[ShazamDetails, AppleArtists, FactSources]]:
-    async with _clients() as (http, shazam):
+    async with _clients() as (http, shazam), AsyncExitStack() as stack:
+        discogs = None
+        if token := settings.discogs_token:
+            discogs_http = await stack.enter_async_context(
+                create_discogs_client(token.get_secret_value())
+            )
+            discogs = Discogs(discogs_http, Throttle(DISCOGS_INTERVAL_S))
         yield (
             ShazamDetails(shazam, shazam_throttle(settings)),
             AppleArtists(http, Throttle(APPLE_INTERVAL_S)),
-            fact_sources(store, http, chosen),
+            fact_sources(store, http, chosen, discogs),
         )
 
 
@@ -77,11 +86,15 @@ MUSICBRAINZ_INTERVAL_S = 1.0
 
 
 def fact_sources(
-    store: JsonStore, http: httpx.AsyncClient | None, chosen: Mapping[str, str] | None = None
+    store: JsonStore,
+    http: httpx.AsyncClient | None,
+    chosen: Mapping[str, str] | None = None,
+    discogs: DiscogsLookups | None = None,
 ) -> FactSources:
     """The services song facts, artist photos and places come from; the only place that names them.
     Without a client, only their saved answers are used. chosen are MusicBrainz artists
-    picked by hand, by folded name."""
+    picked by hand, by folded name; discogs, when a token is set, finds artists none of the
+    others know."""
     musicbrainz = MusicBrainzFacts(
         store, MusicBrainz(http, Throttle(MUSICBRAINZ_INTERVAL_S)) if http else None, chosen
     )
@@ -92,6 +105,7 @@ def fact_sources(
         artists=musicbrainz,
         images=WikimediaImages(store, wikimedia),
         countries=WikidataCountries(store, wikimedia),
+        items=DiscogsArtists(store, discogs, wikimedia),
     )
 
 

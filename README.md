@@ -148,6 +148,12 @@ base, through the item the database links it to (saved in
 (origin, citizenship) when that names one state that exists today, else the state today of where
 it began (where a band formed, where a person was born), again only when that is one state.
 An item that gave no state is asked again on each load, as the knowledge base gets filled in.
+An artist neither the music database nor a search by name knows, when
+`AUDIO_SCRAPER_DISCOGS_TOKEN` is set, is looked up in a record collectors' database through one of
+its songs: a release with that song credits one artist under its name (else none is taken), and the
+knowledge base's link to that artist gives the item, and so its state, as above. Only who is
+credited where is kept (in `pipeline/data/catalog/discogs/`); nothing that database writes reaches
+the site.
 For the artists this misses, `on-air no-country` lists those with no country after the last
 load, and [`pipeline/artists.toml`](pipeline/artists.toml), kept by hand, gives one its MusicBrainz
 id (used before any search, for an artist no song of its own ties) or its country outright

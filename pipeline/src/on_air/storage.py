@@ -54,6 +54,11 @@ MB_PLAIN_SEARCHES = Artifact("musicbrainz/plain-searches.json", TypeAdapter(list
 MB_ARTIST_SEARCHES = Artifact(
     "musicbrainz/artist-searches.json", TypeAdapter(dict[str, list[dict[str, JsonValue]]])
 )
+DISCOGS_SEARCHES = Artifact("discogs/searches.json", TypeAdapter(dict[str, list[int]]))
+DISCOGS_RELEASES = Artifact(
+    "discogs/releases.json", TypeAdapter(dict[str, list[dict[str, JsonValue]] | None])
+)
+DISCOGS_ITEMS = Artifact("discogs/wikidata-items.json", TypeAdapter(dict[str, str | None]))
 MB_AREAS = Artifact("musicbrainz/areas.json", TypeAdapter(dict[str, dict[str, JsonValue] | None]))
 # Damaged answer files set aside that a later complete fetch has asked again; while any other
 # is still set aside, a load keeps the facts as they are.

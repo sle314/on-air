@@ -1,7 +1,7 @@
 """What outside services tell us about songs and artists, in shapes that name no service, so
 one can be swapped for another without touching the database or the site."""
 
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Protocol
 
@@ -9,7 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from on_air.catalog.credits import Credit
 from on_air.domain.models import Track
-from on_air.domain.text import artist_match_key
+from on_air.domain.text import artist_match_key, name_key
 
 
 class _Fact(BaseModel):
@@ -95,6 +95,22 @@ class ArtistCountrySource(Protocol):
         ...
 
 
+class ArtistItemSource(Protocol):
+    complete: bool
+
+    async def artist_items(self, songs: Mapping[str, Sequence[str]]) -> dict[str, str]:
+        """The Wikidata item of artists no other source knows, by folded name, found
+        through their songs; songs are each artist's song titles, by name."""
+        ...
+
+
+class NoArtistItems:
+    complete = True
+
+    async def artist_items(self, songs: Mapping[str, Sequence[str]]) -> dict[str, str]:  # noqa: ARG002
+        return {}
+
+
 def id_keys(ids: Mapping[str, str]) -> list[str]:
     return [f"{service}:{value}" for service, value in sorted(ids.items())]
 
@@ -113,10 +129,23 @@ async def gather_facts(
     found = await sources.songs.song_facts(played)
     named = [artist for song in found.values() for artist in song.artists]
     tied = {artist_match_key(artist.name) for artist in named}
-    ours = {credit.name for track in played for credit in credits_of(track)} | set(bands)
-    by_name = await sources.artists.artist_facts(
-        sorted(name for name in ours if artist_match_key(name) not in tied)
-    )
+    songs_of: dict[str, set[str]] = {name: set() for name in bands}
+    for track in played:
+        for credit in credits_of(track):
+            songs_of.setdefault(credit.name, set()).add(track.title)
+    untied = sorted(name for name in songs_of if artist_match_key(name) not in tied)
+    by_name = await sources.artists.artist_facts(untied)
+    unknown = {
+        name: sorted(songs_of[name])
+        for name in untied
+        if songs_of[name] and name_key(name) not in by_name
+    }
+    items = await sources.items.artist_items(unknown)
+    by_name |= {
+        key: ArtistFacts(name=name, ids={"wikidata": item})
+        for name in unknown
+        if (item := items.get(key := name_key(name)))
+    }
     artists = [*named, *by_name.values()]
     images = await sources.images.artist_images(artists)
     places = await sources.countries.artist_countries(artists)
@@ -131,8 +160,10 @@ class FactSources:
     artists: ArtistFactsSource
     images: ArtistImageSource
     countries: ArtistCountrySource
+    # For the artists the others don't know, when a service that can find them is set up.
+    items: ArtistItemSource = field(default_factory=NoArtistItems)
 
     @property
     def complete(self) -> bool:
-        sources = (self.songs, self.artists, self.images, self.countries)
+        sources = (self.songs, self.artists, self.images, self.countries, self.items)
         return all(source.complete for source in sources)

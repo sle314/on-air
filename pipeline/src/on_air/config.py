@@ -41,6 +41,8 @@ class Settings(BaseSettings):
     setlistfm_api_key: SecretStr | None = None
     setlistfm_interval_s: float = 0.6
     setlistfm_daily_budget: int = 1400
+    # A personal access token from Discogs, to find artists no other service knows.
+    discogs_token: SecretStr | None = None
 
     @property
     def audio_dir(self) -> Path:
