@@ -38,6 +38,19 @@ describe("bandHighlightsView", () => {
     plays,
     songs: [song("Own", "The Band"), song("Borrowed", "Someone")],
     concerts: [concert({}), concert({ id: 2, date: "2024-01-01", city: null, songs: 0 })],
+    albums: [
+      {
+        id: 1,
+        title: "Debut",
+        released: "2019-03-01",
+        songs: [
+          { title: "Own", recordings: ["Own"] },
+          // Played at another concert, out of these, so not counted here.
+          { title: "Elsewhere", recordings: ["Elsewhere"] },
+          { title: "Never", recordings: [] },
+        ],
+      },
+    ],
     t,
     tc,
   });
@@ -80,13 +93,35 @@ describe("bandHighlightsView", () => {
       "debuts",
       "rarities",
       "covers",
+      "albums",
       "longest",
       "cities",
     ]);
   });
 
+  it("counts each album's songs played at these concerts", () => {
+    expect(view.lists.find((list) => list.key === "albums")?.entries).toEqual([
+      {
+        key: "1",
+        href: null,
+        name: "Debut",
+        detail: "2019",
+        value:
+          'bandHighlights.albumPlayed {"played":1,"total":3,"share":0.3333333333333333,"under":"no"}',
+      },
+    ]);
+  });
+
   it("says when there is nothing to count", () => {
-    const none = bandHighlightsView({ band, plays: [], songs: [], concerts: [], t, tc });
+    const none = bandHighlightsView({
+      band,
+      plays: [],
+      songs: [],
+      concerts: [],
+      albums: [],
+      t,
+      tc,
+    });
     expect(none.empty).toBe(true);
   });
 });

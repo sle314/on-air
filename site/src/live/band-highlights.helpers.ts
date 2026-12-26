@@ -2,6 +2,7 @@ import { type FormerText, localCountryName } from "@/countries/names";
 import { airDate } from "@/i18n/format";
 import type { Translate } from "@/i18n/index";
 import {
+  albumsCovered,
   BAND_LISTED,
   cityOf,
   closers,
@@ -25,7 +26,7 @@ import {
   type YearCount,
 } from "@/live/band-highlights";
 import { isOwnSong } from "@/live/live-songs-page.helpers";
-import type { ConcertSummary, LiveSeries, SetlistPlay } from "@/live/queries";
+import type { BandAlbum, ConcertSummary, LiveSeries, SetlistPlay } from "@/live/queries";
 import { bandSongPath, concertPath } from "@/shared/urls";
 import type { Bar } from "@/stats/highlight-charts.helpers";
 import type { Figure } from "@/stats/highlight-layout.helpers";
@@ -79,6 +80,9 @@ type Key =
   | "coversNote"
   | "longest"
   | "longestNote"
+  | "albums"
+  | "albumsNote"
+  | "albumPlayed"
   | "concertCount"
   | "playCount"
   | "songCount"
@@ -123,6 +127,15 @@ export const bandConcertEntry = (
   value,
 });
 
+/** An entry for one of the band's albums, by its title and year, with how much of it counts. */
+export const albumEntry = (album: BandAlbum, value: string): BandEntry => ({
+  key: String(album.id),
+  href: null,
+  name: album.title,
+  detail: album.released?.slice(0, 4),
+  value,
+});
+
 export interface BandList {
   key: string;
   title: string;
@@ -137,6 +150,7 @@ export function bandHighlightsView({
   plays,
   songs,
   concerts,
+  albums,
   t,
   tc,
 }: {
@@ -144,6 +158,7 @@ export function bandHighlightsView({
   plays: SetlistPlay[];
   songs: SongStat[];
   concerts: ConcertSummary[];
+  albums: BandAlbum[];
   t: BandHighlightText;
   tc: FormerText;
 }) {
@@ -239,6 +254,22 @@ export function bandHighlightsView({
       note: t("bandHighlights.coversNote"),
       entries: covers(songs, own).map((song) =>
         songEntry(song, t("bandHighlights.playCount", { count: song.plays })),
+      ),
+    },
+    {
+      key: "albums",
+      title: t("bandHighlights.albums"),
+      note: t("bandHighlights.albumsNote"),
+      entries: albumsCovered(albums, new Set(plays.map((play) => play.recording))).map(
+        ({ album, covered }) =>
+          albumEntry(
+            album,
+            t("bandHighlights.albumPlayed", {
+              played: covered,
+              total: album.songs.length,
+              ...percentOf(covered / album.songs.length),
+            }),
+          ),
       ),
     },
     {

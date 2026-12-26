@@ -1,5 +1,5 @@
 import { locale } from "@/i18n/index";
-import type { ConcertSummary, SetlistPlay } from "@/live/queries";
+import type { BandAlbum, ConcertSummary, SetlistPlay } from "@/live/queries";
 import type { SongStat } from "@/stats/queries";
 
 /** The most entries a band highlight lists. */
@@ -303,3 +303,14 @@ export const venueOf = (concert: ConcertSummary) =>
         name: concert.venue,
       }
     : null;
+
+/** Each album with songs, oldest first, with how many of them are among `recordings`: a song
+ * counts when any of the band's recordings of it is. */
+export function albumsCovered(albums: BandAlbum[], recordings: Set<string>) {
+  return albums
+    .filter((album) => album.songs.length > 0)
+    .map((album) => ({
+      album,
+      covered: album.songs.filter((song) => song.recordings.some((r) => recordings.has(r))).length,
+    }));
+}

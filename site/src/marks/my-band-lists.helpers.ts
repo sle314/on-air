@@ -1,6 +1,7 @@
 import { airDate } from "@/i18n/format";
 import type { Translate } from "@/i18n/index";
 import {
+  albumsCovered,
   BAND_LISTED,
   closers,
   type Debut,
@@ -13,6 +14,7 @@ import {
   tourDebuts,
 } from "@/live/band-highlights";
 import {
+  albumEntry,
   type BandEntry,
   type BandList,
   bandConcertEntry,
@@ -22,7 +24,6 @@ import { isOwnSong } from "@/live/live-songs-page.helpers";
 import type { BandConcert, ConcertSummary } from "@/live/queries";
 import type { SeenBand } from "@/marks/my-concerts";
 import {
-  albumsHeard,
   atEveryConcert,
   type Find,
   findsHeard,
@@ -164,17 +165,16 @@ export function myBandLists({
     ),
     whole(
       "albums",
-      albumsHeard(seen.albums, heardRecordings).map(({ album, heard }) => ({
-        key: String(album.id),
-        href: null,
-        name: album.title,
-        detail: album.released?.slice(0, 4),
-        value: t("myConcerts.albumHeard", {
-          heard,
-          total: album.songs.length,
-          ...percentOf(heard / album.songs.length),
-        }),
-      })),
+      albumsCovered(seen.albums, heardRecordings).map(({ album, covered }) =>
+        albumEntry(
+          album,
+          t("myConcerts.albumHeard", {
+            heard: covered,
+            total: album.songs.length,
+            ...percentOf(covered / album.songs.length),
+          }),
+        ),
+      ),
     ),
     list(
       "least",

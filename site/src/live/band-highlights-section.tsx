@@ -3,7 +3,7 @@ import { bandHighlightsView } from "@/live/band-highlights.helpers";
 import { BandHighlightsBox } from "@/live/band-highlights-section.style";
 import { BandListCard } from "@/live/band-list-card";
 import { liveScope } from "@/live/live-songs-page.helpers";
-import { bandSetlists, concertList, type LiveSeries, type Tour } from "@/live/queries";
+import { bandAlbums, bandSetlists, concertList, type LiveSeries, type Tour } from "@/live/queries";
 import { EVERY_DATE, tourInAddress } from "@/live/tours.helpers";
 import { LoadingPage } from "@/loading/loading-page";
 import { SkeletonGrid } from "@/loading/skeleton-grid";
@@ -25,15 +25,16 @@ export async function BandHighlights({
   searchParams: Promise<SearchParams>;
 }) {
   const tour = tourInAddress(await searchParams, tours);
-  const [t, th, tc, plays, songs, concerts] = await Promise.all([
+  const [t, th, tc, plays, songs, concerts, albums] = await Promise.all([
     getTranslations(),
     getTranslations("highlights"),
     getTranslations("countries"),
     bandSetlists(band.id, tour),
     songStats(liveScope(band.id, EVERY_DATE, tour)),
     concertList(band.id, tour),
+    bandAlbums(band.id),
   ]);
-  const view = bandHighlightsView({ band, plays, songs, concerts, t, tc });
+  const view = bandHighlightsView({ band, plays, songs, concerts, albums, t, tc });
   if (view.empty) return <ListNote>{view.emptyText}</ListNote>;
   return (
     <BandHighlightsBox>
