@@ -1,5 +1,4 @@
 import { getTranslations } from "next-intl/server";
-import { DrillList } from "@/drill/drill-list";
 import { AddressPicker } from "@/live/address-picker";
 import { BandListCard } from "@/live/band-list-card";
 import { myConcerts } from "@/marks/my-concerts";
@@ -8,7 +7,7 @@ import {
   type MarkedBandView,
   myConcertsView,
 } from "@/marks/my-concerts.helpers";
-import { MyConcertsBox, NameLink } from "@/marks/my-concerts-section.style";
+import { AllConcertsLink, MyConcertsBox, NameLink } from "@/marks/my-concerts-section.style";
 import { RefreshOnSaves } from "@/marks/refresh-on-saves";
 import { SignInPrompt } from "@/marks/sign-in-prompt";
 import { ListNote } from "@/shared/list-page";
@@ -57,6 +56,7 @@ function MarkedBandPart({ band, t }: { band: MarkedBandView; t: HighlightText })
       <SectionHeading>
         <NameLink href={band.href}>{band.name}</NameLink>
       </SectionHeading>
+      <AllConcertsLink href={band.yours.href}>{band.yours.text}</AllConcertsLink>
       <Glance
         title={band.glanceTitle}
         figures={band.figures}
@@ -71,10 +71,6 @@ function MarkedBandPart({ band, t }: { band: MarkedBandView; t: HighlightText })
           </Card>
         }
       />
-      <section aria-labelledby={band.yours.headingId}>
-        <SectionHeading id={band.yours.headingId}>{band.yours.title}</SectionHeading>
-        <DrillList key={band.id} rows={band.yours.rows} numbered={false} limit={band.yours.shown} />
-      </section>
       {band.noSetlists !== null ? (
         <ListNote>{band.noSetlists}</ListNote>
       ) : (

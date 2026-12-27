@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { MyConcertsList } from "@/marks/my-concerts-list";
 import { MyConcertsLoading } from "@/marks/my-concerts-loading";
+import { MyConcertsTabs } from "@/marks/my-concerts-tabs";
 import { myConcertsTabs } from "@/marks/my-concerts-tabs.helpers";
 import { ListIntro } from "@/shared/list-page";
 import { TabLinks } from "@/shared/tab-links";
@@ -24,7 +25,9 @@ export default async function MyConcertsPage({
   return (
     <>
       <ListIntro>{t("myConcerts.intro")}</ListIntro>
-      <TabLinks label={tabs.label} tabs={tabs.tabs} />
+      <Suspense fallback={<TabLinks label={tabs.label} tabs={tabs.tabs} />}>
+        <MyConcertsTabs label={tabs.label} tabs={tabs.tabs} />
+      </Suspense>
       <Suspense fallback={<MyConcertsLoading />}>
         <MyConcertsList searchParams={searchParams} />
       </Suspense>

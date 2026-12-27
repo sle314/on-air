@@ -381,7 +381,7 @@
     "songCount": "{count, plural, one {# song} other {# songs}}",
     "tours": "Tours you saw",
     "toursNote": "At how many of your concerts",
-    "yours": "Your concerts of {band}",
+    "yours": "{count, plural, one {Your concert of {band}} other {All # of your concerts of {band}}}",
     "bandLabel": "Band",
     "bandOption": "{band} ({count, number})",
     "noSetlists": "No setlist is known for your concerts of {band}.",

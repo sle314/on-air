@@ -175,7 +175,10 @@ describe("myConcertsView", () => {
       href: "/artists/the-band",
       picker: null,
     });
-    expect(bandOf(view).yours.title).toBe('myConcerts.yours {"band":"The Band"}');
+    expect(bandOf(view).yours).toEqual({
+      href: `/me?band=${band.id}`,
+      text: 'myConcerts.yours {"band":"The Band","count":2}',
+    });
     // The years show for one band too, even within one year.
     expect(view.years?.entries.map((entry) => entry.name)).toEqual(["2025"]);
     expect(bandOf(view).years.bars.length).toBeGreaterThan(0);
@@ -280,19 +283,6 @@ describe("myConcertsView", () => {
       tc,
     });
     expect(entries(first, "debuts")).toEqual([["Start", "Mar 1, 2024"]]);
-  });
-
-  it("lists every concert as a row to unmark, the latest first, without the band's name", () => {
-    expect(bandOf(view).yours.rows.map((row) => [row.href, row.concert])).toEqual([
-      [
-        "/artists/the-band/live/3-2025-06-01-split",
-        { id: 3, name: "Jun 1, 2025, Hall, Split, Croatia", unmark: true },
-      ],
-      [
-        "/artists/the-band/live/2-2025-01-01-zagreb",
-        { id: 2, name: "Jan 1, 2025, Hall, Zagreb, Croatia", unmark: true },
-      ],
-    ]);
   });
 
   it("says no setlist is known, instead of counting songs, when none of the concerts has one", () => {

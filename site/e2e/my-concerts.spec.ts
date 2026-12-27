@@ -54,16 +54,19 @@ test("a signed-in visitor marks a concert, sees it on Mine, and unmarks it", asy
     "aria-current",
     "page",
   );
-  const yours = page.getByRole("region", { name: "Your concerts of The Sample Band" });
-  await expect(yours).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "The Sample Band", exact: true }).getByRole("link"),
   ).toBeVisible();
-  await expect(yours.getByRole("link", { name: "The Sample Band" })).toHaveCount(0);
   await expect(page.getByRole("region", { name: "Heard most" })).toContainText("Sample Closer");
   const albums = page.getByRole("region", { name: "Of their albums" });
   await expect(albums).toContainText("Sample Debut");
   await expect(albums).toContainText("2 of 4");
+  await page.getByRole("link", { name: "Your concert of The Sample Band" }).click();
+  await expect(page).toHaveURL(/\/me\?band=\d+$/);
+  await expect(page.getByRole("link", { name: "List", exact: true })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
 
   await openConcert(page);
   await expect(mark).toHaveAttribute("aria-pressed", "true");
@@ -163,8 +166,8 @@ test("My concerts' highlights keep to one marked band at a time, picked from tho
     "The Sample Band (2)",
     "Nick Cave & The Bad Seeds (1)",
   ]);
-  const yours = page.getByRole("region", { name: "Your concerts of" });
-  await expect(yours).toHaveAccessibleName("Your concerts of The Sample Band");
+  const yours = page.getByRole("link", { name: /^(Your concert|All \d+ of your concerts) of / });
+  await expect(yours).toHaveText("All 2 of your concerts of The Sample Band");
   await expect(page.getByRole("region", { name: "Heard most" })).toContainText("Sample Closer");
 
   let release = () => {};
@@ -186,29 +189,31 @@ test("My concerts' highlights keep to one marked band at a time, picked from tho
   release();
   await expect(page).toHaveURL(new RegExp(`/me/highlights\\?band=${nickCave}$`));
   await page.unroute("**/me/highlights?**");
-  await expect(yours).toHaveAccessibleName("Your concerts of Nick Cave & The Bad Seeds");
-  await expect(yours.getByRole("link")).toHaveText([/^Oct 1, 2025/]);
+  await expect(yours).toHaveText("Your concert of Nick Cave & The Bad Seeds");
   await expect(page.getByRole("region", { name: "Heard most" })).toContainText("Red Right Hand");
   await expect(page.getByRole("region", { name: "Heard most" })).not.toContainText("Sample Closer");
 
   await page.goBack();
-  await expect(yours).toHaveAccessibleName("Your concerts of The Sample Band");
+  await expect(yours).toHaveText("All 2 of your concerts of The Sample Band");
   await page.goto("/me/highlights?band=abc");
-  await expect(yours).toHaveAccessibleName("Your concerts of The Sample Band");
+  await expect(yours).toHaveText("All 2 of your concerts of The Sample Band");
 
   await page.goto("/me/highlights");
   await hydrated(picker);
   await picker.selectOption({ label: "Nick Cave & The Bad Seeds (1)" });
-  await expect(yours).toHaveAccessibleName("Your concerts of Nick Cave & The Bad Seeds");
+  await expect(yours).toHaveText("Your concert of Nick Cave & The Bad Seeds");
+  await page.getByRole("link", { name: "List", exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`/me\\?band=${nickCave}$`));
   await clickAndSave(
     page,
-    yours.getByRole("button", { name: "Unmark: Oct 1, 2025, Sample Hall, Sampletown, Croatia" }),
+    page.getByRole("button", {
+      name: "Unmark: Nick Cave & The Bad Seeds, Oct 1, 2025, Sample Hall, Sampletown, Croatia",
+    }),
   );
-  await expect(yours).toHaveAccessibleName("Your concerts of The Sample Band");
-  await expect(picker).toHaveCount(0);
-  await expect(
-    page.getByRole("heading", { name: "Your concerts of The Sample Band" }),
-  ).toBeFocused();
+  await page.getByRole("link", { name: "Highlights", exact: true }).click();
+  await expect(yours).toHaveText("All 2 of your concerts of The Sample Band");
+  // The list's own picker stays, hidden, in the page Next keeps from before.
+  await expect(picker).toBeHidden();
 });
 
 test("a band whose marked concerts have no known setlist says so", async ({ page, context }) => {

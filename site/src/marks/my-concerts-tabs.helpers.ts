@@ -1,5 +1,6 @@
 import { MINE_HIGHLIGHTS_PATH, MINE_PATH } from "@/account/mine.helpers";
 import type { Translate } from "@/i18n/index";
+import { BAND_PARAM } from "@/live/live-index-page.helpers";
 import type { TabLink } from "@/shared/tab-links";
 
 export type MyConcertsTab = "list" | "highlights";
@@ -20,4 +21,11 @@ export function myConcertsTabs(
       },
     ],
   };
+}
+
+/** The tabs keeping the band picked on either, so switching views stays on it. */
+export function withPickedBand(tabs: TabLink[], band: string | null): TabLink[] {
+  if (!band) return tabs;
+  const query = new URLSearchParams({ [BAND_PARAM]: band });
+  return tabs.map((tab) => ({ ...tab, href: `${tab.href}?${query}` }));
 }

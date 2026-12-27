@@ -1,4 +1,4 @@
-import { MINE_HEADING } from "@/account/mine.helpers";
+import { MINE_HEADING, MINE_PATH } from "@/account/mine.helpers";
 import type { FormerText } from "@/countries/names";
 import { allOfList } from "@/i18n/format";
 import type { Translate } from "@/i18n/index";
@@ -53,13 +53,8 @@ type Key =
 
 export type MyConcertsText = Translate<`myConcerts.${Key}`> & MyListText & LiveText;
 
-const YOURS_HEADING = "your-concerts";
-
-/** Where focus goes when the row that had it is unmarked away: the list, or the page once the
- * list is gone. */
-export const FOCUS_AFTER_UNMARK = [YOURS_HEADING, MINE_HEADING] as const;
-// More than a screenful of concerts waits for "Show all".
-const YOURS_SHOWN = 20;
+/** Where focus goes when the visitor's marks change under the page. */
+export const FOCUS_AFTER_UNMARK = [MINE_HEADING] as const;
 
 export interface MarkedBand {
   band: LiveSeries;
@@ -160,11 +155,10 @@ function bandView(mine: MyConcerts, seen: SeenBand, t: MyConcertsText, tc: Forme
     id: band.id,
     name: band.name,
     href: artistPath(band.artistSlug),
+    // The List tab shows the band's concerts; this only leads there.
     yours: {
-      title: t("myConcerts.yours", { band: band.name }),
-      headingId: YOURS_HEADING,
-      rows: concerts.map((concert) => yourConcert(concert, t, tc)),
-      shown: YOURS_SHOWN,
+      href: `${MINE_PATH}?${new URLSearchParams({ [BAND_PARAM]: String(band.id) })}`,
+      text: t("myConcerts.yours", { band: band.name, count: concerts.length }),
     },
     glanceTitle: t("myConcerts.glance"),
     figures: figuresOf(concerts, heard, seen.songs.length, noSetlists, t),
@@ -172,12 +166,6 @@ function bandView(mine: MyConcerts, seen: SeenBand, t: MyConcertsText, tc: Forme
     noSetlists: noSetlists ? t("myConcerts.noSetlists", { band: band.name }) : null,
     lists: myBandLists({ seen, concerts, heard, t }),
   };
-}
-
-/** A concert on the visitor's own list: its row, unmarked from there. */
-function yourConcert(concert: BandConcert, t: LiveText, tc: FormerText): ListRow {
-  const row = concertRow(concert, concert, t, tc);
-  return { ...row, concert: row.concert && { ...row.concert, unmark: true } };
 }
 
 function figuresOf(
