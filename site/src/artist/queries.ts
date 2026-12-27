@@ -45,6 +45,8 @@ export interface Artist {
 /** A photo of the artist from an outside service, with what crediting it takes. */
 export interface ArtistPhoto {
   url: string;
+  /** A band's logo, drawn whole on a plain backdrop. */
+  logo: boolean;
   pageUrl: string;
   author: string | null;
   licence: string | null;

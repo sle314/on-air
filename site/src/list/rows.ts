@@ -46,6 +46,8 @@ export interface ListRow {
   image?: string | null;
   /** The artwork is a photo of the artist, drawn round. */
   portrait?: boolean;
+  /** The artwork is a band's logo, drawn whole on a plain backdrop. */
+  logo?: boolean;
   badge?: { text: string; variant: "outline" | "secondary" };
   listen?: { href: string; text: string; label: string };
   /** What the row opens to; `scope` keeps its children to what the row was counted over. */
@@ -108,6 +110,7 @@ export function songRow(
     ),
     count: song.plays === undefined ? undefined : t("units.plays", { count: song.plays }),
     image: song.coverUrl,
+    logo: song.coverLogo,
     node: { kind: "song", id: song.trackId, scope: scopeOf(options) },
     favorite: songFavorite(song, t),
   };
@@ -140,6 +143,7 @@ export function artistRow(
     title: artist.name,
     image: artist.imageUrl,
     portrait: true,
+    logo: artist.imageLogo,
     detail: joined(
       t("units.songs", { count: artist.songs }),
       lastAiredText(artist.lastAired, t),

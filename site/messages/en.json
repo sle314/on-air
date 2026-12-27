@@ -125,6 +125,9 @@
     "photoBy": "Photo: <link>{author}</link>",
     "photoFrom": "Photo: <link>{host}</link>",
     "photo": "Photo",
+    "logoBy": "Logo: <link>{author}</link>",
+    "logoFrom": "Logo: <link>{host}</link>",
+    "logo": "Logo",
     "onRadio": "On the radio: {facts}",
     "live": "Live: {facts}",
     "tabs": {

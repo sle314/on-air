@@ -11,6 +11,7 @@ export const liveSeries = (fields: Partial<LiveSeries> = {}): LiveSeries => ({
   firstDate: null,
   lastDate: null,
   imageUrl: null,
+  imageLogo: false,
   photo: null,
   ...fields,
 });
@@ -46,5 +47,6 @@ export const bandConcert = (fields: Partial<BandConcert> = {}): BandConcert => (
   bandName: "The Band",
   artistSlug: "the-band",
   imageUrl: null,
+  imageLogo: false,
   ...fields,
 });

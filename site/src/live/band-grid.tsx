@@ -18,7 +18,14 @@ export function BandGrid({ tiles, scrolls = false }: { tiles: BandTile[]; scroll
       <BandTiles scrolls={scrolls}>
         {tiles.map((tile) => (
           <BandTileBox key={tile.key}>
-            <Artwork src={tile.image} alt="" sizes="40px" portrait placement="rowThumbnail" />
+            <Artwork
+              src={tile.image}
+              alt=""
+              sizes="40px"
+              portrait
+              logo={tile.logo}
+              placement="rowThumbnail"
+            />
             <BandTileBody>
               <BandTileName href={tile.href}>{tile.name}</BandTileName>
               {tile.facts && <BandTileFacts>{tile.facts}</BandTileFacts>}

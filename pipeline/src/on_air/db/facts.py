@@ -43,8 +43,9 @@ RECORDING_STATES = """
 
 
 INSERT_IMAGE = """
-    insert into artist_images (artist_id, url, page_url, source, author, licence, licence_url)
-    values (%s, %s, %s, %s, %s, %s, %s)
+    insert into artist_images
+        (artist_id, url, kind, page_url, source, author, licence, licence_url)
+    values (%s, %s, %s, %s, %s, %s, %s, %s)
 """
 
 
@@ -137,6 +138,7 @@ def _set_artist(
             (
                 artist_id,
                 image.url,
+                image.kind,
                 image.page_url,
                 image.source,
                 image.author,

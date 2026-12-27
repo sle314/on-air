@@ -39,6 +39,7 @@ describe.skipIf(skipWithoutDatabase)("artists", () => {
   it("gives an artist its photo and credit, else its first song's cover, else neither", async () => {
     expect((await getArtist(artistId("djordje-balasevic")))?.photo).toEqual({
       url: "https://upload.wikimedia.org/sample/400px-balasevic.jpg",
+      logo: false,
       pageUrl: "https://commons.wikimedia.org/wiki/File:Balasevic_sample.jpg",
       author: "Sample Author",
       licence: "CC BY-SA 3.0",

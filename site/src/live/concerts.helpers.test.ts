@@ -30,7 +30,7 @@ const series = liveSeries({
   lastDate: "2025-04-12",
 });
 
-const band = { artistSlug: "the-band", imageUrl: "https://example.com/band.jpg" };
+const band = { artistSlug: "the-band", imageUrl: "https://example.com/band.jpg", imageLogo: false };
 
 describe("concertRow", () => {
   it("is titled by its date, under the band and with its photo, with its place, tour and songs", () => {
@@ -40,6 +40,7 @@ describe("concertRow", () => {
       title: "Apr 12, 2025",
       image: "https://example.com/band.jpg",
       portrait: true,
+      logo: false,
       detail: "Hall, Novi Sad, Serbia · Tour",
       count: 'units.songs {"count":12}',
       badge: undefined,

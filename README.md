@@ -166,8 +166,13 @@ Each band with saved concerts is picked by the MusicBrainz id its file in `pipel
 as an artists file entry would be (the artists file wins), so a band that never aired,
 credited on no radio song, still gets its facts and photo.
 
-Artist photos come from an open image library, through the knowledge base item the music
-database links each artist to; each is stored with its author and licence (`artist_images`), and the artist page credits it.
+Each artist gets one picture, through the knowledge base item the music database links it to:
+the band's logo when the open image library has one (only free logos are kept there), else the
+press photo a music streaming service has for the artist id the knowledge base gives (an
+exact id, so no name is guessed at; credited with a link to the service), else a photo from the
+open image library. Each is stored with what crediting it takes and whether it is a logo
+(`artist_images`), and the artist page credits it. The site draws a logo whole on white, as it
+is often lines on nothing, and a photo filling its frame.
 A song with no cover, as most songs known only from setlists, shows the photo of its first
 credited artist that has one instead, credited on the song's own pages; its preview and search
 data keep to real covers.

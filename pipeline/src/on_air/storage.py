@@ -39,6 +39,11 @@ MB_ARTISTS = Artifact(
     "musicbrainz/artists.json", TypeAdapter(dict[str, dict[str, JsonValue] | None])
 )
 WIKIDATA_PORTRAITS = Artifact("wikimedia/portraits.json", TypeAdapter(dict[str, str | None]))
+WIKIDATA_LOGOS = Artifact("wikimedia/logos.json", TypeAdapter(dict[str, str | None]))
+WIKIDATA_DEEZER = Artifact("wikimedia/deezer-ids.json", TypeAdapter(dict[str, str | None]))
+DEEZER_ARTISTS = Artifact(
+    "deezer/artists.json", TypeAdapter(dict[str, dict[str, JsonValue] | None])
+)
 WIKIDATA_PLACES = Artifact(
     "wikimedia/places.json", TypeAdapter(dict[str, list[dict[str, JsonValue]]])
 )

@@ -114,12 +114,14 @@ export const artistImages = pgTable("artist_images", {
 	author: text(),
 	licence: text(),
 	licenceUrl: text("licence_url"),
+	kind: text().default('photo').notNull(),
 }, (table) => [
 	foreignKey({
 			columns: [table.artistId],
 			foreignColumns: [artists.id],
 			name: "artist_images_artist_id_fkey"
 		}).onDelete("cascade"),
+	check("artist_images_kind_check", sql`kind = ANY (ARRAY['photo'::text, 'logo'::text])`),
 ]);
 
 export const artists = pgTable("artists", {

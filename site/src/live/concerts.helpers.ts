@@ -52,7 +52,7 @@ export function placeOf(
 
 /** Titled by its date, as an episode is; a concert whose songs aren't known says so. */
 /** The band a concert row links under and pictures. */
-export type ConcertBand = Pick<LiveSeries, "artistSlug" | "imageUrl">;
+export type ConcertBand = Pick<LiveSeries, "artistSlug" | "imageUrl" | "imageLogo">;
 
 export function concertRow(
   concert: ConcertSummary,
@@ -68,6 +68,7 @@ export function concertRow(
     title: airDate(concert.date),
     image: band.imageUrl,
     portrait: true,
+    logo: band.imageLogo,
     detail: joined(place, concert.tour ?? undefined),
     count: concert.songs > 0 ? t("units.songs", { count: concert.songs }) : undefined,
     badge: concert.songs > 0 ? undefined : { text: t("live.setlistUnknown"), variant: "outline" },

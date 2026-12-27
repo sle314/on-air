@@ -337,6 +337,7 @@ def test_loaded_concerts_lose_their_address_and_service_keeping_their_ids(
             "0022_albums.sql",
             "0023_album_song_tracks.sql",
             "0024_drop_album_song_title_key.sql",
+            "0025_artist_image_kind.sql",
         ]
         assert rows(conn, "select id, source, url from events") == [(before, "concerts", None)]
         assert (

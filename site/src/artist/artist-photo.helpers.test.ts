@@ -22,6 +22,7 @@ describe("photoCredit", () => {
         author: "",
       });
       expect(photoCredit({ author: "Ana", pageUrl: bad }).key).toBe("artist.photoBy");
+      expect(photoCredit({ author: "Ana", pageUrl: bad, logo: true }).key).toBe("artist.logoBy");
     }
   });
 });

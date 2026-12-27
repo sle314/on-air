@@ -49,9 +49,22 @@ class FakeWikimedia:
         self.asked.append(list(items))
         return {item: FILE if item == "Q1" else None for item in items}
 
+    async def logos(self, items: Sequence[str]) -> dict[str, str | None]:
+        return dict.fromkeys(items)
+
     async def files(self, names: Sequence[str]) -> dict[str, Record | None]:
         self.asked.append(list(names))
         return {name: file_page(name) for name in names}
+
+
+def photos_only(request: httpx.Request) -> httpx.Response:
+    """Wikidata's answer: Q1's photo, and no logo for anyone."""
+    entity = "http://www.wikidata.org/entity/"
+    path = "http://commons.wikimedia.org/wiki/Special:FilePath/"
+    if "P154" in request.url.params["query"]:
+        return httpx.Response(200, json={"results": {"bindings": []}})
+    row = {"item": {"value": f"{entity}Q1"}, "value": {"value": f"{path}{FILE}"}}
+    return httpx.Response(200, json={"results": {"bindings": [row]}})
 
 
 def artist(*items: str) -> ArtistFacts:
@@ -80,10 +93,10 @@ async def test_asks_about_many_artists_and_files_at_once() -> None:
         json={
             "results": {
                 "bindings": [
-                    {"item": {"value": f"{entity}Q1"}, "image": {"value": f"{path}Zz.jpg"}},
+                    {"item": {"value": f"{entity}Q1"}, "value": {"value": f"{path}Zz.jpg"}},
                     {
                         "item": {"value": f"{entity}Q1"},
-                        "image": {"value": f"{path}Balasevic%202009.jpg"},
+                        "value": {"value": f"{path}Balasevic%202009.jpg"},
                     },
                 ]
             }
@@ -109,6 +122,17 @@ async def test_asks_about_many_artists_and_files_at_once() -> None:
     assert commons.calls.last.request.headers["User-Agent"].startswith("on-air/")
 
 
+async def test_a_logo_on_commons_is_chosen_over_a_photo(tmp_path) -> None:
+    class WithLogo(FakeWikimedia):
+        async def logos(self, items: Sequence[str]) -> dict[str, str | None]:
+            return {item: "Logo.svg" if item == "Q1" else None for item in items}
+
+    lookups = WithLogo()
+    images = await WikimediaImages(JsonStore(tmp_path), lookups).artist_images([artist("Q1")])
+    assert images["wikidata:Q1"].kind == "logo"
+    assert lookups.asked == [["Q1"], [FILE, "Logo.svg"]]
+
+
 async def test_a_refused_batch_keeps_what_came_before_and_is_asked_again(tmp_path) -> None:
     class Refusing(FakeWikimedia):
         async def files(self, names: Sequence[str]) -> dict[str, Record | None]:
@@ -125,17 +149,7 @@ async def test_a_refused_batch_keeps_what_came_before_and_is_asked_again(tmp_pat
 
 @respx.mock
 async def test_a_refusal_in_a_normal_reply_is_not_saved_as_no_photo(tmp_path) -> None:
-    entity = "http://www.wikidata.org/entity/"
-    path = "http://commons.wikimedia.org/wiki/Special:FilePath/"
-    respx.get(WIKIDATA_SPARQL).respond(
-        json={
-            "results": {
-                "bindings": [
-                    {"item": {"value": f"{entity}Q1"}, "image": {"value": f"{path}{FILE}"}}
-                ]
-            }
-        }
-    )
+    respx.get(WIKIDATA_SPARQL).mock(side_effect=photos_only)
     commons = respx.get(COMMONS_API).mock(
         side_effect=[
             httpx.Response(200, json={"error": {"code": "ratelimited"}}),

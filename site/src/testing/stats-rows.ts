@@ -27,5 +27,6 @@ export const artistStat = (name: string, fields: Partial<ArtistStat> = {}): Arti
   songs: 1,
   lastAired: "2026-01-01",
   imageUrl: null,
+  imageLogo: false,
   ...fields,
 });

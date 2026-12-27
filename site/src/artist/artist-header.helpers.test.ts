@@ -48,6 +48,7 @@ describe("artistHeaderView", () => {
     expect(artistHeaderView(hub(), t, tc)).toMatchObject({ photo: null, countries: null });
     const photo = {
       url: "https://example.com/a.jpg",
+      logo: false,
       pageUrl: "https://commons.wikimedia.org/wiki/File:A.jpg",
       author: null,
       licence: null,

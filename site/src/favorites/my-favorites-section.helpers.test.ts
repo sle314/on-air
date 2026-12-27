@@ -12,6 +12,7 @@ const artist: ArtistSummary = {
   plays: 2,
   songs: 1,
   imageUrl: null,
+  imageLogo: false,
 };
 
 const band = liveSeries({

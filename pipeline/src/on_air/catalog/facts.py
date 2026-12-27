@@ -4,7 +4,7 @@ one can be swapped for another without touching the database or the site."""
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from collections.abc import Set as AbstractSet
 from dataclasses import dataclass, field
-from typing import Protocol
+from typing import Literal, Protocol
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -39,9 +39,11 @@ class SongFacts(_Fact):
 
 
 class ArtistImage(_Fact):
-    """A photo of an artist, with what the site must show to credit it."""
+    """A picture of an artist, with what the site must show to credit it: a photo, or a band's
+    logo, which needs a plain backdrop as it may be drawn on nothing."""
 
     url: str
+    kind: Literal["photo", "logo"] = "photo"
     page_url: str
     source: str
     author: str | None = None

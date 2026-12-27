@@ -11,7 +11,13 @@ export async function ArtistPhoto({ photo, name }: { photo: Photo; name: string 
   const credit = photoCredit(photo);
   return (
     <PhotoFigure>
-      <Artwork src={photo.url} alt={name} sizes="160px" placement="pageHeaderFigure" />
+      <Artwork
+        src={photo.url}
+        alt={name}
+        sizes="160px"
+        logo={photo.logo}
+        placement="pageHeaderFigure"
+      />
       <PhotoCaption>
         {t.rich(credit.key, {
           author: credit.author,

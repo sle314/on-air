@@ -27,6 +27,7 @@ from on_air.storage import (
     MB_RECORDINGS,
     PLAYS,
     RUN,
+    WIKIDATA_LOGOS,
     WIKIDATA_PORTRAITS,
     WIKIMEDIA_FILES,
     JsonStore,
@@ -265,9 +266,24 @@ MB_ARTISTS_BY_ID = {
     },
 }
 # What Wikidata and Commons would say: Balašević and The Sample Band have photos, credited to
-# their authors.
+# their authors, and the band a logo too, which it is shown by.
 PORTRAITS = {"Q-db": "Balasevic sample.jpg", "Q-sb": "Sample band.jpg"}
+LOGOS = {"Q-db": None, "Q-sb": "Sample band logo.svg"}
 COMMONS_FILES = {
+    "Sample band logo.svg": {
+        "title": "File:Sample band logo.svg",
+        "imageinfo": [
+            {
+                "url": "https://upload.wikimedia.org/sample/sample-band-logo.svg",
+                "thumburl": "https://upload.wikimedia.org/sample/400px-sample-band-logo.svg.png",
+                "descriptionurl": "https://commons.wikimedia.org/wiki/File:Sample_band_logo.svg",
+                "extmetadata": {
+                    "Artist": {"value": "Sample Designer"},
+                    "LicenseShortName": {"value": "Public domain"},
+                },
+            }
+        ],
+    },
     "Sample band.jpg": {
         "title": "File:Sample band.jpg",
         "imageinfo": [
@@ -429,6 +445,7 @@ def main() -> None:
     catalog.write(MB_ARTISTS, MB_ARTISTS_BY_ID)
     catalog.write(MB_AREAS, MB_AREAS_BY_ID)
     catalog.write(WIKIDATA_PORTRAITS, PORTRAITS)
+    catalog.write(WIKIDATA_LOGOS, LOGOS)
     catalog.write(WIKIMEDIA_FILES, COMMONS_FILES)
     for slug, band in BANDS.items():
         JsonStore(DATA / "concerts").write(concerts_file(slug), band)

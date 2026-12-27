@@ -317,8 +317,8 @@ test("a song played only live has its own page, with the band's concerts, starre
   await expect(page.getByRole("heading", { level: 1, name: "Sample Original" })).toBeVisible();
   await clickAndSave(page, page.locator("[data-favorite-star]:visible"));
   await expect(page.getByText("Not played on the radio yet")).toBeVisible();
-  // With no cover, the song shows its band's photo, credited as its licence asks.
-  await expect(page.getByRole("figure")).toContainText("Photo: Sample Photographer, CC BY 4.0");
+  // With no cover, the song shows its band's logo, credited as its licence asks.
+  await expect(page.getByRole("figure")).toContainText("Logo: Sample Designer, Public domain");
   await expect(
     section(page, "Played live").getByRole("link", { name: "The Sample Band" }),
   ).toBeVisible();

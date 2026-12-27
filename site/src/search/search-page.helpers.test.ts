@@ -17,6 +17,7 @@ const artist: ArtistSummary = {
   plays: 3,
   songs: 1,
   imageUrl: null,
+  imageLogo: false,
 };
 
 const performance = {
@@ -28,6 +29,7 @@ const performance = {
   concerts: 2,
   lastDate: "2025-04-12",
   imageUrl: null,
+  imageLogo: false,
 };
 const band = liveSeries({
   concerts: 2,

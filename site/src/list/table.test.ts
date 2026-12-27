@@ -27,6 +27,7 @@ const artist = (
   songs: 1,
   lastAired,
   imageUrl: null,
+  imageLogo: false,
 });
 
 const song = (

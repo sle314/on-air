@@ -7,11 +7,14 @@ from aiohttp_retry import ExponentialRetry
 from shazamio import HTTPClient, Shazam
 
 from on_air.catalog.apple import AppleArtists
+from on_air.catalog.deezer import INTERVAL_S as DEEZER_INTERVAL_S
+from on_air.catalog.deezer import Deezer, DeezerImages
 from on_air.catalog.discogs import INTERVAL_S as DISCOGS_INTERVAL_S
 from on_air.catalog.discogs import Discogs, DiscogsLookups, create_discogs_client
 from on_air.catalog.discogs_artists import DiscogsArtists
 from on_air.catalog.facts import FactSources
 from on_air.catalog.musicbrainz_api import MusicBrainz
+from on_air.catalog.pictures import ArtistPictures
 from on_air.catalog.shazam import ShazamDetails
 from on_air.catalog.wikidata_countries import WikidataCountries
 from on_air.catalog.wikimedia import Wikimedia, WikimediaImages
@@ -100,10 +103,13 @@ def fact_sources(
     )
     # One client for photos and places, so the two share Wikimedia's pace.
     wikimedia = Wikimedia(http, Throttle(WIKIMEDIA_INTERVAL_S)) if http else None
+    deezer = Deezer(http, Throttle(DEEZER_INTERVAL_S)) if http else None
     return FactSources(
         songs=musicbrainz,
         artists=musicbrainz,
-        images=WikimediaImages(store, wikimedia),
+        images=ArtistPictures(
+            WikimediaImages(store, wikimedia), DeezerImages(store, wikimedia, deezer)
+        ),
         countries=WikidataCountries(store, wikimedia),
         items=DiscogsArtists(store, discogs, wikimedia),
     )

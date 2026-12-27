@@ -32,6 +32,7 @@ export function bandTile(band: LiveSeries, t: BandTileText) {
       first && last && first !== last ? t("liveIndex.years", { first, last }) : first,
     ),
     image: band.imageUrl,
+    logo: band.imageLogo,
     favorite: artistFavorite({ slug: band.artistSlug, name: band.name }),
   };
 }

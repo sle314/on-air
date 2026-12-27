@@ -73,6 +73,7 @@ describe("artistRow", () => {
         songs: 2,
         lastAired: "2026-01-09",
         imageUrl: "https://upload.wikimedia.org/leon.jpg",
+        imageLogo: false,
       },
       t,
     );

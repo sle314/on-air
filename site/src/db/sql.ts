@@ -90,6 +90,8 @@ export interface ArtistSummary extends CreditedArtist {
   songs: number;
   lastAired?: string;
   imageUrl: string | null;
+  /** The image is the band's logo. */
+  imageLogo: boolean;
 }
 
 /** One recording's credited artists as a JSON array in credit order. A scalar subquery, so it
@@ -144,13 +146,15 @@ const firstArtistPhoto = (column: SQL) => sql`(
 
 /** A photo with what crediting it takes, as `ArtistPhoto`, from `i` in `artist_images`. */
 export const PHOTO = sql`json_build_object(
-    'url', i.url, 'pageUrl', i.page_url, 'author', i.author,
+    'url', i.url, 'logo', i.kind = 'logo', 'pageUrl', i.page_url, 'author', i.author,
     'licence', i.licence, 'licenceUrl', i.licence_url
 )`;
 
 /** The cover of the recording `r`, or else its artist's photo: most songs known only from a
  * band's setlists have no cover. */
-export const SONG_COVER = sql`coalesce(r.cover_url, ${firstArtistPhoto(sql`i.url`)}) as "coverUrl"`;
+export const SONG_COVER = sql`coalesce(r.cover_url, ${firstArtistPhoto(sql`i.url`)}) as "coverUrl",
+    (r.cover_url is null and coalesce(${firstArtistPhoto(sql`i.kind = 'logo'`)}, false))
+        as "coverLogo"`;
 
 /** The artist's photo a page shows for the recording `r`, with its credit, when it has no
  * cover. */
@@ -197,6 +201,8 @@ export interface SongSummary {
   artist: string;
   songKey: string;
   coverUrl: string | null;
+  /** The cover is the artist's logo, standing in for a missing cover. */
+  coverLogo: boolean;
   artists: CreditedArtist[];
   /** Album and year, e.g. "Živa Pička, 2009", when another recording shares the title. */
   edition: string | null;
@@ -225,10 +231,13 @@ const songCover = sql`(
 
 export const ARTIST_SONG_COVER = sql`${songCover} as "songCover"`;
 
-/** The address of the photo of the artist `ar`, or else of a cover of its songs, or null. */
+/** The address of the picture of the artist `ar`, or else of a cover of its songs, or null; and
+ * whether it is the band's logo. */
 export const ARTIST_IMAGE = sql`coalesce(
     (select i.url from artist_images i where i.artist_id = ar.id), ${songCover}
-) as "imageUrl"`;
+) as "imageUrl",
+    coalesce((select i.kind = 'logo' from artist_images i where i.artist_id = ar.id), false)
+        as "imageLogo"`;
 
 /** The columns of `ArtistSummary` for the artist `ar`, grouped by `ar.id` over its plays `a`
  * of the events `e`. */

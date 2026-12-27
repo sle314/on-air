@@ -4,7 +4,7 @@ import re
 from collections.abc import Awaitable, Callable, Iterable, Mapping, Sequence
 from functools import partial
 from itertools import batched
-from typing import Protocol
+from typing import Literal, Protocol
 from urllib.parse import unquote
 
 import httpx
@@ -14,6 +14,7 @@ from on_air.answers import Lenient, Record
 from on_air.catalog.facts import ArtistFacts, ArtistImage
 from on_air.http import named_client_headers, paced_request_json
 from on_air.storage import (
+    WIKIDATA_LOGOS,
     WIKIDATA_PORTRAITS,
     WIKIMEDIA_FILES,
     Autosave,
@@ -74,7 +75,12 @@ class CommonsRefusedError(httpx.HTTPError):
 
 class WikimediaLookups(Protocol):
     async def portraits(self, items: Sequence[str]) -> dict[str, str | None]: ...
+    async def logos(self, items: Sequence[str]) -> dict[str, str | None]: ...
     async def files(self, names: Sequence[str]) -> dict[str, Record | None]: ...
+
+
+class WikidataDeezerLookups(Protocol):
+    async def deezer_ids(self, items: Sequence[str]) -> dict[str, str | None]: ...
 
 
 class WikidataPlaceLookups(Protocol):
@@ -97,10 +103,26 @@ class Wikimedia:
     async def portraits(self, items: Sequence[str]) -> dict[str, str | None]:
         """The photo file of each item, or None. Wikidata's "truthy" image is the preferred
         one when one is marked, and never a deprecated one."""
-        safe, rows = await self._about_items(items, "?image", "?item wdt:P18 ?image", _PortraitRow)
+        return await self._files_of(items, "P18")
+
+    async def logos(self, items: Sequence[str]) -> dict[str, str | None]:
+        """The logo file of each item on Commons, or None: only free logos are kept there."""
+        return await self._files_of(items, "P154")
+
+    async def deezer_ids(self, items: Sequence[str]) -> dict[str, str | None]:
+        """Each item's Deezer artist id, or None when it has none or several."""
+        safe, rows = await self._about_items(items, "?value", "?item wdt:P2722 ?value", _ValueRow)
+        ids: dict[str, set[str]] = {item: set() for item in safe}
+        for item, row in rows:
+            ids[item].add(row.value.value)
+        return {item: next(iter(one)) if len(one) == 1 else None for item, one in ids.items()}
+
+    async def _files_of(self, items: Sequence[str], prop: str) -> dict[str, str | None]:
+        """One Commons file per item from an image property, the same one every time."""
+        safe, rows = await self._about_items(items, "?value", f"?item wdt:{prop} ?value", _ValueRow)
         found: dict[str, str | None] = dict.fromkeys(safe)
         for item, row in rows:
-            name = unquote(_last_part(row.image.value))
+            name = unquote(_last_part(row.value.value))
             current = found[item]
             found[item] = name if current is None else min(current, name)
         return found
@@ -200,8 +222,9 @@ class Wikimedia:
 
 
 class WikimediaImages:
-    """Artist photos from Wikimedia Commons, found through the artist's Wikidata item.
-    Answers are saved as they come; without lookups (offline) only saved ones are used."""
+    """Artist pictures from Wikimedia Commons, found through the artist's Wikidata item: its
+    logo when Commons has one, else its photo. Answers are saved as they come; without lookups
+    (offline) only saved ones are used."""
 
     def __init__(self, store: JsonStore, lookups: WikimediaLookups | None) -> None:
         self._store = store
@@ -209,14 +232,17 @@ class WikimediaImages:
         self.complete = True
 
     async def artist_images(self, artists: Iterable[ArtistFacts]) -> dict[str, ArtistImage]:
-        portraits, files = self._read()
+        portraits, logos, files = self._read()
         items = sorted({item for artist in artists if (item := artist.ids.get("wikidata"))})
         if self._lookups:
-            await self._refresh(self._lookups, items, portraits, files)
+            await self._refresh(self._lookups, items, portraits, logos, files)
         images = {}
         for item in items:
-            name = portraits.get(item)
-            image = _image(files.get(name)) if name else None
+            logo = logos.get(item)
+            portrait = portraits.get(item)
+            image = (_image(files.get(logo), "logo") if logo else None) or (
+                _image(files.get(portrait), "photo") if portrait else None
+            )
             if image:
                 images[f"wikidata:{item}"] = image
         return images
@@ -226,25 +252,32 @@ class WikimediaImages:
         lookups: WikimediaLookups,
         items: list[str],
         portraits: dict[str, str | None],
+        logos: dict[str, str | None],
         files: dict[str, Record | None],
     ) -> None:
         try:
-            unasked = [item for item in items if item not in portraits]
-            save_portraits = partial(self._store.write, WIKIDATA_PORTRAITS)
-            await ask_in_batches(
-                portraits, unasked, ITEMS_PER_QUERY, lookups.portraits, save_portraits
-            )
-            names = sorted({name for item in items if (name := portraits.get(item))} - files.keys())
+            for found, ask, artifact in (
+                (portraits, lookups.portraits, WIKIDATA_PORTRAITS),
+                (logos, lookups.logos, WIKIDATA_LOGOS),
+            ):
+                unasked = [item for item in items if item not in found]
+                save = partial(self._store.write, artifact)
+                await ask_in_batches(found, unasked, ITEMS_PER_QUERY, ask, save)
+            wanted = {name for item in items for name in (portraits.get(item), logos.get(item))}
+            names = sorted({name for name in wanted if name} - files.keys())
             save_files = partial(self._store.write, WIKIMEDIA_FILES)
             await ask_in_batches(files, names, FILES_PER_QUERY, lookups.files, save_files)
         except httpx.HTTPError, ValidationError:
             LOG.warning("wikimedia_lookup_skipped", exc_info=True)
             self.complete = False
 
-    def _read(self) -> tuple[dict[str, str | None], dict[str, Record | None]]:
+    def _read(
+        self,
+    ) -> tuple[dict[str, str | None], dict[str, str | None], dict[str, Record | None]]:
         """Each file is read on its own, so a damaged one costs only its own answers."""
         files = self._store.read_cache(WIKIMEDIA_FILES) or {}
-        return self._store.read_cache(WIKIDATA_PORTRAITS) or {}, _readable(files)
+        portraits = self._store.read_cache(WIKIDATA_PORTRAITS) or {}
+        return portraits, self._store.read_cache(WIKIDATA_LOGOS) or {}, _readable(files)
 
 
 async def ask_in_batches[V](
@@ -270,8 +303,8 @@ class _ItemRow(Lenient):
     item: _Binding
 
 
-class _PortraitRow(_ItemRow):
-    image: _Binding
+class _ValueRow(_ItemRow):
+    value: _Binding
 
 
 class _DiscogsRow(_ItemRow):
@@ -310,7 +343,7 @@ def _readable(files: dict[str, Record | None]) -> dict[str, Record | None]:
     return kept
 
 
-def _image(raw: Record | None) -> ArtistImage | None:
+def _image(raw: Record | None, kind: Literal["photo", "logo"]) -> ArtistImage | None:
     if raw is None:
         return None
     page = _FilePage.model_validate(raw)
@@ -320,6 +353,7 @@ def _image(raw: Record | None) -> ArtistImage | None:
     meta = info.extmetadata
     return ArtistImage(
         url=info.thumburl or info.url,
+        kind=kind,
         page_url=info.descriptionurl,
         source=SERVICE,
         author=_plain(meta.artist.value),

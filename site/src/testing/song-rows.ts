@@ -8,6 +8,7 @@ export const songSummary = (title: string, fields: Partial<SongSummary> = {}): S
   artist: "Artist",
   songKey: title,
   coverUrl: null,
+  coverLogo: false,
   edition: null,
   artists: [],
   ...fields,

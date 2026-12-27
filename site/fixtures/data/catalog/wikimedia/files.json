@@ -1,4 +1,22 @@
 {
+  "Sample band logo.svg": {
+    "title": "File:Sample band logo.svg",
+    "imageinfo": [
+      {
+        "url": "https://upload.wikimedia.org/sample/sample-band-logo.svg",
+        "thumburl": "https://upload.wikimedia.org/sample/400px-sample-band-logo.svg.png",
+        "descriptionurl": "https://commons.wikimedia.org/wiki/File:Sample_band_logo.svg",
+        "extmetadata": {
+          "Artist": {
+            "value": "Sample Designer"
+          },
+          "LicenseShortName": {
+            "value": "Public domain"
+          }
+        }
+      }
+    ]
+  },
   "Sample band.jpg": {
     "title": "File:Sample band.jpg",
     "imageinfo": [

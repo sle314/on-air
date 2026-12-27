@@ -14,6 +14,7 @@ const artist = (slug: string, lastAired = "2026-01-09"): ArtistSummary => ({
   plays: 1,
   songs: 1,
   imageUrl: null,
+  imageLogo: false,
   lastAired,
 });
 

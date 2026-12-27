@@ -26,8 +26,10 @@ export interface LiveSeries {
   songs: number;
   firstDate: string | null;
   lastDate: string | null;
-  /** A photo of the band, or else a cover of its songs, or null. */
+  /** A picture of the band, or else a cover of its songs, or null. */
   imageUrl: string | null;
+  /** The picture is the band's logo. */
+  imageLogo: boolean;
   /** The band's photo with what crediting it takes, for its page's header. */
   photo: ArtistPhoto | null;
 }
@@ -390,6 +392,7 @@ export interface BandConcert extends ConcertSummary {
   bandName: string;
   artistSlug: string;
   imageUrl: string | null;
+  imageLogo: boolean;
 }
 
 /** Every concert of every band, or of the band with this series id, the latest first. */
@@ -405,7 +408,8 @@ export async function everyConcert(seriesId?: number): Promise<BandConcert[]> {
     select ${CONCERT_COLUMNS}, b.id::int as "seriesId",
         b.name as "bandName",
         b.slug as "artistSlug",
-        b."imageUrl"
+        b."imageUrl",
+        b."imageLogo"
     from events e
     join bands b on b.id = e.series_id
     ${CONCERT_PLACES}

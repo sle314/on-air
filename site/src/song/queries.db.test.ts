@@ -75,13 +75,14 @@ describe.skipIf(skipWithoutDatabase)("songs", () => {
     expect((await getSong(giuliani ?? 0))?.coverUrl).toBeNull();
     const row = (await songStats({ series: show })).find((s) => s.artist === "!!!");
     expect(row?.coverUrl).toBeNull();
-    const bandPhoto = "https://upload.wikimedia.org/sample/400px-sample-band.jpg";
+    const bandLogo = "https://upload.wikimedia.org/sample/400px-sample-band-logo.svg.png";
     const [liveOnly] = await songsBySlugs(["the-sample-band-sample-original"]);
-    expect(liveOnly?.coverUrl).toBe(bandPhoto);
-    // The page credits the photo, so it gets it with its credit, apart from the cover.
+    expect(liveOnly).toMatchObject({ coverUrl: bandLogo, coverLogo: true });
+    expect(texasSun?.coverLogo).toBe(false);
+    // The page credits the band's picture, so it gets it with its credit, apart from the cover.
     expect(await getSong(liveOnly?.trackId ?? 0)).toMatchObject({
       coverUrl: null,
-      photo: { url: bandPhoto, author: "Sample Photographer", licence: "CC BY 4.0" },
+      photo: { url: bandLogo, logo: true, author: "Sample Designer", licence: "Public domain" },
     });
     expect((await getSong(giuliani ?? 0))?.photo).toBeNull();
   });
@@ -135,6 +136,7 @@ describe.skipIf(skipWithoutDatabase)("songs", () => {
         artist: stat?.artist,
         songKey: stat?.songKey,
         coverUrl: stat?.coverUrl,
+        coverLogo: false,
         artists: stat?.artists,
         edition: null,
         plays: stat?.plays,

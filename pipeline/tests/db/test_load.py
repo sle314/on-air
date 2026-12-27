@@ -92,6 +92,7 @@ def test_migrations_apply_once(conn: psycopg.Connection) -> None:
         "0022_albums.sql",
         "0023_album_song_tracks.sql",
         "0024_drop_album_song_title_key.sql",
+        "0025_artist_image_kind.sql",
     ]
 
 
@@ -646,9 +647,11 @@ def test_facts_give_artists_their_state_and_photo_and_songs_their_countries(
     external = "select provider, count(*) from artist_external_ids group by 1 order by 1"
     assert rows(conn, external) == [("musicbrainz", 2), ("wikidata", 1)]
     photos = """
-        select a.name, i.url, i.author, i.licence from artist_images i
+        select a.name, i.url, i.kind, i.author, i.licence from artist_images i
         join artists a on a.id = i.artist_id"""
-    assert rows(conn, photos) == [("Екатарина Велика", IMAGE.url, "Ana & Bo", "CC BY-SA 3.0")]
+    assert rows(conn, photos) == [
+        ("Екатарина Велика", IMAGE.url, "photo", "Ana & Bo", "CC BY-SA 3.0")
+    ]
     load_all(conn, settings, keep_facts=True)
     assert dump(conn) == loaded
     load_all(conn, settings, facts=KnownFacts(songs=facts.songs))
@@ -1528,6 +1531,7 @@ def test_tracks_saved_without_keys_get_them_played_or_not(
             "0022_albums.sql",
             "0023_album_song_tracks.sql",
             "0024_drop_album_song_title_key.sql",
+            "0025_artist_image_kind.sql",
         ]
         with pytest.raises(psycopg.errors.CheckViolation):
             conn.execute("insert into tracks (key, title, artist) values ('new', 'T', 'A')")

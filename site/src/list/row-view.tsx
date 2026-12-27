@@ -42,6 +42,7 @@ export function RowView({
           alt=""
           sizes="40px"
           portrait={row.portrait}
+          logo={row.logo}
           placement="rowThumbnail"
         />
       )}

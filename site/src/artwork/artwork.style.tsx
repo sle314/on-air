@@ -14,16 +14,19 @@ const PLACEMENTS = {
 export function ArtworkFrame({
   placement,
   portrait,
+  logo,
   children,
 }: {
   placement: ArtworkPlacement;
   portrait: boolean;
+  logo: boolean;
   children: ReactNode;
 }) {
   return (
     <div
       className={cn(
         "relative aspect-square overflow-hidden rounded-xl bg-muted",
+        logo && "ring-1 ring-border",
         PLACEMENTS[placement],
         placement === "rowThumbnail" && (portrait ? "rounded-full" : "rounded-md"),
       )}
@@ -43,6 +46,15 @@ export function ArtworkPlaceholder({ portrait }: { portrait: boolean }) {
   );
 }
 
-export function ArtworkImage(props: Omit<ComponentProps<typeof FallibleImage>, "className">) {
-  return <FallibleImage {...props} className="object-cover" />;
+export function ArtworkImage({
+  logo,
+  ...props
+}: Omit<ComponentProps<typeof FallibleImage>, "className"> & { logo: boolean }) {
+  // A logo is often lines on nothing: on white it reads in every theme, and hides the placeholder.
+  return (
+    <FallibleImage
+      {...props}
+      className={logo ? "bg-white object-contain p-[10%]" : "object-cover"}
+    />
+  );
 }
