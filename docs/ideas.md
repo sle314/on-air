@@ -3,6 +3,16 @@
 Work I'd like to do some day, not yet planned. Newest at the top. When one is picked up, it
 moves to a plan in `docs/tasks/` and is crossed off here.
 
+## Sample data that matches its builder — 2026-12-27
+
+Running `site/fixtures/build.py` rewrites about 30 committed sample files. Most lose only
+their final newline, which Biome adds back on commit, but some really differ: an album's
+`kind` goes from `ep` to `album`, its `songs` change, and runs gain `picked_by`. So the
+committed sample data is no longer what the builder makes, and the next run of it brings
+unrelated changes. Bring the builder and the files back in step (decide which side is right
+for each difference), make the builder end files with a newline, and add a check, such as
+building into a scratch folder in `scripts/check.sh`, that fails when they drift apart.
+
 ## ~~Song pictures by the closest release — 2026-12-27~~ Done 2026-12-27 (the single's, else the album's or EP's cover from the Cover Art Archive; an online load fetches them)
 
 - A song shows the first picture it has, in this order: the song's own image, its single's
