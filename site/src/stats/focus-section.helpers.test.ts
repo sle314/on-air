@@ -100,9 +100,9 @@ describe("focusFieldView", () => {
       { label: "Lose – Azra", artist: "Azra" },
     ]);
     expect(view.href).not.toMatch(/[?&](artist|song)=/);
-    expect(view.href).toMatch(/^\/stats\?show=sample-show(&|$)/);
+    expect(view.href).toMatch(/^\/shows\/sample-show\/highlights(\?|$)/);
     expect(field({ artist: "azra" }, artists, "played").href).toBe(
-      "/stats/played?show=sample-show",
+      "/shows/sample-show/highlights/played",
     );
   });
 

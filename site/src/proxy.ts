@@ -2,13 +2,20 @@ import { type NextRequest, NextResponse } from "next/server";
 import { episodeAirDate } from "@/episode/episode-address";
 import { episodeAddressRedirect } from "@/episode/episode-page.helpers";
 import { EPISODES_PATH } from "@/shared/urls";
+import { statsRedirect } from "@/stats/stats-redirect";
 
 const EPISODES = `${EPISODES_PATH}/`;
 
-/** Sends an episode asked for under another address to its own with a real 308: the page can
- * only redirect in the browser, as it streams its loading state first. */
+/** Sends an episode asked for under another address to its own, and an old stats address to
+ * the show's or band's tab, with a real 308: the pages can only redirect in the browser, as they
+ * stream their loading state first. */
 export async function proxy(request: NextRequest) {
-  const ref = request.nextUrl.pathname.slice(EPISODES.length);
+  const { pathname, searchParams } = request.nextUrl;
+  if (!pathname.startsWith(EPISODES)) {
+    const to = statsRedirect(pathname, searchParams);
+    return to ? NextResponse.redirect(new URL(to, request.url), 308) : NextResponse.next();
+  }
+  const ref = pathname.slice(EPISODES.length);
   try {
     const to = await episodeAddressRedirect(ref, episodeAirDate);
     if (to) return NextResponse.redirect(new URL(to, request.url), 308);
@@ -24,6 +31,10 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
+    "/stats",
+    "/stats/played",
+    "/stats/live",
+    "/stats/live/played",
     {
       source: "/episodes/:ref",
       // The app's own links and prefetches already use each episode's own address.

@@ -471,20 +471,20 @@ Besides a page for each show, episode, song and artist, the site has:
   signed-out visit costs no request. The browser tests run with sign-in on, using the test
   keys in `e2e/sign-in.env`, and sign in by making the cookie themselves; none asks Google.
 
-- `/stats`, Radio show stats (a show's Highlights tab, `/shows/<slug>/highlights`, shows its
-  highlights with every filter here but `show`; Stats in the menu opens the
-  concert stats, whose switch leads here), with two tabs of its own: highlights (`/stats`, where it
-  opens; the old `/stats/highlights` redirects there) and most played (`/stats/played`). Filters
-  live in the address: `show`, `from` and `to` (air dates), `e` (picked episodes, repeated),
-  `genre`, `rfrom` and `rto` (release years), `country` (repeated, with `except=1` to leave
-  those out), and `artist` or `song`: most played keeps that artist's songs or that one
-  song, highlights focus on it. Each filter clears on its own, from its field or from its chip
-  above the results, and Clear all drops every filter but the show.
-- `/stats/live` and `/stats/live/played`, Concert stats, laid out as the radio's: the band,
-  picked by name in a field that narrows as it is typed in (`?band=<slug>`), its tour, dates
-  and countries in one filter panel, chips of the filters in use and the concerts counted, then
-  Highlights or Most played. A band's Highlights tab shows the same, without the band field.
-  A switch tops both stats pages, between concerts and radio shows.
+- A show's stats live on its page, in its Highlights tab, with two views: highlights
+  (`/shows/<slug>/highlights`) and most played songs and artists
+  (`/shows/<slug>/highlights/played`). Filters live in the address: `from` and `to` (air
+  dates), `e` (picked episodes, repeated), `genre`, `rfrom` and `rto` (release years),
+  `country` (repeated, with `except=1` to leave those out), and `artist` or `song`: most
+  played keeps that artist's songs or that one song, highlights focus on it. Each filter clears
+  on its own, from its field or from its chip above the results, and Clear all drops them all.
+  A band's concert stats are laid out the same in its own Highlights tab
+  (`/artists/<slug>/highlights` and `.../played`): its tour, dates and countries in one panel,
+  chips of the filters in use and the concerts counted, then highlights or most played songs.
+- `/stats`, Stats in the menu, only picks a show (Radio shows) or a band (Concerts, `/stats/live`,
+  by name in a field that narrows as it is typed in) and opens its stats. The proxy sends the
+  old addresses that named one (`/stats?show=`, `/stats/played?show=`, `/stats/live?band=`,
+  `/stats/live/played?band=`) to its tab with a 308, the other filters kept.
 - `/incomplete`: episodes with clips that could not be checked, and where those clips start.
 - `/live`, Concerts in the menu (Home, Concerts, Stats, Radio, Incomplete): every band whose concerts are loaded, with its photo, paged on its own
   (`bandpage`, `bandsize`; each list's links keep the other's place), then every concert of

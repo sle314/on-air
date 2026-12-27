@@ -4,10 +4,9 @@ import { cacheLoadedData } from "@/db/cache";
 import { episodeAddresses } from "@/episode/queries";
 import { liveArtistSlugs } from "@/live/queries";
 import { absolute } from "@/seo/metadata";
-import { artistPath, episodePath, SHOWS_PATH, showPath, songPath } from "@/shared/urls";
+import { artistPath, episodePath, SHOWS_PATH, STATS_PATH, showPath, songPath } from "@/shared/urls";
 import { listShows } from "@/show/queries";
 import { airedSongSlugs } from "@/song/queries";
-import { STATS_PATHS } from "@/stats/stats-query";
 
 /** Search engines read at most this many addresses from one sitemap. */
 const PER_SITEMAP = 50_000;
@@ -21,7 +20,7 @@ async function pathsOf(kind: Kind): Promise<string[]> {
       return [
         "/",
         SHOWS_PATH,
-        STATS_PATHS.highlights,
+        STATS_PATH,
         ...(await listShows()).map((show) => showPath(show.slug)),
       ];
     case "episodes":

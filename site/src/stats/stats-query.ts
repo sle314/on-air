@@ -1,7 +1,13 @@
 import { type CountryFilter, parseCountries } from "@/countries/filter";
 import type { PickedSongs, SongFilter } from "@/db/scope";
 import { parseDateRange } from "@/shared/date-range";
-import { type SearchParams, withQuery } from "@/shared/urls";
+import {
+  type SearchParams,
+  STATS_PATH,
+  type StatsTab,
+  showStatsPath,
+  withQuery,
+} from "@/shared/urls";
 
 /** What the stats page counts, and the countries its lists keep, as its address gives them. */
 export interface StatsQuery extends CountryFilter, SongFilter {
@@ -61,13 +67,8 @@ export function parseStatsQuery(raw: SearchParams): StatsQuery {
   };
 }
 
-export const STATS_TABS = ["highlights", "played"] as const;
-export type StatsTab = (typeof STATS_TABS)[number];
-
-export const STATS_PATHS: Record<StatsTab, string> = {
-  highlights: "/stats",
-  played: "/stats/played",
-};
+export const STATS_TABS = ["highlights", "played"] as const satisfies readonly StatsTab[];
+export type { StatsTab };
 
 /** Which episodes and songs count, as the stats page and an opened row's children both name
  * them: the show by slug on the page, by id for children. */
@@ -96,12 +97,14 @@ export function scopeParams(scope: ScopeFields): URLSearchParams {
   return search;
 }
 
-/** Where a page's filter links go for a changed query: a stats tab, or a show's own tab. */
+/** Where a page's filter links go for a changed query. */
 export type StatsHref = (query: Partial<StatsQuery>) => string;
 
-/** A stats tab's address for a query, leaving out what isn't set. */
+/** The show's stats tab for a query, leaving out what isn't set; with no show, the page that
+ * picks one. */
 export function statsHref(query: Partial<StatsQuery>, tab: StatsTab = "highlights"): string {
-  return withQuery(STATS_PATHS[tab], statsParams(query));
+  if (!query.show) return STATS_PATH;
+  return withQuery(showStatsPath(query.show, tab), statsParams({ ...query, show: null }));
 }
 
 /** The address fields of a stats query, leaving out what isn't set. */

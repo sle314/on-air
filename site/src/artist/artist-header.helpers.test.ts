@@ -82,8 +82,11 @@ describe("artistHeaderView", () => {
   it("opens the highlights of its main show, none when no show aired it", () => {
     expect(artistHeaderView(hub(), t, tc).highlightsHref).toBeNull();
     const href = artistHeaderView(hub({ mainShow: "sample" }), t, tc).highlightsHref;
-    const search = new URL(href ?? "", "https://x").searchParams;
-    expect([search.get("show"), search.get("artist")]).toEqual(["sample", "Azra"]);
+    const url = new URL(href ?? "", "https://x");
+    expect([url.pathname, url.searchParams.get("artist")]).toEqual([
+      "/shows/sample/highlights",
+      "Azra",
+    ]);
   });
 
   it("names the radio and live lines only when there are both, and gives a band tabs", () => {

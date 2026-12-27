@@ -3,11 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { HIDDEN } from "@/live/live-seo";
 import { LiveStatsPage } from "@/live/live-stats";
 import { pageMetadata } from "@/seo/metadata";
-import { LIVE_STATS_PATH, type SearchParams } from "@/shared/urls";
-
-interface Props {
-  searchParams: Promise<SearchParams>;
-}
+import { LIVE_STATS_PATH } from "@/shared/urls";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations();
@@ -19,6 +15,4 @@ export async function generateMetadata(): Promise<Metadata> {
   return { ...metadata, ...HIDDEN };
 }
 
-export default function LiveHighlightsStats({ searchParams }: Props) {
-  return <LiveStatsPage searchParams={searchParams} tab="highlights" />;
-}
+export default LiveStatsPage;

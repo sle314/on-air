@@ -1,10 +1,9 @@
-import { EPISODES_PATH, LIVE_PATH, LIVE_STATS_PATH, SHOWS_PATH } from "@/shared/urls";
-import { STATS_PATHS } from "@/stats/stats-query";
+import { EPISODES_PATH, LIVE_PATH, LIVE_STATS_PATH, SHOWS_PATH, STATS_PATH } from "@/shared/urls";
 
 const LINKS = [
   { href: "/", key: "home", currentUnder: [] },
   { href: LIVE_PATH, key: "live", currentUnder: [LIVE_PATH] },
-  { href: LIVE_STATS_PATH, key: "stats", currentUnder: [STATS_PATHS.highlights] },
+  { href: LIVE_STATS_PATH, key: "stats", currentUnder: [STATS_PATH] },
   { href: SHOWS_PATH, key: "shows", currentUnder: [SHOWS_PATH, EPISODES_PATH] },
   { href: "/incomplete", key: "incomplete", currentUnder: ["/incomplete"] },
 ] as const;

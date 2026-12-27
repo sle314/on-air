@@ -72,6 +72,7 @@
     "allArtists": "All artists",
     "songsTitle": "Songs on {show}",
     "highlightsTitle": "Highlights of {show}",
+    "playedTitle": "Most played on {show}",
     "artistsTitle": "Artists on {show}",
     "noArtists": "No artists have been credited in this show’s episodes yet."
   },
@@ -143,7 +144,8 @@
     "radioTitle": "{name} on the radio",
     "concertsTitle": "{name}: concerts",
     "songsTitle": "{name}: songs played live",
-    "highlightsTitle": "{name}: live highlights"
+    "highlightsTitle": "{name}: live highlights",
+    "playedTitle": "{name}: most played live"
   },
   "units": {
     "episodes": "{count, plural, one {# episode} other {# episodes}}",
@@ -219,7 +221,6 @@
       "played": "Most played",
       "highlights": "Highlights"
     },
-    "highlightsTitle": "Radio show stats: highlights",
     "seeRadioHighlights": "See its radio show highlights",
     "countries": "Countries",
     "episodes": "Episodes",

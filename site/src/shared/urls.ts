@@ -8,14 +8,20 @@ function ref(id: number, slug: string): string {
 }
 
 export const LIVE_PATH = "/live";
+export const STATS_PATH = "/stats";
 export const LIVE_STATS_PATH = "/stats/live";
-export const LIVE_STATS_PLAYED_PATH = "/stats/live/played";
+/** The two views of a show's or band's stats. */
+export type StatsTab = "highlights" | "played";
 export const SHOWS_PATH = "/shows";
 export const EPISODES_PATH = "/episodes";
 export const showPath = (slug: string) => `${SHOWS_PATH}/${encodeURIComponent(slug)}`;
 type ShowSection = "songs" | "artists" | "episodes" | "highlights";
 export const showSectionPath = (slug: string, section: ShowSection) =>
   `${showPath(slug)}/${section}`;
+const statsTabPath = (highlights: string, tab: StatsTab) =>
+  tab === "played" ? `${highlights}/played` : highlights;
+export const showStatsPath = (slug: string, tab: StatsTab) =>
+  statsTabPath(showSectionPath(slug, "highlights"), tab);
 export const episodePath = (id: number, airDate: string) =>
   `${EPISODES_PATH}/${encodeURIComponent(episodeRef(id, airDate))}`;
 export const songPath = (slug: string) => `/songs/${encodeURIComponent(slug)}`;
@@ -24,6 +30,8 @@ export const artistRadioPath = (slug: string) => `${artistPath(slug)}/radio`;
 export const artistSongsPath = (slug: string) => `${artistPath(slug)}/songs`;
 export const artistConcertsPath = (slug: string) => `${artistPath(slug)}/concerts`;
 export const artistHighlightsPath = (slug: string) => `${artistPath(slug)}/highlights`;
+export const artistStatsPath = (slug: string, tab: StatsTab) =>
+  statsTabPath(artistHighlightsPath(slug), tab);
 /** The address parameter opening a song's page at how one band played it live. */
 export const SONG_BAND_PARAM = "band";
 /** A song's page, open at how one band played it live. */

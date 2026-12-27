@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { showHighlightsHref, showHighlightsRequest } from "@/show/show-highlights.helpers";
-import { parseStatsQuery } from "@/stats/stats-query";
+import { showStatsRequest } from "@/show/show-stats.helpers";
+import { parseStatsQuery, statsHref } from "@/stats/stats-query";
 import { showSummary } from "@/testing/radio-rows";
 
 const show = showSummary({ slug: "sample-show" });
 
-describe("a show's Highlights tab", () => {
-  it("reads every stats filter for its own show and keeps its links on the tab", () => {
+describe("a show's stats tab", () => {
+  it("reads every stats filter for its own show and keeps its links on the show's tab", () => {
     const query = parseStatsQuery(
-      showHighlightsRequest(show, {
+      showStatsRequest(show, {
         show: "other-show",
         from: "2026-01-01",
         country: ["HR", "RS"],
@@ -23,8 +23,8 @@ describe("a show's Highlights tab", () => {
       genres: ["Rock"],
       search: "azra",
     });
-    const href = new URL(showHighlightsHref(show)({ ...query, from: null }), "http://x");
-    expect(href.pathname).toBe("/shows/sample-show/highlights");
+    const href = new URL(statsHref({ ...query, from: null }, "played"), "http://x");
+    expect(href.pathname).toBe("/shows/sample-show/highlights/played");
     expect(Object.fromEntries(href.searchParams)).not.toHaveProperty("show");
     expect(href.searchParams.getAll("country")).toEqual(["HR", "RS"]);
     expect(href.searchParams.get("genre")).toBe("Rock");

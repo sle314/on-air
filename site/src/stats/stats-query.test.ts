@@ -99,18 +99,19 @@ describe("statsHref", () => {
       statsHref(picked),
       statsHref(picked, "played"),
       statsHref({ ...picked, artistId: 7, recording: "isrc:X" }),
-      statsHref({ artistId: 7, recording: "isrc:X" }),
+      statsHref({ show: "x", artistId: 7, recording: "isrc:X" }),
     ]).toEqual([
+      // With no show, the page that picks one.
       "/stats",
-      "/stats?show=sample-show&e=3&e=9",
-      "/stats?show=x&country=GB&country=US&except=1",
+      "/shows/sample-show/highlights?e=3&e=9",
+      "/shows/x/highlights?country=GB&country=US&except=1",
       "/stats",
-      "/stats?show=x&genre=Jazz&genre=Rock&rfrom=1970",
-      "/stats?show=x&artist=Azra&song=Balkan+%E2%80%93+Azra",
-      "/stats/played?show=x&artist=Azra&song=Balkan+%E2%80%93+Azra",
-      "/stats?show=x&artist=Azra&song=Balkan+%E2%80%93+Azra&aid=7&recording=isrc%3AX",
+      "/shows/x/highlights?genre=Jazz&genre=Rock&rfrom=1970",
+      "/shows/x/highlights?artist=Azra&song=Balkan+%E2%80%93+Azra",
+      "/shows/x/highlights/played?artist=Azra&song=Balkan+%E2%80%93+Azra",
+      "/shows/x/highlights?artist=Azra&song=Balkan+%E2%80%93+Azra&aid=7&recording=isrc%3AX",
       // A namesake's id means nothing without the name it picks among.
-      "/stats",
+      "/shows/x/highlights",
     ]);
   });
 });

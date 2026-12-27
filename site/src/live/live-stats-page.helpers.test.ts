@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { liveStatsView, pickedBand } from "@/live/live-stats-page.helpers";
+import { liveStatsView, pickedBandHref } from "@/live/live-stats-page.helpers";
 import { liveSeries } from "@/testing/live-rows";
 import { english } from "@/testing/translate";
 
@@ -8,16 +8,9 @@ const bands = [
   liveSeries({ id: 2, name: "Abba", artistSlug: "abba" }),
 ];
 
-describe("live stats", () => {
-  it("picks the band the address names, and none for a slug of no band", () => {
-    expect(pickedBand({ band: "zebra" }, bands)?.id).toBe(1);
-    expect(pickedBand({ band: "nobody" }, bands)).toBeNull();
-    expect(pickedBand({}, bands)).toBeNull();
-  });
-
-  it("offers every band by name and marks the one picked", () => {
-    const view = liveStatsView(bands, bands[0] ?? null, english);
-    expect(view.bands.map((band) => band.name)).toEqual(["Abba", "Zebra"]);
-    expect(view.picked).toEqual({ slug: "zebra", name: "Zebra" });
+describe("concert stats", () => {
+  it("offers every band by name, each opening its own stats", () => {
+    expect(liveStatsView(bands, english).bands.map((band) => band.name)).toEqual(["Abba", "Zebra"]);
+    expect(pickedBandHref("zebra")).toBe("/artists/zebra/highlights");
   });
 });

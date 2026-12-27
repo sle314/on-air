@@ -1,11 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { airDate } from "@/i18n/format";
-import {
-  bandStatsHref,
-  bandStatsQuery,
-  bandStatsView,
-  keptBandData,
-} from "@/live/band-stats.helpers";
+import { bandStatsQuery, bandStatsView, keptBandData } from "@/live/band-stats.helpers";
 import { concertSummary } from "@/testing/live-rows";
 import { songStat } from "@/testing/stats-rows";
 import { english, englishCountries } from "@/testing/translate";
@@ -35,31 +30,32 @@ describe("band stats", () => {
     expect(kept.songs.map((song) => [song.recording, song.plays])).toEqual([["a", 1]]);
   });
 
-  it("shows each filter in use as a chip that drops it, keeping the band", () => {
+  it("shows each filter in use as a chip that drops it, staying on the band's tab", () => {
     const raw = { tour: "7", from: "2025-01-01", country: "RS" };
     const query = bandStatsQuery(raw, tours);
     const kept = keptBandData({ concerts, plays, songs }, query).concerts;
     const view = bandStatsView({
-      base: "/stats/live",
-      band: "the-band",
+      tab: "played",
       artistSlug: "the-band",
       query,
       tours,
       all: concerts,
       kept,
       known: kept.length,
-      tabs: null,
       t: english,
       tc: englishCountries,
     });
+    const base = "/artists/the-band/highlights/played";
     expect(view.applied.filters.map((filter) => [filter.text, filter.removeHref])).toEqual([
-      ["Tour Sample Tour", "/stats/live?band=the-band&from=2025-01-01&country=RS"],
-      [`From ${airDate("2025-01-01")}`, "/stats/live?band=the-band&tour=7&country=RS"],
-      ["Only from Serbia", "/stats/live?band=the-band&tour=7&from=2025-01-01"],
+      ["Tour Sample Tour", `${base}?from=2025-01-01&country=RS`],
+      [`From ${airDate("2025-01-01")}`, `${base}?tour=7&country=RS`],
+      ["Only from Serbia", `${base}?tour=7&from=2025-01-01`],
     ]);
-    expect(view.applied.clearAllHref).toBe(
-      bandStatsHref("/stats/live", "the-band", bandStatsQuery({}, tours)),
-    );
+    expect(view.applied.clearAllHref).toBe(base);
+    expect(view.tabs.tabs.map((tab) => tab.href)).toEqual([
+      "/artists/the-band/highlights?tour=7&from=2025-01-01&country=RS",
+      `${base}?tour=7&from=2025-01-01&country=RS`,
+    ]);
     expect(view.counted).toBe("Counted from 1 concert, 1 with a known setlist");
   });
 });

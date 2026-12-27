@@ -63,26 +63,6 @@ export function FilterSelect({
 }
 
 /** The show to count. */
-export function ShowSelect({
-  shows,
-  picked,
-  placeholder,
-}: {
-  shows: { id: number; slug: string; name: string }[];
-  picked: string | null;
-  placeholder: string;
-}) {
-  return (
-    <FilterSelect
-      id="stats-show"
-      name="show"
-      picked={picked}
-      options={shows.map((show) => ({ value: show.slug, text: show.name }))}
-      placeholder={placeholder}
-    />
-  );
-}
-
 /** A day, applied once whole; keyed by it, so Back resets what it shows. */
 export function DateInput({ id, name, value }: { id: string; name: string; value: string | null }) {
   return <DateFieldInput key={value} id={id} name={name} defaultValue={value ?? ""} />;

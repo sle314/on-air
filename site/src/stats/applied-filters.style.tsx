@@ -26,14 +26,6 @@ export function AppliedList({
   );
 }
 
-export function ShowChip({ children }: { children: string }) {
-  return (
-    <li className="inline-flex min-h-7 max-w-full items-center rounded-full bg-muted px-3 py-0.5 font-medium text-sm">
-      {children}
-    </li>
-  );
-}
-
 export function FilterChip({ children }: { children: ReactNode }) {
   return (
     <li className="inline-flex min-h-7 max-w-full items-center gap-1 rounded-full border border-border bg-background py-0.5 pr-1 pl-3 text-sm">

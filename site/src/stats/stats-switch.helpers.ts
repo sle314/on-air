@@ -1,7 +1,6 @@
 import type { Translate } from "@/i18n/index";
 import type { SwitchChoice } from "@/shared/switch-links";
-import { LIVE_STATS_PATH } from "@/shared/urls";
-import { STATS_PATHS } from "@/stats/stats-query";
+import { LIVE_STATS_PATH, STATS_PATH } from "@/shared/urls";
 
 export type StatsSwitchText = Translate<
   "statsSwitch.label" | "statsSwitch.radio" | "statsSwitch.live"
@@ -21,7 +20,7 @@ export function statsSwitch(open: "radio" | "live", t: StatsSwitchText) {
       key: "radio",
       icon: "radio",
       text: t("statsSwitch.radio"),
-      href: STATS_PATHS.highlights,
+      href: STATS_PATH,
       current: open === "radio",
     },
   ];

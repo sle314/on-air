@@ -4,7 +4,7 @@ import { findPicked } from "@/stats/focus";
 import type { ArtistStat } from "@/stats/queries";
 import type { StatsData } from "@/stats/stats-data";
 import { parseStatsQuery } from "@/stats/stats-query";
-import { playedLists, statsRequest, statsView } from "@/stats/stats-view.helpers";
+import { playedLists, statsView } from "@/stats/stats-view.helpers";
 import { episodeSummary, showSummary } from "@/testing/radio-rows";
 import { artistStat, songStat } from "@/testing/stats-rows";
 import { english as t, englishCountries as tc } from "@/testing/translate";
@@ -31,20 +31,6 @@ function data(address: Record<string, string | string[]>, fields: Partial<StatsD
   };
 }
 
-describe("statsRequest", () => {
-  it("finds the named show, none for an unknown one, and sends the filters to the tab's page", () => {
-    expect(statsRequest({ show: "sample-show" }, [show], "played")).toMatchObject({
-      show,
-      action: "/stats/played",
-    });
-    expect(statsRequest({}, [show], "highlights")).toMatchObject({
-      show: null,
-      action: "/stats",
-    });
-    expect(statsRequest({ show: "gone" }, [show], "played").show).toBeNull();
-  });
-});
-
 const addressKeys = (href: string | undefined) =>
   [...new Set(new URL(href ?? "/", "https://site.test").searchParams.keys())].toSorted();
 
@@ -67,7 +53,7 @@ describe("statsView", () => {
 
   it("clears each set filter by linking to the page without it", () => {
     const allBut = (key: string) =>
-      ["country", "e", "from", "genre", "rfrom", "show"].filter((kept) => kept !== key);
+      ["country", "e", "from", "genre", "rfrom"].filter((kept) => kept !== key);
     const set = view(
       { from: "2026-01-01", e: "1", country: "YU", genre: ["Pop", "Rock", "Ska"], rfrom: "1980" },
       "played",
@@ -87,7 +73,7 @@ describe("statsView", () => {
     const two = view({ genre: ["Pop", "Rock"], to: "2026-02-01" }, "played");
     expect(two.genres.summary).toBe("Pop or Rock");
     expect(two.episodes?.summary).toBe("All 2 in the range");
-    expect(addressKeys(two.toClear?.href)).toEqual(["genre", "show"]);
+    expect(addressKeys(two.toClear?.href)).toEqual(["genre"]);
   });
 
   it("keeps the picked artist and song in the form on either tab", () => {

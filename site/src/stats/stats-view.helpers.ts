@@ -4,7 +4,7 @@ import { anyOfList } from "@/i18n/format";
 import type { Translate } from "@/i18n/index";
 import { artistRow, type RowMessage, songRow } from "@/list/rows";
 import { countriesIn } from "@/list/table";
-import type { SearchParams } from "@/shared/urls";
+import { showStatsPath } from "@/shared/urls";
 import type { ShowSummary } from "@/show/queries";
 import { ARTIST_TABLE, SONG_TABLE } from "@/show/table-specs";
 import { type AppliedMessage, appliedFilters } from "@/stats/applied-filters.helpers";
@@ -14,17 +14,7 @@ import { panelBase } from "@/stats/panel-request";
 import type { ArtistStat, SongStat } from "@/stats/queries";
 import { artistsOfSongs, filtersSongs, genresOf, keptSongs } from "@/stats/song-filter";
 import type { StatsData } from "@/stats/stats-data";
-import {
-  parseStatsQuery,
-  STATS_PATHS,
-  STATS_TABS,
-  type StatsHref,
-  type StatsTab,
-  statsHref,
-} from "@/stats/stats-query";
-
-/** Picked episodes, artist and song belong to the show they were picked in. */
-export const CLEARS_ON_CHANGE = { show: ["e", "artist", "song"] };
+import { STATS_TABS, type StatsTab, statsHref } from "@/stats/stats-query";
 
 type StatsText = Translate<
   | RowMessage
@@ -66,32 +56,21 @@ function pickedSongs({ song, artist }: Picked): PickedSongs {
   return artist ? { creditedWith: artist.id } : {};
 }
 
-export function statsRequest(raw: SearchParams, shows: ShowSummary[], tab: StatsTab) {
-  const query = parseStatsQuery(raw);
-  return {
-    query,
-    show: shows.find((known) => known.slug === query.show) ?? null,
-    action: STATS_PATHS[tab],
-  };
-}
-
 export function statsView({
   tab,
   show,
   data,
   t,
   tc,
-  hrefOf = (changed) => statsHref(changed, tab),
 }: {
   tab: StatsTab;
   show: ShowSummary;
   data: StatsData;
   t: StatsText;
   tc: CountryText;
-  /** Where the filters' clear and remove links go; the stats tab by default. */
-  hrefOf?: StatsHref;
 }) {
   const { query, inRange, countedEpisodes, scopeSongs, scopeArtists, songs, artists } = data;
+  const hrefOf = (changed: Partial<typeof query>) => statsHref(changed, tab);
   const without = (cleared: Partial<typeof query>) => hrefOf({ ...query, ...cleared });
   const countries = namedCountries(
     [...countriesIn(songs, SONG_TABLE), ...countriesIn(artists, ARTIST_TABLE), ...query.countries],
@@ -197,6 +176,8 @@ export function statsView({
       current: each === tab,
     })),
     emptyNote,
+    action: showStatsPath(show.slug, tab),
+    playedBase: showStatsPath(show.slug, "played"),
     highlights: emptyNote === null && tab === "highlights" ? input : null,
     // Unfiltered, every song of the scope pairs, so the query needs no list to keep.
     // A picked song's neighbours count every country, as its own songs do.

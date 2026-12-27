@@ -8,9 +8,10 @@ import { CONCERT_TABLE } from "@/live/concerts.helpers";
 import type { ConcertSummary, SetlistPlay, Tour } from "@/live/queries";
 import { type TourText, tourInAddress, tourPickerView } from "@/live/tours.helpers";
 import { type DateRange, parseDateRange } from "@/shared/date-range";
-import type { SearchParams } from "@/shared/urls";
+import { artistStatsPath, type SearchParams, type StatsTab, withQuery } from "@/shared/urls";
 import type { AppliedFilter } from "@/stats/applied-filters.helpers";
 import type { SongStat } from "@/stats/queries";
+import { STATS_TABS } from "@/stats/stats-query";
 
 /** What a band's stats count: one tour or all, a stretch of dates, and countries. */
 export interface BandStatsQuery {
@@ -27,10 +28,9 @@ export function bandStatsQuery(raw: SearchParams, tours: Tour[]): BandStatsQuery
   };
 }
 
-/** A band stats page's address: `base` with the band, when the page names it, and the filters. */
-export function bandStatsHref(base: string, band: string | null, query: BandStatsQuery): string {
-  const search = bandStatsParams(band, query).toString();
-  return search ? `${base}?${search}` : base;
+/** A view of the band's stats with these filters. */
+export function bandStatsHref(artistSlug: string, tab: StatsTab, query: BandStatsQuery): string {
+  return withQuery(artistStatsPath(artistSlug, tab), bandStatsParams(null, query));
 }
 
 /** The band, when named, and the filters, as a band stats address carries them. */
@@ -98,22 +98,18 @@ export type BandStatsText = Translate<
 /** The filters of a band's stats, each with the address that drops it, the chips of those in
  * use, and the line saying what was counted. */
 export function bandStatsView({
-  base,
-  band,
+  tab,
   artistSlug,
   query,
   tours,
   all,
   kept,
   known,
-  tabs,
   t,
   tc,
 }: {
-  base: string;
-  /** The band's slug, when the page's address names it. */
-  band: string | null;
-  /** The band's artist slug, which its highlights popovers find it by. */
+  tab: StatsTab;
+  /** The band's artist slug, naming its page and found by its highlights popovers. */
   artistSlug: string;
   query: BandStatsQuery;
   tours: Tour[];
@@ -121,13 +117,11 @@ export function bandStatsView({
   all: ConcertSummary[];
   kept: ConcertSummary[];
   known: number;
-  /** The tab addresses, when the page has tabs. */
-  tabs: { highlights: string; played: string; open: "highlights" | "played" } | null;
   t: BandStatsText;
   tc: CountryText;
 }) {
   const without = (cleared: Partial<BandStatsQuery>) =>
-    bandStatsHref(base, band, { ...query, ...cleared });
+    bandStatsHref(artistSlug, tab, { ...query, ...cleared });
   const tourName = tours.find((tour) => tour.id === query.tour)?.name;
   const chip = (key: string, text: string, cleared: Partial<BandStatsQuery>): AppliedFilter => ({
     key,
@@ -189,14 +183,13 @@ export function bandStatsView({
                 : undefined,
           }
         : null,
+    action: artistStatsPath(artistSlug, tab),
+    played: tab === "played",
     applied: {
-      // The band's own page names the band already; a stats page picking any band chips it.
-      bandChip: band !== null,
-      shown: band !== null || applied.length > 0,
       filters: applied,
       clearAllHref:
         applied.length > 0
-          ? bandStatsHref(base, band, {
+          ? bandStatsHref(artistSlug, tab, {
               tour: undefined,
               range: { from: null, to: null },
               countries: { countries: [], except: false },
@@ -205,12 +198,12 @@ export function bandStatsView({
     },
     counted: t("liveStats.counted", { count: kept.length, known }),
     emptyNote: kept.length === 0 ? t("liveStats.noConcerts") : null,
-    tabs: tabs && {
+    tabs: {
       label: t("stats.tabs"),
-      tabs: (["highlights", "played"] as const).map((tab) => ({
-        href: bandStatsHref(tabs[tab], band, query),
-        text: t(`stats.tab.${tab}`),
-        current: tab === tabs.open,
+      tabs: STATS_TABS.map((each) => ({
+        href: bandStatsHref(artistSlug, each, query),
+        text: t(`stats.tab.${each}`),
+        current: each === tab,
       })),
     },
   };

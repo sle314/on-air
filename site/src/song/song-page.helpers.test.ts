@@ -64,12 +64,13 @@ describe("songPageView", () => {
   });
 
   it("opens the highlights of the show that played it most, picking the song and its first artist", () => {
-    const href = (episodes: SongEpisode[]) =>
-      new URL(view({ episodes, artists: [azra] }).highlightsHref ?? "", "https://x").searchParams;
-    expect(href([episode(1, "a", 1), episode(2, "b", 1), episode(3, "b", 1)]).get("show")).toBe(
-      "b",
+    const url = (episodes: SongEpisode[]) =>
+      new URL(view({ episodes, artists: [azra] }).highlightsHref ?? "", "https://x");
+    const href = (episodes: SongEpisode[]) => url(episodes).searchParams;
+    expect(url([episode(1, "a", 1), episode(2, "b", 1), episode(3, "b", 1)]).pathname).toBe(
+      "/shows/b/highlights",
     );
-    expect(href([episode(1, "b", 2), episode(2, "a", 2)]).get("show")).toBe("a");
+    expect(url([episode(1, "b", 2), episode(2, "a", 2)]).pathname).toBe("/shows/a/highlights");
     expect(view({ episodes: [episode(1, null, 3)] }).highlightsHref).toBeNull();
     const picked = href([episode(1, "a", 1)]);
     expect([picked.get("artist"), picked.get("song")]).toEqual(["Azra", "Balkan – Azra"]);

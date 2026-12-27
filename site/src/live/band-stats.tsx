@@ -1,5 +1,4 @@
 import { getTranslations } from "next-intl/server";
-import type { ReactNode } from "react";
 import { artistsWithPage } from "@/artist/queries";
 import { CountryPicker } from "@/countries/country-filter";
 import { OverviewList } from "@/drill/overview-list";
@@ -14,7 +13,7 @@ import { FilterField } from "@/shared/filter-field";
 import { FilterPanel } from "@/shared/filter-panel";
 import { ListNote } from "@/shared/list-page";
 import { TabLinks } from "@/shared/tab-links";
-import type { SearchParams } from "@/shared/urls";
+import type { SearchParams, StatsTab } from "@/shared/urls";
 import { SONG_TABLE } from "@/show/table-specs";
 import { AppliedFilters } from "@/stats/applied-filters";
 import { DateInput, FilterSelect } from "@/stats/stats-filters";
@@ -27,23 +26,14 @@ const PLAYED_SONGS = { ...SONG_TABLE, countriesOf: undefined };
  * what was counted, then its highlights or, on stats pages, its most played songs. */
 export async function BandStats({
   band,
-  raw,
   searchParams,
-  base,
-  bandSlug,
-  bandField,
-  tabs,
+  tab,
 }: {
   band: LiveSeries;
-  raw: SearchParams;
   searchParams: Promise<SearchParams>;
-  base: string;
-  /** The band's slug, when the page's address names it. */
-  bandSlug: string | null;
-  /** The field picking the band, on a page where any band can be picked. */
-  bandField?: ReactNode;
-  tabs: { highlights: string; played: string; open: "highlights" | "played" } | null;
+  tab: StatsTab;
 }) {
+  const raw = await searchParams;
   const [t, tc, artists, { tours, query, concerts, kept }, albums] = await Promise.all([
     getTranslations(),
     getTranslations("countries"),
@@ -53,15 +43,13 @@ export async function BandStats({
   ]);
   const known = kept.concerts.filter((concert) => concert.songs > 0).length;
   const view = bandStatsView({
-    base,
-    band: bandSlug,
+    tab,
     artistSlug: band.artistSlug,
     query,
     tours,
     all: concerts,
     kept: kept.concerts,
     known,
-    tabs,
     t,
     tc,
   });
@@ -70,12 +58,10 @@ export async function BandStats({
   return (
     <StatsBody>
       <FilterBar
-        action={base}
+        action={view.action}
         spacedRows
         filters={
           <FilterPanel>
-            {bandSlug && <input type="hidden" name="band" value={bandSlug} />}
-            {bandField}
             {view.tour && (
               <FilterField id="band-stats-tour" label={view.tour.label} clear={view.tour.clear}>
                 <FilterSelect
@@ -103,24 +89,21 @@ export async function BandStats({
       >
         <StatsResults
           applied={
-            view.applied.shown && (
-              <AppliedFilters
-                show={view.applied.bandChip ? band.name : undefined}
-                filters={view.applied.filters}
-                clearAllHref={view.applied.clearAllHref}
-              />
-            )
+            <AppliedFilters
+              filters={view.applied.filters}
+              clearAllHref={view.applied.clearAllHref}
+            />
           }
           counted={view.counted}
-          tabs={view.tabs && <TabLinks label={view.tabs.label} tabs={view.tabs.tabs} />}
+          tabs={<TabLinks label={view.tabs.label} tabs={view.tabs.tabs} />}
         >
           {view.emptyNote ? (
             <ListNote>{view.emptyNote}</ListNote>
-          ) : tabs?.open === "played" ? (
+          ) : view.played ? (
             <OverviewList
               searchParams={searchParams}
               param="songs"
-              base={tabs.played}
+              base={view.action}
               rows={kept.songs}
               spec={PLAYED_SONGS}
               toRow={(song) => liveSongRow(song, band, sets, t, scope)}

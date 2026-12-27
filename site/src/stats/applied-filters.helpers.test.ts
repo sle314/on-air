@@ -60,7 +60,6 @@ describe("appliedFilters", () => {
       ["except", "1"],
       ["genre", "Pop"],
       ["genre", "Rock"],
-      ["show", "sample-show"],
     ]);
     expect(params(byKey["genre-Pop"] ?? null)).toContainEqual(["genre", "Rock"]);
     expect(params(byKey["genre-Pop"] ?? null)).not.toContainEqual(["genre", "Pop"]);
@@ -70,21 +69,14 @@ describe("appliedFilters", () => {
   it("names a picked artist and song as matched, else by the address's text, removing each alone", () => {
     const set = applied({ artist: "azra", song: "balkan" });
     expect(set.filters.map((filter) => filter.text)).toEqual(["By Azra", "Balkan – Azra"]);
-    expect(params(set.filters[0]?.removeHref ?? null)).toEqual([
-      ["show", "sample-show"],
-      ["song", "Balkan – Azra"],
-    ]);
-    expect(params(set.filters[1]?.removeHref ?? null)).toEqual([
-      ["artist", "azra"],
-      ["show", "sample-show"],
-    ]);
+    expect(params(set.filters[0]?.removeHref ?? null)).toEqual([["song", "Balkan – Azra"]]);
+    expect(params(set.filters[1]?.removeHref ?? null)).toEqual([["artist", "azra"]]);
     expect(applied({ artist: "nobody" }).filters[0]?.text).toBe("By nobody");
   });
 
   it("clears every filter at once, keeping show and tab, unless one filter's remove does that", () => {
     const set = applied({ from: "2026-01-01", genre: "Pop", artist: "Azra" }, "highlights");
-    expect(new URL(set.clearAllHref ?? "/", "https://site.test").pathname).toBe("/stats");
-    expect(params(set.clearAllHref)).toEqual([["show", "sample-show"]]);
+    expect(set.clearAllHref).toBe("/shows/sample-show/highlights");
     expect(applied({ genre: "Pop" }).clearAllHref).toBeNull();
   });
 });
