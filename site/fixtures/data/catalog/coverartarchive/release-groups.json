@@ -1,0 +1,13 @@
+{
+  "rg-texas-sun": {
+    "images": [
+      {
+        "front": true,
+        "image": "https://coverartarchive.org/release/sample/1.jpg",
+        "thumbnails": {
+          "500": "https://coverartarchive.org/release/sample/1-500.jpg"
+        }
+      }
+    ]
+  }
+}

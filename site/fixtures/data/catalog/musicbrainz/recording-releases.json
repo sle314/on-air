@@ -1,0 +1,20 @@
+{
+  "mb-kb": [
+    {
+      "date": "2020-01-01",
+      "release-group": {
+        "id": "rg-hits",
+        "primary-type": "Album",
+        "secondary-types": ["Compilation"]
+      }
+    },
+    {
+      "date": "2019-12-10",
+      "release-group": {
+        "id": "rg-texas-sun",
+        "primary-type": "Single",
+        "secondary-types": []
+      }
+    }
+  ]
+}

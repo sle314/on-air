@@ -20,10 +20,12 @@ from on_air.params import AnalysisParams
 from on_air.runs import RunRecord
 from on_air.storage import (
     ARTIST_NAMES,
+    CAA_RELEASE_GROUPS,
     EPISODE,
     EPISODES,
     MB_AREAS,
     MB_ARTISTS,
+    MB_RECORDING_RELEASES,
     MB_RECORDINGS,
     PLAYS,
     RUN,
@@ -265,6 +267,41 @@ MB_ARTISTS_BY_ID = {
         ],
     },
 }
+# What MusicBrainz and the Cover Art Archive would say: Texas Sun came out as a single, a
+# compilation's cover aside, and the single's cover is shown before its scan's.
+RECORDING_RELEASES = {
+    "mb-kb": [
+        {
+            "date": "2020-01-01",
+            "release-group": {
+                "id": "rg-hits",
+                "primary-type": "Album",
+                "secondary-types": ["Compilation"],
+            },
+        },
+        {
+            "date": "2019-12-10",
+            "release-group": {
+                "id": "rg-texas-sun",
+                "primary-type": "Single",
+                "secondary-types": [],
+            },
+        },
+    ]
+}
+RELEASE_GROUP_COVERS = {
+    "rg-texas-sun": {
+        "images": [
+            {
+                "front": True,
+                "image": "https://coverartarchive.org/release/sample/1.jpg",
+                "thumbnails": {
+                    "500": "https://coverartarchive.org/release/sample/1-500.jpg"
+                },
+            }
+        ]
+    }
+}
 # What Wikidata and Commons would say: Balašević and The Sample Band have photos, credited to
 # their authors, and the band a logo too, which it is shown by.
 PORTRAITS = {"Q-db": "Balasevic sample.jpg", "Q-sb": "Sample band.jpg"}
@@ -444,6 +481,8 @@ def main() -> None:
     catalog.write(MB_RECORDINGS, MB_RECORDINGS_BY_ISRC)
     catalog.write(MB_ARTISTS, MB_ARTISTS_BY_ID)
     catalog.write(MB_AREAS, MB_AREAS_BY_ID)
+    catalog.write(MB_RECORDING_RELEASES, RECORDING_RELEASES)
+    catalog.write(CAA_RELEASE_GROUPS, RELEASE_GROUP_COVERS)
     catalog.write(WIKIDATA_PORTRAITS, PORTRAITS)
     catalog.write(WIKIDATA_LOGOS, LOGOS)
     catalog.write(WIKIMEDIA_FILES, COMMONS_FILES)

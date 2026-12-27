@@ -173,10 +173,14 @@ exact id, so no name is guessed at; credited with a link to the service), else a
 open image library. Each is stored with what crediting it takes and whether it is a logo
 (`artist_images`), and the artist page credits it. The site draws a logo whole on white, as it
 is often lines on nothing, and a photo filling its frame.
+A song's cover is the front of its single, else of the studio album or EP it first came out on
+(never a compilation's or a live album's), from the music database's open cover archive,
+through the song's recording there (`recording_covers`); else the cover its scan came with,
+which is often a compilation's.
 A song with no cover, as most songs known only from setlists, shows the photo of its first
 credited artist that has one instead, credited on the song's own pages; its preview and search
 data keep to real covers.
-These services fill the roles defined in `catalog/facts.py`, song facts, artist photos and places, in
+These services fill the roles defined in `catalog/facts.py`, song facts and covers, artist photos and places, in
 shapes that name no service; `fact_sources` in `context.py` is the only place that picks them, so
 another service can take a role by implementing it there, without touching the database or the
 site.

@@ -9,6 +9,7 @@ import pytest
 import respx
 from tests.db.commands import point_commands_at
 from tests.factories import (
+    COVER,
     EKV,
     IMAGE,
     ISRC,
@@ -93,6 +94,7 @@ def test_migrations_apply_once(conn: psycopg.Connection) -> None:
         "0023_album_song_tracks.sql",
         "0024_drop_album_song_title_key.sql",
         "0025_artist_image_kind.sql",
+        "0026_recording_covers.sql",
     ]
 
 
@@ -588,7 +590,7 @@ def test_load_command_fetches_missing_details_first(
         assert rows(conn, "select name from artists") == [("Named",)]
 
 
-def test_facts_give_artists_their_state_and_photo_and_songs_their_countries(
+def test_facts_give_artists_their_state_and_photo_and_songs_their_countries_and_cover(
     conn: psycopg.Connection, settings: Settings
 ) -> None:
     found = listed(11)
@@ -622,6 +624,7 @@ def test_facts_give_artists_their_state_and_photo_and_songs_their_countries(
             ),
         },
         images={"wikidata:Q1": IMAGE},
+        covers={"musicbrainz:rec-b": COVER},
     )
     load_all(conn, settings, facts=facts)
     loaded = dump(conn)
@@ -652,10 +655,15 @@ def test_facts_give_artists_their_state_and_photo_and_songs_their_countries(
     assert rows(conn, photos) == [
         ("Екатарина Велика", IMAGE.url, "photo", "Ana & Bo", "CC BY-SA 3.0")
     ]
+    covers = """
+        select t.key, c.url, c.source from recording_covers c
+        join tracks t on t.recording = c.recording"""
+    assert rows(conn, covers) == [("b", COVER.url, "coverartarchive")]
     load_all(conn, settings, keep_facts=True)
     assert dump(conn) == loaded
     load_all(conn, settings, facts=KnownFacts(songs=facts.songs))
     assert rows(conn, photos) == []
+    assert rows(conn, covers) == []
 
 
 def test_a_corrected_musicbrainz_id_replaces_the_old_one_on_reload(
@@ -1532,6 +1540,7 @@ def test_tracks_saved_without_keys_get_them_played_or_not(
             "0023_album_song_tracks.sql",
             "0024_drop_album_song_title_key.sql",
             "0025_artist_image_kind.sql",
+            "0026_recording_covers.sql",
         ]
         with pytest.raises(psycopg.errors.CheckViolation):
             conn.execute("insert into tracks (key, title, artist) values ('new', 'T', 'A')")

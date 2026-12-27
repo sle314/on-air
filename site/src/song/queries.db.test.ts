@@ -67,10 +67,12 @@ describe.skipIf(skipWithoutDatabase)("songs", () => {
     expect(onShow.map((e) => e.showSlug)).toEqual(["sample-show"]);
   });
 
-  it("gives song rows their cover and credited artists, linking both artists of a duet once, else their artist's photo, else no cover", async () => {
+  it("gives song rows their single's cover over their scan's and credited artists, linking both artists of a duet once, else their artist's photo, else no cover", async () => {
     const texasSun = (await songStats({ series: show })).find((s) => s.title === "Texas Sun");
     expect(texasSun?.artists.map((a) => a.name)).toEqual(["Khruangbin", "Leon Bridges"]);
-    expect(texasSun).toMatchObject({ plays: 2, coverUrl: expect.stringMatching(/^https:/) });
+    const single = "https://coverartarchive.org/release/sample/1-500.jpg";
+    expect(texasSun).toMatchObject({ plays: 2, coverUrl: single });
+    expect(await getSong(texasSun?.trackId ?? 0)).toMatchObject({ coverUrl: single, photo: null });
     const [giuliani] = tracks("Me and Giuliani Down by the School Yard");
     expect((await getSong(giuliani ?? 0))?.coverUrl).toBeNull();
     const row = (await songStats({ series: show })).find((s) => s.artist === "!!!");

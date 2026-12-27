@@ -5,7 +5,14 @@ from datetime import date
 from psycopg import Connection
 
 from on_air.catalog.countries import release_day, song_countries
-from on_air.catalog.facts import ArtistFacts, ArtistImage, KnownFacts, SongFacts, id_keys
+from on_air.catalog.facts import (
+    ArtistFacts,
+    ArtistImage,
+    KnownFacts,
+    SongCover,
+    SongFacts,
+    id_keys,
+)
 from on_air.catalog.musicbrainz import SERVICE as MUSICBRAINZ
 from on_air.db.catalog import UPSERT_TRACK_ID
 from on_air.db.namesakes import merge_namesakes
@@ -42,6 +49,10 @@ RECORDING_STATES = """
 """
 
 
+INSERT_COVER = """
+    insert into recording_covers (recording, url, page_url, source) values (%s, %s, %s, %s)
+    on conflict (recording) do nothing
+"""
 INSERT_IMAGE = """
     insert into artist_images
         (artist_id, url, kind, page_url, source, author, licence, licence_url)
@@ -56,6 +67,7 @@ def apply_facts(conn: Connection, facts: KnownFacts) -> None:
     conn.execute("update tracks set first_released = null, first_released_in = null")
     conn.execute("update artists set country = null")
     conn.execute("delete from artist_images")
+    conn.execute("delete from recording_covers")
     # Every id but Apple Music's, which scans give, comes from the facts.
     conn.execute("delete from artist_external_ids where provider <> %s", (APPLE_MUSIC,))
     conn.execute("delete from track_external_ids where provider <> %s", (APPLE_MUSIC,))
@@ -90,6 +102,24 @@ def apply_facts(conn: Connection, facts: KnownFacts) -> None:
         if (day := release_day(theirs.began))
     }
     _set_artist_countries(conn, began, also_in)
+    _set_covers(conn, facts)
+
+
+def _set_covers(conn: Connection, facts: KnownFacts) -> None:
+    """A recording takes the cover of its first copy that has one."""
+    rows = [
+        (recording, cover.url, cover.page_url, cover.source)
+        for key, recording in conn.execute(
+            "select key, recording from tracks where recording is not null order by id"
+        ).fetchall()
+        if (song := facts.songs.get(key)) and (cover := _cover_of(song, facts.covers))
+    ]
+    with conn.cursor() as cursor:
+        cursor.executemany(INSERT_COVER, rows)
+
+
+def _cover_of(song: SongFacts, covers: Mapping[str, SongCover]) -> SongCover | None:
+    return next((covers[key] for key in id_keys(song.ids) if key in covers), None)
 
 
 def _named_on_songs(facts: KnownFacts) -> dict[str, ArtistFacts]:

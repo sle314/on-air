@@ -76,6 +76,13 @@ class MusicBrainz:
             **{"release-group": group_id},
         )
 
+    async def recording_releases(self, mbid: str) -> list[Record]:
+        """The recording's official releases with their groups. A lookup of the recording
+        would list only its first 25."""
+        return await self._browse(
+            "release", "releases", inc="release-groups", status="official", recording=mbid
+        )
+
     async def _browse(self, entity: str, key: str, **filters: str) -> list[Record]:
         found: list[Record] = []
         while True:

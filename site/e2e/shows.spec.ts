@@ -33,12 +33,15 @@ test("the radio page lists shows, and opens each with its episodes", async ({ pa
   await expect(page.getByRole("button", { name: /^What’s under/ })).toHaveCount(0);
 });
 
-test("song rows show their artwork and link each credited artist", async ({ page }) => {
-  await serveImages(page, "https://is1-ssl.mzstatic.com/**");
+test("song rows show their single's cover and link each credited artist", async ({ page }) => {
+  await serveImages(page, "https://coverartarchive.org/**");
   await page.goto("/shows/sample-show");
   const songs = section(page, "Most played songs");
   const texasSun = songs.getByRole("listitem").filter({ hasText: "Texas Sun" });
-  await expect(texasSun.locator("img")).toHaveAttribute("src", /sample\/kb\/400x400cc\.jpg$/);
+  await expect(texasSun.locator("img")).toHaveAttribute(
+    "src",
+    "https://coverartarchive.org/release/sample/1-500.jpg",
+  );
   await texasSun.getByRole("link", { name: "Khruangbin" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Khruangbin" })).toBeVisible();
 });

@@ -6,7 +6,7 @@ from psycopg import sql
 from pydantic import JsonValue
 
 from on_air.answers import Record
-from on_air.catalog.facts import ArtistImage
+from on_air.catalog.facts import ArtistImage, SongCover
 from on_air.config import Settings
 from on_air.domain.models import ClipResult, Episode, Match, ReferenceTrack, Track, TrackPlay
 from on_air.params import AnalysisParams
@@ -127,6 +127,13 @@ IMAGE = ArtistImage(
     author="Ana & Bo",
     licence="CC BY-SA 3.0",
     licence_url="https://creativecommons.org/licenses/by-sa/3.0",
+)
+
+
+COVER = SongCover(
+    url="https://coverartarchive.org/release/r1/1-500.jpg",
+    page_url="https://musicbrainz.org/release-group/g1",
+    source="coverartarchive",
 )
 
 

@@ -3,7 +3,7 @@
 Work I'd like to do some day, not yet planned. Newest at the top. When one is picked up, it
 moves to a plan in `docs/tasks/` and is crossed off here.
 
-## Song pictures by the closest release — 2026-12-27
+## ~~Song pictures by the closest release — 2026-12-27~~ Done 2026-12-27 (the single's, else the album's or EP's cover from the Cover Art Archive; an online load fetches them)
 
 - A song shows the first picture it has, in this order: the song's own image, its single's
   cover, its album's cover, then its band's or artist's photo.

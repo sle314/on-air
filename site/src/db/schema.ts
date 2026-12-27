@@ -365,6 +365,13 @@ export const recordingCountries = pgTable("recording_countries", {
 	primaryKey({ columns: [table.country, table.recording], name: "recording_countries_pkey"}),
 ]);
 
+export const recordingCovers = pgTable("recording_covers", {
+	recording: text().primaryKey().notNull(),
+	url: text().notNull(),
+	pageUrl: text("page_url").notNull(),
+	source: text().notNull(),
+});
+
 export const recordingSlugs = pgTable("recording_slugs", {
 	recording: text().primaryKey().notNull(),
 	slug: text().notNull(),

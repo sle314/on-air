@@ -7,6 +7,8 @@ from aiohttp_retry import ExponentialRetry
 from shazamio import HTTPClient, Shazam
 
 from on_air.catalog.apple import AppleArtists
+from on_air.catalog.cover_art import INTERVAL_S as COVER_ART_INTERVAL_S
+from on_air.catalog.cover_art import CoverArtArchive, ReleaseCovers
 from on_air.catalog.deezer import INTERVAL_S as DEEZER_INTERVAL_S
 from on_air.catalog.deezer import Deezer, DeezerImages
 from on_air.catalog.discogs import INTERVAL_S as DISCOGS_INTERVAL_S
@@ -94,13 +96,14 @@ def fact_sources(
     chosen: Mapping[str, str] | None = None,
     discogs: DiscogsLookups | None = None,
 ) -> FactSources:
-    """The services song facts, artist photos and places come from; the only place that names them.
-    Without a client, only their saved answers are used. chosen are MusicBrainz artists
-    picked by hand, by folded name; discogs, when a token is set, finds artists none of the
-    others know."""
-    musicbrainz = MusicBrainzFacts(
-        store, MusicBrainz(http, Throttle(MUSICBRAINZ_INTERVAL_S)) if http else None, chosen
-    )
+    """The services song facts and covers, artist photos and places come from; the only place
+    that names them. Without a client, only their saved answers are used. chosen are
+    MusicBrainz artists picked by hand, by folded name; discogs, when a token is set, finds
+    artists none of the others know."""
+    # One client for facts and covers, so the two share MusicBrainz's pace.
+    lookups = MusicBrainz(http, Throttle(MUSICBRAINZ_INTERVAL_S)) if http else None
+    musicbrainz = MusicBrainzFacts(store, lookups, chosen)
+    archive = CoverArtArchive(http, Throttle(COVER_ART_INTERVAL_S)) if http else None
     # One client for photos and places, so the two share Wikimedia's pace.
     wikimedia = Wikimedia(http, Throttle(WIKIMEDIA_INTERVAL_S)) if http else None
     deezer = Deezer(http, Throttle(DEEZER_INTERVAL_S)) if http else None
@@ -112,6 +115,7 @@ def fact_sources(
         ),
         countries=WikidataCountries(store, wikimedia),
         items=DiscogsArtists(store, discogs, wikimedia),
+        covers=ReleaseCovers(store, lookups, archive),
     )
 
 

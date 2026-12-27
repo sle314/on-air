@@ -150,16 +150,23 @@ export const PHOTO = sql`json_build_object(
     'licence', i.licence, 'licenceUrl', i.licence_url
 )`;
 
+/** The cover of the recording `r`: its single's or album's, else the one its scan came with,
+ * which is often a compilation's. */
+export const RECORDING_COVER = sql`coalesce(
+    (select c.url from recording_covers c where c.recording = r.recording), r.cover_url
+)`;
+
 /** The cover of the recording `r`, or else its artist's photo: most songs known only from a
  * band's setlists have no cover. */
-export const SONG_COVER = sql`coalesce(r.cover_url, ${firstArtistPhoto(sql`i.url`)}) as "coverUrl",
-    (r.cover_url is null and coalesce(${firstArtistPhoto(sql`i.kind = 'logo'`)}, false))
-        as "coverLogo"`;
+export const SONG_COVER = sql`coalesce(${RECORDING_COVER}, ${firstArtistPhoto(sql`i.url`)})
+        as "coverUrl",
+    (${RECORDING_COVER} is null
+        and coalesce(${firstArtistPhoto(sql`i.kind = 'logo'`)}, false)) as "coverLogo"`;
 
 /** The artist's photo a page shows for the recording `r`, with its credit, when it has no
  * cover. */
 export const SONG_PHOTO = sql`
-    case when r.cover_url is null then ${firstArtistPhoto(PHOTO)} end as photo`;
+    case when ${RECORDING_COVER} is null then ${firstArtistPhoto(PHOTO)} end as photo`;
 
 /** What every song row shows: its display copy's title, credit, slug key and cover, and its
  * credited artists. `r` is a `recordings` row and `display` its display copy in `tracks`; a

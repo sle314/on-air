@@ -14,6 +14,7 @@ import {
   inScope,
   JOIN_DISPLAY_COPY,
   joinSong,
+  RECORDING_COVER,
   SONG_COLUMNS,
   SONG_GROUP_BY,
   SONG_PHOTO,
@@ -63,7 +64,7 @@ export async function getSong(trackId: number): Promise<Song | undefined> {
   const [song] = await rows<Song>(sql`
     select
         r.recording, r.track_id::int as "trackId", ${SONG_SLUG}, r.title, r.artist, r.album,
-        r.cover_url as "coverUrl", ${SONG_PHOTO}, display.song_key as "songKey", ${COUNTRIES},
+        ${RECORDING_COVER} as "coverUrl", ${SONG_PHOTO}, display.song_key as "songKey", ${COUNTRIES},
         ${FIRST_RELEASED}, (
             select released.first_released_in from tracks released
             where released.recording = r.recording and released.first_released is not null

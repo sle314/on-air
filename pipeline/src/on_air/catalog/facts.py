@@ -51,6 +51,14 @@ class ArtistImage(_Fact):
     licence_url: str | None = None
 
 
+class SongCover(_Fact):
+    """The front cover of the release a song is best known from, and the page that credits it."""
+
+    url: str
+    page_url: str
+    source: str
+
+
 @dataclass(frozen=True)
 class KnownFacts:
     """Song facts by track key, facts about artists no song ties to by folded name, artist
@@ -64,6 +72,8 @@ class KnownFacts:
     # More states set by hand, by folded name, for an artist that belongs to several.
     also_in: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
     places: Mapping[str, str] = field(default_factory=dict)
+    # Covers by the song's recording, as "service:id".
+    covers: Mapping[str, SongCover] = field(default_factory=dict)
 
     @property
     def acts(self) -> frozenset[str]:
@@ -116,6 +126,21 @@ class ArtistItemSource(Protocol):
         ...
 
 
+class SongCoverSource(Protocol):
+    complete: bool
+
+    async def song_covers(self, songs: Iterable[SongFacts]) -> dict[str, SongCover]:
+        """A cover for each song that has one, by one of its recording's ids as "service:id"."""
+        ...
+
+
+class NoSongCovers:
+    complete = True
+
+    async def song_covers(self, songs: Iterable[SongFacts]) -> dict[str, SongCover]:  # noqa: ARG002
+        return {}
+
+
 class NoArtistItems:
     complete = True
 
@@ -136,7 +161,7 @@ async def gather_facts(
     """Song facts first; then, by name, artists those don't name the way we do, e.g. "Bob
     Marley" credited on a song as "Bob Marley & The Wailers", and the bands, which may be
     credited on no radio song; then their photos, and states for those of them the facts place
-    nowhere."""
+    nowhere; and the songs' covers."""
     played = list(tracks)
     found = await sources.songs.song_facts(played)
     named = [artist for song in found.values() for artist in song.artists]
@@ -161,7 +186,8 @@ async def gather_facts(
     artists = [*named, *by_name.values()]
     images = await sources.images.artist_images(artists)
     places = await sources.countries.artist_countries(artists)
-    return KnownFacts(found, images, by_name, places=places)
+    covers = await sources.covers.song_covers(found.values())
+    return KnownFacts(found, images, by_name, places=places, covers=covers)
 
 
 @dataclass(frozen=True, slots=True)
@@ -174,8 +200,9 @@ class FactSources:
     countries: ArtistCountrySource
     # For the artists the others don't know, when a service that can find them is set up.
     items: ArtistItemSource = field(default_factory=NoArtistItems)
+    covers: SongCoverSource = field(default_factory=NoSongCovers)
 
     @property
     def complete(self) -> bool:
-        sources = (self.songs, self.artists, self.images, self.countries, self.items)
+        sources = (self.songs, self.artists, self.images, self.countries, self.items, self.covers)
         return all(source.complete for source in sources)
