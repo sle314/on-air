@@ -2,14 +2,13 @@ import { getTranslations } from "next-intl/server";
 import { DrillList } from "@/drill/drill-list";
 import { AddressPicker } from "@/live/address-picker";
 import { BandListCard } from "@/live/band-list-card";
-import { DeleteAccount } from "@/marks/delete-account";
 import { myConcerts } from "@/marks/my-concerts";
 import {
   FOCUS_AFTER_UNMARK,
   type MarkedBandView,
   myConcertsView,
 } from "@/marks/my-concerts.helpers";
-import { AddConcertsLink, MyConcertsBox, NameLink } from "@/marks/my-concerts-section.style";
+import { MyConcertsBox, NameLink } from "@/marks/my-concerts-section.style";
 import { RefreshOnSaves } from "@/marks/refresh-on-saves";
 import { SignInPrompt } from "@/marks/sign-in-prompt";
 import { ListNote } from "@/shared/list-page";
@@ -19,8 +18,8 @@ import { Bars } from "@/stats/highlight-charts";
 import { Card, CardGrid, Glance } from "@/stats/highlight-layout";
 import type { HighlightText } from "@/stats/highlight-lists.helpers";
 
-/** The signed-in visitor's concerts of one band and what they heard there; read per visitor,
- * never cached. */
+/** My concerts' highlights: the signed-in visitor's concerts of every band by year, then of one
+ * band and what they heard there; read per visitor, never cached. */
 export async function MyConcertsSection({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const [t, tc, th, mine] = await Promise.all([
     getTranslations(),
@@ -48,8 +47,6 @@ export async function MyConcertsSection({ searchParams }: { searchParams: Promis
       ) : (
         <MarkedBandPart band={view.band} t={th} />
       )}
-      <AddConcertsLink href={view.add.href}>{view.add.text}</AddConcertsLink>
-      <DeleteAccount labels={view.deleteLabels} />
     </MyConcertsBox>
   );
 }

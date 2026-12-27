@@ -316,7 +316,13 @@
   },
   "myConcerts": {
     "title": "My concerts",
+    "highlightsTitle": "My concert highlights",
     "intro": "The concerts you marked as ones you went to, and what you heard there.",
+    "tabs": {
+      "label": "My concerts views",
+      "list": "List",
+      "highlights": "Highlights"
+    },
     "signIn": "Sign in to see the concerts you marked.",
     "empty": "You haven't marked a concert yet.",
     "glance": "At a glance",

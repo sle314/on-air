@@ -12,16 +12,3 @@ export function NameLink({ href, children }: { href: string; children: string })
     </Link>
   );
 }
-
-export function AddConcertsLink({ href, children }: { href: string; children: string }) {
-  return (
-    <p>
-      <Link
-        href={href}
-        className="text-sm font-medium underline underline-offset-4 hover:text-muted-foreground"
-      >
-        {children}
-      </Link>
-    </p>
-  );
-}

@@ -17,6 +17,12 @@ describe("concertPickersView", () => {
     ]);
   });
 
+  it("offers no went-to filter on a list of the visitor's own concerts", () => {
+    const own = concertPickersView(setlist, true, { went: "1" }, t, true);
+    expect(own.toggles).toEqual([setlist]);
+    expect(own.followsMarks).toBe(false);
+  });
+
   it("follows the visitor's marks only while the list keeps to them", () => {
     expect(concertPickersView(null, true, { went: "1" }, t).followsMarks).toBe(true);
     expect(concertPickersView(null, true, {}, t).followsMarks).toBe(false);

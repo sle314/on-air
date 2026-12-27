@@ -22,6 +22,8 @@ export interface ConcertTableView<Row extends ConcertSummary> {
   narrow?: Narrow<Row>;
   pickers?: PickerChoice[];
   toggle?: ToggleChoice | null;
+  /** The visitor's own concerts already, so no went-to filter. */
+  ownOnly?: boolean;
 }
 
 /** A page's concerts as a table, newest first, with the page's pickers and the visitor's own
@@ -44,11 +46,12 @@ export function ConcertTable<Row extends ConcertSummary>({
               searchParams={searchParams}
               pickers={view.pickers}
               toggle={view.toggle}
+              ownOnly={view.ownOnly}
             />
           }
           searchParams={searchParams}
           rows={(_range, carried) => rows(carried)}
-          keep={keptToWent}
+          keep={view.ownOnly ? undefined : keptToWent}
           carry={view.carry}
           spec={CONCERT_TABLE}
           sortLabels={view.sortLabels}

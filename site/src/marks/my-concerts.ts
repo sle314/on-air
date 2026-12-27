@@ -38,10 +38,15 @@ export interface MyConcerts {
   picked: SeenBand | null;
 }
 
-/** The signed-in visitor's marked concerts of one band, the one the address names or the most
- * marked, with its setlists; or null when no one is signed in. Only the marks are the
- * visitor's; the rest is the site's cached data. */
-export async function myConcerts(raw: SearchParams): Promise<MyConcerts | null> {
+export interface MarkedConcerts {
+  /** Every concert the visitor marked, of every band. */
+  concerts: BandConcert[];
+  /** Every band with concerts, marked or not. */
+  series: LiveSeries[];
+}
+
+/** The concerts the signed-in visitor marked, or null when no one is signed in. */
+export async function myMarkedConcerts(): Promise<MarkedConcerts | null> {
   const signedIn = await signedInVisitor();
   if (!signedIn) return null;
   const [ids, concerts, series] = await Promise.all([
@@ -50,11 +55,16 @@ export async function myConcerts(raw: SearchParams): Promise<MyConcerts | null> 
     liveSeriesList(),
   ]);
   const marked = new Set(ids);
-  const mine = pickFromMarks(
-    series,
-    concerts.filter((concert) => marked.has(concert.id)),
-    firstParam(raw, BAND_PARAM),
-  );
+  return { concerts: concerts.filter((concert) => marked.has(concert.id)), series };
+}
+
+/** The signed-in visitor's marked concerts of one band, the one the address names or the most
+ * marked, with its setlists; or null when no one is signed in. Only the marks are the
+ * visitor's; the rest is the site's cached data. */
+export async function myConcerts(raw: SearchParams): Promise<MyConcerts | null> {
+  const marked = await myMarkedConcerts();
+  if (!marked) return null;
+  const mine = pickFromMarks(marked.series, marked.concerts, firstParam(raw, BAND_PARAM));
   if (!mine.picked) return { ...mine, picked: null };
   const band = mine.picked;
   const [plays, songs, bandConcerts, albums] = await Promise.all([

@@ -14,4 +14,12 @@ describe("openTabLinks", () => {
       { href: "/shows/x/songs", text: "Songs", current: false },
     ]);
   });
+
+  it("keeps a tab open on its own sub-pages", () => {
+    const own = [
+      { segment: null, within: ["highlights"], href: "/me", text: "Concerts" },
+      { segment: "favorites", href: "/me/favorites", text: "Favorites" },
+    ];
+    expect(openTabLinks(own, "highlights").map((tab) => tab.current)).toEqual([true, false]);
+  });
 });

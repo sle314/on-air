@@ -10,18 +10,21 @@ import type { SearchParams } from "@/shared/urls";
 const NO_FOCUS: readonly string[] = [];
 
 /** A concert list's pickers and filters, with one keeping to the concerts a signed-in visitor
- * went to. Rendered per request, inside the table, as only the visitor's session tells. */
+ * went to, unless it lists only those. Rendered per request, inside the table, as only the
+ * visitor's session tells. */
 export async function ConcertPickers({
   searchParams,
   pickers = [],
   toggle = null,
+  ownOnly = false,
 }: {
   searchParams: Promise<SearchParams>;
   pickers?: PickerChoice[];
   toggle?: ToggleChoice | null;
+  ownOnly?: boolean;
 }) {
   const [raw, t, signedIn] = await Promise.all([searchParams, getTranslations(), isSignedIn()]);
-  const view = concertPickersView(toggle, signedIn, raw, t);
+  const view = concertPickersView(toggle, signedIn, raw, t, ownOnly);
   return (
     <>
       {view.followsMarks && <RefreshOnSaves of="marks" focusIds={NO_FOCUS} />}

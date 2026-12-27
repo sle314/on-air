@@ -45,6 +45,15 @@ test("a signed-in visitor marks a concert, sees it on Mine, and unmarks it", asy
 
   await page.getByRole("link", { name: "Mine", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Mine" })).toBeVisible();
+  await expect(
+    page.locator("main").getByRole("link", { name: /^\w{3} \d{1,2}, \d{4}/ }),
+  ).toHaveText(["Apr 12, 2025 · The Sample Band"]);
+  await page.getByRole("link", { name: "Highlights", exact: true }).click();
+  await expect(page).toHaveURL(/\/me\/highlights$/);
+  await expect(page.getByRole("link", { name: "My concerts", exact: true })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
   const yours = page.getByRole("region", { name: "Your concerts of The Sample Band" });
   await expect(yours).toBeVisible();
   await expect(
@@ -96,19 +105,44 @@ test("a visitor unmarks a concert from My concerts, the page redrawing without i
   await openConcert(page);
   await clickAndSave(page, page.getByRole("button", { name: "I was there", exact: true }));
   await page.goto("/me");
-  const yours = page.getByRole("region", { name: "Your concerts" });
-  const unmark = yours.getByRole("button", {
-    name: "Unmark: Apr 12, 2025, Sample Hall, Sampletown, Croatia",
+  const unmark = page.getByRole("button", {
+    name: "Unmark: The Sample Band, Apr 12, 2025, Sample Hall, Sampletown, Croatia",
   });
   await clickAndSave(page, unmark);
   await expect(page.getByText("You haven't marked a concert yet.")).toBeVisible();
-  await expect(yours).toHaveCount(0);
+  await expect(unmark).toHaveCount(0);
   await expect(page.getByRole("heading", { level: 1, name: "Mine" })).toBeFocused();
   await page.getByRole("link", { name: "Add concerts you went to" }).click();
   await expect(page).toHaveURL(/\/live$/);
 });
 
-test("My concerts keeps to one marked band at a time, picked from those marked", async ({
+test("My concerts lists every marked concert, filtered to one band on asking", async ({
+  page,
+  context,
+}) => {
+  await signInAs(context);
+  await page.goto("/live?setlist=all");
+  for (const concert of [
+    "The Sample Band, Apr 11, 2025, Sample Hall, Sampletown, Croatia",
+    "Nick Cave & The Bad Seeds, Oct 1, 2025, Sample Hall, Sampletown, Croatia",
+  ]) {
+    await clickAndSave(page, page.getByRole("button", { name: `I was there: ${concert}` }));
+  }
+  await page.goto("/me");
+  const concerts = page.locator("main").getByRole("link", { name: /^\w{3} \d{1,2}, \d{4}/ });
+  await expect(concerts).toHaveText([
+    "Oct 1, 2025 · Nick Cave & The Bad Seeds",
+    "Apr 11, 2025 · The Sample Band",
+  ]);
+  await expect(page.getByRole("checkbox", { name: "Only concerts I went to" })).toHaveCount(0);
+  const picker = page.getByLabel("Band", { exact: true });
+  await hydrated(picker);
+  await picker.selectOption({ label: "The Sample Band (1)" });
+  await expect(page).toHaveURL(/\/me\?band=\d+$/);
+  await expect(concerts).toHaveText(["Apr 11, 2025 · The Sample Band"]);
+});
+
+test("My concerts' highlights keep to one marked band at a time, picked from those marked", async ({
   page,
   context,
 }) => {
@@ -122,7 +156,7 @@ test("My concerts keeps to one marked band at a time, picked from those marked",
     await clickAndSave(page, page.getByRole("button", { name: `I was there: ${concert}` }));
   }
 
-  await page.goto("/me");
+  await page.goto("/me/highlights");
   const picker = page.getByLabel("Band", { exact: true });
   await hydrated(picker);
   await expect(picker.getByRole("option")).toHaveText([
@@ -137,7 +171,7 @@ test("My concerts keeps to one marked band at a time, picked from those marked",
   const held = new Promise<void>((resolve) => {
     release = resolve;
   });
-  await page.route("**/me?**", async (route) => {
+  await page.route("**/me/highlights?**", async (route) => {
     const request = route.request();
     if (request.method() === "GET" && request.headers().rsc === "1") await held;
     await route.continue();
@@ -148,10 +182,10 @@ test("My concerts keeps to one marked band at a time, picked from those marked",
   await picker.selectOption({ label: "Nick Cave & The Bad Seeds (1)" });
   await expect(results).toHaveAttribute("aria-busy", "true");
   await expect(picker).toHaveValue(nickCave);
-  await expect(page).toHaveURL(/\/me$/);
+  await expect(page).toHaveURL(/\/me\/highlights$/);
   release();
-  await expect(page).toHaveURL(new RegExp(`/me\\?band=${nickCave}$`));
-  await page.unroute("**/me?**");
+  await expect(page).toHaveURL(new RegExp(`/me/highlights\\?band=${nickCave}$`));
+  await page.unroute("**/me/highlights?**");
   await expect(yours).toHaveAccessibleName("Your concerts of Nick Cave & The Bad Seeds");
   await expect(yours.getByRole("link")).toHaveText([/^Oct 1, 2025/]);
   await expect(page.getByRole("region", { name: "Heard most" })).toContainText("Red Right Hand");
@@ -159,10 +193,10 @@ test("My concerts keeps to one marked band at a time, picked from those marked",
 
   await page.goBack();
   await expect(yours).toHaveAccessibleName("Your concerts of The Sample Band");
-  await page.goto("/me?band=abc");
+  await page.goto("/me/highlights?band=abc");
   await expect(yours).toHaveAccessibleName("Your concerts of The Sample Band");
 
-  await page.goto("/me");
+  await page.goto("/me/highlights");
   await hydrated(picker);
   await picker.selectOption({ label: "Nick Cave & The Bad Seeds (1)" });
   await expect(yours).toHaveAccessibleName("Your concerts of Nick Cave & The Bad Seeds");
@@ -186,7 +220,7 @@ test("a band whose marked concerts have no known setlist says so", async ({ page
       name: "I was there: The Sample Band, Apr 11, 2025, Sample Hall, Sampletown, Croatia",
     }),
   );
-  await page.goto("/me");
+  await page.goto("/me/highlights");
   await expect(
     page.getByText("No setlist is known for your concerts of The Sample Band."),
   ).toBeVisible();

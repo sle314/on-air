@@ -9,7 +9,6 @@ import { yearBars } from "@/live/band-highlights.helpers";
 import { concertRow, type LiveText } from "@/live/concerts.helpers";
 import { BAND_PARAM } from "@/live/live-index-page.helpers";
 import type { BandConcert, LiveSeries } from "@/live/queries";
-import { type DeleteAccountText, deleteAccountLabels } from "@/marks/delete-account.helpers";
 import { type MyListText, myBandLists } from "@/marks/my-band-lists.helpers";
 import type { MyConcerts, SeenBand } from "@/marks/my-concerts";
 import {
@@ -21,7 +20,7 @@ import {
   waitIn,
 } from "@/marks/my-stats.helpers";
 import { tally } from "@/shared/count";
-import { artistPath, LIVE_PATH } from "@/shared/urls";
+import { artistPath } from "@/shared/urls";
 import type { Figure } from "@/stats/highlight-layout.helpers";
 import { percentOf } from "@/stats/percent";
 
@@ -46,17 +45,13 @@ type Key =
   | "allYears"
   | "allYearsNote"
   | "yours"
-  | "add"
   | "concertCount"
   | "empty"
   | "bandLabel"
   | "bandOption"
   | "noSetlists";
 
-export type MyConcertsText = Translate<`myConcerts.${Key}`> &
-  MyListText &
-  LiveText &
-  DeleteAccountText;
+export type MyConcertsText = Translate<`myConcerts.${Key}`> & MyListText & LiveText;
 
 const YOURS_HEADING = "your-concerts";
 
@@ -108,8 +103,8 @@ export function pickFromMarks(
   };
 }
 
-/** My concerts: the picked band's part (figures, then ranked lists, each only when it has
- * something to say), null with no marks, and the add and delete links below it. */
+/** My concerts' highlights: the picked band's part (figures, then ranked lists, each only when
+ * it has something to say), null with no marks. */
 export function myConcertsView({
   mine,
   t,
@@ -120,13 +115,9 @@ export function myConcertsView({
   tc: FormerText;
 }) {
   const { picked } = mine;
-  const common = {
-    deleteLabels: deleteAccountLabels(t),
-    add: { href: LIVE_PATH, text: t("myConcerts.add") },
-    emptyText: t("myConcerts.empty"),
-  };
-  if (!picked) return { ...common, years: null, band: null };
-  return { ...common, years: allYears(mine, t), band: bandView(mine, picked, t, tc) };
+  const emptyText = t("myConcerts.empty");
+  if (!picked) return { emptyText, years: null, band: null };
+  return { emptyText, years: allYears(mine, t), band: bandView(mine, picked, t, tc) };
 }
 
 /** The visitor's concerts of every band by year, the latest first, with the bands of each. */
