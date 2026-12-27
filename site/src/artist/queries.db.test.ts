@@ -36,7 +36,7 @@ describe.skipIf(skipWithoutDatabase)("artists", () => {
     expect((await getArtist(artistId("artist")))?.countries).toEqual([]);
   });
 
-  it("gives an artist its photo and credit, else its first song's cover, else neither", async () => {
+  it("gives an artist its photo and credit, else a song's release cover, else its scan's, else neither", async () => {
     expect((await getArtist(artistId("djordje-balasevic")))?.photo).toEqual({
       url: "https://upload.wikimedia.org/sample/400px-balasevic.jpg",
       logo: false,
@@ -48,6 +48,10 @@ describe.skipIf(skipWithoutDatabase)("artists", () => {
     expect(await getArtist(artistId("цеца"))).toMatchObject({
       photo: null,
       songCover: "https://is1-ssl.mzstatic.com/image/thumb/sample/cc/400x400cc.jpg",
+    });
+    expect(await getArtist(artistId("khruangbin"))).toMatchObject({
+      photo: null,
+      songCover: "https://coverartarchive.org/release/sample/1-500.jpg",
     });
     expect(await getArtist(artistId("artist"))).toMatchObject({
       name: "!!!",

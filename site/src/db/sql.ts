@@ -227,12 +227,14 @@ export interface SongWithPlays extends SongSummary {
   lastAired: string;
 }
 
-/** The cover of the first song of the artist `ar` that has one, standing in for a photo. */
+/** A cover of the artist `ar`'s songs, standing in for a photo: the first single's or album's,
+ * else the first that came with its scan. */
 const songCover = sql`(
-    select t.cover_url from track_artists credit
+    select coalesce(c.url, t.cover_url) from track_artists credit
     join tracks t on t.id = credit.track_id
-    where credit.artist_id = ar.id and t.cover_url is not null
-    order by t.id
+    left join recording_covers c on c.recording = t.recording
+    where credit.artist_id = ar.id and coalesce(c.url, t.cover_url) is not null
+    order by c.url is null, t.id
     limit 1
 )`;
 
