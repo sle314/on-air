@@ -7,6 +7,7 @@ from typing import NamedTuple, Protocol
 import httpx
 
 from on_air.catalog.band_artists import band_artists, chosen_artists
+from on_air.catalog.credits import plain_title
 from on_air.catalog.facts import KnownFacts, gather_facts
 from on_air.catalog.overrides import ArtistOverrides
 from on_air.catalog.shazam import TrackDetailsError, UnreadableDetailsError
@@ -14,6 +15,7 @@ from on_air.catalog.store import Catalog, fill_missing, read_catalog
 from on_air.config import Settings
 from on_air.context import fact_sources, open_catalog
 from on_air.domain.models import Track
+from on_air.domain.text import artist_match_key
 from on_air.failures import FailureStreak
 from on_air.recognition.shazam_answer import SHAZAM_KEY
 from on_air.storage import (
@@ -59,6 +61,19 @@ def played_tracks(settings: Settings) -> list[Track]:
             known = tracks.get(play.track.key)
             tracks[play.track.key] = fill_missing(known, play.track) if known else play.track
     return list(tracks.values())
+
+
+def with_band_songs(played: Iterable[Track], band_songs: Mapping[str, Track]) -> list[Track]:
+    """The radio's songs, then the bands' songs no radio aired under the same artist and
+    title, so every song gets its facts and cover once."""
+    radio = list(played)
+    aired = {_artist_and_title(track) for track in radio}
+    unaired = (song for song in band_songs.values() if _artist_and_title(song) not in aired)
+    return [*radio, *unaired]
+
+
+def _artist_and_title(track: Track) -> tuple[str, str]:
+    return artist_match_key(track.artist), plain_title(track.title)
 
 
 def lacks_details(track: Track) -> bool:
@@ -146,15 +161,15 @@ class CatalogFacts(NamedTuple):
 async def catalog_and_facts(
     settings: Settings, store: JsonStore, *, offline: bool, by_hand_only: bool = False
 ) -> CatalogFacts:
-    """The catalog and outside facts for every played song; online, what is missing is
-    fetched first. No facts while saved answers are damaged and not all asked again: facts
-    drawn from part of them would clear the rest from the database."""
+    """The catalog and outside facts for every song aired or played live; online, what is
+    missing is fetched first. No facts while saved answers are damaged and not all asked
+    again: facts drawn from part of them would clear the rest from the database."""
     overrides = ArtistOverrides.load(settings.artists_file)
     bands = band_artists(settings, by_hand_only=by_hand_only)
     chosen = chosen_artists(bands.by_name, overrides.musicbrainz)
     if offline:
         catalog = overrides.applied_to(read_catalog(store))
-        tracks = map(catalog.track, played_tracks(settings))
+        tracks = with_band_songs(map(catalog.track, played_tracks(settings)), bands.songs)
         sources = fact_sources(store, None, chosen)
         facts = await gather_facts(tracks, catalog.credits, sources, bands.looked_up)
         complete = False
@@ -163,9 +178,8 @@ async def catalog_and_facts(
             played = played_tracks(settings)
             catalog, refreshed = await refresh_catalog(store, played, details, artists)
             catalog = overrides.applied_to(catalog)
-            facts = await gather_facts(
-                map(catalog.track, played), catalog.credits, sources, bands.looked_up
-            )
+            tracks = with_band_songs(map(catalog.track, played), bands.songs)
+            facts = await gather_facts(tracks, catalog.credits, sources, bands.looked_up)
         complete = refreshed and sources.complete
     facts = replace(facts, countries=overrides.countries, also_in=overrides.also_in)
     catalog = replace(catalog, acts=facts.acts)

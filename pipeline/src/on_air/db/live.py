@@ -212,10 +212,7 @@ def _load_band(  # noqa: PLR0913 - the parts of one load, handed down
                     if match.song:
                         track_id = match.song.track_id
                     else:
-                        track = Track(
-                            key=credit.track_key, title=credit.title, artist=credit.artist
-                        )
-                        pending.append((len(songs), track))
+                        pending.append((len(songs), credit.track))
                 songs.append(
                     [
                         event_id,

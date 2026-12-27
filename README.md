@@ -126,7 +126,8 @@ none for a worldwide release). The music database often has the song as a reissu
 recording, first out years later: when the scan's year is earlier, or the database has no date,
 that year (from 1900 to this one) is the first release and it is placed nowhere. A song without
 an ISRC is searched by its artist and its title without the parts naming a version ("feat. …",
-"- 2011 Remaster", "(Live)"), so the original is among what comes back. A song found by
+"- 2011 Remaster", "(Live)"), so the original is among what comes back; so is each song a band
+played live that no radio aired under the same artist and title. A song found by
 search (up to 100 recordings; one saved from when searches asked for 25 and found that many is
 asked again) takes the first released of the studio takes (not a live one, a DJ mix or a video,
 by its description or its own title, unless our title says so), within a year the one on the

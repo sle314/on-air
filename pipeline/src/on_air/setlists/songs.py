@@ -2,6 +2,7 @@ from dataclasses import dataclass
 
 from on_air.domain.bands import Band
 from on_air.domain.concerts import ConcertSong
+from on_air.domain.models import Track
 from on_air.domain.text import artist_match_key, name_key
 
 
@@ -23,6 +24,11 @@ class LiveCredit:
         """The key of a song known only from concerts, whatever service listed it."""
         artist, title = self.key
         return f"live:{artist}|{title}"
+
+    @property
+    def track(self) -> Track:
+        """The song of its own the load writes when no radio recording is this one."""
+        return Track(key=self.track_key, title=self.title, artist=self.artist)
 
 
 def credit_of(song: ConcertSong, band_name: str, band: Band) -> LiveCredit:

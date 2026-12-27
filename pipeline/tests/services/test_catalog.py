@@ -1,5 +1,6 @@
 from collections.abc import AsyncGenerator, Mapping
 from contextlib import asynccontextmanager
+from datetime import date
 from pathlib import Path
 
 import pytest
@@ -11,7 +12,14 @@ from on_air.catalog.facts import (
 )
 from on_air.catalog.store import read_catalog
 from on_air.config import Settings
-from on_air.domain.concerts import BandConcerts, concerts_file, local_concerts_file
+from on_air.domain.concerts import (
+    BandConcerts,
+    Concert,
+    ConcertSet,
+    ConcertSong,
+    concerts_file,
+    local_concerts_file,
+)
 from on_air.domain.models import Track
 from on_air.failures import MAX_FAILURES_IN_A_ROW
 from on_air.services import catalog as catalog_service
@@ -118,6 +126,26 @@ async def test_a_band_that_never_aired_is_looked_up_by_its_own_id(settings: Sett
     assert facts is not None
     assert facts.artists["the invented"].ids["musicbrainz"] == band
     assert facts.artists["the invented"].country == "US"
+
+
+async def test_band_songs_no_radio_aired_are_asked_about_too(
+    settings: Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    JsonStore(settings.runs_dir / "x" / "1").write(
+        PLAYS, [play("a", artist="The Invented", title="Aired Song")]
+    )
+    settings.bands_dir.mkdir(parents=True, exist_ok=True)
+    settings.band_file("invented").write_text('slug = "invented"\nmbid = "m"\n')
+    songs = (ConcertSong(title="Aired Song (Live)"), ConcertSong(title="Only Live"))
+    concert = Concert(id="c1", date=date(2026, 5, 1), sets=(ConcertSet(songs=songs),))
+    JsonStore(settings.concerts_dir).write(
+        concerts_file("invented"), BandConcerts(band="The Invented", concerts=(concert,))
+    )
+    asked = NoFacts()
+    sources = FactSources(asked, asked, asked, asked)
+    monkeypatch.setattr(catalog_service, "fact_sources", lambda *_: sources)
+    await catalog_and_facts(settings, JsonStore(settings.catalog_dir), offline=True)
+    assert [song.title for song in asked.songs] == ["Aired Song", "Only Live"]
 
 
 async def test_a_band_its_load_can_t_name_keeps_the_facts_as_loaded(settings: Settings) -> None:

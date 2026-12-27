@@ -7,7 +7,7 @@ from on_air.storage import JsonStore
 from tests.setlists.test_fetch import MBID
 
 
-def test_bands_and_the_artists_they_covered_are_looked_up_by_name(settings: Settings) -> None:
+def test_bands_the_artists_they_covered_and_their_songs_are_looked_up(settings: Settings) -> None:
     settings.bands_dir.mkdir(parents=True)
     (settings.bands_dir / "the-invented.toml").write_text(
         f'slug = "the-invented"\nmbid = "{MBID}"\n'
@@ -17,4 +17,9 @@ def test_bands_and_the_artists_they_covered_are_looked_up_by_name(settings: Sett
     JsonStore(settings.concerts_dir).write(
         concerts_file("the-invented"), BandConcerts(band="The Invented", concerts=(concert,))
     )
-    assert band_artists(settings).looked_up == ["Someone Else", "The Invented"]
+    found = band_artists(settings)
+    assert found.looked_up == ["Someone Else", "The Invented"]
+    assert {(song.artist, song.title) for song in found.songs.values()} == {
+        ("The Invented", "Own Song"),
+        ("Someone Else", "Borrowed"),
+    }
