@@ -22,6 +22,7 @@ LOG = logging.getLogger(__name__)
 
 class MixcloudSource:
     name = SOURCE_NAME
+    newest_first = True
 
     def __init__(self, client: MixcloudClient) -> None:
         self._client = client

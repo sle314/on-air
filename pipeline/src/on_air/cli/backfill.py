@@ -1,3 +1,4 @@
+from datetime import UTC, datetime
 from typing import Annotated
 
 import typer
@@ -28,7 +29,16 @@ def backfill_command(
     *,
     limit: Annotated[int | None, typer.Option(min=1, help="Analyse at most this many")] = None,
     keep_audio: Annotated[bool, typer.Option(help="Keep each episode's audio")] = False,
-    refresh: Annotated[bool, typer.Option(help="Fetch the episode list again")] = False,
+    refresh: Annotated[
+        bool,
+        typer.Option(
+            help="List the episodes uploaded since the newest saved one (done on its own once"
+            " that one is a week old)"
+        ),
+    ] = False,
+    full: Annotated[
+        bool, typer.Option(help="List every episode again, for renamed or deleted ones")
+    ] = False,
     retry_given_up: Annotated[
         bool, typer.Option(help=f"Try again episodes that failed {GIVE_UP_AFTER} times")
     ] = False,
@@ -54,7 +64,9 @@ def backfill_command(
     with Progress(console=console, transient=True) as bar:
 
         async def work(context: Context) -> Backfilled:
-            episodes = await listed_episodes(context, show, listing, refresh=refresh)
+            episodes = await listed_episodes(
+                context, show, listing, today=datetime.now(UTC).date(), refresh=refresh, full=full
+            )
             return await backfill_show(context, episodes, options, _Bars(bar))
 
         done = run(settings, work)

@@ -11,6 +11,9 @@ class ReferenceUnavailableError(RuntimeError):
 
 class Source(Protocol):
     name: str
+    # Whether account_episodes lists the newest upload first, so a listing can stop at the
+    # first episode it already has.
+    newest_first: bool
 
     def handles(self, url: str) -> bool: ...
 

@@ -20,6 +20,7 @@ class LocalSource:
     so renaming or moving the file keeps its results."""
 
     name = "local"
+    newest_first = False
 
     def handles(self, url: str) -> bool:
         parsed = urlparse(url)

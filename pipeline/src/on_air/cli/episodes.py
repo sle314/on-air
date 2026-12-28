@@ -1,3 +1,4 @@
+from datetime import UTC, datetime
 from typing import Annotated
 
 import typer
@@ -11,12 +12,23 @@ from on_air.services.episodes import listed_episodes, missing_air_dates
 from on_air.storage import EPISODES, JsonStore
 
 
-def episodes_command(slug: Annotated[str, typer.Argument(help="Show file name in shows/")]) -> None:
+def episodes_command(
+    slug: Annotated[str, typer.Argument(help="Show file name in shows/")],
+    *,
+    full: Annotated[
+        bool, typer.Option(help="List every episode again, for renamed or deleted ones")
+    ] = False,
+) -> None:
     """List every episode of a show and the weeks that have none."""
     settings = Settings()
     show = Show.load(settings.show_file(slug))
     listing = JsonStore(settings.listings_dir / show.slug)
-    found = run(settings, lambda c: listed_episodes(c, show, listing, refresh=True))
+    found = run(
+        settings,
+        lambda c: listed_episodes(
+            c, show, listing, today=datetime.now(UTC).date(), refresh=True, full=full
+        ),
+    )
     console.print(_summary(show, found))
     console.print(f"Saved to {listing.root / EPISODES.filename}")
 

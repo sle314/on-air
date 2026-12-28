@@ -43,6 +43,7 @@ class FakeSource:
     """audio_file is set per test by the conftest fixture fake_source_audio."""
 
     name = "fake"
+    newest_first = True
     audio_file: Path | None = None
 
     def __init__(

@@ -3,7 +3,7 @@ import os
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Self
 from urllib.parse import unquote
@@ -26,6 +26,8 @@ class Artifact[T]:
 
 EPISODE = Artifact("episode.json", TypeAdapter(Episode))
 EPISODES = Artifact("episodes.json", TypeAdapter(list[Episode]))
+# The day a show's listing was last read from its source.
+LISTED_ON = Artifact("listed-on.json", TypeAdapter(date))
 CLIPS = Artifact("clips.json", TypeAdapter(list[ClipResult]))
 PLAYS = Artifact("plays.json", TypeAdapter(list[TrackPlay]))
 EVALUATION = Artifact("evaluation.json", TypeAdapter(Evaluation))

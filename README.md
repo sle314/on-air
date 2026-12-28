@@ -28,9 +28,9 @@ the same as below.
 
 | Command | What it does |
 |---|---|
-| `episodes <show>` | Lists every episode of a show (a file name in `shows/`) and the weeks that have none. |
+| `episodes <show>` | Lists every episode of a show (a file name in `shows/`) and the weeks that have none, adding those uploaded since the saved listing; `--full` lists every episode again. |
 | `analyze <link-or-file>` | Finds the songs played in one episode and scores them against its published tracklist. `--step` and `--clip` (seconds between clips and clip length), `--min-hits` (matching clips a song needs), `--stride` (ask about every Nth clip while a found song plays). |
-| `backfill <show>` | Analyses a show's episodes, newest first, skipping finished ones; resumable. `--limit N` (at most N episodes), `--keep-audio`, `--refresh` (list the episodes again), `--retry-given-up` (try episodes that failed 3 times), `--no-catch-up-index` (skip fingerprinting earlier episodes afterwards). |
+| `backfill <show>` | Analyses a show's episodes, newest first, skipping finished ones; resumable. `--limit N` (at most N episodes), `--keep-audio`, `--refresh` (list the episodes uploaded since the newest saved one; done on its own when that one is over a week old, the list wasn't read in the past week, and the show had an episode in the past 60 days; on Mixcloud usually one request), `--full` (list every episode again, for renamed or deleted ones), `--retry-given-up` (try episodes that failed 3 times), `--no-catch-up-index` (skip fingerprinting earlier episodes afterwards). |
 | `index` | Fingerprints the songs of every analysed episode, so repeats are recognised locally. |
 | `load` | Applies the migrations (on this computer only) and loads every show, episode, analysis and band's concerts and albums into Postgres; says what changed. `--offline` (use only song and artist details fetched before), `--all` (list every change, not the first 10), `--accept-removals` (delete a band's concerts gone from its file even when they are more than a few). |
 | `migrate` | Applies the migrations not applied yet, loading nothing. |

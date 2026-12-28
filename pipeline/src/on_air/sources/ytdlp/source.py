@@ -62,6 +62,7 @@ class YtDlpSource:
     """Any site yt-dlp has its own extractor for. An account is a channel or playlist URL."""
 
     name = "ytdlp"
+    newest_first = False
 
     def __init__(
         self,
