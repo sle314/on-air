@@ -9,7 +9,6 @@ import {
 } from "@/favorites/favorites.helpers";
 import { airDate, approximateTime } from "@/i18n/format";
 import type { Translate } from "@/i18n/index";
-import { locale } from "@/i18n/index";
 import type { NamedFavorite } from "@/marks/favorite-target";
 import { artistPath, episodePath, hostName, showPath, songPath, webUrl } from "@/shared/urls";
 import { showProgress } from "@/show/progress.helpers";
@@ -189,10 +188,7 @@ export function episodeRow(
       options.show === undefined && showSlug && showName
         ? { href: showPath(showSlug), text: showName }
         : undefined,
-    detail: joined(
-      showSlug === null ? t("song.guestMix") : undefined,
-      subtitle(episode.title, episode.airDate, show),
-    ),
+    detail: joined(showSlug === null ? t("song.guestMix") : undefined, episode.title),
     at: options.at,
     count: episode.plays === undefined ? undefined : t("units.plays", { count: episode.plays }),
     image: episode.imageUrl,
@@ -226,48 +222,6 @@ export function airingRow(
     ...options,
     at: t("song.appearsAt", { time: approximateTime(episode.firstS) }),
   });
-}
-
-/** An episode's title without its show's name, and none when all that is left is its air
- * date ("Sample Show - 13.02.2026"): the row's title already gives the date. */
-export function subtitle(title: string, airDay: string, showName?: string): string | undefined {
-  const rest = showName ? withoutPrefix(title, showName) : title;
-  return rest === "" || spellsDay(rest, airDay) ? undefined : rest;
-}
-
-const SEPARATORS = /^[\s\-–—:|·,]+/;
-
-function withoutPrefix(title: string, prefix: string): string {
-  const head = title.slice(0, prefix.length).toLocaleLowerCase(locale);
-  const tail = title.slice(prefix.length);
-  const atWordEnd = tail === "" || SEPARATORS.test(tail);
-  return head === prefix.toLocaleLowerCase(locale) && atWordEnd
-    ? tail.replace(SEPARATORS, "")
-    : title;
-}
-
-/** Whether text is just the given ISO day, written day-first or year-first, with or without
- * separators ("13.02.2026", "13022026", "2026-02-13", "13.2.26"). */
-function spellsDay(text: string, isoDay: string): boolean {
-  const [year = "", month = "", day = ""] = isoDay.split("-");
-  const groups = text.replace(/\.$/, "").split(/[\s./-]+/);
-  if (!groups.every((group) => /^\d+$/.test(group))) return false;
-  const same = (a: string, b: string) => Number(a) === Number(b);
-  const isYear = (value: string) => value === year || value === year.slice(2);
-  if (groups.length === 1) {
-    const [digits = ""] = groups;
-    return [
-      `${day}${month}${year}`,
-      `${year}${month}${day}`,
-      `${day}${month}${year.slice(2)}`,
-    ].includes(digits);
-  }
-  if (groups.length !== 3) return false;
-  const [first = "", second = "", third = ""] = groups;
-  return (
-    (same(first, day) && same(second, month) && isYear(third)) ||
-    (isYear(first) && same(second, month) && same(third, day))
-  );
 }
 
 const lastAiredText = (date: string | null | undefined, t: Translate<"show.lastAired">) =>
