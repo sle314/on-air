@@ -1,4 +1,4 @@
-import { section } from "./sections";
+import { hydrated, section } from "./sections";
 import { expect, test } from "./test";
 
 test("rows open in place from an artist to its songs' episodes, and no further", async ({
@@ -6,7 +6,7 @@ test("rows open in place from an artist to its songs' episodes, and no further",
 }) => {
   await page.goto("/search?q=khruangbin");
   const artists = section(page, "Artists");
-  await artists.getByRole("button", { name: "What’s under Khruangbin" }).click();
+  await (await hydrated(artists.getByRole("button", { name: "What’s under Khruangbin" }))).click();
   const texasSun = artists.getByRole("button", { name: "What’s under Texas Sun" });
   await texasSun.click();
   await expect(texasSun).toHaveAttribute("aria-expanded", "true");
@@ -35,8 +35,12 @@ test("rows opened on a show stay within that show", async ({ page }) => {
   page.on("request", (request) => {
     if (request.url().includes("/api/children/")) children.push(request.url());
   });
-  await page.getByRole("button", { name: "What’s under Aretha Franklin" }).click();
-  await page.getByRole("button", { name: "What’s under Somebody To Love" }).click();
+  await (
+    await hydrated(page.getByRole("button", { name: "What’s under Aretha Franklin" }))
+  ).click();
+  await (
+    await hydrated(page.getByRole("button", { name: "What’s under Somebody To Love" }))
+  ).click();
   await expect(page.getByRole("link", { name: "Dec 5, 2025", exact: true })).toBeVisible();
   await expect(page.getByText("Not part of a show")).toHaveCount(0);
   expect(children).toHaveLength(2);
@@ -49,7 +53,7 @@ test("an episode not analysed has nothing to open; an incomplete one says so, li
   await page.goto("/shows/sample-show/episodes");
   const rows = page.getByRole("main").getByRole("listitem");
   await expect(rows.filter({ hasText: "Jan 16, 2026" }).getByRole("button")).toHaveCount(0);
-  await page.getByRole("button", { name: "What’s under Jan 9, 2026" }).click();
+  await (await hydrated(page.getByRole("button", { name: "What’s under Jan 9, 2026" }))).click();
   await expect(page.getByText("Possibly incomplete: some songs may be missing.")).toBeVisible();
   await expect(page.getByRole("link", { name: "Кукавица" })).toBeVisible();
   await expect(page.getByRole("button", { name: "What’s under Кукавица" })).toHaveCount(0);
@@ -89,7 +93,7 @@ test("a row left while loading shows its rows on coming back", async ({ page }) 
   });
   await page.goto("/shows/sample-show");
   const top = section(page, "Most played songs");
-  await top.getByRole("button", { name: "What’s under Red Right Hand" }).click();
+  await (await hydrated(top.getByRole("button", { name: "What’s under Red Right Hand" }))).click();
   await expect(top.locator('[aria-busy="true"]')).toBeVisible();
   await page
     .getByRole("navigation", { name: "Show sections" })

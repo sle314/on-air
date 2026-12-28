@@ -46,7 +46,7 @@ test("a band seen only live has a page of its concerts, each opening to its song
   await expect(page.getByText("Setlist unknown")).toHaveCount(1);
   // Only a concert whose songs are known opens.
   await expect(page.getByRole("button", { name: "What’s under Apr 11, 2025" })).toHaveCount(0);
-  await page.getByRole("button", { name: "What’s under Apr 12, 2025" }).click();
+  await (await hydrated(page.getByRole("button", { name: "What’s under Apr 12, 2025" }))).click();
   await expect(page.getByText("Sample Closer")).toBeVisible();
   await expect(page.getByText("Encore")).toBeVisible();
   await expect(page.getByText("Tape")).toBeVisible();
@@ -200,7 +200,9 @@ test("a band's concerts and songs keep to the tour picked, through sorting and o
   await page.getByLabel("Tour").selectOption({ label: "Early Tour · 1 concert, 2024" });
   await expect(main.getByText("Sample Rarity")).toBeVisible();
   await expect(main.getByText("Sample Closer")).toHaveCount(0);
-  await page.getByRole("button", { name: "What’s under Sample Original" }).click();
+  await (
+    await hydrated(page.getByRole("button", { name: "What’s under Sample Original" }))
+  ).click();
   await expect(main.getByRole("link", { name: "Jun 1, 2024" })).toBeVisible();
   await expect(main.getByRole("link", { name: "Apr 12, 2025" })).toHaveCount(0);
 });
@@ -260,7 +262,9 @@ test("a band's songs tab lists what it played, each song opening to its concerts
   await expect(main.getByText("Sample Intro")).toHaveCount(0);
   await expect(main.getByText("Cover")).toHaveCount(1);
   await expect(main.getByRole("link", { name: "Queen" })).toBeVisible();
-  await page.getByRole("button", { name: "What’s under Sample Original" }).click();
+  await (
+    await hydrated(page.getByRole("button", { name: "What’s under Sample Original" }))
+  ).click();
   // Under a song its concerts don't open back to songs, as a radio song's episodes don't.
   await expect(page.getByRole("button", { name: "What’s under Apr 12, 2025" })).toHaveCount(0);
   await main.getByRole("link", { name: "Apr 12, 2025" }).click();
@@ -365,7 +369,7 @@ test("a band the radio aired too has a tab of its shows, each song opening to it
     "href",
     "/shows/sample-show",
   );
-  await page.getByRole("button", { name: "What’s under Red Right Hand" }).click();
+  await (await hydrated(page.getByRole("button", { name: "What’s under Red Right Hand" }))).click();
   await expect(
     page.getByRole("link", { name: /^Listen to .+ on Mixcloud$/ }).first(),
   ).toBeVisible();
@@ -423,7 +427,9 @@ test("the Live page lists the bands and every concert, kept to a band and openin
   });
   await expect(page).toHaveURL(/band=\d+/);
   await expect(concerts.getByRole("link", { name: "Nick Cave & The Bad Seeds" })).toHaveCount(0);
-  await concerts.getByRole("button", { name: "What’s under Apr 12, 2025" }).click();
+  await (
+    await hydrated(concerts.getByRole("button", { name: "What’s under Apr 12, 2025" }))
+  ).click();
   await expect(concerts.getByText("Sample Closer")).toBeVisible();
 
   await concerts.getByRole("link", { name: "Oldest first" }).click();

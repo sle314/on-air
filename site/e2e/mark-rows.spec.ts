@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { clickAndSave, isServerAction } from "./saves";
-import { section } from "./sections";
+import { hydrated, section } from "./sections";
 import { signInAs } from "./sign-in";
 import { expect, test } from "./test";
 
@@ -27,7 +27,9 @@ test("a visitor not signed in sees no marks on concert lists, and the lists ask 
     await expect(page.locator("[data-concert-mark]")).toHaveCount(0);
   }
   await page.goto(`${BAND}/songs`);
-  await page.getByRole("button", { name: "What’s under Sample Original" }).click();
+  await (
+    await hydrated(page.getByRole("button", { name: "What’s under Sample Original" }))
+  ).click();
   await expect(page.locator("main").getByRole("link", { name: "Apr 12, 2025" })).toBeVisible();
   await page.waitForLoadState("networkidle");
   await expect(page.locator("[data-concert-mark]")).toHaveCount(0);
@@ -70,7 +72,9 @@ test("a concert is marked from inside a band's song, opened in place", async ({
 }) => {
   await signInAs(context);
   await page.goto(`${BAND}/songs`);
-  await page.getByRole("button", { name: "What’s under Sample Original" }).click();
+  await (
+    await hydrated(page.getByRole("button", { name: "What’s under Sample Original" }))
+  ).click();
   const name = `I was there: ${CONCERT}`;
   await pressAndSave(page, name);
   await expect(page.getByRole("button", { name, exact: true })).toHaveAttribute(

@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { clickAndSave, isServerAction } from "./saves";
+import { hydrated } from "./sections";
 import { signInAs } from "./sign-in";
 import { expect, test } from "./test";
 
@@ -105,7 +106,7 @@ test("on a phone, the stars of an opened row's rows stay on screen", async ({ pa
   await signInAs(context);
   await page.setViewportSize({ width: 375, height: 800 });
   await page.goto("/shows/sample-show/episodes");
-  await page.getByRole("button", { name: "What’s under Dec 5, 2025" }).click();
+  await (await hydrated(page.getByRole("button", { name: "What’s under Dec 5, 2025" }))).click();
   const episode = page.getByRole("main").getByRole("listitem").filter({ hasText: "Dec 5, 2025" });
   const stars = episode.getByRole("listitem").locator("[data-row-favorite-star]");
   await expect(stars.first()).toBeVisible();
