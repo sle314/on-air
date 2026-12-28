@@ -1,3 +1,4 @@
+import { fromField, hydrated } from "./sections";
 import { expect, test } from "./test";
 
 test("the songs tab sorts and filters by the artist's letter", async ({ page }) => {
@@ -38,9 +39,9 @@ test("the songs tab counts only the chosen air dates, keeping them while sorting
   const rows = page.getByRole("main").getByRole("listitem");
   await expect(page.getByRole("link", { name: "Texas Sun" })).toBeVisible();
 
-  await page.getByLabel("From", { exact: true }).fill("2026-01-01");
+  await (await fromField(page)).fill("2026-01-01");
   await expect(page).toHaveURL(/from=2026-01-01/);
-  await page.getByLabel("To", { exact: true }).fill("2026-01-31");
+  await (await hydrated(page.getByLabel("To", { exact: true }))).fill("2026-01-31");
   await expect(page).toHaveURL(/from=2026-01-01&to=2026-01-31/);
   await expect(page.getByRole("link", { name: "Texas Sun" })).toHaveCount(0);
   await expect(rows).toHaveCount(2);
@@ -60,7 +61,7 @@ test("the episodes tab keeps to the chosen air dates", async ({ page }) => {
   await page.goto("/shows/sample-show/episodes");
   const main = page.getByRole("main");
   await expect(main.getByRole("link", { name: "Nov 7, 2025", exact: true })).toBeVisible();
-  await page.getByLabel("From", { exact: true }).fill("2026-01-01");
+  await (await fromField(page)).fill("2026-01-01");
   await expect(page).toHaveURL(/\/episodes\?from=2026-01-01$/);
   await expect(main.getByRole("link", { name: "Nov 7, 2025", exact: true })).toHaveCount(0);
 });
